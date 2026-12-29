@@ -7,7 +7,7 @@ const SONNE = [-1.5, -3.4], FENETRE = [-9.6, 1.5, 6.0, 1.2], NUIT = 0.62, CALME 
 // l'image du cor : derrière Ruben, le lac et le brouillard au fond
 const COR = { de: [-3.1, 3.3, -10.2], vers: [-0.9, 1.7, 6], f: 46, vif: 5 };
 // de quoi sont faits les murs qu'ils frappent, et ce qui tombe
-const MURS = { auberge: ["bois", "paille"], tour: ["pierre", "bois"], remparts: ["bois", "pierre"], forge: ["pierre", "bois"], ecurie: ["bois", "paille"], renard: ["bois", "paille"], infirmerie: ["bois", "paille"], marche: ["bois", "paille"] };
+const MURS = { auberge: ["bois", "paille"], tour: ["pierre", "bois"], remparts: ["bois", "pierre"], forge: ["pierre", "bois"], ecurie: ["bois", "paille"], renard: ["bois", "paille"], infirmerie: ["bois", "paille"], marche: ["bois", "paille"], four: ["pierre", "bois"], moulin: ["pierre", "bois"], scene: ["bois", "bois"] };
 // deux files, une de chaque côté de l'allée : on arrive par son côté, personne ne coupe la file
 const FILES = [-1, 1].map((s) => [[0.80, -2.75], [1.28, -3.35], [0.78, -3.95], [1.25, -4.75], [0.78, -5.35], [1.28, -6.00], [0.80, -6.65], [1.30, -7.30]].map(([x, z]) => dansRefuge(s * x, z))), SEUIL = dansRefuge(0, -2.0), DEDANS = dansRefuge(0, -0.55), COURT = 3.4;
 // les villages prêtés de l'essai, aux niveaux que le jeu sait dessiner
@@ -69,16 +69,16 @@ export class Vague {
     // les pièges : combien chacun en arrête, dans l'ordre où on les a posés
     let av = this.calculer([]).entrent; const pieges = this.poses.map((n, q) => { const v = this.calculer(this.poses.slice(0, q + 1)).entrent, k = av - v; av = v; return { n, k, ou: [PIEGES[n].x, PIEGES[n].z] }; });
     this.plan = plan({ ombres: pr.ombres, entrent: pr.entrent, fuient: pr.fuient, coups: pr.coups, lieux, pieges, tentes: casse.length ? [] : vises, grand: pr.grande, n: this.vil.n }); this.horde.lancer(this.plan, S); this.aller("attaque");
-    i.fermer(); i.regarder(true); j.m.peu = true; this.vue = null; if (r && !r.absent) j.v.filmer(COR, 0.3); this.bruits.jouer("cor"); this.bruits.fond(true); this.cote = 1; this.cris = this.foulee = 0; this.tirs = []; i.vague(true);
+    i.fermer(); i.regarder(true); j.m.peu = true; this.vue = null; if (r && !r.absent) j.v.filmer(COR, 0.3); this.bruits.jouer("cor"); this.bruits.fond(true); this.cote = 1; this.cris = this.souffles = this.foulee = 0; this.tirs = []; i.vague(true);
   }
   // ------------------------------------------------------------------ ce qui répond aux monstres
   surgit(o) { const { q } = o; this.bruits.jouer(o.m.grand ? "grand_arrive" : "elan", { x: q.x, z: q.z }); this.fracas.fumee.souffler(q.x, q.y + 0.6, q.z, { n: 2, r: 0.5, t: 1.7, v: 0.9, d: 0.7, ton: [0.36, 0.44, 0.56] }); }
   // la course de la meute s'entend d'un bloc, à peine une fois par seconde, et de temps en temps un grognement ; le grand, lui, on entend chacun de ses pas
   pas(o) { const d = { x: o.q.x, z: o.q.z }; if (o.m.grand) { this.bruits.jouer("course", { ...d, haut: 0.6 }); this.trembler(0.25); } else if (this.t > (this.foulee || 0)) { this.foulee = this.t + 0.8 + Math.random() * 0.25; this.bruits.jouer("course", { ...d, g: 1.3 }); } if (Math.random() < 0.035) this.bruits.jouer("souffle", { ...d, haut: o.m.grand ? 0.55 : 1 }); }
   // un coup sur un mur : le bruit du coup, celui du mur, des éclats, de la poussière, le bâtiment tremble
-  coup(o) {
-    const { x, z, y } = o.q, [mx, mz] = o.place.mur, a = Math.atan2(mx - x, mz - z), dx = Math.sin(a), dz = Math.cos(a), k = o.m.grand ? 2 : 1, px = x + dx * 0.85, pz = z + dz * 0.85, py = y + 1.15 * o.q.taille * 0.8, [mur] = MURS[o.n] || ["bois"], F = this.fracas, d = { x: px, z: pz };
-    this.bruits.jouer(mur, { ...d, haut: k > 1 ? 0.7 : 1 }); F.eclater(px, py, pz, mur, 4 * k, 0.75 * k, -dx, -dz); F.poudrer(px, py - 0.2, pz, mur, { n: 5 * k, r: 0.4, t: 1.2 * k, v: 1.2, d: 0.6 }); F.secouer(o.n, 0.55 * k, dx, dz); this.trembler(0.16 * k);
+  coup(o, [px, py, pz]) {
+    const { x, z } = o.q, [mx, mz] = o.place.mur, a = Math.atan2(mx - x, mz - z), dx = Math.sin(a), dz = Math.cos(a), k = o.m.grand ? 2 : o.m.sorte === "massif" ? 1.4 : 1, [mur] = MURS[o.n] || ["bois"], F = this.fracas, d = { x: px, z: pz };
+    this.bruits.jouer(mur, { ...d, haut: k > 1 ? 0.7 : 1 }); F.eclater(px, py, pz, mur, Math.round(4 * k), 0.75 * k, -dx, -dz); F.poudrer(px, py - 0.2, pz, mur, { n: Math.round(5 * k), r: 0.4, t: 1.2 * k, v: 1.2, d: 0.6 }); F.secouer(o.n, 0.55 * k, dx, dz); this.trembler(0.16 * k);
   }
   // le toit cède sous ce coup-là
   casser(n, o) {
@@ -88,23 +88,26 @@ export class Vague {
   abimer(n, vite) { const s = this.jeu.l.sites[n], du = s.bord ? s.neuf : 0; if (!this.toits.abimer(n, vite)) return false; const { batiments: b, premiere } = this.vil; s.tarif = prixReparer(n, b, premiere) + du; s.neuf = premiere ? 0 : prixNeuf(n, b); this.touches.push(n); this.abima = true; return true; }
   // la tour : un trait de lumière, court, et le monstre s'évapore. Sans tour, c'est une gerbe du feu de la place
   tirer(o, battu) {
-    const { q } = o, C = { x: q.x, y: q.y + 0.45 * q.taille, z: q.z }, F = this.fracas, de = this.feux[(this.cote = 1 - this.cote) % this.feux.length]; this.tirs[this.cote] = { C, de, t: 0 }; this.bruits.jouer("tour", { x: (de.x + q.x) / 2, z: (de.z + q.z) / 2 }); this.bruits.jouer("touche", q); F.eclair(C.x, C.y + 0.5 * q.taille, C.z, 3.2, 0.22); if (battu) this.evaporer(o); else this.trembler(0.3);
+    const { q } = o, C = { x: q.x, y: q.y + o.haut * 0.6, z: q.z }, F = this.fracas, de = this.feux[(this.cote = 1 - this.cote) % this.feux.length]; this.tirs[this.cote] = { C, de, t: 0 }; this.bruits.jouer("tour", { x: (de.x + q.x) / 2, z: (de.z + q.z) / 2 }); this.bruits.jouer("touche", q); F.eclair(C.x, C.y, C.z, 2.2, 0.3); if (!battu) this.trembler(0.3);
   }
-  evaporer(o) { const { q } = o, F = this.fracas, k = q.taille / 1.35; this.bruits.jouer(o.m.grand ? "grand_fin" : "evapore", { x: q.x, z: q.z }); F.fumee.souffler(q.x, q.y + 0.9 * k, q.z, { n: 7, r: 0.45 * k, t: 1.5 * k, v: 1.5 * k, d: 0.62, ton: [0.55, 0.66, 0.82] }); if (o.m.grand) this.trembler(0.8); }
+  evaporer(o) { const { q } = o, F = this.fracas, k = o.haut / 1.7; this.bruits.jouer(o.m.grand ? "grand_fin" : "evapore", { x: q.x, z: q.z }); F.fumee.souffler(q.x, q.y + 0.9 * k, q.z, { n: 4, r: 0.4 * k, t: 1.3 * k, v: 1.5 * k, d: 0.8, ton: [0.55, 0.66, 0.82] }); if (o.m.grand) this.trembler(0.8); }
   // un piège que l'on a payé agit une fois, devant nous
   pieger(n, L) { const w = PIEGES[n], F = this.fracas, y = this.jeu.ch.sol(w.x, w.z), chaud = n !== "clochettes"; this.pieges.allumer(n); this.bruits.jouer(n, { x: w.x, z: w.z, g: 1.5 }); for (const k of [-1, 0, 1]) F.eclair(w.x + k * 1.6, y + 1.2, w.z, chaud ? 4 : 2.6, 0.4); F.fumee.souffler(w.x, y + 0.4, w.z, { n: 10, r: 2.0, t: 1.7, v: 1.8, d: 0.7, ton: chaud ? [1.5, 0.95, 0.45] : [0.9, 0.9, 0.8] }); this.trembler(0.4); }
+  // à la lisière, ils se retournent : un souffle, et leurs yeux
+  retourne(o) { if (this.souffles < 2) this.bruits.jouer("souffle", { x: o.q.x, z: o.q.z, g: 1.4, retard: this.souffles++ * 0.16, haut: o.m.grand ? 0.6 : 0.9 }); }
   // deux cris au plus, l'un après l'autre
   fuite(o) { if (this.cris < 2) this.bruits.jouer("fuite", { x: o.q.x, z: o.q.z, g: 1.5, retard: this.cris++ * 0.35, haut: o.m.grand ? 0.6 : 1 }); }
   // l'image tremble un peu : jamais quand on a demandé moins de mouvement
   trembler(f) { const F = this.jeu.v.film; if (CALME || !F) return; const h = () => (Math.random() - 0.5) * f; F.r.x += h(); F.r.y += h(); F.r.z += h(); }
   // ------------------------------------------------------------------ la caméra : toujours du sud vers le nord, on ne perd jamais le sens du village
-  viser(x, y, z, large, vif, pente = 44) { const a = innerWidth / innerHeight, f = 42, D = Math.max(large / a, large * 0.72) / (2 * Math.tan((f * P) / 360)), r = (pente * P) / 180, bas = a < 1 ? D * 0.05 : 0; this.regard = { x, y: y + 1, z }; this.jeu.v.filmer({ de: [x, y + Math.sin(r) * D, z - bas - Math.cos(r) * D], vers: [x, y, z - bas], f, vif }); }
+  viser(x, y, z, large, vif, pente = 44) { const a = innerWidth / innerHeight, f = 42, D = Math.max(large / a, large * 0.72) / (2 * Math.tan((f * P) / 360)), r = (pente * P) / 180, bas = a < 1 ? -D * 0.035 : 0; this.regard = { x, y: y + 1, z }; this.jeu.v.filmer({ de: [x, y + Math.sin(r) * D, z - bas - Math.cos(r) * D], vers: [x, y, z - bas], f, vif }); }
   cadrer() {
     const t = this.t, C = this.plan.casses, L = this.horde.L.filter((o) => o.q.presence > 0.3 && !["fini", "battu"].includes(o.etat) && !o.ecarte); if (t < 0.85 && this.jeu.h.par.ruben && !this.jeu.h.par.ruben.absent) return; const moy = (M) => [M.reduce((a, o) => a + o.q.x, 0) / M.length, M.reduce((a, o) => a + o.q.z, 0) / M.length];
     // le bâtiment frappé : on y est avant le coup qui casse, et l'on reste le temps de voir ce qui tombe
     const j = C.findIndex((c) => !c.fait || t < c.la + 0.55), c = C[j], pres = c && L.filter((o) => o.n === c.n), la = c && (c.fait || pres.some((o) => o.etat === "frappe" || o.R.length < 3) || t > c.t - 1.1);
-    if (la) { const T = this.toits.trous[c.n].ou, [mx, mz] = pres.length ? moy(pres) : [T[0], T[2]]; return this.viser(T[0] * 0.62 + mx * 0.38, 1.2, T[2] * 0.62 + mz * 0.38, 11.5, 4.2); }
-    if (j < 0 && C.length) { const [mx, mz] = L.length ? moy(L) : this.fin || [0, 0]; this.fin = [mx, mz]; const s = this.jeu.l.sites[C.at(-1).n]; const cote = Math.sign(mx - 1) || 1; return this.viser(borne(mx + cote * 5.5, -19, 19), 0.8, mz * 0.7 + s.z * 0.3 + 1.5, 16.5, 4.2); }
+    if (la) { const T = this.toits.trous[c.n].ou, [mx, mz] = pres.length ? moy(pres) : [T[0], T[2]]; return this.viser(T[0] * 0.62 + mx * 0.38, 1.2, T[2] * 0.62 + mz * 0.38, 10.6, 4.2); }
+    // tout est cassé : la lisière, où les survivants se retournent ; ou l'endroit où le dernier est tombé
+    if (j < 0 && C.length) { if (this.plan.fuient) { const [x, z] = this.horde.milieu; return this.viser(x, 1.4, z, 13, 5, 36); } const [mx, mz] = L.length ? moy(L) : this.fin || [0, 0]; this.fin = [mx, mz]; return this.viser(borne(mx, -19, 19), 0.8, mz, 13, 4.2); }
     // le piège : on le voit de près quand ils arrivent dessus, et le temps qu'il agisse
     const p = this.plan.pieges.find((p, i) => (p.fait ? this.horde.t - p.quand < 1.1 : p.t0 !== undefined || L.some((o) => o.m.piege === i && entre2([o.q.x, o.q.z], p.ou) < 5))); if (p) return this.viser(p.ou[0], 1, p.ou[1] + 1, 8.5, 6);
     // sinon la meute : ceux qui courent devant
@@ -118,7 +121,7 @@ export class Vague {
     if (!this.sale) { this.fracas.avance(dt); return; } const S = this.soir, L = S.lampes, F = this.faisceau, n = this.lampes.length; for (const [a, b] of [["lanternes", n + 2], ["braises", n + 3]]) { const i = this.pieges.lumiere(a); Object.assign(L[b], { x: i[0], y: i[1], z: i[2], f: i[3] }); } S.regler(this.k);
     const plus = (F.plus = []), on = doux(0.1, 0.45, this.k); this.fracas.avance(dt, plus); if (on > 0.01) { this.pieges.halos(plus, on); const [x, y, z] = this.seuil(0.17); plus.push([x, y, z + 0.18, -(0.9 + 0.1 * Math.sin(this.jeu.m.t * 5)) * on * (1 - this.refuge.k * 0.6)]); }
     // le trait de la tour : plein tout de suite, éteint en trois dixièmes de seconde
-    for (const i of [0, 1]) { const q = this.tirs?.[i]; if (!q) continue; q.t += dt; const k = q.t < 0.12 ? 1 : Math.max(0, 1 - (q.t - 0.12) / 0.2); F.viser(q.de, q.C, k * 3, 0.5 / Math.hypot(q.C.x - q.de.x, q.C.y - q.de.y, q.C.z - q.de.z), i, 1.03); if (k <= 0) this.tirs[i] = null; }
+    for (const i of [0, 1]) { const q = this.tirs?.[i]; if (!q) continue; q.t += dt; const k = q.t < 0.12 ? 1 : Math.max(0, 1 - (q.t - 0.12) / 0.2); F.viser(q.de, q.C, k * 3, 0.5 / Math.hypot(q.C.x - q.de.x, q.C.y - q.de.y, q.C.z - q.de.z), i, 1.0, false); if (k <= 0) this.tirs[i] = null; }
     this.monstres.ranger(); F.ranger(n + 1); if (!this.enCours && this.k <= 0) { this.sale = false; F.h.visible = false; }
   }
   e_attaque(dt) {

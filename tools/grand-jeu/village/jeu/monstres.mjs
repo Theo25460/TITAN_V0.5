@@ -1,88 +1,103 @@
-// Les monstres du brouillard, à l'image : un seul dessin par sorte pour tous les corps, un autre pour les yeux. Sombres, des griffes et des cornes plus claires, deux yeux froids. Battu, un monstre blanchit un instant puis se défait.
+// Les monstres du brouillard : le rôdeur (petit, rapide), le griffu (moyen), le massif (lourd) et le colosse (le grand). Un vrai corps qui bouge avec son squelette, une peau de fumée sombre, des cornes pâles, des yeux qui se voient.
+// Formes et gestes viennent de tools/atlas-3d/grand-jeu/monstres.py. Trois appels de dessin au plus par sorte présente : ceux qui sont près, ceux qui sont loin, puis les yeux et la fumée.
+//   const M = await new Monstres(m).charger();                     m : le moteur du village
+//   const q = M.naitre("griffu", { x, y, z, cap });                q.presence monte toute seule de 0 à 1 : il sort du brouillard
+//   M.jouer(q, "court"); q.x += … ; M.marche(q, metres);           la course suit la distance : les pieds ne glissent pas
+//   M.jouer(q, "frappe", { choc: (ou) => … });                     ou : [x, y, z] du coup, au moment où il porte ; puis il revient au repos
+//   M.jouer(q, "encaisse"); M.jouer(q, "fuit"); M.evaporer(q);      moins d'une seconde, puis q.fini est vrai et il quitte la liste
+//   M.avance(dt); M.ranger();                                       à chaque image
 import * as T from "../../chapitre-1/lib/three.mjs"; import * as L from "./lumiere.mjs"; import { brut } from "./charge.mjs";
-const { u } = L, PLACES = 44;
-const ALLURE = /* glsl */ `attribute vec4 aLieu, aEtat, aPas; attribute vec4 aTeinte; varying vec3 vN, vT; varying vec4 vE; varying float vH; varying vec4 vO;
-#ifdef OS
-// un squelette : ses gestes sont dans une image, une ligne par instant, trois points par os
-uniform highp sampler2D uPoses; uniform vec3 uGestes[3]; attribute vec4 aOs, aPoids;
-mat4 instant(int b, float l){ int a = int(l); float k = l - float(a); vec4 x = mix(texelFetch(uPoses, ivec2(b, a), 0), texelFetch(uPoses, ivec2(b, a + 1), 0), k), y = mix(texelFetch(uPoses, ivec2(b + 1, a), 0), texelFetch(uPoses, ivec2(b + 1, a + 1), 0), k), z = mix(texelFetch(uPoses, ivec2(b + 2, a), 0), texelFetch(uPoses, ivec2(b + 2, a + 1), 0), k); return mat4(x.x, y.x, z.x, 0., x.y, y.y, z.y, 0., x.z, y.z, z.z, 0., x.w, y.w, z.w, 1.); }
-// immobile, en course, ou en train de frapper : aPas dit où en est chaque geste
-mat4 corps(){
-  float m = clamp(aPas.y, 0., 1.), v = smoothstep(0., .06, aPas.w); vec3 l = vec3(uGestes[0].x + fract(uTemps / uGestes[0].z + aEtat.w * 7.) * uGestes[0].y, uGestes[1].x + fract(aPas.x) * uGestes[1].y, uGestes[2].x + clamp(aPas.w, 0., .999) * uGestes[2].y); mat4 r = mat4(0.);
-  for (int i = 0; i < 4; i++) { float p = aPoids[i]; if (p < .004) continue; int b = int(aOs[i] + .5) * 3; mat4 q = mat4(0.); if (m < .999) q += instant(b, l.x) * (1. - m); if (m > .001) q += instant(b, l.y) * m; if (v > .001) q = q * (1. - v) + instant(b, l.z) * v; r += q * p; }
-  return r;
-}
-#else
-attribute vec2 aPivot, aMembre;
-vec2 tourne(vec2 v, float a){ float c = cos(a), s = sin(a); return vec2(c * v.x - s * v.y, s * v.x + c * v.y); }
-// la place d'un point : la course (aPas.x où l'on en est, aPas.y combien), le coup (aPas.w, de 0 à 1, le contact est au milieu)
-vec3 vivre(vec3 p){
-  float g = floor(aMembre.x * 10.2 + .5), ph = (aPas.x + aMembre.y * 1.275) * 6.2832, k = aPas.y, sous = max(aPivot.x - p.y, 0.), c = aPas.w, leve = smoothstep(.0, .30, c) - smoothstep(.36, .50, c), bas = smoothstep(.36, .50, c) - smoothstep(.62, 1., c); vec2 v = vec2(p.z - aPivot.y, p.y - aPivot.x);
-  if (g > .5 && g < 1.5) { v = tourne(v, sin(ph) * .85 * k * smoothstep(-.05, .3, sous)); v.y += max(cos(ph), 0.) * .30 * k * smoothstep(.1, .9, sous); }
-  else if (g > 1.5 && g < 2.5) v = tourne(v, sin(ph * 2.) * .06 * k + sin(uTemps * 1.3 + aEtat.w * 40.) * .07 * (1. - k) + .35 * leve - .25 * bas);
-  else if (g > 2.5 && g < 3.5) { float o = sin(uTemps * 7. + aMembre.y * 16. + p.y * 3. + aEtat.w * 30.); v.x += (o * .12 - .55 * k - .1) * sous; p.x += cos(uTemps * 5. + aMembre.y * 11. + aEtat.w * 20.) * .08 * sous; v.y += .16 * k * sous; }
-  else if (g > 3.5 && g < 4.5) { v = tourne(v, sin(ph) * .80 * k + (1.9 + .35 * sin(aEtat.w * 90.)) * leve - .50 * bas); p.x *= 1. + .25 * leve - .18 * bas; }
-  p = vec3(p.x, v.y + aPivot.x, v.x + aPivot.y);
-  // tout le haut du corps plonge en courant, se cabre, puis s'abat
-  float w = smoothstep(.45, 1.05, p.y); v = tourne(vec2(p.z, p.y - .8), (-.34 * k + .34 * leve - .55 * bas) * w); p = vec3(p.x, v.y + .8, v.x); p.z += .30 * bas * w; p.y += abs(sin(aPas.x * 6.2832)) * .17 * k; return p;
-}
-#endif
-vec3 poser(vec3 p){ float c = cos(aLieu.w), s = sin(aLieu.w); return vec3(c * p.x + s * p.z, p.y, c * p.z - s * p.x); }
+const { u } = L, PLACES = 40, SOLIDE = { transparent: true, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor }, V = new T.Vector3();
+export const MONSTRES = ["rodeur", "griffu", "massif", "colosse"], DISPARAIT = 0.95;
+// les gestes portent aussi les noms employés par le jeu
+const DIT = { debout: "repos", course: "court", touche: "encaisse", fuite: "fuit" };
+// un os = trois points de l'image des gestes ; une rangée par image. On lit entre deux images, et entre deux gestes
+const SQUELETTE = /* glsl */ `uniform highp sampler2D uOs; uniform vec2 uOsT; attribute vec4 aLieu, aEtat, aImg; varying vec3 vN, vR; varying vec4 vE;
+vec4 lu(float x, float r){ return textureLod(uOs, vec2((x + .5) / uOsT.x, (r + .5) / uOsT.y), 0.); }
+vec4 lit(float x){ vec4 b = lu(x, aImg.y); return aImg.z >= 1. ? b : mix(lu(x, aImg.x), b, aImg.z); }
+mat3x4 os(float i){ i *= 3.; return mat3x4(lit(i), lit(i + 1.), lit(i + 2.)); }
+vec3 tourne(vec3 p){ float c = cos(aLieu.w), s = sin(aLieu.w); return vec3(c * p.x + s * p.z, p.y, c * p.z - s * p.x); }
 `;
-const COMPOSE = { transparent: true, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor };
-// aEtat : présence, éclat (0 à 1), défait (0 à 1), graine
-const peau = (os) => L.matiere(ALLURE + /* glsl */ `
-void main(){ float z = aEtat.z; vec3 p, n;
-#ifdef OS
-  mat4 c = corps(); p = (c * vec4(position, 1.)).xyz; n = normalize(mat3(c) * normal);
-#else
-  p = vivre(position); n = normalize(vivre(position + normal * .04) - p + normal * .0004);
-#endif
-  p += n * z * .30 + vec3(sin(p.y * 7. + aEtat.w * 9.) * .35, .7 * p.y, cos(p.y * 6. + aEtat.w * 5.) * .2) * z * z; vH = position.y; vO = vec4(position, 0.);
-#ifndef OS
-  vO.w = floor(aMembre.x * 10.2 + .5) == 3. ? 1. : 0.;
-#endif
-  vT = aTeinte.rgb * aTeinte.rgb; vP = poser(p) * aPas.z + aLieu.xyz; vN = poser(n); vE = aEtat; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`,
-  /* glsl */ `varying vec3 vN, vT; varying vec4 vE; varying float vH; varying vec4 vO;
+const FROID = "vec3(.42, .86, 1.)";
+const peau = (uOs, uOsT, uTaille) => L.matiere(SQUELETTE + /* glsl */ `attribute vec4 aSorte, aOs; varying vec4 vS; uniform float uTaille;
+void main(){ mat3x4 m = os(aOs.x) * aOs.z + os(aOs.y) * (1. - aOs.z); vR = position; vec3 p = vec4(position, 1.) * m, n = vec4(normal, 0.) * m; float z = aEtat.z;
+  p += n * uTaille * (.05 * z + .30 * z * z) + vec3(sin(p.y * 4. / uTaille + aEtat.w * 40. + z * 3.) * .26, .45 + p.y * .35 / uTaille, cos(p.y * 5. / uTaille + aEtat.w * 20.) * .14) * uTaille * z * z;                                 // il se défait : la peau enfle et monte
+  vS = aSorte; vE = aEtat; vN = tourne(n); vP = tourne(p) * aImg.w + aLieu.xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`,
+/* glsl */ `varying vec3 vN, vR; varying vec4 vE, vS; uniform float uTaille;
+float grain(vec3 p, vec3 w, float k, float flou){ return texture2D(uBruit, p.zy * k, flou).r * w.x + texture2D(uBruit, p.xz * k, flou).r * w.y + texture2D(uBruit, p.xy * k, flou).r * w.z; }
 void main(){
-  // le bas de la cape est en lambeaux ; des plis et des côtes accrochent la lumière
-  if (vO.w > .5 && vO.y < .40 + .30 * sin(vO.x * 17. + vE.w * 9.) * sin(vO.x * 7.3 + 1.)) discard;
-  float poil = texture2D(uBruit, vec2(vO.x + vO.z * .7, vO.y * .32) * 1.7 + vE.w).r - .5; vec3 lisse = normalize(vN) * (gl_FrontFacing ? 1. : -1.), n = normalize(lisse + vec3(poil, poil * .5, -poil) * 1.1), V = normalize(cameraPosition - vP); float fa = max(dot(lisse, V), 0.), bord = pow(1. - fa, 3.) * (.75 + poil);
-  vec3 c = vT * (1. + poil * 1.3) * (uSolC * max(dot(n, uSol), 0.) * .8 + autour(n) * 1.1 + lueur(vP, n)) + (uBrumeC * 1.5 + vec3(.02, .035, .06)) * bord; if (vE.y > 0.) c = mix(c, vec3(1.35, .50, .08) * (.30 + .8 * fa * fa + .5 * max(n.y, 0.) + poil * 2.2) + vec3(2.2, 1.3, .45) * bord * 1.3, min(1., vE.y * 1.15)) + vec3(1.3, 1.1, .75) * max(0., vE.y - .75) * 1.6; float a = smoothstep(0., .25, vE.x + vH * .2 - .2);
-  if (vE.z > 0.) { float b = texture2D(uBruit, vec2(vP.x + vP.z, vP.y) * .45 + vE.w).r * .5 + texture2D(uBruit, vec2(vP.x - vP.z, vP.y) * 1.1 + vE.w).g * .5, s = vE.z * 1.3 - .15; if (b < s) discard; c = mix(c, vec3(2.3, 1.35, .45), 1. - smoothstep(.03, .15, b - s)); c = mix(c, vec3(2.4, 2.2, 1.8), 1. - smoothstep(0., .045, b - s)); }
-  if (a < .02) discard; gl_FragColor = vec4(finir(c) * a, a); }`, { ...os }, os ? { OS: 1 } : {}, { ...COMPOSE, depthWrite: true, side: T.DoubleSide });
-// les yeux : deux lueurs froides, qui laissent une courte traînée quand il court
-const lueurs = (os) => L.matiere(ALLURE + /* glsl */ `attribute vec3 aCoin; varying vec3 vC;
-void main(){
-  vec3 dx = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), dy = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]); vC = aCoin; vE = aEtat; vec3 p = position; float t = aCoin.z;
-#ifdef OS
-  p = (corps() * vec4(p, 1.)).xyz;
-#else
-  p = vivre(p);
-#endif
-  p.z -= t * .55 * aPas.y; p = poser(p) * aPas.z + aLieu.xyz; vec3 av = poser(vec3(0., 0., 1.)), V = normalize(cameraPosition - p); vH = smoothstep(-.45, .2, dot(av, V)) * (1. - t * .75) * (t > 0. ? aPas.y : 1.); p += V * .22 + (dx * aCoin.x + dy * aCoin.y) * (.24 - t * .08) * aPas.z; vP = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
-  /* glsl */ `varying vec3 vC; varying vec4 vE; varying float vH; void main(){ float d = dot(vC.xy, vC.xy); if (d > 1.) discard; float k = (exp(-d * 22.) * 2.2 + exp(-d * 5.) * .42 - .003) * vE.x * vH * (1. - vE.y) * (1. - min(1., vE.z * 3.)); gl_FragColor = vec4(vec3(.66, .90, 1.) * k, 0.); }`, { ...os }, os ? { OS: 1 } : {}, { ...COMPOSE, depthWrite: false });
+  vec3 V = normalize(cameraPosition - vP), n = normalize(vN); if (dot(n, V) < 0.) n = normalize(n - V * dot(n, V) * 1.02);
+  vec3 r = vR / uTaille, w = abs(normalize(cross(dFdx(vR), dFdy(vR)))); w = w * w; w /= w.x + w.y + w.z; float loin = smoothstep(9., 30., distance(cameraPosition, vP) / uTaille), corne = smoothstep(.35, .65, vS.x), ao = vS.z, ef = max(vS.y, smoothstep(.42, .0, r.y) * .52 * (1. - corne));       // vers le sol, les membres se perdent dans la fumée
+  // le relief est tracé dans le repère du corps : il ne glisse pas quand le monstre bouge. Des fibres pour la peau, des stries pour la corne
+  float a1 = grain(r * vec3(1.3, .40, 1.1), w, .60, .6), a2 = grain(r * vec3(2., .50, 1.5), w, 1.7, .8), q1 = (a1 - .5) * 4., h = mix(1. - q1 * q1 / (.35 + abs(q1)) * .9 + (a2 - .5) * .8, a2 * .6 + a1 * .4, corne);
+  vec3 px = dFdx(vP), py = dFdy(vP), ra = cross(py, n), rb = cross(n, px); float det = dot(px, ra); vec3 pli = sign(det) * (dFdx(h) * ra + dFdy(h) * rb); n = normalize(abs(det) * n - pli * uTaille * mix(.050, .080, corne) * (1. - loin * .8));
+  float fa = max(dot(n, V), 0.), bord = 1. - fa, creux = smoothstep(.15, 1.15, h);
+  vec3 alb = mix(mix(vec3(.014, .0125, .0135), vec3(.064, .058, .060), creux) * (.75 + .5 * smoothstep(-.4, .9, n.y)), mix(vec3(.20, .185, .17), vec3(.66, .62, .56), smoothstep(.34, .58, h)) , corne); alb *= mix(.55, 1., ao); alb = mix(alb, alb * vec3(.55, .60, .75), corne * (1. - ao) * .8);
+  float s = ombre(vP, n, .06), nl = max(dot(n, uSol), 0.); vec3 H = normalize(uSol + V), jour = uSolC * nl * s + autour(n) * ao * 1.15 + lueur(vP, n) * mix(.75, 1., corne), c = alb * jour;
+  c += (autour(reflect(-V, n)) * .5 + uSolC * s * pow(max(dot(n, H), 0.), 18.)) * mix(.045, .03, corne) * (.4 + creux) * ao;
+  // le brouillard s'accroche à son contour : c'est lui qui détache la silhouette du sol
+  c += (uBrumeC * .75 + vec3(.05)) * pow(bord, 3.) * (.55 + .45 * max(n.y, 0.)) * mix(.75, .35, corne) * (.35 + .65 * ao);
+  // une lumière froide dort sous la peau : elle bat à peine, saute quand il est touché, et le mange quand il disparaît
+  float ve = grain(r * vec3(1., .55, 1.) + 3.7, w, .34, 0.), fente = smoothstep(.012, .0, abs(ve - .5)) * (1. - corne) * (1. - ef) * smoothstep(.25, .75, a2 + .12), bat = .5 + .5 * sin(uTemps * 1.6 + vE.w * 40.);
+  c += ${FROID} * fente * ((.02 + .03 * bat) * (1. - loin) + vE.y * 1.6 + smoothstep(0., .25, vE.z) * (1. - vE.z) * 1.1); c = mix(c, c + ${FROID} * (.10 + .55 * pow(bord, 1.6)), vE.y);
+  // ce qui se défait en fumée : les bouts effilochés toujours, tout le corps à la fin
+  float f1 = grain(r + vec3(0., -uTemps * .20, uTemps * .05), w, .55, 0.), f2 = grain(r * 1.7 + vec3(uTemps * .06, -uTemps * .34, 0.), w, .8, 0.), fu = clamp((f1 * .6 + f2 * .4 - .5) * 2.6 + .5, 0., 1.), a = smoothstep(.0, .22, fu + 1.15 - ef * 1.55) * mix(1., smoothstep(.0, .30, fa + fu * .22), (1. - corne) * (.45 + .55 * ef));
+  float ne = smoothstep(.0, .35, vE.x * 1.35 - fu * .35); a *= ne;
+  if (vE.z > 0.) { float t = vE.z * 1.95 - .12 + (ef - .3) * .12, q = clamp((f1 * .55 + f2 * .45 - .5) * 2.4 + .5, 0., 1.), k = q - t; a *= smoothstep(-.30, .26, k) * (1. - vE.z * .35); c += ${FROID} * smoothstep(.16, .02, abs(k - .05)) * smoothstep(0., .12, vE.z) * (1. - vE.z) * .55; c = mix(c, uBrumeC * .55, smoothstep(.45, -.1, k) * .75); }
+  if (a < mix(.02, .45, smoothstep(0., .1, vE.z))) discard; gPale = mix(1., .55, vE.x); gl_FragColor = vec4(finir(c) * a, a); }`, { uOs, uOsT, uTaille }, {}, { ...SOLIDE, depthWrite: true, side: T.FrontSide });
+// aCoin : le coin de la carte, puis sa sorte : 0 un œil, 1 une bouffée de fumée, 2 l'ombre au sol
+const lueurs = (uOs, uOsT, uTaille) => L.matiere(SQUELETTE + /* glsl */ `attribute vec3 aCoin; attribute vec4 aCarte; varying vec3 vC; varying float vK, vI; uniform float uTaille;
+void main(){ mat3x4 m = os(aCarte.x); vC = aCoin; vE = aEtat; vI = aCarte.w; vR = position; vec3 dx = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), dy = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]), p = tourne(vec4(position, 1.) * m) * aImg.w + aLieu.xyz, V = normalize(cameraPosition - p); float r = aCarte.y * aImg.w;
+  if (aCoin.z < .5) { vec3 f = tourne(vec4(normalize(vec3(sin(aCarte.z), .30, cos(aCarte.z))), 0.) * m); vK = smoothstep(-.12, .35, dot(f, V)); r *= 3.4; p += V * r * .30 + (dx * aCoin.x + dy * aCoin.y) * r; vN = vec3(dot(tourne(vec4(1., 0., 0., 0.) * m), dx), dot(tourne(vec4(1., 0., 0., 0.) * m), dy), 0.); }
+  else if (aCoin.z < 1.5) { float t = fract(uTemps * .30 + vI * .37 + aEtat.w * 7.), z = aEtat.z; r *= (.95 + .75 * t) * (1. + sqrt(z) * 1.1); p += vec3(sin(t * 4. + vI * 9.) * .07, .02 + t * .42 + z * .45, 0.) * uTaille * aImg.w - tourne(vec3(0., 0., 1.)) * t * uTaille * .55 * aImg.w; vK = max(vI > 19.5 ? 0. : smoothstep(0., .25, t) * (1. - t) * .75, smoothstep(.04, .42, z) * smoothstep(1., .60, z) * .9); p += V * r * .25 + (dx * aCoin.x + dy * aCoin.y) * r; vN = vec3(0.); }
+  else { vK = 1. - smoothstep(.15, .7, aEtat.z); p = vec3(p.x, aLieu.y + .03, p.z) + tourne(vec3(aCoin.x * aCarte.y, 0., aCoin.y * aCarte.z)) * aImg.w; p += V * .22 * uTaille; vN = vec3(0.); }
+  vP = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
+/* glsl */ `varying vec3 vN, vR, vC; varying vec4 vE; varying float vK, vI; void main(){ float d = dot(vC.xy, vC.xy); if (d > 1.) discard;
+  if (vC.z < .5) { vec2 x = normalize(vN.xy + vec2(1e-4, 0.)), q = vec2(dot(vC.xy, x), dot(vC.xy, vec2(-x.y, x.x))); q.y -= abs(vI) > 50. ? 0. : .10 * vI * q.x * 2.; float cil = .85 + .15 * sin(uTemps * 1.9 + vE.w * 50.), am = length(q * vec2(3.9, 8.6)), k = (smoothstep(1.05, .70, am) * 1.25 + exp(-d * 10.) * .20 + exp(-d * 3.5) * .07 - .003) * vE.x * vE.x * vK * cil * (1. - smoothstep(.45, .8, vE.z)) * (1. + vE.y); float os = smoothstep(1.55, .55, length((q + vec2(0., .02)) * vec2(3.0, 4.6)) + (textureLod(uBruit, vC.xy * .3 + vI * .2, 1.).r - .5) * .5) * .90 * vE.x * smoothstep(-.05, .2, vK) * (1. - smoothstep(.1, .5, vE.z)); if (abs(vI) > 50.) k = 0.; if (abs(vI) > 50.) os *= .75; gl_FragColor = vec4(mix(vec3(.30, .74, 1.), vec3(.92, 1., 1.), smoothstep(1., .4, am)) * k + finir(vec3(.004)) * os, os); }
+  else if (vC.z < 1.5) { float b = textureLod(uBruit, vC.xy * .16 + vec2(vE.w + vI * .31, vI * .17 - uTemps * .05), 0.).r * .6 + textureLod(uBruit, vC.xy * .37 + vec2(-vI * .2, -uTemps * .09), 0.).r * .4, a = pow(1. - d, 1.5) * smoothstep(.34, .70, b + .18 - d * .16 + .12 * smoothstep(0., .3, vE.z) * (1. - vE.z)) * vE.x * vK * mix(.95, 1., vE.z); vec3 c = mix(mix(vec3(.010, .010, .013), uBrumeC * .30, .15 + .55 * (1. - b)), uBrumeC * (.35 + .5 * b), smoothstep(.0, .5, vE.z)); c += ${FROID} * .25 * smoothstep(.0, .3, vE.z) * (1. - vE.z) * b; if (a < .01) discard; gl_FragColor = vec4(finir(c) * a, a); }
+  else { float a = pow(1. - d, 1.4) * .62 * vE.x * vK; gl_FragColor = vec4(finir(vec3(.004)) * a, a); } }`, { uOs, uOsT, uTaille }, {}, { ...SOLIDE, depthWrite: false, side: T.DoubleSide });
+const demi = (() => { const f = new Float32Array(1), i = new Int32Array(f.buffer); return (v) => { f[0] = v; const x = i[0], s = (x >> 16) & 0x8000, e = ((x >> 23) & 255) - 112, m = x & 0x7fffff; return e <= 0 ? (e < -10 ? s : s | (((m | 0x800000) >> (1 - e)) + 0x1000) >> 13) : e > 30 ? s | 0x7bff : (s | (e << 10) | (m >> 13)) + ((m >> 12) & 1); }; })();
 export class Monstres {
-  constructor(m) { this.m = m; this.L = []; this.formes = {}; }
-  async charger() {
-    const b = await brut("monstres.bin"), j = new DataView(b).getUint32(0, true), D = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, j))), o = 4 + j;
-    for (const f of D.formes) {
-      const n = f.points, d = b.slice(o + f.ou, o + f.ou + n * 30 + (n % 2) * 2 + f.triangles * 6), X = new Float32Array(d, 0, n * 5), P = new Float32Array(n * 3), V = new Float32Array(n * 2); for (let i = 0; i < n; i++) { P.set(X.subarray(i * 5, i * 5 + 3), i * 3); V.set(X.subarray(i * 5 + 3, i * 5 + 5), i * 2); }
-      const A = (nom, a, k, norme = false) => g.setAttribute(nom, new T.BufferAttribute(a, k, norme)), g = new T.InstancedBufferGeometry(); A("position", P, 3); A("aPivot", V, 2); A("normal", new Int8Array(d, n * 20, n * 4), 4, true); A("aTeinte", new Uint8Array(d, n * 24, n * 4), 4, true); A("aMembre", new Uint8Array(d, n * 28, n * 2), 2, true); g.setIndex(new T.BufferAttribute(new Uint16Array(d, n * 30 + (n % 2) * 2, f.triangles * 3), 1));
-      this.ajouter(f, g, this.cartes(f.yeux.map(([x, y, z, gr, a, c]) => [[x, y, z], [gr * 25 / 255, 0], [a, c]])));
+  constructor(m, { pres = 5 } = {}) { this.m = m; this.L = []; this.F = {}; this.pres = pres; }
+  async charger(noms = MONSTRES) { await Promise.all(noms.map((n) => this.F[n] || this.lire(n))); return this; }
+  async lire(nom) {
+    const b = await brut("monstres/" + nom + ".bin"), j = new DataView(b).getUint32(0, true), D = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, j))), o = 4 + j, nb = D.os.length, H = D.rangees;
+    // les gestes : écarts d'une image à l'autre → rotation et place → trois lignes de matrice par os
+    const X = new Int16Array(b.slice(o + D.ou, o + D.ou + nb * 7 * H * 2)), G = new Uint16Array(nb * 3 * H * 4), q = new Float32Array(7); for (let i = 0; i < nb; i++) { const s = new Int16Array(7), [, px, py, pz] = D.os[i]; for (let r = 0; r < H; r++) { for (let k = 0; k < 7; k++) s[k] += X[(i * 7 + k) * H + r]; const l = Math.hypot(s[0], s[1], s[2], s[3]) || 1; for (let k = 0; k < 7; k++) q[k] = k < 4 ? s[k] / l : (s[k] / 32767) * D.echelle; const [x, y, z, w] = q, R = [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]; for (let k = 0; k < 3; k++) { const e = (r * nb * 3 + i * 3 + k) * 4; for (let c = 0; c < 3; c++) G[e + c] = demi(R[k * 3 + c]); G[e + 3] = demi(q[4 + k] - R[k * 3] * px - R[k * 3 + 1] * py - R[k * 3 + 2] * pz); } } }
+    const t = new T.DataTexture(G, nb * 3, H, T.RGBAFormat, T.HalfFloatType); t.minFilter = t.magFilter = T.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; const uOs = u(t), uOsT = u(new T.Vector2(nb * 3, H)), uTaille = u(D.taille), A = (g, n, a, k, nor) => g.setAttribute(n, new T.BufferAttribute(a, k, nor));
+    const inst = () => { const I = {}; for (const n of ["aLieu", "aEtat", "aImg"]) { I[n] = new T.InstancedBufferAttribute(new Float32Array(PLACES * 4), 4); I[n].setUsage(35048); } return I; }, met = (g, I) => { for (const n in I) g.setAttribute(n, I[n]); }, dessin = (g, mat, ordre) => { const d = new T.Mesh(g, mat); d.frustumCulled = false; d.visible = false; d.renderOrder = ordre; this.m.scene.add(d); return d; }, mat = peau(uOs, uOsT, uTaille);
+    const corps = D.corps.map((c) => { const n = c.points, W = new DataView(b, o + c.ou, n * 16), P = new Float32Array(n * 3), N = new Float32Array(n * 3), S = new Uint8Array(n * 4), O = new Float32Array(n * 4); for (let i = 0; i < n; i++) { const e = i * 16; for (let k = 0; k < 3; k++) { P[i * 3 + k] = (W.getInt16(e + k * 2, true) / 32767) * c.echelle + c.milieu[k]; N[i * 3 + k] = W.getInt8(e + 8 + k) / 127; } S[i * 4] = W.getUint8(e + 6); S[i * 4 + 1] = W.getUint8(e + 7); S[i * 4 + 2] = W.getUint8(e + 11); O[i * 4] = W.getUint8(e + 12); O[i * 4 + 1] = W.getUint8(e + 13); O[i * 4 + 2] = W.getUint8(e + 14) / 255; } const g = new T.InstancedBufferGeometry(), I = inst(); A(g, "position", P, 3); A(g, "normal", N, 3); A(g, "aSorte", S, 4, true); A(g, "aOs", O, 4); g.setIndex(new T.BufferAttribute(new Uint16Array(b.slice(o + c.ou + n * 16, o + c.ou + n * 16 + c.triangles * 6)), 1)); met(g, I); return { I, n: 0, o: dessin(g, mat, 11) }; });
+    const h = new T.InstancedBufferGeometry(), S = { position: [], aCoin: [], aCarte: [] }, ix = [], carte = (p, c, z) => { const k = S.position.length / 3; for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { S.position.push(...p); S.aCoin.push(x, y, z); S.aCarte.push(...c); } ix.push(k, k + 1, k + 2, k, k + 2, k + 3); }, E = D.taille, [bx, bz] = { rodeur: [0.36, 0.95], griffu: [0.62, 0.62], massif: [1.15, 1.05], colosse: [1.75, 2.1] }[nom], tronc = D.os.findIndex((q) => q[0] === "dos" || q[0] === "torse");
+    carte([0, 0.9, 0.05 * E], [tronc, bx, bz, 0], 2); D.volutes.forEach(([x, y, z, i, r], k) => carte([x, y, z], [i, r, 0, k], 1)); D.os.forEach(([a, x, y, z], i) => { if (/^(tete|cou|torse|dos|bassin|poitrail|queue2|avant|cuisse|main)/.test(a)) carte([x, y, z], [i, E * 0.26, 0, 20 + i], 1); });      /* celles-là n'apparaissent que lorsqu'il s'évapore */
+    for (const [x, y, z, r, i, cote, pente] of D.yeux) if (r < 0) carte([x, y, z], [i, -r, cote, 99], 0); else carte([x, y, z], [i, r, cote, Math.sign(x) * pente * 6], 0);
+    A(h, "position", new Float32Array(S.position), 3); A(h, "aCoin", new Float32Array(S.aCoin), 3); A(h, "aCarte", new Float32Array(S.aCarte), 4); h.setIndex(ix); const I = inst(); met(h, I);
+    this.F[nom] = { ...D, corps, halos: { I, n: 0, o: dessin(h, lueurs(uOs, uOsT, uTaille), 12) }, haut: Math.max(...D.os.map((q) => q[2])) }; return this.F[nom];
+  }
+  gestes(nom) { return this.F[nom].gestes; }
+  naitre(nom, o = {}) { const q = { nom, x: 0, y: 0, z: 0, cap: 0, taille: 1, presence: 0, coup: 0, brume: 0, graine: Math.random(), geste: "repos", t: 0, pas: Math.random(), av: null, k: 1, fondu: 0.2, ...o }; q.t = q.graine * this.F[nom].gestes.repos.d; this.L.push(q); return q; }
+  // la rangée de l'image où en est ce geste
+  rangee(q, g, t) { const G = this.F[q.nom].gestes[g]; if (g === "court" || g === "fuit") return G.debut + (q.pas - Math.floor(q.pas)) * G.images; const x = G.boucle ? (t / G.d) % 1 : Math.min(1, t / G.d); return G.debut + x * G.images; }
+  jouer(q, geste, { fondu = 0.16, vitesse = 1, puis = "repos", choc = null } = {}) { geste = DIT[geste] || geste; if (q.brume > 0 && geste !== "evapore") return q; const G = this.F[q.nom].gestes; if (q.geste === geste && G[geste].boucle) { q.vif = vitesse; return q; } q.av = this.rangee(q, q.geste, q.t); q.k = fondu > 0 ? 0 : 1; q.fondu = fondu; q.geste = geste; q.t = 0; q.vif = vitesse; q.puis = puis; q.choc = choc; if (geste === "encaisse") q.coup = 1; return q; }
+  // il a avancé de tant de mètres : ses pattes suivent
+  marche(q, metres) { const G = this.F[q.nom].gestes; q.pas += metres / ((G[q.geste]?.l || G.court.l) * q.taille); }
+  evaporer(q, fini = null) { if (q.geste === "evapore") return; this.jouer(q, "evapore", { fondu: 0.08 }); q.coup = 0.35; q.adieu = fini; }
+  // où porte le coup, en mètres devant lui, et à quel moment du geste
+  portee(nom) { const g = this.F[nom].gestes.frappe; return { devant: g.ou[2], haut: g.ou[1], quand: g.touche, dure: g.d }; }
+  avance(dt) {
+    for (const q of this.L) {
+      const G = this.F[q.nom].gestes, g = G[q.geste], avant = q.t; q.presence = Math.min(1, q.presence + dt / 1.1); q.t += dt * (q.vif || 1); q.k = Math.min(1, q.k + dt / Math.max(q.fondu, 1e-3)); q.coup *= Math.exp(-dt * 7);
+      if (q.geste === "frappe" && avant < g.touche && q.t >= g.touche && q.choc) { const c = Math.cos(q.cap), s = Math.sin(q.cap), [x, y, z] = g.ou.map((v) => v * q.taille); q.choc([q.x + c * x + s * z, q.y + y, q.z + c * z - s * x], q); }
+      if (q.geste === "evapore") { q.brume = Math.min(1, Math.max(0, (q.t - 0.10) / (DISPARAIT - 0.10))); if (q.brume >= 1 && !q.fini) { q.fini = true; q.adieu?.(q); } } else if (!g.boucle && q.t >= g.d) this.jouer(q, q.puis, { fondu: 0.22 });
     }
-    return this;
+    this.L = this.L.filter((q) => !q.fini);
   }
-  // les deux dessins d'une sorte : le corps, puis les yeux. Les places, l'état et le pas de chacun sont les mêmes pour les deux
-  ajouter(f, g, S, os) {
-    const h = new T.InstancedBufferGeometry(), A = (nom, k) => h.setAttribute(nom, new T.BufferAttribute(new Float32Array(S[nom]), k)); for (const [nom, k] of [["position", 3], ["aCoin", 3], ...(os ? [["aOs", 4], ["aPoids", 4]] : [["aMembre", 2], ["aPivot", 2]])]) A(nom, k); h.setIndex(S.ix);
-    const I = {}; for (const nom of ["aLieu", "aEtat", "aPas"]) { I[nom] = new T.InstancedBufferAttribute(new Float32Array(PLACES * 4), 4); I[nom].setUsage(35048); g.setAttribute(nom, I[nom]); h.setAttribute(nom, I[nom]); }
-    const q = { ...f, I, dessins: [new T.Mesh(g, peau(os)), new T.Mesh(h, lueurs(os))] }; q.dessins.forEach((o, i) => { o.frustumCulled = false; o.visible = false; o.renderOrder = 11 + i; this.m.scene.add(o); }); this.formes[f.nom] = q;
-  }
-  // quatre coins pour chaque œil, puis pour sa traînée ; plus : ce qui les attache à la tête
-  cartes(yeux) { const S = { position: [], aMembre: [], aCoin: [], aPivot: [], aOs: [], aPoids: [], ix: [] }; for (const z of [0, 1]) for (const [p, mb, pv, os = 0] of yeux) { const k = S.position.length / 3; for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { S.position.push(...p); S.aPivot.push(...pv); S.aMembre.push(...mb); S.aCoin.push(x, y, z); S.aOs.push(os, 0, 0, 0); S.aPoids.push(1, 0, 0, 0); } S.ix.push(k, k + 1, k + 2, k, k + 2, k + 3); } return S; }
-  // un monstre de plus : il vit dans cette liste, et rien d'autre ne le connaît
-  naitre(nom, o) { const q = { nom, x: 0, y: 0, z: 0, cap: 0, presence: 0, eclat: 0, defait: 0, graine: Math.random(), pas: Math.random(), ampleur: 1, taille: 1.35, coup: 0, ...o }; this.L.push(q); return q; }
   vider() { this.L.length = 0; this.ranger(); }
-  ranger() { for (const f of Object.values(this.formes)) { let n = 0; for (const q of this.L) { if (q.nom !== f.nom || q.presence <= 0 || q.defait >= 1 || n >= PLACES) continue; f.I.aLieu.setXYZW(n, q.x, q.y, q.z, q.cap); f.I.aEtat.setXYZW(n, q.presence, q.eclat, q.defait, q.graine); f.I.aPas.setXYZW(n, q.pas, q.ampleur, q.taille, q.coup); n++; } for (const a of Object.values(f.I)) a.needsUpdate = true; for (const o of f.dessins) { o.geometry.instanceCount = n; o.visible = n > 0; } } }
+  ranger() {
+    const c = this.m.camera.position; for (const q of this.L) { const f = this.F[q.nom]; q.d = V.set(q.x, q.y + f.haut * 0.5, q.z).distanceTo(c) / (f.haut * q.taille); } const pres = new Set([...this.L].sort((a, b) => a.d - b.d).filter((q) => q.d < 9).slice(0, this.pres)), O = [...this.L].sort((a, b) => b.d * this.F[b.nom].haut - a.d * this.F[a.nom].haut);
+    for (const [nom, f] of Object.entries(this.F)) {
+      const T_ = [...f.corps, f.halos]; for (const d of T_) d.n = 0;
+      for (const q of O) { if (q.nom !== nom || q.presence <= 0 || q.brume >= 1) continue; const b = this.rangee(q, q.geste, q.t), k = q.k * q.k * (3 - 2 * q.k), a = q.k < 1 ? q.av : b; for (const d of [f.corps[pres.has(q) ? 0 : 1], f.halos]) { if (d.n >= PLACES) continue; d.I.aLieu.setXYZW(d.n, q.x, q.y, q.z, q.cap); d.I.aEtat.setXYZW(d.n, q.presence, q.coup, q.brume, q.graine); d.I.aImg.setXYZW(d.n, a, b, k, q.taille); d.n++; } }
+      for (const d of T_) { d.o.geometry.instanceCount = d.n; d.o.visible = d.n > 0; if (d.n) for (const a of Object.values(d.I)) a.needsUpdate = true; }
+    }
+  }
 }
