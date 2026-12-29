@@ -23,7 +23,7 @@ c'est lui qui change quand le jeu change de forme. Les messages, eux, sont ceux 
 - `ecran.degats` : `choses[{ id, prix, manque }]`, `laisse` ; `ecran.quete`, `ecran.expedition`, `ecran.moment` ;
 - `ecran.pause` : le village se repose, sans jamais dire pourquoi. Ni vague ni pièce ; on peut bâtir et réparer ;
 - à la prochaine version du jeu acceptée, un seul oui ou non de plus : `platre`, le personnage porte un plâtre et une béquille. Jamais la date ;
-- `ecran.attaque` (null : rien ne vient, ou le village se repose) : `arrive`, `la` (les ombres sont là), `grande`, `ombres`, `force`, `arretees` et `passent`
+- `ecran.attaque` (null : rien ne vient, ou le village se repose) : `arrive`, `la` (les monstres sont là), `grande`, `ombres`, `force`, `arretees` et `passent`
   (en force : leur somme fait `force`), `choses` (ce qui sera abîmé), `cout`, `pieges` (posés), `offres[{ id, prix, manque, plus, non }]`, `conseil`.
   Rien n'est tiré au sort : ce qui est annoncé est ce qui se passe ;
 - `evenements[]` : ce que le dernier geste a fait (`{ type: "batir", id, etape, sur, niveau, fini }`…) ;
@@ -68,13 +68,15 @@ le jeu l'aura, il enverra `ouvrir` `{ quoi: "souvenirs" }` et donnera `village` 
 
 ## Une vague
 
-1. `ecran.attaque.la` est vrai : la scène peut commencer. Du cor de Ruben à l'arrivée des ombres sur la place, chaque piège touché envoie `poser` ; la réponse
-   redonne `ecran.attaque`, et avec elle les offres, ce qui passe et ce qui sera abîmé.
-2. Les ombres arrivent sur la place, ou l'on touche « Passer » : le jeu envoie `regarder`, une seule fois.
+À l'écran, on dit « monstres ». Les champs gardent leurs noms, `ombre` et `ombres`.
+
+1. Dès l'annonce, deux jours avant (`ecran.attaque` n'est plus null), et jusqu'au lancement, chaque piège touché envoie `poser` ; la réponse redonne `ecran.attaque`, et avec elle les offres,
+   ce qui passe et ce qui sera abîmé. Quand `ecran.attaque.la` est vrai, la scène peut commencer. Une fois `regarder` envoyé, plus aucun piège.
+2. Les monstres arrivent sur la place, ou l'on touche « Passer » : le jeu envoie `regarder`, une seule fois.
 3. L'événement `regarder` `{ id, ombres, grande, force, arretees, passent, pieges, entrent, coups, fuient, choses, crans, note, n, premiere }` est joué tel quel. « Passer » donne le même.
 
-   `entrent` : les ombres à montrer sur la place (jamais `passent`, qui est un poids). `coups[{ tour, ombre, chose }]` : la liste des coups, dans l'ordre, calculée une seule fois par le serveur ;
-   une ombre absente du tour suivant est tombée. `fuient` : celles qui s'enfuient dans la forêt à la fin. Tout ce qui est debout peut être abîmé, petits bâtiments compris.
+   `entrent` : les monstres à montrer sur la place (jamais `passent`, qui est un poids). `coups[{ tour, ombre, chose }]` : la liste des coups, dans l'ordre, calculée une seule fois par le serveur ;
+   un monstre absent du tour suivant est tombé. `fuient` : ceux qui s'enfuient dans la forêt à la fin. Tout ce qui est debout peut être abîmé, petits bâtiments compris.
 
 La page fermée entre les deux : les pièges payés restent posés, et la vague attend la prochaine ouverture. Un piège inutile est refusé, jamais payé.
 

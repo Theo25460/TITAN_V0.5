@@ -31,7 +31,7 @@ function* parties(n) {
         for (const r of ecran.finir) if (!r.manque) possibles.push({ v: "finir", id: r.id });
         for (const c of ecran.degats?.choses || []) if (!c.manque) possibles.push({ v: "reparer", id: c.id });
         if (ecran.degats && !ecran.degats.laisse) possibles.push({ v: "laisser" });
-        if (ecran.degats && ecran.degats.total <= s.pieces) possibles.push({ v: "reparer" });
+        if (ecran.degats?.tout) possibles.push({ v: "reparer" });
         if (ecran.expedition?.libre) possibles.push({ v: "partir" });
         if (ecran.quete?.etat === "offerte") possibles.push({ v: "accepter" }, { v: "refuser" });
         if (ecran.pacte) possibles.push({ v: "pactiser" });
@@ -56,8 +56,8 @@ test("douze parties de neuf mois : chaque geste proposé passe, chaque prix est 
     for (const b of ecran.batiments) if (b.non === null) assert.equal(V.agir(s, { v: "batir", id: b.id }).etat.pieces, s.pieces - b.prix);
     for (const r of ecran.finir) if (!r.manque) assert.equal(V.agir(s, { v: "finir", id: r.id }).etat.pieces, s.pieces - r.prix);
     for (const c of ecran.degats?.choses || []) if (!c.manque) assert.equal(V.agir(s, { v: "reparer", id: c.id }).etat.pieces, s.pieces - c.prix);
-    if (ecran.degats && ecran.degats.total <= s.pieces) assert.equal(V.agir(s, { v: "reparer" }).etat.pieces, s.pieces - ecran.degats.total);
-    if (ecran.degats?.tout) { const t = V.agir(s, { v: "reparer" }).etat; assert.deepEqual([s.pieces - t.pieces, ecran.degats.choses.length - (t.degats?.choses.length || 0)], [ecran.degats.tout.prix, ecran.degats.tout.n]); } else if (ecran.degats) assert.ok(ecran.degats.choses.every((c) => c.manque));
+    if (ecran.degats?.tout) assert.ok(s.pieces - ecran.degats.tout.prix >= ecran.degats.tout.garde, "les pièces gardées restent"); if (ecran.degats && ecran.degats.total <= s.pieces && !ecran.degats.tout?.garde && L.refus(s, { v: "reparer" }) !== "RESERVE") assert.equal(ecran.degats.tout.prix, ecran.degats.total);
+    if (ecran.degats?.tout) { const t = V.agir(s, { v: "reparer" }).etat; assert.deepEqual([s.pieces - t.pieces, ecran.degats.choses.length - (t.degats?.choses.length || 0)], [ecran.degats.tout.prix, ecran.degats.tout.n]); } else if (ecran.degats) { const non = L.refus(s, { v: "reparer" }); assert.ok(non === "RESERVE" || ecran.degats.choses.every((c) => c.manque) && non === "PIECES", non); }
     const a = ecran.attaque;
     if (a) {
       // La prévision dit exactement ce que la vague fera, et un piège arrête ce qu'il annonce.
@@ -174,6 +174,11 @@ test("après une vague, on nomme trois choses au plus, puis on compte ; un villa
   assert.equal(L.presage({ passent: 30, fuient: 12, choses, pieges: [] }).cle, "vague.tout");
   // Cent soixante-dix pièces pour quatre choses à 90 : la tour. Le reste attend, et les habitants en feront deux.
   const { degats } = L.ecran(abime(choses), "2027-02-01");
-  assert.deepEqual([degats.choses.map((c) => c.id), degats.tout, degats.aide], [["tour", "remparts", "auberge", "forge"], { n: 1, prix: 90 }, 2]);
-  assert.deepEqual(L.ecran({ ...abime(choses), pieces: 270 }, "2027-02-01").degats.tout, { n: 3, prix: 270 });
+  assert.deepEqual([degats.choses.map((c) => c.id), degats.tout, degats.aide], [["tour", "remparts", "auberge", "forge"], { n: 1, prix: 90, garde: 0 }, 2]);
+  assert.deepEqual(L.ecran({ ...abime(choses), pieces: 270 }, "2027-02-01").degats.tout, { n: 3, prix: 270, garde: 0 });
+  // Huit jours sans une étape : la prochaine reste payable, et le reste seulement sert à réparer.
+  const lent = { ...abime(choses), pieces: 400, progres: { ...s.progres, pose: "2027-01-24" } }, etape = V.aGarder(lent, "2027-02-01"), { tout } = L.ecran(lent, "2027-02-01").degats;
+  assert.ok(etape > 0); assert.deepEqual([tout.garde, tout.prix, tout.n], [etape, Math.floor((400 - etape) / 90) * 90, Math.floor((400 - etape) / 90)]);
+  const pauvre = { ...lent, pieces: etape };
+  assert.equal(L.refus(pauvre, { v: "reparer" }), "RESERVE"); assert.equal(L.ecran(pauvre, "2027-02-01").degats.tout, null);
 });

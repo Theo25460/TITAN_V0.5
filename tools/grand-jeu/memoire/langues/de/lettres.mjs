@@ -12,9 +12,9 @@ Ich redete mit dem Feuer. Es antwortete wenig. Aus Gewohnheit kochte ich Suppe f
 
 Gestern gab es nicht genug Schalen. Ich habe aus dem Deckel gegessen, im Stehen, an der Wand. Jemand erzählte eine Geschichte, die ich schon kannte. Ich habe sie bis zum Ende gehört.`,
 
-  "isaure/trois-pas": `Die Schatten sind am {date} vorbeigezogen. Sie haben etwas kaputt gemacht, und so etwas lässt sich reparieren.
+  "isaure/trois-pas": `Die Monster sind am {date} vorbeigezogen. Sie haben etwas kaputt gemacht, und so etwas lässt sich reparieren.
 
-Im Unterschlupf stand ich nah an der Tür. Durch den Spalt sah ich mein Feuer. Die ganze Welle zog daran vorbei, bis auf einen Schatten, der kleiner war. Drei Schritte davor blieb er stehen. Er hat nichts angerührt.
+Im Unterschlupf stand ich nah an der Tür. Durch den Spalt sah ich mein Feuer. Die ganze Welle zog daran vorbei, bis auf ein Monster, das kleiner war. Drei Schritte davor blieb es stehen. Es hat nichts angerührt.
 
 Ich glaube, ihm war kalt. Nächstes Mal lege ich ein Scheit mehr auf, bevor ich gehe.`,
 
@@ -54,7 +54,7 @@ Gestern bei Tisch habe ich gefragt, wer sich daran erinnert. Alle haben die Hand
 
 Die meisten waren damals noch gar nicht da. Ich habe ihnen so oft von diesem Tag erzählt, dass sie glauben, sie hätten ihn erlebt. Ich lasse sie. Sie erzählen ihn besser als ich.`,
 
-  "isaure/la-louche": `Der große Schatten ist am {date} vorbeigezogen. Als wir den Unterschlupf wieder aufmachten, wollte niemand nach Hause.
+  "isaure/la-louche": `Das große Monster ist am {date} vorbeigezogen. Als wir den Unterschlupf wieder aufmachten, wollte niemand nach Hause.
 
 Wir haben uns ums Feuer gesetzt, dicht beieinander, ohne viel zu reden. Jemand nahm noch einmal Suppe. Dann noch jemand. Am Ende war nur noch der Rest im Topf, und wir haben uns um die Kelle gestritten.
 
@@ -148,11 +148,11 @@ Um den jungen Apfelbaum habe ich eine Schnur gebunden, mit einem Knoten da, wo s
 
 Ich dachte mir, du vielleicht auch nicht.`,
 
-  "marthe/salade": `Am {date} kam eine Schattenwelle aus dem Nebel. Als wir den Unterschlupf wieder aufmachten, war nichts kaputt.
+  "marthe/salade": `Am {date} kam eine Monsterwelle aus dem Nebel. Als wir den Unterschlupf wieder aufmachten, war nichts kaputt.
 
 In meinem Gemüsegarten lag das Gras flach, von einem Ende bis zum anderen. Und weiter hinten, ganz für sich, war eine kleine Spur. Sie lief geradewegs auf einen Salat zu und dann einmal um ihn herum.
 
-Man hat mir gesagt, vor den Schatten soll man Angst haben. Ich habe es den ganzen Tag versucht. Bei dem da gelingt es mir nicht.`,
+Man hat mir gesagt, vor den Monstern soll man Angst haben. Ich habe es den ganzen Tag versucht. Bei dem da gelingt es mir nicht.`,
 
   "marthe/fraise": `Es ist Sommer. Ich habe die erste Erdbeere gefunden und sie dir aufgehoben.
 
@@ -392,7 +392,7 @@ Das ist wichtig, weil Papa sagt, es war ein Fisch.`, {
     fermes: ["Zu", "Du machst unter Wasser die Augen zu. Nicht schlimm, ich sag dir, was da ist."],
   }],
 
-  "nine/courage": `Hier ist Nine. Der große Schatten ist weg. Ich hatte keine Angst.
+  "nine/courage": `Hier ist Nine. Das große Monster ist weg. Ich hatte keine Angst.
 
 Im Unterschlupf ist es dunkel, und alle flüstern. Marthe hat meine Hand gehalten, ganz fest. Ihre Hand hat gezittert. Da hab ich ihr meinen Stein geliehen, den, der Mut heißt.
 
@@ -459,7 +459,7 @@ Die Leute werden sagen, ein paar Sekunden, das ist doch nichts. Ich warte mein L
 
 Wenn jemand irgendwo {n} davon findet, lege ich den Hammer hin.`,
 
-  "thais/la-porte": `Der große Schatten ist am {date} vorbeigezogen, und mir zittern immer noch die Arme.
+  "thais/la-porte": `Das große Monster ist am {date} vorbeigezogen, und mir zittern immer noch die Arme.
 
 Im Unterschlupf halte ich die Tür. Ich habe die Schulter dagegengestemmt und gedrückt, so fest ich konnte, ohne zu wissen, ob auf der anderen Seite jemand war. Niemand sprach.
 

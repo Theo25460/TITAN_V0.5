@@ -55,6 +55,7 @@ html, body { margin: 0; height: 100%; background: #9fc3e6; overflow: hidden; } #
 .arbre-souvenirs:not([data-etat="dedans"]) header, .arbre-souvenirs:not([data-etat="dedans"]) [data-r="tri"], .arbre-souvenirs:not([data-etat="dedans"]) [data-r="mot"] { opacity: 0; }
 .arbre-souvenirs header, .arbre-souvenirs [data-r="tri"], .arbre-souvenirs [data-r="mot"] { transition: opacity .4s; }
 .arbre-souvenirs header { position: absolute; top: var(--haut); left: 0; right: 0; height: 60px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; z-index: 2; }
+.arbre-souvenirs header .rond[hidden] { display: grid !important; visibility: hidden; } /* sa place reste : le mois est au milieu */
 .arbre-souvenirs .rond { width: 44px; height: 44px; display: grid; place-items: center; }
 .arbre-souvenirs .rond svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 5px rgba(9, 12, 16, .7)); }
 .arbre-souvenirs h1 { font-size: 16px; line-height: 22px; font-weight: 600; text-shadow: 0 0 10px rgba(9, 12, 16, .85); }

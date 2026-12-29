@@ -2,7 +2,7 @@
 <html lang="fr">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'wasm-unsafe-eval' 'sha256-+7k3m9I+yW3+VD8GxVDpNp+K4VZ/HvPdo9K6O8X4NU4=' 'sha256-LY26KCeJaCxcZXlxCYp+PerfnD6S9Q3eqMcDI/NHSK0='; style-src 'sha256-L56fA47Nvh8++0L/CJ78ZhbbY5OBAAlcxVoOh1zDNf0='; img-src data:; font-src data:; worker-src blob:; connect-src 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'wasm-unsafe-eval' 'sha256-+7k3m9I+yW3+VD8GxVDpNp+K4VZ/HvPdo9K6O8X4NU4=' 'sha256-LY26KCeJaCxcZXlxCYp+PerfnD6S9Q3eqMcDI/NHSK0='; style-src 'sha256-BdCFtrab92zg2GO7tpxZZw4FkuDeqJKPr7q9VbJaVQo='; img-src data:; font-src data:; worker-src blob:; connect-src 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="description" content="Le jeu du village de TITAN, montré dans l’onglet Aventure." />
@@ -64,6 +64,7 @@ html, body { margin: 0; height: 100%; background: #9fc3e6; overflow: hidden; } #
 .arbre-souvenirs:not([data-etat="dedans"]) header, .arbre-souvenirs:not([data-etat="dedans"]) [data-r="tri"], .arbre-souvenirs:not([data-etat="dedans"]) [data-r="mot"] { opacity: 0; }
 .arbre-souvenirs header, .arbre-souvenirs [data-r="tri"], .arbre-souvenirs [data-r="mot"] { transition: opacity .4s; }
 .arbre-souvenirs header { position: absolute; top: var(--haut); left: 0; right: 0; height: 60px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; z-index: 2; }
+.arbre-souvenirs header .rond[hidden] { display: grid !important; visibility: hidden; } /* sa place reste : le mois est au milieu */
 .arbre-souvenirs .rond { width: 44px; height: 44px; display: grid; place-items: center; }
 .arbre-souvenirs .rond svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 5px rgba(9, 12, 16, .7)); }
 .arbre-souvenirs h1 { font-size: 16px; line-height: 22px; font-weight: 600; text-shadow: 0 0 10px rgba(9, 12, 16, .85); }

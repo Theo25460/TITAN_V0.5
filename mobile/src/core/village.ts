@@ -47,7 +47,7 @@ export type VillagePhrase = { cle: string; n?: number; jour?: string };
 export type VillageVerbe = "geste.construire" | "geste.continuer";
 export type VillageEcran = {
   pieces: number; etapes: number; geste: { genre: "reprendre" | "defendre" | "batir" | "choisir" | "seance"; id?: string; prix?: number; etape?: number; sur?: number; phase?: number; manque?: number; verbe?: VillageVerbe };
-  batiments: VillageBatiment[]; degats: { laisse: boolean; dabord: string | null; tout: { n: number; prix: number } | null; aide: number; total: number; plusTard: number; possible: boolean; choses: { id: string; prix: number; manque: number }[] } | null;
+  batiments: VillageBatiment[]; degats: { laisse: boolean; dabord: string | null; tout: { n: number; prix: number; garde: number } | null; aide: number; total: number; plusTard: number; possible: boolean; choses: { id: string; prix: number; manque: number }[] } | null;
   finir: { id: string; prix: number; manque: number }[]; attaque: VillageVague | null;
   quete: { etat: string; but: number; fait: number } | null; expedition: { dehors: number[]; libre: boolean } | null; gens: string[]; moment: { id: string; qui: string; texte: string } | null;
   pause: boolean; sansPieces: string | null; malus: { quoi: string; id: string | null; fin: string | null } | null; pacte: boolean; annuler: boolean;

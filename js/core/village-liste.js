@@ -10,7 +10,7 @@
     try { V().agir(etat, action); return null; } catch (e) { return e.code || "INCONNU"; }
   }
   const ENTIERS = 3; // choses abîmées que l'on nomme encore une à une
-  /** La vague annoncée, telle qu'elle arrivera si rien ne change, et les pièges à poser, une fois les ombres là. Une vague pas encore annoncée ne se montre pas ; au repos, elle attend. */
+  /** La vague annoncée, telle qu'elle arrivera si rien ne change, et les pièges à poser, de l'annonce au lancement. Une vague pas encore annoncée ne se montre pas ; au repos, elle attend. */
   function vague(s, jour) {
     const v = V(), { arrive } = s.attaque;
     if (!arrive || s.pause || !(s.progres.dit || arrive <= jour)) return null;
@@ -18,7 +18,7 @@
     return {
       arrive, la, grande: p.grande, ombres: p.ombres, force: p.force, arretees: p.force - p.passent, passent: p.passent, fuient: p.fuient, choses: p.choses, cout: p.cout, pieges: poses,
       // plus : ce qu'un piège de plus arrêterait. Rien à vendre quand la tour et le rempart suffisent.
-      offres: la && p.passent ? Object.entries(v.PIEGES).map(([id, { prix }]) => ({ id, prix, manque: Math.max(0, prix - s.pieces), plus: v.arret(s, [...poses, id]) - v.arret(s, poses), non: refus(s, { v: "poser", piege: id }) })) : [],
+      offres: p.passent ? Object.entries(v.PIEGES).map(([id, { prix }]) => ({ id, prix, manque: Math.max(0, prix - s.pieces), plus: v.arret(s, [...poses, id]) - v.arret(s, poses), non: refus(s, { v: "poser", piege: id }) })) : [],
       conseil: mieux?.pieges.length ? { pieges: mieux.pieges, prix: mieux.prix } : null,
     };
   }
@@ -27,7 +27,7 @@
     const { prochain, ouvert, empeche, debord, OUVRE, NIVEAUX_AVANT, niveaux } = V(), p = prochain(s, id), non = empeche(s, id, jour), niveau = s.batiments[id] || 0;
     const attend = !p || ouvert(s, id) ? null : niveau ? { niveaux: NIVEAUX_AVANT[niveau] - niveaux(s.batiments) } : OUVRE[id];
     return { id, niveau, vers: p?.niveau || null, etape: p?.etape || 0, sur: p?.sur || 0, phase: p?.phase ? V().PHASES.indexOf(p.phase) + 1 : 0, prix: p?.prix || 0, manque: Math.max(0, (p?.prix || 0) - s.pieces), commence: Boolean(s.progres.poses[id]), non, attend,
-      // Un village plus grand attire plus d'ombres : le dire avant l'étape qui fait passer la première.
+      // Un village plus grand attire plus de monstres : le dire avant l'étape qui fait passer la première.
       fragile: Boolean(p) && p.etape === p.sur && !["tour", "remparts"].includes(id) && !debord(s) && debord(s, id) > 0 };
   }
   /** Le bouton du moment, un seul : { genre, id?, prix?, manque? }. genre : reprendre, defendre, batir (un chantier), choisir (plusieurs) ou seance. */
@@ -54,14 +54,14 @@
   const verbe = ({ niveau, etape }) => (niveau || etape > 1 ? "geste.continuer" : "geste.construire");
 
   function toutReparer(s) {
-    try { const e = V().agir(s, { v: "reparer" }).evenements.find((x) => x.type === "reparer"); return { n: e.crans, prix: e.prix }; } catch { return null; }
+    try { const e = V().agir(s, { v: "reparer" }).evenements.find((x) => x.type === "reparer"); return { n: e.crans, prix: e.prix, garde: e.garde || 0 }; } catch { return null; }
   }
   /** Tout l'écran, pour un état déjà amené à « jour ». moment : ce que rend TitanVillageVie.aVoir(). */
   function ecran(s, jour, { moment = null } = {}) {
     const v = V(), batiments = Object.keys(v.BATIMENTS).map((id) => batiment(s, id, jour));
     const ordre = s.degats && [...new Set([...(s.dabord || []).filter((id) => s.degats.choses.includes(id)), ...s.degats.choses.map((id) => [id, v.prixReparation(id, s.batiments, s.tarif)]).sort((a, b) => a[1] - b[1]).map((x) => x[0])])];
     const degats = s.degats && {
-      // Payer tout ce que la bourse permet, la tour et le rempart d'abord : { n, prix }, ou null. Et ce que les habitants feront la prochaine semaine active.
+      // Payer tout ce que la bourse permet, la tour et le rempart d'abord : { n, prix, garde }, ou null. garde : les pièces laissées de côté pour la prochaine étape. Et ce que les habitants feront la prochaine semaine active.
       tout: toutReparer(s), aide: Math.ceil(ordre.length / (s.equipe || Infinity)),
       laisse: Boolean(s.degats.laisse), total: v.note(s),
       // Laisser faire est gratuit ; finir plus tard se paie une fois par bâtiment, avant son niveau suivant.

@@ -256,7 +256,7 @@ const VERSION = 1;
 const PAR_MOIS = 6; // six par mois au plus
 const ESPACE = { grand: 0, moyen: 4, petit: 9 }; // jours au moins depuis le souvenir d'avant, selon l'importance
 const MOYENS = 3; // plus de grands souvenirs que cela dans le mois : les moyens attendent
-const VAGUES_ECART = 120; // jours au moins avant qu'une grande ombre de plus soit racontée
+const VAGUES_ECART = 120; // jours au moins avant qu'un grand monstre de plus soit racontée
 const RECORD_ECART = 60; // jours au moins entre deux « plus longues » du même genre
 const GARDER = [12, 22]; // un mois sans rien de marquant garde quand même un jour : à partir du 12 s’il n’y a rien, du 22 s’il n’y en a qu’un
 
@@ -284,7 +284,7 @@ const CHOIX_ATTENDRE = 14; // jours avant qu'un habitant reparle de la réponse 
 /* ---------------------------------------------------------------- l'arbre */
 const LANTERNES = 12;
 /* ---------------------------------------------------------------- le temps de construction */
-const TEMPS = { semaines: 8, historique: 4, vides: 2, irregulier: 0.6, visites: [1.1, 1.6], loin: 26 };
+const TEMPS = { semaines: 8, historique: 4, vides: 2, irregulier: 0.6, visites: [1.1, 1.8], loin: 26 };
 return { REGLES_DU_VILLAGE, VERSION, PAR_MOIS, ESPACE, MOYENS, VAGUES_ECART, RECORD_ECART, GARDER, CADENCE, LONGS_ECART, CHOIX_ATTENDRE, LANTERNES, TEMPS };
   })();
   M["memoire/journal.mjs"] = (() => {
@@ -310,8 +310,8 @@ function lireJournal(lignes) {
   return out;
 }
 
-/** Une vague d'ombres vient chaque semaine : on ne raconte que la première, la première grande ombre, la première casse, la première fois que tout tient ensuite,
-    puis une grande ombre de temps en temps. avant : les vagues déjà passées. */
+/** Une vague de monstres vient chaque semaine : on ne raconte que la première, la premier grand monstre, la première casse, la première fois que tout tient ensuite,
+    puis un grand monstre de temps en temps. avant : les vagues déjà passées. */
 function marquante(avant, a) {
   const casse = (x) => x.crans > 0 && !x.grande, derniere = avant.findLast((x) => x.marquante);
   if (!avant.length) return true;
@@ -640,11 +640,11 @@ const BATI = {
 const HUITIEME = "C’est le {rang} bâtiment. On commence à pouvoir s’y perdre.";
 const RANGS = { 6: "sixième", 7: "septième", 8: "huitième", 9: "neuvième", 10: "dixième", 11: "onzième" };
 const COMPLET = ["Tout est bâti", "Quelqu’un balayait des copeaux. Quelqu’un d’autre demandait ce qu’on mangeait."];
-/** Les vagues d’ombres : la première, puis la première que mène une grande ombre. */
+/** Les vagues de monstres : la première, puis la première que mène un grand monstre. */
 const ATTAQUE = {
-  tient: ["La première vague d’ombres", "Elle est sortie du brouillard. On a attendu au refuge, et le rempart a tenu."], tientSans: ["La première vague d’ombres", "Elle est sortie du brouillard. On a attendu au refuge, et rien n’a cassé."],
-  casse: ["La première vague d’ombres", "Elle est sortie du brouillard. On a attendu au refuge. Puis tout le monde a pris un marteau."],
-  geant: ["La grande ombre", "Toute une vague la suivait. Au refuge, on s’est comptés trois fois. On était tous là."],
+  tient: ["La première vague de monstres", "Elle est sortie du brouillard. On a attendu au refuge, et le rempart a tenu."], tientSans: ["La première vague de monstres", "Elle est sortie du brouillard. On a attendu au refuge, et rien n’a cassé."],
+  casse: ["La première vague de monstres", "Elle est sortie du brouillard. On a attendu au refuge. Puis tout le monde a pris un marteau."],
+  geant: ["Le grand monstre", "Toute une vague le suivait. Au refuge, on s’est comptés trois fois. On était tous là."],
 };
 /** Une année de plus. {n} : combien de personnes vivent ici. */
 const AN = [["Un an", "Il y a un an, il n’y avait ici qu’un puits cassé. Aujourd’hui, {n} personnes viennent y boire."], ["Deux ans", "Personne ne se souvient du silence."], ["Trois ans", "Les enfants des premières graines font de l’ombre."], ["Quatre ans", "On ne dit plus « le village ». On dit « chez nous »."]];
@@ -830,7 +830,7 @@ function moments(seances, jour, complet, nomDuSport, { mots: { enChiffres }, bul
 /** Qui donne son nom à la séance : une première fois passe toujours avant un temps. */
 const RANG = ["premier", "distance", "temps", "plus", "cumul", "compte"];
 const rang = (m) => RANG.findIndex((r) => m.id.startsWith(r));
-/** Ce qui n'a pas sa place dans une bulle : une vague d'ombres raconte des dégâts, une saison revient toute seule. */
+/** Ce qui n'a pas sa place dans une bulle : une vague de monstres raconte des dégâts, une saison revient toute seule. */
 const PAS_ICI = /^(vague|saison-)/;
 
 /**

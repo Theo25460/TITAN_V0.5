@@ -2,13 +2,13 @@
 import * as C from "../calcul.mjs";
 import { dateDe as date, enChiffres, grand } from "../../../../memoire/langues/de/mots.mjs";
 
-export const NOMS = Object.freeze({ tour: "der Wachturm", remparts: "der Wall", auberge: "das Gasthaus", forge: "die Schmiede", ecurie: "der Stall", infirmerie: "die Krankenstube", renard: "der Fuchsbau", marche: "der Markt", cloture: "der Zaun", four: "der Backofen", moulin: "die Mühle", scene: "die kleine Bühne" });
+export const NOMS = Object.freeze({ puits: "der Brunnen", tour: "der Wachturm", remparts: "der Wall", auberge: "das Gasthaus", forge: "die Schmiede", ecurie: "der Stall", infirmerie: "die Krankenstube", renard: "der Fuchsbau", marche: "der Markt", cloture: "der Zaun", four: "der Backofen", moulin: "die Mühle", scene: "die kleine Bühne" });
 const cas = (vers) => (id) => { const [article, ...nom] = NOMS[id].split(" "), t = nom.join(" "); return `${vers[article]} ${vers.die === "der" ? t.replace("kleine", "kleinen") : t}`; };
-const den = cas({ der: "den", die: "die", das: "das" }), dem = cas({ der: "dem", die: "der", das: "dem" }); // « den Wall », « nach der kleinen Bühne »
+export const den = cas({ der: "den", die: "die", das: "das" }), dem = cas({ der: "dem", die: "der", das: "dem" }); // « den Wall », « nach der kleinen Bühne »
 export const PHASES = ["das Fundament", "die Mauern", "das Dach"], NOMS_PIEGES = Object.freeze({ lanternes: "Laternen", clochettes: "Glöckchen", braises: "Glut" });
 export const EFFETS = Object.freeze({
-  tour: ["sein Licht hält 4 Schatten auf", "sein Licht hält 12 Schatten auf", "sein Licht hält 21 Schatten auf"],
-  remparts: ["Holz: hält 3 Schatten auf", "Stein: hält 10 Schatten auf", "Stein und Eisen: hält 16 Schatten auf"],
+  tour: ["sein Licht hält 4 Monster auf", "sein Licht hält 12 Monster auf", "sein Licht hält 21 Monster auf"],
+  remparts: ["Holz: hält 3 Monster auf", "Stein: hält 10 Monster auf", "Stein und Eisen: hält 16 Monster auf"],
   auberge: ["der Abenteurer kommt alle zwei Wochen vorbei", "du wählst zwischen zwei Quests", "seine Quests führen an einen versteckten Ort"],
   forge: ["Fallen bremsen 10 % stärker", "20 % stärker", "30 % stärker"],
   ecurie: ["jemand geht auf Expedition", "du wählst das Ziel", "zwei sind gleichzeitig unterwegs"],
@@ -27,42 +27,44 @@ export function attend(s, id, jour) {
   if (a.non === "PIECES") return `Es ${a.n === 1 ? "fehlt" : "fehlen"} ${pieces(a.n)}. Das kann warten.`;
   if (a.non === "OUVRE") return a.habitant ? `Hier fehlt noch jemand: ${QUI[a.habitant]}.` : `${grand(NOMS[id])} kommt nach ${dem(a.batiment)}.`;
   if (a.non === "TROP_TOT") return `Noch ${a.n} Level woanders, dann geht es.`;
-  return { FINI: "Es ist fertig, und es ist schön.", PAUSE: "Das Dorf macht Pause.", ABIME: "Zuerst wird repariert.", ATTAQUE: "Die Schatten sind da. Zuerst in den Unterschlupf.", BOUGER: "Der nächste Schritt kommt, wenn du wieder aktiv bist." }[a.non] || "";
+  return { FINI: "Es ist fertig, und es ist schön.", PAUSE: "Das Dorf macht Pause.", ABIME: "Zuerst wird repariert.", ATTAQUE: "Die Monster sind da. Zuerst in den Unterschlupf.", BOUGER: "Der nächste Schritt kommt, wenn du wieder aktiv bist." }[a.non] || "";
 }
-/* ---------------------------------------------------------------- les vagues d'ombres */
-export const approche = (s) => { const v = C.vague(s); return `${v.ombres} Schatten ${v.ombres > 1 ? "kommen" : "kommt"} am ${date(s.attaque.arrive)} aus dem Nebel.${v.grande ? " Ein großer Schatten führt sie an." : ""}`; };
+/* ---------------------------------------------------------------- les vagues de monstres */
+export const approche = (s) => { const v = C.vague(s); return `${v.ombres} Monster ${v.ombres > 1 ? "kommen" : "kommt"} am ${date(s.attaque.arrive)} aus dem Nebel.${v.grande ? " Ein großes Monster führt sie an." : ""}`; };
 export function prevue(s) {
   const v = C.vague(s), n = v.choses.length;
   if (!v.passent) return C.avecPieges(s) ? "Das Licht des Turms und deine Fallen reichen aus." : "Der Turm und der Wall reichen aus, ohne Fallen.";
   if (C.toutTombe(v)) return `Die Welle ist zu stark für das Dorf. Alles wird zu reparieren sein, für ${pieces(v.cout)}.`;
   return `Die Welle ist zu stark für das Dorf.${n ? ` ${LETTRES[n]} ${n > 1 ? "werden" : "wird"} zu reparieren sein, für ${pieces(v.cout)}.` : ""}`;
 }
-export const piege = (id) => `${grand(NOMS_PIEGES[id])}: ${pieces(C.prixPiege(id))}. Die Schatten werden langsamer, und der Turm hat mehr Zeit.`;
+export const piege = (id) => `${grand(NOMS_PIEGES[id])}: ${pieces(C.prixPiege(id))}. Die Monster werden langsamer, und der Turm hat mehr Zeit.`;
 export function conseiller(s) {
   const c = C.conseille(s);
   return c && `Am günstigsten: ${liste(c.pieges.map(([p, n]) => `${["", "", "zweimal ", "dreimal "][n]}${NOMS_PIEGES[p]}`))}, für ${pieces(c.prix)}. ${c.reste ? "Es bleibt etwas zu reparieren." : "Nichts käme durch."}`;
 }
 export function fragile(s, id = null) { const f = C.fragile(s, id); return f && `${f === "apres" ? `Nach ${dem(id)} kommt eine gewöhnliche Welle durch.` : "Eine gewöhnliche Welle kommt schon durch."} Der Turm oder der Wall könnte sie aufhalten.`; }
 export function apres(e) {
-  if (!e.passent) return `Die Schatten sind zurück im Nebel. Nichts ist kaputt. ${pieces(e.n)} für das Dorf.`;
-  return `${e.fuient ? "Die Schatten sind in den Wald geflohen. " : ""}Alle sind wieder aus dem Unterschlupf heraus.${e.crans ? ` ${LETTRES[e.crans]} ${e.crans > 1 ? "sind" : "ist"} zu reparieren.` : " Sonst ist nichts kaputt."}`;
+  if (!e.passent) return `Die Monster sind zurück im Nebel. Nichts ist kaputt. ${pieces(e.n)} für das Dorf.`;
+  return `${e.fuient ? "Die Monster sind in den Wald geflohen. " : ""}Alle sind wieder aus dem Unterschlupf heraus.${e.crans ? ` ${LETTRES[e.crans]} ${e.crans > 1 ? "sind" : "ist"} zu reparieren.` : " Sonst ist nichts kaputt."}`;
 }
 export function laisserFaire(s) { const { choses, equipe, reste } = C.laisse(s); return `Die Bewohner machen lassen: kostenlos. ${equipe > 1 ? `In deiner nächsten aktiven Woche beheben sie ${LETTRES[equipe].toLowerCase().replace("schäden", "Schäden")}.` : choses > 1 ? "Sie schaffen eine Reparatur für jede aktive Woche." : "In deiner nächsten aktiven Woche ist es fertig."}${reste ? ` Vor dem nächsten Ausbau ${reste === 1 ? "bleibt" : "bleiben"} ${pieces(reste)} zu zahlen.` : ""}`; }
+/** Sous « Tout réparer », quand le jeu garde de quoi bâtir. */
+export const onGarde = (s, jour) => { const n = C.garde(s, jour); return n ? `Wir behalten ${pieces(n)} für deinen nächsten Bau.` : null; };
 export const signerPacte = () => `Den Pakt schließen: Dein Wall ist ${C.MALUS.pacte.jours / 7} Wochen lang ein Level schwächer. Dafür gibt es eine seltene Seite, wenn eine Welle kommt.`;
 export const malus = (s) => (s.malus ? `Der Pakt gilt bis zum ${date(s.malus.fin)}. Ein Level weniger für den Wall, dann eine seltene Seite. Du kannst ihn brechen, ohne die Seite.` : null);
 export const RENSEIGNEMENT = "Ein Hinweis: der Weg der nächsten Welle. Laternen warten dort schon auf sie.";
 /* ---------------------------------------------------------------- le repos : jamais sa raison */
-export const avantArret = () => `Das Dorf ruht sich mit dir aus. Kein Schatten kommt, und nichts geht verloren. Es kommen auch keine Taler dazu, mindestens ${C.SANS_PIECES} Tage lang. Deine Taler kannst du weiter ausgeben.`;
+export const avantArret = () => `Das Dorf ruht sich mit dir aus. Kein Monster kommt, und nichts geht verloren. Es kommen auch keine Taler dazu, mindestens ${C.SANS_PIECES} Tage lang. Deine Taler kannst du weiter ausgeben.`;
 export const arrete = () => "Das Dorf wartet auf dich. Nimm dir die Zeit, die du brauchst.";
 export const rouvert = (e, jour) => (!e.vague ? "Das Dorf macht weiter. Nichts hat sich geändert."
-  : `Das Dorf macht weiter. ${e.pieces > jour ? `Die Taler kommen am ${date(e.pieces)} zurück. ` : ""}${e.vague > jour ? `Keine Schatten vor dem ${date(e.vague)}.` : "Die Schatten haben im Nebel gewartet. Sie sind da."}`);
+  : `Das Dorf macht weiter. ${e.pieces > jour ? `Die Taler kommen am ${date(e.pieces)} zurück. ` : ""}${e.vague > jour ? `Keine Monster vor dem ${date(e.vague)}.` : "Die Monster haben im Nebel gewartet. Sie sind da."}`);
 /* ---------------------------------------------------------------- réparer, bâtir, la caravane */
 export const reparerTout = (s) => { const r = C.tout(s); return `Alles reparieren: ${pieces(r.prix)}${r.planches ? ", Bretter schon abgezogen" : ""}.${r.rouvre ? " Das Dorf öffnet sofort wieder." : ""}`; };
 export const reparerUne = (s, id) => { const r = C.une(s, id); return `Nur ${den(id)} reparieren: ${pieces(r.prix)}.${r.rouvre ? " Das Dorf öffnet sofort wieder." : ""}${r.reste ? " Um den Rest kümmern sich die Bewohner." : ""}`; };
 export const batir = (s, id) => { const b = C.bati(s, id); return `${grand(NOMS[id])}, Level ${b.niveau}: ${pieces(b.prix)}${b.enPlus ? `, davon ${enChiffres(b.enPlus)} für die letzten Reparaturen` : ""}.`; };
 export function rempart(s, id = null) {
   const r = C.rempart(s, id); if (!r) return null;
-  return `${r.apres ? `Baust du zuerst ${den(id)}, wird dein Wall zu schwach.` : "Dein Wall ist zu schwach."} Eine Schattenwelle hinterlässt dann einen Schaden.${!r.niveau ? "" : r.encore ? ` Das nächste Level öffnet nach ${r.encore} ${r.encore > 1 ? "weiteren Bauten" : "weiteren Bau"}.` : ` Level ${r.niveau} kostet ${pieces(r.prix)}.`}`;
+  return `${r.apres ? `Baust du zuerst ${den(id)}, wird dein Wall zu schwach.` : "Dein Wall ist zu schwach."} Eine Monsterwelle hinterlässt dann einen Schaden.${!r.niveau ? "" : r.encore ? ` Das nächste Level öffnet nach ${r.encore} ${r.encore > 1 ? "weiteren Bauten" : "weiteren Bau"}.` : ` Level ${r.niveau} kostet ${pieces(r.prix)}.`}`;
 }
 export const CARAVANE = Object.freeze({
   planches: `Bretter: ${C.PLANCHES} Taler weniger bei deiner nächsten Reparatur.`,

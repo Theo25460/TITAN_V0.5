@@ -53,7 +53,8 @@ test("les phrases du jeu : les mêmes mots que la relecture des traductions", as
   for (const langue of ["en", "de"]) {
     const jeu = await import(`../tools/grand-jeu/phrases/langues/village/${langue}/jeu.mjs`);
     for (const [k, v] of Object.entries(JEU[langue].VIE)) if (!ANCIENS.includes(k)) assert.equal(v.replace("{nom}", "Joren"), typeof jeu.VIE[k] === "function" ? jeu.VIE[k]({ avec: "joren" }) : jeu.VIE[k], `${langue} ${k}`);
-    assert.deepEqual(JEU[langue].label, jeu.ABIME.label, langue);
+    // La relecture nomme déjà tous les bâtiments ; ceux que ce jeu montre sont comptés dans tests/village-jeu.test.mjs.
+    for (const [k, v] of Object.entries(JEU[langue].label)) assert.equal(v, jeu.ABIME.label[k], `${langue} ${k}`);
     for (const [k, v] of Object.entries(JEU[langue].T)) if (k in jeu.T) assert.deepEqual(v, jeu.T[k], `${langue} T.${k}`);
   }
   assert.ok(W.HABITANTS);

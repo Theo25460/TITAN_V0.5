@@ -12,9 +12,9 @@ I talked to the fire. It didn’t say much back. I made soup for two, out of hab
 
 Yesterday, there weren’t enough bowls. I ate out of the lid, standing up, against the wall. Someone was telling a story I already knew. I listened to it right to the end.`,
 
-  "isaure/trois-pas": `The shadows came through on {date}. They broke a few things, and things can be mended.
+  "isaure/trois-pas": `The monsters came through on {date}. They broke a few things, and things can be mended.
 
-In the shelter, I was near the door. Through the crack, I could see my fire. The whole wave went past it, except for one shadow, smaller than the rest. It stopped three steps away. It didn’t touch anything.
+In the shelter, I was near the door. Through the crack, I could see my fire. The whole wave went past it, except for one monster, smaller than the rest. It stopped three steps away. It didn’t touch anything.
 
 I think it was cold. Next time, I’ll put on an extra log before I leave.`,
 
@@ -54,7 +54,7 @@ Yesterday, at dinner, I asked who remembered it. Everyone put their hand up.
 
 Most of them hadn’t arrived yet. I’ve told them about that day so often that they think they saw it. I let them. They tell it better than I do.`,
 
-  "isaure/la-louche": `The great shadow came through on {date}. When we opened the shelter again, nobody felt like going home.
+  "isaure/la-louche": `The big monster came through on {date}. When we opened the shelter again, nobody felt like going home.
 
 We sat round the fire, close together, without saying much. Someone had some more soup. Then someone else did. In the end, there was only the bottom of the pot left, and we were arguing over the ladle.
 
@@ -148,11 +148,11 @@ I’ve got a string round the young apple tree, with a knot where it closed last
 
 I thought perhaps you hadn’t either.`,
 
-  "marthe/salade": `A wave of shadows came out of the fog on {date}. When we opened the shelter again, nothing was broken.
+  "marthe/salade": `A wave of monsters came out of the fog on {date}. When we opened the shelter again, nothing was broken.
 
 In my vegetable garden, the grass was flattened from one end to the other. And further on, all by itself, there was a little track. It went straight up to a lettuce, and then all the way round it.
 
-I’ve been told to be afraid of the shadows. I tried all day. With that one, I can’t manage it.`,
+I’ve been told to be afraid of the monsters. I tried all day. With that one, I can’t manage it.`,
 
   "marthe/fraise": `It’s summer. I found the first strawberry and I kept it for you.
 
@@ -392,7 +392,7 @@ It’s important, because Papa says it was a fish.`, {
     fermes: ["Closed", "You close your eyes under water, you said so. It’s all right, I’ll tell you what’s there."],
   }],
 
-  "nine/courage": `It’s Nine. The great shadow’s gone. I wasn’t scared.
+  "nine/courage": `It’s Nine. The big monster’s gone. I wasn’t scared.
 
 In the shelter it’s dark and everyone whispers. Marthe was holding my hand, really tight. Her hand was shaking. So I lent her my pebble, the one called Brave.
 
@@ -459,7 +459,7 @@ People will tell you a few seconds are nothing. I spend my life waiting for them
 
 When someone finds {n} of them somewhere, I put down my hammer.`,
 
-  "thais/la-porte": `The great shadow came through on {date}, and my arms are still shaking.
+  "thais/la-porte": `The big monster came through on {date}, and my arms are still shaking.
 
 In the shelter, I’m the one who holds the door. I put my shoulder to it and pushed as hard as I could, without knowing if there was anyone on the other side. Nobody spoke.
 

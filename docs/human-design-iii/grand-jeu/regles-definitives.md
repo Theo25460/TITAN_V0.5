@@ -48,7 +48,7 @@ Styles nouveaux : couleur 100, renard 140, sac 220, pose 290, cape 430, tenue 72
 
 ## Se défendre
 
-**Remplacé le 29/12/2026** par les vagues d'ombres : `progression.md`, B5 et suivants. Les effets de la tour, des remparts et de la forge aussi. Ce qui suit ne décrit plus que `economie/`.
+**Remplacé le 29/12/2026** par les vagues de monstres : `progression.md`, B5 et suivants. Les effets de la tour, des remparts et de la forge aussi. Ce qui suit ne décrit plus que `economie/`.
 
 - Le premier Effacé vient après 4 jours actifs. Les suivants : 2 jours actifs et 7 jours de calendrier au moins. Annoncé 2 jours avant. Un sur quatre est un géant.
 - Son coup : 40, plus 5 par travail fini, une fois et demie pour un géant. La bonne défense en arrête la moitié.

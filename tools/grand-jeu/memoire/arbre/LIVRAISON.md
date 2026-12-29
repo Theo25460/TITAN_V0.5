@@ -40,6 +40,19 @@ village ; ce module n'en dessine aucun.
 2. Là, `ouvrirArbre(hote, entree, { village: () => "lumiere", … })`. L'intérieur commence sur la même couleur ; `dedans()` dit que le jeu peut s'arrêter.
 3. On sort. `dehors()` : le jeu reprend, à `plonge: 1`, sous l'intérieur. `sorti()` : l'intérieur a rendu la main sur la même couleur ; le jeu rejoue 1 vers 0, caméra à reculons.
 
+Dans le jeu de `claude/vrai-jeu` (`f810c56f5`), les étapes 1 et 3 sont déjà faites par `J.p` ; il reste à fournir l'étape 2 :
+
+```js
+J.p.ouvrirSouvenirs = (revenir) => ouvrirArbre(hote, entree, { village: () => "lumiere", calme, quand: { ...ecrans, sorti: revenir } });
+```
+
+- `revenir` va dans `sorti`, pas dans `dehors` : avant, on verrait le village sous l'intérieur qui se referme.
+- `hote` : un élément fixe, plein écran, au-dessus de l'interface du jeu, et qui laisse passer les doigts (`pointer-events: none`) tant que l'écran est fermé.
+- Le jeu continue de dessiner derrière l'intérieur : l'arrêter à `dedans` et le reprendre à `dehors` épargne un téléphone modeste. Il n'a pas encore de quoi le faire.
+- Le jeu plonge aussi quand la personne a demandé moins de mouvement. Dans ce cas, appeler `ouvrirArbre` tout de suite, sans plongée.
+
+Essayé dans un navigateur, réseau coupé, avec `?arbre=4&souvenirs=20` : deux allers-retours de suite, avec et sans mouvement réduit, sans erreur, et le village répond ensuite.
+
 Avec `calme`, pas de plongée du tout : ni `entree()`, ni `plonge`. L'intérieur s'ouvre en liste.
 
 Le secours, quand la caméra ne peut pas y aller : `village()` rend `{ image, creux: { x, y, r } }` et l'intérieur zoome lui-même dans l'image. `image` : exactement ce qui est à

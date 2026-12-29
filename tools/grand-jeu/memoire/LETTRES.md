@@ -91,9 +91,9 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > Alors j’ai gravé un petit trait sur mon marteau préféré. Il le portera pour toi.
 
-**24 juillet 2027, Nine** *(une grande ombre a mené la vague, tendre)*
+**24 juillet 2027, Nine** *(un grand monstre a mené la vague, tendre)*
 
-> C’est Nine. La grande ombre est partie. Moi j’ai pas eu peur.
+> C’est Nine. Le grand monstre est parti. Moi j’ai pas eu peur.
 >
 > Dans le refuge, il fait noir et tout le monde chuchote. Marthe me tenait la main, très fort. Sa main tremblait. Alors je lui ai prêté mon caillou, celui qui s’appelle Courage.
 >
@@ -118,9 +118,9 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 - **Le matin** → plus tard : « Tu m’avais dit d’annoncer le matin. Je le fais. Il paraît que je remplace le coq. »
 - **Le soir** → plus tard : « Tu m’avais dit d’annoncer le soir. Tout le monde m’écoute, la bouche pleine de soupe. »
 
-**5 février 2027, Isaure** *(une grande ombre a mené la vague, tendre)*
+**5 février 2027, Isaure** *(un grand monstre a mené la vague, tendre)*
 
-> La grande ombre est passée le 3 février. Quand on a rouvert le refuge, personne n’avait envie de rentrer chez soi.
+> Le grand monstre est passé le 3 février. Quand on a rouvert le refuge, personne n’avait envie de rentrer chez soi.
 >
 > On s’est assis autour du feu, serrés, sans beaucoup parler. Quelqu’un a repris de la soupe. Puis quelqu’un d’autre. À la fin, il ne restait que le fond de la marmite, et on se disputait la louche.
 >
@@ -244,31 +244,37 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > Il y a un deuxième seau.
 
-**23 avril 2027, Ruben** *(l’infirmerie : le chantier est fini, drôle)*
+**18 avril 2027, Ruben** *(l’infirmerie : le chantier est fini, drôle)*
 
-> L’infirmerie est finie depuis le 20 avril. Solène m’a demandé d’essayer un lit, pour savoir s’il grinçait.
+> L’infirmerie est finie depuis le 14 avril. Solène m’a demandé d’essayer un lit, pour savoir s’il grinçait.
 >
 > Il ne grince pas. Je l’ai essayé de dix heures à midi. Ensuite, j’ai essayé celui d’à côté, par honnêteté.
 >
 > Je recommande les deux. Pour ce qui est de guetter, je n’ai rien vu venir de toute la matinée.
 
-**14 mai 2027, Joren** *(des séances de vingt minutes ou moins, fier)*
+**10 mai 2027, Joren** *(des séances de vingt minutes ou moins, fier)*
 
 > Quatorze séances de vingt minutes ou moins, ces deux derniers mois.
 >
 > Vingt minutes, c’est le temps d’aller au puits et de revenir. J’y vais six fois par jour. Personne ne m’a jamais dit que c’était court. Au bout, il y a de l’eau pour tout le monde.
 
-**9 juin 2027, Cyprien** *(le marché : le chantier est fini, tendre)*
+**28 mai 2027, Isaure** *(une vague de monstres a cassé quelque chose, inquiet)*
 
-> J’ai une adresse ! Le marché est fini.
+> Les monstres sont passés le 27 mai. Ils ont cassé des choses, et ça se répare.
 >
-> Pendant trente ans, j’ai vendu sur une charrette qui grince. Depuis le 1er juin, j’ai une toile rayée au-dessus de la tête, un comptoir et un clou pour mon chapeau.
+> Au refuge, j’étais près de la porte. Par la fente, je voyais mon feu. Toute la vague est passée à côté, sauf un monstre, plus petit. Il s’est arrêté à trois pas. Il n’a rien touché.
 >
-> Le premier jour, j’ai tout rangé par prix. Le lendemain, par couleur. Puis Lison a demandé le sel et on l’a cherché à deux jusqu’au soir.
->
-> La charrette est garée derrière. Elle ne grince plus, forcément. Certains soirs, je vais la pousser un peu, pour l’entendre.
+> Je crois qu’il avait froid. La prochaine fois, je mettrai une bûche de plus avant de partir.
 
-**27 juin 2027, Lison** *(un sport essayé pour la première fois, fier)*
+**19 juin 2027, Cyprien** *(un jour de la semaine qui revient, tendre)*
+
+> Le mardi, c’est ton jour. Presque toutes les semaines, depuis trois mois.
+>
+> J’observe, c’est la moitié du métier. J’ai connu une boutique qui n’ouvrait qu’un jour sur sept. Les gens faisaient le détour, parce qu’ils savaient lequel.
+>
+> Le mardi, maintenant, je mets ma chaise du côté de la route. Je ne vends rien ces heures-là. Je suis très bien.
+
+**6 juillet 2027, Lison** *(un sport essayé pour la première fois, fier)*
 
 > Tu as essayé un nouveau sport le 26 juin ! Ça m’a donné envie.
 >
@@ -276,7 +282,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > Le troisième est en train de cuire. Je n’ai aucune idée de ce que ça va donner. J’adore ce moment.
 
-**21 juillet 2027, Nine** *(cinquante séances, drôle)*
+**24 juillet 2027, Nine** *(cinquante séances, drôle)*
 
 > C’est Nine. C’est papa qui écrit parce que moi, je fais les N à l’envers.
 >
@@ -293,12 +299,6 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 > Un kilo de pommes de terre, cuites avec la peau dans l’eau salée. Épluche-les chaudes, coupe-les, et verse tout de suite trois cuillères de vinaigre. C’est là que tout se joue : froides, elles ne le boivent plus. Ensuite de l’huile, de la moutarde, une échalote, du persil.
 >
 > On la mange tiède. Le lendemain, elle est encore meilleure.
-
-**1er septembre 2027, Ruben** *(plus longue course, fier)*
-
-> J’annonce : 3,2 km, le 31 août. C’est ta plus longue course.
->
-> Je l’ai crié au nord, au sud et à l’est. Du côté ouest, Nine dormait. Je l’ai dit tout bas.
 
 ## Toutes les lettres
 
@@ -324,13 +324,13 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > Hier, il n’y avait plus assez de bols. J’ai mangé dans le couvercle, debout, contre le mur. Quelqu’un racontait une histoire que je connaissais déjà. Je l’ai écoutée jusqu’au bout.
 
-**Une vague d’ombres a cassé quelque chose** *(inquiet)*
+**Une vague de monstres a cassé quelque chose** *(inquiet)*
 
-> Les ombres sont passées le 12 mars. Elles ont cassé des choses, et ça se répare.
+> Les monstres sont passés le 12 mars. Ils ont cassé des choses, et ça se répare.
 >
-> Au refuge, j’étais près de la porte. Par la fente, je voyais mon feu. Toute la vague est passée à côté, sauf une ombre, plus petite. Elle s’est arrêtée à trois pas. Elle n’a rien touché.
+> Au refuge, j’étais près de la porte. Par la fente, je voyais mon feu. Toute la vague est passée à côté, sauf un monstre, plus petit. Il s’est arrêté à trois pas. Il n’a rien touché.
 >
-> Je crois qu’elle avait froid. La prochaine fois, je mettrai une bûche de plus avant de partir.
+> Je crois qu’il avait froid. La prochaine fois, je mettrai une bûche de plus avant de partir.
 
 **Plus longue marche** *(fier)*
 
@@ -380,9 +380,9 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > La plupart n’étaient pas encore arrivés. Je leur ai tant raconté ce jour-là qu’ils croient l’avoir vu. Je les ai laissés faire. Ils le racontent mieux que moi.
 
-**Une grande ombre a mené la vague** *(tendre)*
+**Un grand monstre a mené la vague** *(tendre)*
 
-> La grande ombre est passée le 12 mars. Quand on a rouvert le refuge, personne n’avait envie de rentrer chez soi.
+> Le grand monstre est passé le 12 mars. Quand on a rouvert le refuge, personne n’avait envie de rentrer chez soi.
 >
 > On s’est assis autour du feu, serrés, sans beaucoup parler. Quelqu’un a repris de la soupe. Puis quelqu’un d’autre. À la fin, il ne restait que le fond de la marmite, et on se disputait la louche.
 >
@@ -518,13 +518,13 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > J’ai pensé que toi non plus, peut-être.
 
-**Une vague d’ombres n’a rien cassé** *(tendre)*
+**Une vague de monstres n’a rien cassé** *(tendre)*
 
-> Une vague d’ombres est sortie du brouillard le 12 mars. Quand on a rouvert le refuge, rien n’était cassé.
+> Une vague de monstres est sortie du brouillard le 12 mars. Quand on a rouvert le refuge, rien n’était cassé.
 >
 > Dans mon potager, l’herbe était couchée d’un bout à l’autre. Et plus loin, toute seule, il y avait une petite trace. Elle arrivait droit sur une salade, et elle en faisait le tour.
 >
-> On m’a dit d’avoir peur des ombres. J’ai essayé toute la journée. De celle-là, je n’y arrive pas.
+> On m’a dit d’avoir peur des monstres. J’ai essayé toute la journée. De celui-là, je n’y arrive pas.
 
 **L’été** *(court)*
 
@@ -795,9 +795,9 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > Quand quelqu’un en trouve vingt quelque part, je pose mon marteau.
 
-**Une grande ombre a mené la vague** *(inquiet)*
+**Un grand monstre a mené la vague** *(inquiet)*
 
-> La grande ombre est passée le 12 mars, et j’ai encore les bras qui tremblent.
+> Le grand monstre est passé le 12 mars, et j’ai encore les bras qui tremblent.
 >
 > Au refuge, c’est moi qui tiens la porte. J’ai mis l’épaule et j’ai poussé de toutes mes forces, sans savoir s’il y avait quelqu’un de l’autre côté. Personne ne parlait.
 >
@@ -1229,7 +1229,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > J’ai répondu : ma longue-vue. C’était elle qui l’avait. Elle regardait une fourmi.
 
-**Une vague d’ombres a cassé quelque chose** *(inquiet)*
+**Une vague de monstres a cassé quelque chose** *(inquiet)*
 
 > La vague du 12 mars a cassé des choses, et c’était moi le guetteur.
 >
@@ -1328,9 +1328,9 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 - **Ouverts** → plus tard : « Tu ouvres les yeux sous l’eau, tu l’as dit ! Si tu vois la botte, elle est à moi. »
 - **Fermés** → plus tard : « Tu fermes les yeux sous l’eau, tu l’as dit. C’est pas grave, je te dirai ce qu’il y a. »
 
-**Une grande ombre a mené la vague** *(tendre, si Marthe est là)*
+**Un grand monstre a mené la vague** *(tendre, si Marthe est là)*
 
-> C’est Nine. La grande ombre est partie. Moi j’ai pas eu peur.
+> C’est Nine. Le grand monstre est parti. Moi j’ai pas eu peur.
 >
 > Dans le refuge, il fait noir et tout le monde chuchote. Marthe me tenait la main, très fort. Sa main tremblait. Alors je lui ai prêté mon caillou, celui qui s’appelle Courage.
 >
@@ -1670,7 +1670,7 @@ La première année de la deuxième personne, puis deux mois où quelqu’un n�
 
 > Tu as passé un peu plus de treize heures à bouger ce mois-ci, en treize séances. Il y a eu de la course, de la musculation et du vélo. Le 29, tu as fait 7,8 km en courant, et c’était ta plus longue sortie du mois.
 >
-> Ici, Anselme est arrivé le 1er avec un grand cahier, et il y écrit tout ce qu’on lui raconte. Le marché a une halle en bois depuis le 29, et on y va même quand il pleut.
+> Ici, Anselme est arrivé le 1er avec un grand cahier, et il y écrit tout ce qu’on lui raconte. Le marché a une halle en bois depuis le 26, et on y va même quand il pleut.
 
 **12/2027**
 
@@ -1702,7 +1702,7 @@ La première année de la première personne (une séance par semaine).
 - 24 janvier : **Lison arrive.** Elle a demandé si on pouvait cuire sur le feu. On pouvait.
 - 26 janvier : **Tomaz arrive.** Il a dit bonjour, puis il a posé une poutre. C’était tout son bagage.
 - 30 janvier : **Ruben et Nine arrivent.** Il a choisi le point le plus haut. Elle a choisi un caillou.
-- 1er février : **La première vague d’ombres.** Elle est sortie du brouillard. On a attendu au refuge, et le rempart a tenu.
+- 1er février : **La première vague de monstres.** Elle est sortie du brouillard. On a attendu au refuge, et le rempart a tenu.
 - 7 février : **Une tanière pour le renard.** Il a fait semblant de ne pas la voir. Le lendemain, il dormait dedans.
 - 14 février : **Thaïs arrive.** On l’a entendue de loin : elle traînait une enclume.
 - 4 mars : **C’est le printemps.** Le pré est jaune d’un bord à l’autre.

@@ -259,7 +259,7 @@ function Feuilles({ feuille: { nom, id, dit }, village, vue, fermer, faire, parl
     const complet = a.offres.some((o) => o.non === "COMPLET"), offres = complet ? [] : a.offres;
     return cadre(t("village.vague.titre"), <>
       <View style={{ gap: 8 }}><Txt as="section" testID="village-presage">{presage(a)}</Txt>
-        <Txt as="secondary">{[t("village.vague.nombre", { count: a.ombres }), a.la && a.cout ? t("village.vague.cout", { count: a.cout }) : "", complet ? t("village.vague.complet") : a.conseil ? t("village.vague.conseil", { pieges: pieges(a.conseil.pieges), count: a.conseil.prix }) : "", a.conseil && !a.la ? t("village.vague.attendre") : ""].filter(Boolean).join(" ")}</Txt></View>
+        <Txt as="secondary">{[t("village.vague.nombre", { count: a.ombres }), a.cout ? t("village.vague.cout", { count: a.cout }) : "", complet ? t("village.vague.complet") : a.conseil ? t("village.vague.conseil", { pieges: pieges(a.conseil.pieges), count: a.conseil.prix }) : ""].filter(Boolean).join(" ")}</Txt></View>
       {offres.map((o, i) => <ListRow key={o.id} title={piege(o.id)} detail={o.manque ? t("village.bati.manque", { count: o.manque }) : t("village.vague.plus", { count: o.plus })} note={pieces(o.prix)} onPress={o.non ? undefined : () => setPaie({ titre: piege(o.id), prix: o.prix, action: { v: "poser", piege: o.id }, dit: t("village.vague.plus", { count: o.plus }) })} last={i === offres.length - 1 && !a.pieges.length} testID={`village-piege-${o.id}`} />)}
       {a.pieges.map((p, i) => <ListRow key={`pose-${i}`} title={t("village.vague.reprendre", { nom: pieges([p]) })} note={pieces(VillageMoteur.PIEGES[p]!.prix)} chevron={false} onPress={() => faire({ v: "retirer", piege: p })} last={i === a.pieges.length - 1} testID={`village-retirer-${p}`} />)}
     </>);
@@ -269,7 +269,8 @@ function Feuilles({ feuille: { nom, id, dit }, village, vue, fermer, faire, parl
     if (!d) return cadre(t("village.reparer.titre"), <Txt>{t("village.reparer.fait")}</Txt>);
     const suite = [t("village.reparer.ouvert", { count: d.aide }), d.plusTard ? t("village.reparer.plusTard", { count: d.plusTard }) : ""].filter(Boolean).join(" ");
     return cadre(t("village.reparer.titre"), <>
-      {d.dabord ? <ListRow title={t("village.reparer.dabord")} detail={t("village.reparer.dabordDetail")} onPress={() => ouvrir("fiche", d.dabord!)} testID="village-dabord" /> : d.tout && d.tout.n > 1 ? paye("reparer-tout", t(d.tout.n < d.choses.length ? "village.reparer.peux" : "village.reparer.tout"), d.tout.prix, 0, { v: "reparer" }, d.tout.n < d.choses.length ? t("village.reparer.sur", { n: d.tout.n, de: d.choses.length }) : undefined) : null}
+      {d.dabord ? <ListRow title={t("village.reparer.dabord")} detail={t("village.reparer.dabordDetail")} onPress={() => ouvrir("fiche", d.dabord!)} testID="village-dabord" /> : null}
+      {d.tout && d.tout.n > 1 ? paye("reparer-tout", t(d.tout.n < d.choses.length ? "village.reparer.peux" : "village.reparer.tout"), d.tout.prix, 0, { v: "reparer" }, d.tout.garde ? t("village.reparer.garde", { count: d.tout.garde }) : d.tout.n < d.choses.length ? t("village.reparer.sur", { n: d.tout.n, de: d.choses.length }) : undefined) : null}
       {d.choses.map((c) => paye(`reparer-${c.id}`, nomDe(c.id), c.prix, c.manque, { v: "reparer", id: c.id }))}
       {d.laisse ? null : <ListRow title={t("village.reparer.laisser")} detail={suite} chevron={false} onPress={() => faire({ v: "laisser" })} last testID="village-laisser" />}
     </>);

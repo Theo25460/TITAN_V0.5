@@ -163,10 +163,10 @@ const FETE = {
   courges: ["on a creusé des courges {le}, et le soir, elles éclairaient tout le chemin.", "on a creusé des courges {le}, et cette fois, elles souriaient toutes.", "les courges sont revenues {le}, et on m’a dit que la plus sérieuse me ressemblait."],
   soupe: ["on a fait la longue soupe {le}, où chacun met un légume, et c’est moi qui remuais.", "on a fait la longue soupe {le}, et j’en ai gardé un bol, au cas où quelqu’un passerait.", "la longue soupe est revenue {le}, et elle a duré trois jours."],
 };
-/** Une vague d'ombres : seulement les marquantes. Tout le monde est au refuge. */
-const TIENT = ["une vague d’ombres est sortie du brouillard {le}. On a attendu au refuge, et rien n’a cassé.", "les ombres sont venues {le}. On s’est serrés au refuge, et en ressortant, tout était à sa place.", "une vague d’ombres est passée {le}, et au refuge, on a chanté tout bas jusqu’à son départ."];
-const CASSE = ["une vague d’ombres est sortie du brouillard {le}. On était tous au refuge, et il n’y a eu que des planches cassées.", "les ombres sont venues {le}. Elles ont fait de la casse, et on s’est tous mis à réparer.", "une vague d’ombres est passée {le}, et le lendemain, on a sorti les marteaux."];
-const GRANDE = ["une grande ombre est venue {le}, avec toute une vague derrière elle. Au refuge, on s’est comptés trois fois, et on était tous là.", "une grande ombre a mené la vague {le}. Au refuge, on avait une couverture pour deux, et personne ne s’en est plaint.", "une grande ombre est passée {le}, et quand on a rouvert le refuge, le soleil se levait."];
+/** Une vague de monstres : seulement les marquantes. Tout le monde est au refuge. */
+const TIENT = ["une vague de monstres est sortie du brouillard {le}. On a attendu au refuge, et rien n’a cassé.", "les monstres sont venus {le}. On s’est serrés au refuge, et en ressortant, tout était à sa place.", "une vague de monstres est passée {le}, et au refuge, on a chanté tout bas jusqu’à son départ."];
+const CASSE = ["une vague de monstres est sortie du brouillard {le}. On était tous au refuge, et il n’y a eu que des planches cassées.", "les monstres sont venus {le}. Ils ont fait de la casse, et on s’est tous mis à réparer.", "une vague de monstres est passée {le}, et le lendemain, on a sorti les marteaux."];
+const GRANDE = ["un grand monstre est venu {le}, avec toute une vague derrière lui. Au refuge, on s’est comptés trois fois, et on était tous là.", "un grand monstre a mené la vague {le}. Au refuge, on avait une couverture pour deux, et personne ne s’en est plaint.", "un grand monstre est passé {le}, et quand on a rouvert le refuge, le soleil se levait."];
 /** De petites choses du mois. Six par mois, deux au plus à la fois : trois ans sans reprise. Dans chaque paire, l'une fait sourire, l'autre non. */
 const DETAILS = [
   [["Joren a voulu casser la glace du puits avec un seau, et c’est le seau qui a cédé.", "joren"], "il a neigé deux jours, et le matin, on suivait les traces pour savoir qui était déjà debout.",
@@ -258,11 +258,11 @@ Ta place est du côté où la fumée ne va pas. Viens quand tu veux.`],
 Je parlais au feu. Il répondait peu. Je faisais de la soupe pour deux, par habitude, et je finissais l’autre bol le lendemain.
 
 Hier, il n’y avait plus assez de bols. J’ai mangé dans le couvercle, debout, contre le mur. Quelqu’un racontait une histoire que je connaissais déjà. Je l’ai écoutée jusqu’au bout.`],
-    ["trois-pas", "vague-casse", "inquiet", false, `Les ombres sont passées le {date}. Elles ont cassé des choses, et ça se répare.
+    ["trois-pas", "vague-casse", "inquiet", false, `Les monstres sont passés le {date}. Ils ont cassé des choses, et ça se répare.
 
-Au refuge, j’étais près de la porte. Par la fente, je voyais mon feu. Toute la vague est passée à côté, sauf une ombre, plus petite. Elle s’est arrêtée à trois pas. Elle n’a rien touché.
+Au refuge, j’étais près de la porte. Par la fente, je voyais mon feu. Toute la vague est passée à côté, sauf un monstre, plus petit. Il s’est arrêté à trois pas. Il n’a rien touché.
 
-Je crois qu’elle avait froid. La prochaine fois, je mettrai une bûche de plus avant de partir.`],
+Je crois qu’il avait froid. La prochaine fois, je mettrai une bûche de plus avant de partir.`],
     ["chaise-route", "longue-marche", "fier", false, `{km} km à pied, le {date}. C’est ta plus longue marche.
 
 J’ai été éclaireuse. Quand on rentre de loin, on a encore le bruit des pas dans les oreilles et aucune envie de répondre aux questions. Alors je n’en pose pas.
@@ -293,7 +293,7 @@ Je ne l’ai jamais demandé. Je crois qu’ils se sont mis d’accord.`],
 Hier, à table, j’ai demandé qui s’en souvenait. Tout le monde a levé la main.
 
 La plupart n’étaient pas encore arrivés. Je leur ai tant raconté ce jour-là qu’ils croient l’avoir vu. Je les ai laissés faire. Ils le racontent mieux que moi.`],
-    ["la-louche", "grande-ombre", "tendre", false, `La grande ombre est passée le {date}. Quand on a rouvert le refuge, personne n’avait envie de rentrer chez soi.
+    ["la-louche", "grande-ombre", "tendre", false, `Le grand monstre est passé le {date}. Quand on a rouvert le refuge, personne n’avait envie de rentrer chez soi.
 
 On s’est assis autour du feu, serrés, sans beaucoup parler. Quelqu’un a repris de la soupe. Puis quelqu’un d’autre. À la fin, il ne restait que le fond de la marmite, et on se disputait la louche.
 
@@ -394,11 +394,11 @@ Dis-moi franchement : avec, ou sans ?`, { attendre: 1, avec: ["lison"], choix: [
 J’ai une ficelle autour du jeune pommier, avec un nœud là où elle fermait l’an dernier. Cette semaine, elle ne fait plus le tour. Je passe devant tous les matins et je n’avais rien vu.
 
 J’ai pensé que toi non plus, peut-être.`],
-    ["salade", "vague-tenue", "tendre", false, `Une vague d’ombres est sortie du brouillard le {date}. Quand on a rouvert le refuge, rien n’était cassé.
+    ["salade", "vague-tenue", "tendre", false, `Une vague de monstres est sortie du brouillard le {date}. Quand on a rouvert le refuge, rien n’était cassé.
 
 Dans mon potager, l’herbe était couchée d’un bout à l’autre. Et plus loin, toute seule, il y avait une petite trace. Elle arrivait droit sur une salade, et elle en faisait le tour.
 
-On m’a dit d’avoir peur des ombres. J’ai essayé toute la journée. De celle-là, je n’y arrive pas.`],
+On m’a dit d’avoir peur des monstres. J’ai essayé toute la journée. De celui-là, je n’y arrive pas.`],
     ["fraise", "ete", "court", true, `C’est l’été. J’ai trouvé la première fraise et je te l’ai gardée.
 
 Le rouge-gorge te dit merci.`],
@@ -642,7 +642,7 @@ C’est important, parce que Papa dit que c’était un poisson.`, { choix: [
       ["ouverts", "Ouverts", "Tu ouvres les yeux sous l’eau, tu l’as dit ! Si tu vois la botte, elle est à moi."],
       ["fermes", "Fermés", "Tu fermes les yeux sous l’eau, tu l’as dit. C’est pas grave, je te dirai ce qu’il y a."],
     ] }],
-    ["courage", "grande-ombre", "tendre", false, `C’est Nine. La grande ombre est partie. Moi j’ai pas eu peur.
+    ["courage", "grande-ombre", "tendre", false, `C’est Nine. Le grand monstre est parti. Moi j’ai pas eu peur.
 
 Dans le refuge, il fait noir et tout le monde chuchote. Marthe me tenait la main, très fort. Sa main tremblait. Alors je lui ai prêté mon caillou, celui qui s’appelle Courage.
 
@@ -709,7 +709,7 @@ J’en ai cent douze à faire. Je n’ai pas beaucoup avancé.`],
 Les gens vont te dire que ce n’est rien, quelques secondes. Moi, je passe ma vie à les attendre. Un clou qu’on sort du feu trop tôt se fend. Trop tard, il brûle. Entre les deux, il y a juste ça.
 
 Quand quelqu’un en trouve {n} quelque part, je pose mon marteau.`],
-    ["la-porte", "grande-ombre", "inquiet", false, `La grande ombre est passée le {date}, et j’ai encore les bras qui tremblent.
+    ["la-porte", "grande-ombre", "inquiet", false, `Le grand monstre est passé le {date}, et j’ai encore les bras qui tremblent.
 
 Au refuge, c’est moi qui tiens la porte. J’ai mis l’épaule et j’ai poussé de toutes mes forces, sans savoir s’il y avait quelqu’un de l’autre côté. Personne ne parlait.
 
@@ -1359,7 +1359,7 @@ function semainesPleines(c, combien) {
 /* ---------------------------------------------------------------- le village */
 const bati = (id, { niveau = 1, jours: j = 30, vu = true } = {}) => (c) => { const b = c.v.finis.find((x) => x.id === id && x.niveau === niveau); return b && recent(c, b.jour, j) && { v: { date: c.mots.dateDe(b.jour) }, temoin: vu ? b.jour : null }; };
 const anniversaire = (qui) => (c) => { const le = c.v.arrivees[qui]; return le && il(c, le) >= 365 && il(c, le) <= 400 && { v: { date: c.mots.dateDe(le) }, temoin: null }; };
-/** Une vague d’ombres. Il en vient une par semaine : seules les marquantes (journal.mjs) valent une lettre. */
+/** Une vague de monstres. Il en vient une par semaine : seules les marquantes (journal.mjs) valent une lettre. */
 const vague = (test) => (c) => { const a = c.v.attaques.findLast((x) => x.marquante); return a && il(c, a.jour) <= 12 && test(a) && { v: { date: c.mots.dateDe(a.jour) }, temoin: a.jour }; };
 const vu = (motif, j) => (c) => { const x = Object.entries(c.v.changes).findLast(([id, le]) => motif.test(id) && recent(c, le, j)); return x && { v: { date: c.mots.dateDe(x[1]) }, temoin: x[1] }; };
 
@@ -1423,7 +1423,7 @@ const VILLAGE = [
   ...Object.entries({ tour: "La tour", forge: "La forge", ecurie: "L’écurie", infirmerie: "L’infirmerie", renard: "La tanière du renard", marche: "Le marché", four: "Le four", moulin: "Le moulin", scene: "La scène" }).map(([id, nom]) => [`bati-${id}`, 1, `${nom} : le chantier est fini`, bati(id)]),
   ["moulin-tourne", 3, "Le moulin tourne, et Maïa l’entend", (c) => { const b = c.v.finis.find((x) => x.id === "moulin"), le = b && c.v.arrivees.maia && [b.jour, c.v.arrivees.maia].sort()[1]; return le && il(c, le) >= 14 && (c.relire || il(c, le) <= 120) && { v: {}, temoin: null }; }],
   ["rempart-pierre", 1, "Le rempart passe à la pierre", bati("remparts", { niveau: 2 })],
-  ["vague-tenue", 1, "Une vague d’ombres n’a rien cassé", vague((a) => !a.crans && !a.grande)], ["vague-casse", 1, "Une vague d’ombres a cassé quelque chose", vague((a) => a.crans && !a.grande)], ["grande-ombre", 1, "Une grande ombre a mené la vague", vague((a) => a.grande)],
+  ["vague-tenue", 1, "Une vague de monstres n’a rien cassé", vague((a) => !a.crans && !a.grande)], ["vague-casse", 1, "Une vague de monstres a cassé quelque chose", vague((a) => a.crans && !a.grande)], ["grande-ombre", 1, "Un grand monstre a mené la vague", vague((a) => a.grande)],
   ["complet", 1, "Tout est bâti", (c) => c.v.complet && il(c, c.v.complet) <= 30 && { v: { date: c.mots.dateDe(c.v.complet) }, temoin: c.v.complet }],
   ["seize", 1, "Les seize habitants sont là", (c) => { const l = Object.values(c.v.arrivees); return l.length === ARRIVEES.length && il(c, l.sort().at(-1)) <= 30 && { v: {}, temoin: null }; }],
   ["fete-crepes", 1, "Le concours de crêpes", vu(/^fete-crepes-/, 12)], ["fete-table", 1, "La grande table", vu(/^fete-table-/, 12)], ["fete-pommes", 1, "La fête des pommes", vu(/^fete-pommes-/, 12)], ["fete-soupe", 1, "La longue soupe", vu(/^fete-soupe-/, 12)], ["fete-lanternes", 1, "La nuit des lanternes", vu(/^fete-lanternes-/, 12)],
@@ -1618,7 +1618,7 @@ function changements(v, mois, k, an, T) {
   if (b && !v.complet?.startsWith(mois)) dire(2, b.jour, T.BATI[b.id][b.niveau - 1]);
   const [fete] = Object.entries(v.changes).filter(([id, d]) => id.startsWith("fete-") && d.startsWith(mois)).map(([id, d]) => [id.split("-")[1], d]);
   if (fete && FETES.some((f) => f.id === fete[0])) dire(3, fete[1], tour(T.FETE[fete[0]], an));
-  // Une vague d'ombres vient chaque semaine : seules les marquantes se racontent.
+  // Une vague de monstres vient chaque semaine : seules les marquantes se racontent.
   const vague = v.attaques.filter((x) => ici(x) && x.marquante).at(-1), sorte = (x) => (x.grande ? "GRANDE" : x.crans ? "CASSE" : "TIENT");
   if (vague) dire(4, vague.jour, tour(T[sorte(vague)], v.attaques.filter((x) => x.marquante && x.jour < vague.jour && sorte(x) === sorte(vague)).length));
   return out.sort((a, c) => a.poids - c.poids).slice(0, 2).sort((a, c) => nombre(a.jour) - nombre(c.jour)).map((x, i, l) => remplir(T, x.texte, { ...(i && l[0].jour === x.jour && /\{le\}/i.test(l[0].texte) ? T.ceJour : T.jour(x.jour)), ...x.o }));
@@ -1870,7 +1870,7 @@ function semainesPour(etat, id, seances) {
   if (r.length < TEMPS.historique || jours.filter((n) => !n).length > TEMPS.vides) return null;
   if (Math.sqrt(jours.reduce((t, n) => t + (n - moyenne) ** 2, 0) / jours.length) / moyenne > TEMPS.irregulier) return null;
   const pour = (q) => Math.max(etapes > 0 ? etapes / quart(jours, q) : 0, pieces > 0 ? pieces / quart(r.map((x) => x.pieces), q) : 0);
-  // Une vague d'ombres ferme parfois le chantier quelques jours, ou coûte une réparation : la fourchette le compte d'avance.
+  // Une vague de monstres ferme parfois le chantier quelques jours, ou coûte une réparation : la fourchette le compte d'avance.
   const min = Math.max(1, Math.round(pour(0.75) * TEMPS.visites[0])), max = Math.max(min, Math.ceil(pour(0.25) * TEMPS.visites[1]));
   return Number.isFinite(max) && max <= TEMPS.loin ? { min, max } : null;
 }

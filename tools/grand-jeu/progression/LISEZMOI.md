@@ -45,25 +45,28 @@ v = { ...v, partie: agir(v.partie, { v: "batir", id: "tour" }, { jour }).etat };
 - Phrases, ici dans `phrases.mjs` : `enMain(s)`, `etape(s, id)`, `attend(s, id, jour)`. **Ne pas prendre `batir` de `../economie/phrases.mjs`** : il annonce le prix du niveau entier.
 - `{ v: "annuler" }` reprend la dernière étape, le jour même.
 
-## La vague d'ombres
+## La vague de monstres
 
-Rien à choisir. Les ombres sortent du brouillard, les habitants vont au refuge, la tour et le rempart défendent. Le calcul est dans `vagues.mjs`, les phrases dans `phrases.mjs`.
+Rien à choisir. Les monstres sortent du brouillard, les habitants vont au refuge, la tour et le rempart défendent. Le calcul est dans `vagues.mjs`, les phrases dans `phrases.mjs`.
+Dans le code, les champs s'appellent toujours `ombre` et `ombres` : ce sont les monstres. À l'écran, on dit « monstre ».
 
 1. `s.attaque.arrive` : le jour, ou `null`. Dès l'annonce : `prevision(s)` rend `{ ombres, grande, force, arret, passent, entrent, coups, fuient, choses, premiere, cout }`. **C'est exactement ce qui arrivera.** Phrases : `approche(s)`,
    `prevue(s)`.
-2. Les pièges, le jour de la vague seulement, du cor de Ruben jusqu'à ce que les ombres atteignent la place : `agir(s, { v: "poser", piege: "lanternes" }, { jour })`, ou `clochettes`, `braises`.
+2. Les pièges, **de l'annonce jusqu'au lancement de l'attaque, jamais après** ; `poser` puis `regarder` peuvent s'enchaîner au même appui. Pour montrer l'effet sans payer : `prevision(s, [...poses(s), "lanternes"])`. Poser : `agir(s, { v: "poser", piege: "lanternes" }, { jour })`, ou `clochettes`, `braises`.
    `{ v: "retirer", piege }` rend les pièces ; le jeu n'en a plus de bouton. Refus : `INUTILE` (rien ne passerait), `COMPLET`, `PIECES`,
    `PAS_ENCORE`, `PAUSE`. `poses(s)` : ce qui est posé, avec les lanternes offertes par la caravane. `conseil(s)` et `conseiller(s)` : ce qui coûte le moins en tout.
    Les lanternes offertes se montrent déjà allumées si `prevision(s, []).passent > 0`. Sinon, elles restent pour une autre vague.
-3. Quand les ombres atteignent la place, une seule fois : `agir(s, { v: "regarder" }, { jour })`. L'événement donne `id` (`ombre` ou `grande`), `ombres`, `grande`, `arretees`, `passent`, `pieges`, `entrent`, `coups`, `fuient`, `choses`, `crans`, `note`, `n` (pièces gagnées) et
+3. Quand la personne lance l'attaque, une seule fois : `agir(s, { v: "regarder" }, { jour })`. L'événement donne `id` (`ombre` ou `grande`), `ombres`, `grande`, `arretees`, `passent`, `pieges`, `entrent`, `coups`, `fuient`, `choses`, `crans`, `note`, `n` (pièces gagnées) et
    `premiere: true` pour la première qui abîme. Phrase : `apres(e)`.
-   - `entrent` : combien d'ombres à montrer sur la place. **Ne pas compter avec `passent`** : c'est un poids, et une grande ombre pèse lourd.
-   - `coups` : `[{ tour, ombre, chose }]`, dans l'ordre à montrer. À chaque `tour`, chaque ombre encore là abîme une chose ; une ombre absente du tour suivant est tombée. `ombre: 1` est la grande quand `grande` est vrai.
-   - `fuient` : combien s'enfuient dans la forêt à la fin. `0` : toutes ont été arrêtées.
+   - `entrent` : combien de monstres à montrer sur la place. **Ne pas compter avec `passent`** : c'est un poids, et un grand monstre pèse lourd.
+   - `coups` : `[{ tour, ombre, chose }]`, dans l'ordre à montrer. À chaque `tour`, chaque monstre encore là abîme une chose ; un monstre absent du tour suivant est tombé. `ombre: 1` est le grand quand `grande` est vrai.
+   - `fuient` : combien s'enfuient dans la forêt à la fin. `0` : tous ont été arrêtés.
    - **Regarder ou passer : le même appel, une seule fois.** Passer saute la scène et montre `choses`. Le combat à l'écran ne change jamais le résultat.
 4. S'il y a des dégâts, montrer **ensemble** : `reparerTout(s)`, `reparerUne(s, id)` (`../economie/phrases.mjs`) et `laisserFaire(s)` (ici). Le village reste ouvert : on peut bâtir ailleurs.
    Si `chantierDabord(s, id, jour)` est vrai pour le chantier en cours, proposer d'abord l'étape : `etapeDabord()`. La personne reste libre.
-5. Payer : `{ v: "reparer" }` répare la tour, le rempart, puis tout ce que les pièces permettent ; `{ v: "reparer", id }`, une seule chose. `PIECES` : rien n'est payable. Laisser faire : ne rien appeler.
+5. Payer : `{ v: "reparer" }` répare la tour, le rempart, puis tout ce que les pièces permettent ; `{ v: "reparer", id }`, une seule chose. `PIECES` : rien n'est payable.
+   Quand `aGarder(s, jour)` n'est pas nul, « Tout réparer » garde ces pièces pour la prochaine étape : montrer `onGarde(s, jour)` sous le bouton. L'événement a toujours `crans` et `prix`, plus `garde`.
+   Refus `RESERVE` : rien n'est payable sans toucher à la réserve ; proposer une chose précise, ou de laisser faire. Laisser faire : ne rien appeler.
 6. Avant de bâtir : `fragile(s, id)` prévient si les vagues ordinaires passeront. `null` : rien à dire.
 
 ## Le repos : pause ou blessure
@@ -71,7 +74,7 @@ Rien à choisir. Les ombres sortent du brouillard, les habitants vont au refuge,
 Les deux boutons font le même geste, `{ v: "pause" }` puis `{ v: "reprendre" }`. **Ne pas enregistrer la raison** : c'est une donnée de santé, et le village n'en a pas besoin.
 
 - Avant l'appui, montrer `avantArret()` en entier. Se raviser le jour même n'a aucun effet. Relire le journal avant l'appui : une séance déjà faite ce jour-là reste payée.
-- Si les ombres sont déjà là, `pause` joue d'abord cette vague : ses `evenements` contiennent alors `regarder`, puis `pause`.
+- Si les monstres sont déjà là, `pause` joue d'abord cette vague : ses `evenements` contiennent alors `regarder`, puis `pause`.
 - Pendant le repos : `batir`, `reparer`, `finir`, `acheter` et `rendre` marchent, avec les pièces déjà gagnées. Les autres gestes sont refusés avec `PAUSE`.
 - `sansPieces(s, jour)` : ce jour-là, **TITAN ne donne aucune pièce non plus** (niveau, semaine tenue, pub ou don de TITAN+), et rien ne se rattrape. Les séances comptent toujours dans les statistiques.
 - `reprendre` rend `pieces` (le jour où elles reviennent) et `vague` (sa date, ou le premier jour où elle peut venir). Phrase : `rouvert(e, jour)`. Relire le journal juste après, pour payer la séance du jour.

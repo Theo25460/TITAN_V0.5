@@ -3,7 +3,7 @@
 Fichier produit par `node tools/grand-jeu/progression/simulation.mjs --ecrire`, graine 20261228. Ne pas le modifier à la main : un essai compare. Les règles et la lecture sont dans
 `docs/human-design-iii/grand-jeu/progression.md`.
 
-« Grande nouveauté » : un habitant, un bâtiment, un niveau, la première vague d'ombres, la première grande ombre, un moment de vie, une fête ou un changement du village. Les étapes, les styles et les petites surprises n'y sont pas.
+« Grande nouveauté » : un habitant, un bâtiment, un niveau, la première vague de monstres, le premier grand monstre, un moment de vie, une fête ou un changement du village. Les étapes, les styles et les petites surprises n'y sont pas.
 « Rien de neuf » compte tout, même une petite surprise jamais vue. Une absence ne compte pas comme un moment sans rien : la personne n'était pas là.
 Les gains comptent ceux que TITAN donne hors du village (niveaux, semaine tenue), sans la pub.
 Cette simulation compte des nouveautés. **Elle ne mesure pas le plaisir.**
@@ -12,7 +12,7 @@ Cette simulation compte des nouveautés. **Elle ne mesure pas le plaisir.**
 
 | Personne | Village complet | Plus longue attente sans poser une étape | Vagues en un an | Qui abîment | Choix ouverts, au moins |
 |---|---|---|---|---|---|
-| Occasionnel, 1 séance | pas en deux ans | 14 jours | 49 | 28 en deux ans | 2 |
+| Occasionnel, 1 séance | pas en deux ans | 14 jours | 49 | 26 en deux ans | 2 |
 | Régulier, 3 séances | semaine 75 | 7 jours | 51 | 26 en deux ans | 2 |
 | Très actif, 5 ou 6 séances | semaine 63 | 7 jours | 52 | 23 en deux ans | 2 |
 | Irrégulier, 0 à 4 séances | pas en deux ans | 26 jours | 37 | 18 en deux ans | 2 |
@@ -54,7 +54,7 @@ Cette simulation compte des nouveautés. **Elle ne mesure pas le plaisir.**
 
 |  | 7 jours | 30 jours | 3 mois | 6 mois | 1 an | 2 ans |
 |---|---|---|---|---|---|---|
-| Occasionnel, 1 séance | 1 | 4 | 7 | 12 | 19 | 25 |
+| Occasionnel, 1 séance | 1 | 4 | 7 | 12 | 19 | 26 |
 | Régulier, 3 séances | 3 | 6 | 10 | 15 | 22 | 27 |
 | Très actif, 5 ou 6 séances | 3 | 7 | 11 | 17 | 24 | 27 |
 | Irrégulier, 0 à 4 séances | 0 | 5 | 8 | 12 | 18 | 26 |
@@ -96,7 +96,7 @@ Cette simulation compte des nouveautés. **Elle ne mesure pas le plaisir.**
 
 |  | 7 jours | 30 jours | 3 mois | 6 mois | 1 an | 2 ans |
 |---|---|---|---|---|---|---|
-| Occasionnel, 1 séance | 100 % | 100 % | 71 % | 55 % | 59 % | 69 % |
+| Occasionnel, 1 séance | 100 % | 100 % | 71 % | 55 % | 59 % | 71 % |
 | Régulier, 3 séances | 100 % | 100 % | 55 % | 62 % | 56 % | 45 % |
 | Très actif, 5 ou 6 séances | 100 % | 100 % | 60 % | 57 % | 58 % | 44 % |
 | Irrégulier, 0 à 4 séances | 100 % | 93 % | 71 % | 56 % | 67 % | 61 % |
@@ -180,7 +180,7 @@ Cette simulation compte des nouveautés. **Elle ne mesure pas le plaisir.**
 
 |  | 7 jours | 30 jours | 3 mois | 6 mois | 1 an | 2 ans |
 |---|---|---|---|---|---|---|
-| Occasionnel, 1 séance | 315 | 687 | 752 | 552 | 48 | 80 |
+| Occasionnel, 1 séance | 315 | 687 | 752 | 552 | 48 | 107 |
 | Régulier, 3 séances | 280 | 27 | 51 | 99 | 97 | 172 |
 | Très actif, 5 ou 6 séances | 172 | 9 | 43 | 77 | 98 | 2 112 |
 | Irrégulier, 0 à 4 séances | 200 | 52 | 54 | 26 | 25 | 67 |
@@ -194,7 +194,7 @@ Cette simulation compte des nouveautés. **Elle ne mesure pas le plaisir.**
 
 |  | 7 jours | 30 jours | 3 mois | 6 mois | 1 an | 2 ans |
 |---|---|---|---|---|---|---|
-| Occasionnel, 1 séance | 0 % | 0 % | 4 % | 9 % | 10 % | 14 % |
+| Occasionnel, 1 séance | 0 % | 0 % | 4 % | 9 % | 10 % | 13 % |
 | Régulier, 3 séances | 0 % | 0 % | 8 % | 9 % | 11 % | 12 % |
 | Très actif, 5 ou 6 séances | 0 % | 3 % | 8 % | 8 % | 9 % | 10 % |
 | Irrégulier, 0 à 4 séances | 0 % | 0 % | 3 % | 4 % | 7 % | 8 % |

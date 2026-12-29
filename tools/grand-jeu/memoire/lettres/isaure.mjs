@@ -13,11 +13,11 @@ Ta place est du côté où la fumée ne va pas. Viens quand tu veux.`],
 Je parlais au feu. Il répondait peu. Je faisais de la soupe pour deux, par habitude, et je finissais l’autre bol le lendemain.
 
 Hier, il n’y avait plus assez de bols. J’ai mangé dans le couvercle, debout, contre le mur. Quelqu’un racontait une histoire que je connaissais déjà. Je l’ai écoutée jusqu’au bout.`],
-    ["trois-pas", "vague-casse", "inquiet", false, `Les ombres sont passées le {date}. Elles ont cassé des choses, et ça se répare.
+    ["trois-pas", "vague-casse", "inquiet", false, `Les monstres sont passés le {date}. Ils ont cassé des choses, et ça se répare.
 
-Au refuge, j’étais près de la porte. Par la fente, je voyais mon feu. Toute la vague est passée à côté, sauf une ombre, plus petite. Elle s’est arrêtée à trois pas. Elle n’a rien touché.
+Au refuge, j’étais près de la porte. Par la fente, je voyais mon feu. Toute la vague est passée à côté, sauf un monstre, plus petit. Il s’est arrêté à trois pas. Il n’a rien touché.
 
-Je crois qu’elle avait froid. La prochaine fois, je mettrai une bûche de plus avant de partir.`],
+Je crois qu’il avait froid. La prochaine fois, je mettrai une bûche de plus avant de partir.`],
     ["chaise-route", "longue-marche", "fier", false, `{km} km à pied, le {date}. C’est ta plus longue marche.
 
 J’ai été éclaireuse. Quand on rentre de loin, on a encore le bruit des pas dans les oreilles et aucune envie de répondre aux questions. Alors je n’en pose pas.
@@ -48,7 +48,7 @@ Je ne l’ai jamais demandé. Je crois qu’ils se sont mis d’accord.`],
 Hier, à table, j’ai demandé qui s’en souvenait. Tout le monde a levé la main.
 
 La plupart n’étaient pas encore arrivés. Je leur ai tant raconté ce jour-là qu’ils croient l’avoir vu. Je les ai laissés faire. Ils le racontent mieux que moi.`],
-    ["la-louche", "grande-ombre", "tendre", false, `La grande ombre est passée le {date}. Quand on a rouvert le refuge, personne n’avait envie de rentrer chez soi.
+    ["la-louche", "grande-ombre", "tendre", false, `Le grand monstre est passé le {date}. Quand on a rouvert le refuge, personne n’avait envie de rentrer chez soi.
 
 On s’est assis autour du feu, serrés, sans beaucoup parler. Quelqu’un a repris de la soupe. Puis quelqu’un d’autre. À la fin, il ne restait que le fond de la marmite, et on se disputait la louche.
 

@@ -33,9 +33,9 @@ function geste(s, de, p) {
     { v: "vivre", id: pris(MOMENTS).id }, { v: "accepter" }, { v: "refuser" }, { v: "partir" }, { v: "acheter", style: pris(STYLES) }, { v: "rendre", style: pris([...Object.keys(s.styles), ...s.rendus, pris(STYLES)]) }, { v: "lever" }, { v: "pactiser" }, { v: s.pause ? "reprendre" : "pause" }, { v: "reprendre" }, pris(BETISES)]);
   // Au repos, on revient au bout d'un jour, d'une semaine ou de trois, et l'on dépense parfois ce qu'on a.
   if (s.pause) return de() < p.repos ? { v: "reprendre" } : de() < 0.2 ? { v: "batir", id: pris(Object.keys(V.BATIMENTS)) } : de() < 0.1 ? { v: "reparer" } : null;
-  // Un piège se pose pendant la vague ; les jours d'avant, le refus doit être le même des deux côtés.
+  // Un piège se pose dès l'annonce, jusqu'à ce que la vague soit jouée.
   const utile = s.attaque.arrive && V.prevision(s).passent && s.progres.pieges.length < 3;
-  if (utile && de() < (s.attaque.arrive <= jour ? p.defend : 0.05)) return { v: "poser", piege: pris(PIEGES) };
+  if (utile && de() < (s.attaque.arrive <= jour ? p.defend : p.defend / 2)) return { v: "poser", piege: pris(PIEGES) };
   if (s.progres.pieges.length === V.PIEGES_MAX && V.prevision(s).passent && de() < 0.3) return { v: "poser", piege: pris(PIEGES) };
   if (s.progres.pieges.length && de() < 0.1) return { v: "retirer", piege: pris(s.progres.pieges) };
   if (s.attaque.arrive && s.attaque.arrive <= jour) { const r = de(); return r < 0.03 ? { v: "pause" } : r < 0.08 ? { v: "batir", id: pris(Object.keys(V.BATIMENTS)) } : { v: "regarder" }; }

@@ -3075,9 +3075,9 @@ const FETE = {
   courges: ["we carved pumpkins {le}, and in the evening, they lit up the whole path.", "we carved pumpkins {le}, and this time, they were all smiling.", "the pumpkins came back {le}, and I was told the most serious one looked like me."],
   soupe: ["we made the long soup {le}, where everyone puts in a vegetable, and I did the stirring.", "we made the long soup {le}, and I kept a bowl of it, in case someone came by.", "the long soup came round again {le}, and it lasted three days."],
 };
-const TIENT = ["a wave of shadows came out of the fog {le}. We waited in the shelter, and nothing broke.", "the shadows came {le}. We huddled in the shelter, and when we came out, everything was in its place.", "a wave of shadows went by {le}, and in the shelter, we sang very softly until it had gone."];
-const CASSE = ["a wave of shadows came out of the fog {le}. We were all in the shelter, and only planks were broken.", "the shadows came {le}. They did some damage, and we all set about mending it.", "a wave of shadows went by {le}, and the next day, we got out the hammers."];
-const GRANDE = ["the great shadow came {le}, with a whole wave behind it. In the shelter, we counted ourselves three times, and we were all there.", "the great shadow led the wave {le}. In the shelter, we had one blanket between two, and nobody complained.", "the great shadow went by {le}, and when we opened the shelter again, the sun was rising."];
+const TIENT = ["a wave of monsters came out of the fog {le}. We waited in the shelter, and nothing broke.", "the monsters came {le}. We huddled in the shelter, and when we came out, everything was in its place.", "a wave of monsters went by {le}, and in the shelter, we sang very softly until it had gone."];
+const CASSE = ["a wave of monsters came out of the fog {le}. We were all in the shelter, and only planks were broken.", "the monsters came {le}. They did some damage, and we all set about mending it.", "a wave of monsters went by {le}, and the next day, we got out the hammers."];
+const GRANDE = ["the big monster came {le}, with a whole wave behind it. In the shelter, we counted ourselves three times, and we were all there.", "the big monster led the wave {le}. In the shelter, we had one blanket between two, and nobody complained.", "the big monster went by {le}, and when we opened the shelter again, the sun was rising."];
 const DETAILS = [
   ["Joren tried to break the ice in the well with a bucket, and it was the bucket that gave way.", "it snowed for two days, and in the morning, we followed the tracks to see who was already up.", "Marthe draws her next vegetable garden in the snow, and she starts again every time more falls.", "the evenings are long, so we tell each other stories until the last log.", "I got out the big blanket, and everyone felt cold right next to me.", "it gets dark early, and I light the fire before anyone asks."],
   ["Lison made a loaf that was far too salty, and we ate it all the same, with plenty of water.", "there was one day so mild that everyone went out without a coat.", "I found a key in the ashes. We tried every lock in the village, and it doesn’t open anything.", "a blackbird got its seasons mixed up, and I leave it crumbs while it waits for spring.", "Joren fell asleep in the middle of his own story, and we’ll never know how it ends.", "the days are getting a little longer, and we all noticed it on the same evening."],
@@ -3142,9 +3142,9 @@ I talked to the fire. It didn’t say much back. I made soup for two, out of hab
 
 Yesterday, there weren’t enough bowls. I ate out of the lid, standing up, against the wall. Someone was telling a story I already knew. I listened to it right to the end.`,
 
-  "isaure/trois-pas": `The shadows came through on {date}. They broke a few things, and things can be mended.
+  "isaure/trois-pas": `The monsters came through on {date}. They broke a few things, and things can be mended.
 
-In the shelter, I was near the door. Through the crack, I could see my fire. The whole wave went past it, except for one shadow, smaller than the rest. It stopped three steps away. It didn’t touch anything.
+In the shelter, I was near the door. Through the crack, I could see my fire. The whole wave went past it, except for one monster, smaller than the rest. It stopped three steps away. It didn’t touch anything.
 
 I think it was cold. Next time, I’ll put on an extra log before I leave.`,
 
@@ -3184,7 +3184,7 @@ Yesterday, at dinner, I asked who remembered it. Everyone put their hand up.
 
 Most of them hadn’t arrived yet. I’ve told them about that day so often that they think they saw it. I let them. They tell it better than I do.`,
 
-  "isaure/la-louche": `The great shadow came through on {date}. When we opened the shelter again, nobody felt like going home.
+  "isaure/la-louche": `The big monster came through on {date}. When we opened the shelter again, nobody felt like going home.
 
 We sat round the fire, close together, without saying much. Someone had some more soup. Then someone else did. In the end, there was only the bottom of the pot left, and we were arguing over the ladle.
 
@@ -3278,11 +3278,11 @@ I’ve got a string round the young apple tree, with a knot where it closed last
 
 I thought perhaps you hadn’t either.`,
 
-  "marthe/salade": `A wave of shadows came out of the fog on {date}. When we opened the shelter again, nothing was broken.
+  "marthe/salade": `A wave of monsters came out of the fog on {date}. When we opened the shelter again, nothing was broken.
 
 In my vegetable garden, the grass was flattened from one end to the other. And further on, all by itself, there was a little track. It went straight up to a lettuce, and then all the way round it.
 
-I’ve been told to be afraid of the shadows. I tried all day. With that one, I can’t manage it.`,
+I’ve been told to be afraid of the monsters. I tried all day. With that one, I can’t manage it.`,
 
   "marthe/fraise": `It’s summer. I found the first strawberry and I kept it for you.
 
@@ -3522,7 +3522,7 @@ It’s important, because Papa says it was a fish.`, {
     fermes: ["Closed", "You close your eyes under water, you said so. It’s all right, I’ll tell you what’s there."],
   }],
 
-  "nine/courage": `It’s Nine. The great shadow’s gone. I wasn’t scared.
+  "nine/courage": `It’s Nine. The big monster’s gone. I wasn’t scared.
 
 In the shelter it’s dark and everyone whispers. Marthe was holding my hand, really tight. Her hand was shaking. So I lent her my pebble, the one called Brave.
 
@@ -3589,7 +3589,7 @@ People will tell you a few seconds are nothing. I spend my life waiting for them
 
 When someone finds {n} of them somewhere, I put down my hammer.`,
 
-  "thais/la-porte": `The great shadow came through on {date}, and my arms are still shaking.
+  "thais/la-porte": `The big monster came through on {date}, and my arms are still shaking.
 
 In the shelter, I’m the one who holds the door. I put my shoulder to it and pushed as hard as I could, without knowing if there was anyone on the other side. Nobody spoke.
 
@@ -4276,9 +4276,9 @@ const FETE = {
   courges: ["Wir haben {le} Kürbisse geschnitzt, und am Abend haben sie den ganzen Weg beleuchtet.", "Wir haben {le} Kürbisse geschnitzt, und diesmal haben sie alle gelächelt.", "Die Kürbisse waren {le} wieder da, und mir wurde gesagt, der ernsteste sieht mir ähnlich."],
   soupe: ["Wir haben {le} die lange Suppe gekocht, in die jeder ein Gemüse wirft, und ich habe umgerührt.", "Wir haben {le} die lange Suppe gekocht, und ich habe eine Schale aufgehoben, falls jemand vorbeikommt.", "Die lange Suppe war {le} wieder da, und sie hat drei Tage gereicht."],
 };
-const TIENT = ["Eine Schattenwelle kam {le} aus dem Nebel. Wir haben im Unterschlupf gewartet, und nichts ist kaputtgegangen.", "Die Schatten kamen {le}. Wir sind im Unterschlupf zusammengerückt, und als wir herauskamen, war alles an seinem Platz.", "Eine Schattenwelle zog {le} vorbei, und im Unterschlupf haben wir ganz leise gesungen, bis sie weg war."];
-const CASSE = ["Eine Schattenwelle kam {le} aus dem Nebel. Wir waren alle im Unterschlupf, und nur Bretter sind zerbrochen.", "Die Schatten kamen {le}. Sie haben etwas kaputt gemacht, und wir haben alle beim Reparieren geholfen.", "Eine Schattenwelle zog {le} vorbei, und am nächsten Tag haben wir die Hämmer herausgeholt."];
-const GRANDE = ["Der große Schatten kam {le}, mit einer ganzen Welle hinter sich. Im Unterschlupf haben wir uns dreimal gezählt, und wir waren alle da.", "Der große Schatten hat {le} die Welle angeführt. Im Unterschlupf hatten wir eine Decke für zwei, und niemand hat sich beschwert.", "Der große Schatten zog {le} vorbei, und als wir den Unterschlupf wieder aufmachten, ging die Sonne auf."];
+const TIENT = ["Eine Monsterwelle kam {le} aus dem Nebel. Wir haben im Unterschlupf gewartet, und nichts ist kaputtgegangen.", "Die Monster kamen {le}. Wir sind im Unterschlupf zusammengerückt, und als wir herauskamen, war alles an seinem Platz.", "Eine Monsterwelle zog {le} vorbei, und im Unterschlupf haben wir ganz leise gesungen, bis sie weg war."];
+const CASSE = ["Eine Monsterwelle kam {le} aus dem Nebel. Wir waren alle im Unterschlupf, und nur Bretter sind zerbrochen.", "Die Monster kamen {le}. Sie haben etwas kaputt gemacht, und wir haben alle beim Reparieren geholfen.", "Eine Monsterwelle zog {le} vorbei, und am nächsten Tag haben wir die Hämmer herausgeholt."];
+const GRANDE = ["Das große Monster kam {le}, mit einer ganzen Welle hinter sich. Im Unterschlupf haben wir uns dreimal gezählt, und wir waren alle da.", "Das große Monster hat {le} die Welle angeführt. Im Unterschlupf hatten wir eine Decke für zwei, und niemand hat sich beschwert.", "Das große Monster zog {le} vorbei, und als wir den Unterschlupf wieder aufmachten, ging die Sonne auf."];
 const DETAILS = [
   ["Joren wollte das Eis im Brunnen mit einem Eimer zerschlagen, und nachgegeben hat der Eimer.", "Es hat zwei Tage lang geschneit, und morgens sind wir den Spuren gefolgt, um zu sehen, wer schon wach ist.", "Marthe zeichnet ihren nächsten Gemüsegarten in den Schnee, und wenn neuer fällt, fängt sie von vorn an.", "Die Abende sind lang, also erzählen wir uns Geschichten bis zum letzten Holzscheit.", "Ich habe die große Decke herausgeholt, und plötzlich war allen kalt, direkt neben mir.", "Es wird früh dunkel, und ich zünde das Feuer an, bevor jemand fragt."],
   ["Lison hat ein viel zu salziges Brot gebacken, und wir haben es trotzdem gegessen, mit viel Wasser.", "Ein Tag war so mild, dass alle ohne Mantel hinausgegangen sind.", "Ich habe einen Schlüssel in der Asche gefunden. Wir haben jedes Schloss im Dorf probiert, und er passt nirgends.", "Eine Amsel hat sich in der Jahreszeit geirrt, und ich lege ihr Krümel hin, bis der Frühling kommt.", "Joren ist mitten in seiner eigenen Geschichte eingeschlafen, und wir werden das Ende nie erfahren.", "Die Tage werden ein bisschen länger, und wir haben es alle am selben Abend gemerkt."],
@@ -4343,9 +4343,9 @@ Ich redete mit dem Feuer. Es antwortete wenig. Aus Gewohnheit kochte ich Suppe f
 
 Gestern gab es nicht genug Schalen. Ich habe aus dem Deckel gegessen, im Stehen, an der Wand. Jemand erzählte eine Geschichte, die ich schon kannte. Ich habe sie bis zum Ende gehört.`,
 
-  "isaure/trois-pas": `Die Schatten sind am {date} vorbeigezogen. Sie haben etwas kaputt gemacht, und so etwas lässt sich reparieren.
+  "isaure/trois-pas": `Die Monster sind am {date} vorbeigezogen. Sie haben etwas kaputt gemacht, und so etwas lässt sich reparieren.
 
-Im Unterschlupf stand ich nah an der Tür. Durch den Spalt sah ich mein Feuer. Die ganze Welle zog daran vorbei, bis auf einen Schatten, der kleiner war. Drei Schritte davor blieb er stehen. Er hat nichts angerührt.
+Im Unterschlupf stand ich nah an der Tür. Durch den Spalt sah ich mein Feuer. Die ganze Welle zog daran vorbei, bis auf ein Monster, das kleiner war. Drei Schritte davor blieb es stehen. Es hat nichts angerührt.
 
 Ich glaube, ihm war kalt. Nächstes Mal lege ich ein Scheit mehr auf, bevor ich gehe.`,
 
@@ -4385,7 +4385,7 @@ Gestern bei Tisch habe ich gefragt, wer sich daran erinnert. Alle haben die Hand
 
 Die meisten waren damals noch gar nicht da. Ich habe ihnen so oft von diesem Tag erzählt, dass sie glauben, sie hätten ihn erlebt. Ich lasse sie. Sie erzählen ihn besser als ich.`,
 
-  "isaure/la-louche": `Der große Schatten ist am {date} vorbeigezogen. Als wir den Unterschlupf wieder aufmachten, wollte niemand nach Hause.
+  "isaure/la-louche": `Das große Monster ist am {date} vorbeigezogen. Als wir den Unterschlupf wieder aufmachten, wollte niemand nach Hause.
 
 Wir haben uns ums Feuer gesetzt, dicht beieinander, ohne viel zu reden. Jemand nahm noch einmal Suppe. Dann noch jemand. Am Ende war nur noch der Rest im Topf, und wir haben uns um die Kelle gestritten.
 
@@ -4479,11 +4479,11 @@ Um den jungen Apfelbaum habe ich eine Schnur gebunden, mit einem Knoten da, wo s
 
 Ich dachte mir, du vielleicht auch nicht.`,
 
-  "marthe/salade": `Am {date} kam eine Schattenwelle aus dem Nebel. Als wir den Unterschlupf wieder aufmachten, war nichts kaputt.
+  "marthe/salade": `Am {date} kam eine Monsterwelle aus dem Nebel. Als wir den Unterschlupf wieder aufmachten, war nichts kaputt.
 
 In meinem Gemüsegarten lag das Gras flach, von einem Ende bis zum anderen. Und weiter hinten, ganz für sich, war eine kleine Spur. Sie lief geradewegs auf einen Salat zu und dann einmal um ihn herum.
 
-Man hat mir gesagt, vor den Schatten soll man Angst haben. Ich habe es den ganzen Tag versucht. Bei dem da gelingt es mir nicht.`,
+Man hat mir gesagt, vor den Monstern soll man Angst haben. Ich habe es den ganzen Tag versucht. Bei dem da gelingt es mir nicht.`,
 
   "marthe/fraise": `Es ist Sommer. Ich habe die erste Erdbeere gefunden und sie dir aufgehoben.
 
@@ -4723,7 +4723,7 @@ Das ist wichtig, weil Papa sagt, es war ein Fisch.`, {
     fermes: ["Zu", "Du machst unter Wasser die Augen zu. Nicht schlimm, ich sag dir, was da ist."],
   }],
 
-  "nine/courage": `Hier ist Nine. Der große Schatten ist weg. Ich hatte keine Angst.
+  "nine/courage": `Hier ist Nine. Das große Monster ist weg. Ich hatte keine Angst.
 
 Im Unterschlupf ist es dunkel, und alle flüstern. Marthe hat meine Hand gehalten, ganz fest. Ihre Hand hat gezittert. Da hab ich ihr meinen Stein geliehen, den, der Mut heißt.
 
@@ -4790,7 +4790,7 @@ Die Leute werden sagen, ein paar Sekunden, das ist doch nichts. Ich warte mein L
 
 Wenn jemand irgendwo {n} davon findet, lege ich den Hammer hin.`,
 
-  "thais/la-porte": `Der große Schatten ist am {date} vorbeigezogen, und mir zittern immer noch die Arme.
+  "thais/la-porte": `Das große Monster ist am {date} vorbeigezogen, und mir zittern immer noch die Arme.
 
 Im Unterschlupf halte ich die Tür. Ich habe die Schulter dagegengestemmt und gedrückt, so fest ich konnte, ohne zu wissen, ob auf der anderen Seite jemand war. Niemand sprach.
 
@@ -5482,11 +5482,11 @@ const defaut = {
   "scene-salut": "{a} climbs onto the stage, bows, and climbs down again.",
   repetition: "{a} and {b} are rehearsing a play. Nobody knows the lines.",
   // Fausses alertes
-  "ombre-lac": "A great shadow passes over the lake. It doesn’t stop.",
+  "ombre-lac": "A big monster passes over the lake. It doesn’t stop.",
   "cloche-nuage": "Ruben bangs on his saucepan. It was a cloud.",
   branche: "{a} hears a noise in the woods. It was a branch.",
   traces: "Large tracks by the lake. They lead away again.",
-  loin: "A small shadow watches the village from afar, then leaves.",
+  loin: "A small monster watches the village from afar, then leaves.",
   exercice: "Alarm drill: everyone’s in the shelter, except {a}.",
   "garde-louche": "{a} is standing guard with a ladle.",
   "feu-baisse": "The fire drops suddenly, then picks up. Isaure says nothing.",
@@ -5695,11 +5695,11 @@ const defaut = {
   "scene-salut": "{a} steigt auf die Bühne, verbeugt sich und geht wieder.",
   repetition: "{a} und {b} proben ein Stück. Niemand kann den Text.",
   // Fausses alertes
-  "ombre-lac": "Ein großer Schatten zieht über den See. Er hält nicht an.",
+  "ombre-lac": "Ein großes Monster zieht über den See. Es hält nicht an.",
   "cloche-nuage": "Ruben schlägt auf seinen Topf. Es war eine Wolke.",
   branche: "{a} hört etwas im Wald. Es war ein Ast.",
   traces: "Große Spuren am See. Sie führen wieder weg.",
-  loin: "Ein kleiner Schatten schaut von Weitem zum Dorf, dann geht er.",
+  loin: "Ein kleines Monster schaut von Weitem zum Dorf, dann geht es.",
   exercice: "Alarmübung: Alle sind im Unterschlupf, außer {a}.",
   "garde-louche": "{a} hält Wache, mit einer Kelle.",
   "feu-baisse": "Das Feuer wird plötzlich klein, dann wieder groß. Isaure sagt nichts.",

@@ -4,6 +4,7 @@ import { CLOTURE, TRAVAUX_AVANT, prixPlusTard, prixReparation, prochain as huit,
 import { rempartFaible } from "../../../economie/phrases.mjs";
 import { PLANCHES } from "../../../economie/caravane.mjs";
 import { empeche, etapesEnMain, ouvert, prochain } from "../../../progression/partie.mjs";
+import * as PARTIE from "../../../progression/partie.mjs";
 import * as REGLES from "../../../progression/regles.mjs";
 import { DETTE, NIVEAUX_AVANT, OUVRE, PHASES, PIEGES, niveaux } from "../../../progression/regles.mjs";
 import { conseil, debord, poses, prevision } from "../../../progression/vagues.mjs";
@@ -25,9 +26,11 @@ export function attend(s, id, jour) {
 export function conseille(s) { const c = conseil(s), L = Object.entries(c.pieges.reduce((o, p) => ({ ...o, [p]: (o[p] || 0) + 1 }), {})); return L.length ? { ...c, pieges: L } : null; }
 /** null, "deja" ou "apres" : une vague ordinaire passe-t-elle ? */
 export const fragile = (s, id = null) => (!debord(s, id) ? null : id && !debord(s) ? "apres" : "deja");
-/* « EQUIPE » et « fuient » viennent des règles 49a965e47 de claude/grand-jeu-progression. Sans elles, les phrases sont celles d'avant. */
+/* « EQUIPE », « fuient » et « aGarder » viennent des règles 754151eed de claude/grand-jeu-progression. Sans elles, les phrases sont celles d'avant. */
 /** Des ombres resteront, et plus rien ne tiendra debout. */
 export const toutTombe = (v) => v.fuient > 0 && !v.premiere && v.choses.length > 1;
+/** Les pièces que « Tout réparer » garde pour la prochaine étape. 0 : rien à dire. */
+export const garde = (s, jour) => (PARTIE.aGarder ? PARTIE.aGarder(s, jour) : 0);
 /** Laisser faire : combien de choses, combien dès la prochaine semaine, et ce qui restera à payer. */
 export const laisse = (s) => ({ choses: s.degats.choses.length, equipe: Math.ceil(s.degats.choses.length / (REGLES.EQUIPE || Infinity)) || 1, reste: s.degats.sansSuite ? 0 : s.degats.choses.filter((id) => id !== CLOTURE && !s.rafistoles[id]).reduce((t, id) => t + prixPlusTard(id, s.batiments, DETTE, s.tarif), 0) });
 export const tout = (s) => ({ prix: Math.max(0, note(s) - (s.caravane.planches ? PLANCHES : 0)), planches: Boolean(s.caravane.planches), rouvre: Boolean(s.degats.ferme) });
@@ -39,3 +42,5 @@ export function rempart(s, id = null) {
   const p = huit(s.batiments, "remparts"), encore = p ? TRAVAUX_AVANT[p.niveau - 1] - travaux(s.batiments) : 0;
   return { apres: Boolean(id) && !rempartFaible(s), niveau: p?.niveau || null, prix: p && encore <= 0 ? prixTravail(s, "remparts") : 0, encore: Math.max(0, encore) };
 }
+/** Le rang d'une phase, que le jeu nomme en français : « les fondations » → 0. */
+export function rangPhase(p) { const i = PHASES.indexOf(p); if (i < 0) throw new Error(`phase inconnue : ${p}`); return i; }

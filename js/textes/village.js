@@ -33,7 +33,7 @@
       cloture: "Clôture"
     },
     sert: {
-      tour: "Voit venir les ombres",
+      tour: "Voit venir les monstres",
       remparts: "Protège le village",
       auberge: "Un aventurier s’y arrête",
       forge: "Rend tes pièges plus forts",
@@ -60,14 +60,14 @@
     },
     effet: {
       tour: {
-        "1": "Sa lumière arrête 4 ombres.",
-        "2": "Sa lumière arrête 12 ombres.",
-        "3": "Sa lumière arrête 21 ombres."
+        "1": "Sa lumière arrête 4 monstres.",
+        "2": "Sa lumière arrête 12 monstres.",
+        "3": "Sa lumière arrête 21 monstres."
       },
       remparts: {
-        "1": "En bois. Il retient 3 ombres.",
-        "2": "En pierre. Il retient 10 ombres.",
-        "3": "Pierre et fer. Il retient 16 ombres."
+        "1": "En bois. Il retient 3 monstres.",
+        "2": "En pierre. Il retient 10 monstres.",
+        "3": "Pierre et fer. Il retient 16 monstres."
       },
       auberge: {
         "1": "Un aventurier passe et propose une quête."
@@ -159,8 +159,8 @@
       reprendre: "Le village se repose",
       reprendrePhrase: "Rien ne se perd. Aucune pièce ne rentre.",
       reprendreBouton: "Reprendre",
-      defendre: "Une vague d’ombres est là",
-      defendreGrande: "La grande ombre est là",
+      defendre: "Une vague de monstres est là",
+      defendreGrande: "Le grand monstre est là",
       defendrePhrase: "Les habitants courent au refuge. La tour défend.",
       defendreBouton: "Regarder la vague"
     },
@@ -188,8 +188,8 @@
         un: "Encore {n} jour à bouger, et ils rentrent.",
         plusieurs: "Encore {n} jours à bouger, et ils rentrent."
       },
-      approche: "Une vague d’ombres arrive {jour}",
-      approcheGrande: "La grande ombre arrive {jour}",
+      approche: "Une vague de monstres arrive {jour}",
+      approcheGrande: "Le grand monstre arrive {jour}",
       arbre: "Arbre à souvenirs",
       arbreDetail: "Tes premières fois et tes records",
       boite: "Boîte aux lettres",
@@ -231,8 +231,8 @@
     vague: {
       titre: "La vague",
       nombre: {
-        un: "{n} ombre sortira du brouillard.",
-        plusieurs: "{n} ombres sortiront du brouillard."
+        un: "{n} monstre sortira du brouillard.",
+        plusieurs: "{n} monstres sortiront du brouillard."
       },
       suffit: "La tour et le rempart suffiront.",
       suffitPieges: "La tour et tes pièges suffiront.",
@@ -250,28 +250,27 @@
         un: "Le moins cher : {pieges}, pour {n} pièce.",
         plusieurs: "Le moins cher : {pieges}, pour {n} pièces."
       },
-      attendre: "Les pièges se posent quand les ombres sont là.",
       complet: "Trois pièges au plus par vague.",
       plus: {
-        un: "Arrête {n} ombre de plus",
-        plusieurs: "Arrête {n} ombres de plus"
+        un: "Arrête {n} monstre de plus",
+        plusieurs: "Arrête {n} monstres de plus"
       },
       pose: "{nom}, c’est posé.",
       reprendre: "Reprendre : {nom}",
       rendu: "Tes pièces sont rendues.",
-      gagne: "Les ombres sont reparties. Rien n’est abîmé.",
+      gagne: "Les monstres sont repartis. Rien n’est abîmé.",
       gagnePieces: {
-        un: "Les ombres sont reparties. {n} pièce pour le village.",
-        plusieurs: "Les ombres sont reparties. {n} pièces pour le village."
+        un: "Les monstres sont repartis. {n} pièce pour le village.",
+        plusieurs: "Les monstres sont repartis. {n} pièces pour le village."
       },
-      abime: "Les ombres sont reparties. À réparer : {choses}.",
+      abime: "Les monstres sont repartis. À réparer : {choses}.",
       abimes: {
-        un: "Les ombres sont reparties. {n} chose est à réparer.",
-        plusieurs: "Les ombres sont reparties. {n} choses sont à réparer."
+        un: "Les monstres sont repartis. {n} chose est à réparer.",
+        plusieurs: "Les monstres sont repartis. {n} choses sont à réparer."
       },
       fuite: {
-        un: "Les ombres ont fui dans la forêt. {n} chose est à réparer.",
-        plusieurs: "Les ombres ont fui dans la forêt. {n} choses sont à réparer."
+        un: "Les monstres ont fui dans la forêt. {n} chose est à réparer.",
+        plusieurs: "Les monstres ont fui dans la forêt. {n} choses sont à réparer."
       }
     },
     piege: {
@@ -289,6 +288,10 @@
       nombre: {
         un: "{n} chose à réparer",
         plusieurs: "{n} choses à réparer"
+      },
+      garde: {
+        un: "On garde {n} pièce pour ton prochain chantier.",
+        plusieurs: "On garde {n} pièces pour ton prochain chantier."
       },
       laisser: "Laisser faire les habitants",
       ouvert: {
@@ -316,9 +319,9 @@
     },
     autres: {
       pause: "Mettre le village en pause",
-      pauseDetail: "Ni ombre ni pièce, pendant cinq jours au moins. Tes pièces se dépensent toujours.",
+      pauseDetail: "Ni monstre ni pièce, pendant cinq jours au moins. Tes pièces se dépensent toujours.",
       pacte: "Signer le pacte",
-      pacteDetail: "Pendant 3 semaines, un niveau de rempart en moins. Si des ombres viennent, tu gagnes une page rare.",
+      pacteDetail: "Pendant 3 semaines, un niveau de rempart en moins. Si des monstres viennent, tu gagnes une page rare.",
       rompre: "Rompre le pacte",
       rompreDetail: "Ton rempart protège à nouveau. Tu n’auras pas la page rare."
     },
@@ -327,8 +330,8 @@
       rien: "Le village reprend. Rien n’a changé.",
       fini: "Le village reprend.",
       pieces: "Tes pièces reviennent {jour}.",
-      vague: "Aucune ombre avant {jour}.",
-      la: "Les ombres attendaient. Elles sont là."
+      vague: "Aucun monstre avant {jour}.",
+      la: "Les monstres attendaient. Ils sont là."
     },
     malus: {
       pacte: "Le pacte tient jusqu’au {jour}."

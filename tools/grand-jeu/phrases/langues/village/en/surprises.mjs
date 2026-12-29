@@ -169,11 +169,11 @@ export default {
   "scene-salut": "{a} climbs onto the stage, bows, and climbs down again.",
   repetition: "{a} and {b} are rehearsing a play. Nobody knows the lines.",
   // Fausses alertes
-  "ombre-lac": "A great shadow passes over the lake. It doesn’t stop.",
+  "ombre-lac": "A big monster passes over the lake. It doesn’t stop.",
   "cloche-nuage": "Ruben bangs on his saucepan. It was a cloud.",
   branche: "{a} hears a noise in the woods. It was a branch.",
   traces: "Large tracks by the lake. They lead away again.",
-  loin: "A small shadow watches the village from afar, then leaves.",
+  loin: "A small monster watches the village from afar, then leaves.",
   exercice: "Alarm drill: everyone’s in the shelter, except {a}.",
   "garde-louche": "{a} is standing guard with a ladle.",
   "feu-baisse": "The fire drops suddenly, then picks up. Isaure says nothing.",

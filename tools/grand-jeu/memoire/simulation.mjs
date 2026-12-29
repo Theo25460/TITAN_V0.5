@@ -64,7 +64,7 @@ export function vivreTroisAns(profil, { jours = JOURS, ouvert = DEBUT, graine = 
       if (R.tirage(GRAINE ^ 0x99, i) < 0.75) for (const { prix, pieges } = conseil(s), l = prix <= s.pieces ? [...pieges] : []; l.length;) faire({ v: "poser", piege: l.shift() });
       faire({ v: "regarder" });
     }
-    if (s.degats) { try { faire({ v: "reparer" }); } catch (e) { if (e.code !== "PIECES") throw e; } }
+    if (s.degats) { try { faire({ v: "reparer" }); } catch (e) { if (!["PIECES", "RESERVE"].includes(e.code)) throw e; } }
     for (let id; (id = voulu(s)) && !empeche(s, id, jour);) faire({ v: "batir", id });
     const c = change({ ouvert, jour, habitants: s.progres.habitants, vus: changes });
     if (c) changes = { ...changes, [c.id]: jour };
