@@ -1,7 +1,8 @@
 // Le moteur du village : l'image, l'ombre du soleil (redessinée seulement quand quelque chose change), l'ombre des habitants, le compteur.
 import * as T from "../../chapitre-1/lib/three.mjs"; import { U } from "./lumiere.mjs";
-const Q = new URLSearchParams(location.search + (location.hash ? "&" + location.hash.slice(1) : "")); export const options = { pas: Q.has("pas"), points: +(Q.get("points") || 0), etat: Q.get("etat") || "", semaine: +(Q.get("semaine") || 0), vague: +(Q.get("vague") || 0), tour: +(Q.get("tour") || 0), leger: Q.has("leger"), arbre: +(Q.get("arbre") || 0), souvenirs: +(Q.get("souvenirs") || 0) };
-const TRANCHE = 6500, carte = (n) => { const p = new T.DepthTexture(n, n, T.UnsignedIntType); p.compareFunction = 515; p.minFilter = p.magFilter = T.LinearFilter; return new T.WebGLRenderTarget(n, n, { depthTexture: p, depthBuffer: true, generateMipmaps: false }); };
+const Q = new URLSearchParams(location.search + (location.hash ? "&" + location.hash.slice(1) : "")); export const options = { pas: Q.has("pas"), points: +(Q.get("points") || 0), etat: Q.get("etat") || "", semaine: +(Q.get("semaine") || 0), vague: +(Q.get("vague") || 0), tour: +(Q.get("tour") || 0), image: Q.has("leger") ? "leger" : Q.get("image") || "", arbre: +(Q.get("arbre") || 0), souvenirs: +(Q.get("souvenirs") || 0) };
+const CALME = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");      // moins de mouvement demandé : plus de vent, l'eau et le feu très lents
+const NIVEAUX = ["leger", "moyen", "fort"], FINESSES = [1.2, 1.5, 2], TRANCHE = 6500, carte = (n) => { const p = new T.DepthTexture(n, n, T.UnsignedIntType); p.compareFunction = 515; p.minFilter = p.magFilter = T.LinearFilter; return new T.WebGLRenderTarget(n, n, { depthTexture: p, depthBuffer: true, generateMipmaps: false }); };
 const BIAIS = new T.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
 export class Moteur {
   constructor(toile) {
@@ -10,7 +11,7 @@ export class Moteur {
     this.soleilS = new T.PerspectiveCamera(); this.carteS = carte(2048); this.carteB = carte(2048); this.carteG = carte(1024); U.uOS.value = this.carteS.depthTexture; U.uOG.value = this.carteG.depthTexture; for (const c of [this.carteS, this.carteB, this.carteG]) { r.setRenderTarget(c); r.clear(); } r.setRenderTarget(null); this.aRefaire = true; this.porteurs = []; this.gens = []; this.mobiles = []; this.travail = null;
     addEventListener("resize", () => this.taille()); this.taille();
   }
-  taille() { const l = this.toile.clientWidth || innerWidth, h = this.toile.clientHeight || innerHeight; this.rendu.setPixelRatio(options.points || Math.min(this.finesse ||= 1.5, devicePixelRatio || 1)); this.rendu.setSize(l, h, false); this.camera.aspect = l / h; U.uEcran.value.set(1 / this.toile.width, 1 / this.toile.height); this.camera.updateProjectionMatrix(); }
+  taille() { const l = this.toile.clientWidth || innerWidth, h = this.toile.clientHeight || innerHeight; this.rendu.setPixelRatio(options.points || Math.min(this.finesse ||= FINESSES[1], devicePixelRatio || 1)); this.rendu.setSize(l, h, false); this.camera.aspect = l / h; U.uEcran.value.set(1 / this.toile.width, 1 / this.toile.height); this.camera.updateProjectionMatrix(); }
   // une lumière parallèle : la boîte est posée à la main, vue depuis le soleil
   boite(cam, c, r, prof) {
     const d = U.uSol.value; cam.position.copy(c).addScaledVector(d, prof); cam.up.set(0, 0, 1); cam.lookAt(c); cam.updateMatrixWorld(); const p = 2 * prof; cam.projectionMatrix.set(1 / r, 0, 0, 0, 0, 1 / r, 0, 0, 0, 0, -2 / p, -1, 0, 0, 0, 1); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); return new T.Matrix4().multiplyMatrices(BIAIS, new T.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
@@ -34,11 +35,17 @@ export class Moteur {
     for (const o of this.gens) o.userData.part?.(false);
     r.render(this.scene, this.camera); this.scene.matrixWorldAutoUpdate = auto; this.mesures = { appels: r.info.render.calls, triangles: r.info.render.triangles, dontOmbreFixe: fixe };
   }
-  avance(dt) { this.t += dt; U.uTemps.value = this.t; for (const f of this.boucles) f(dt, this.t); }
+  avance(dt) { this.t += dt; const doux = CALME?.matches; U.uTemps.value = this.t * (doux ? 0.25 : 1); U.uVent.value = doux ? 0 : 1; for (const f of this.boucles) f(dt, this.t); }
   image(dt) { this.avance(dt); this.dessiner(); }
-  // un téléphone qui peine reçoit d'abord un brouillard plus simple (lumiere.mjs, uLeger), puis une image un peu moins fine, une fois pour toutes ; le village garde ses habitants et ses ombres
-  soulager(ms) { this.lent = (this.lent || 0) * 0.96 + Math.min(ms, 90) * 0.04; if (++this.vues < 70 || this.lent < 27 || this.finesse <= 0.9 || options.points) return; this.vues = 0; if (U.uBrume.value.w > 0 && !U.uLeger.value) { U.uLeger.value = 1; return; } this.finesse = this.finesse > 1.3 ? 1.2 : this.finesse > 1.1 ? 1 : 0.85; this.taille(); }
+  // Trois niveaux d'image. On commence au moyen ; la durée mesurée des images décide, jamais la marque du téléphone. Fort : une image plus fine et toute l'herbe. Léger (uLeger, lumiere.mjs) : des matières plus simples, moins de touffes.
+  // Le village garde toujours ses habitants, ses ombres et ses couleurs. Qui est redescendu ne remonte plus : l'image ne change pas sans cesse sous les yeux.
+  regler(n, finesse = FINESSES[n]) { this.niveau = n; this.vues = 0; U.uLeger.value = n ? 0 : 1; if (finesse !== this.finesse) { this.finesse = finesse; this.taille(); } this.retrier?.(); }
+  soulager(ms) {
+    this.lent = (this.lent || 0) * 0.96 + Math.min(ms, 90) * 0.04; this.vues += ms > 100 ? 5 : 1; if (this.vues < 70 || options.points || options.image) return; const n = this.niveau;
+    if (n === 2 && this.lent > 20) { this.descendu = true; this.regler(1); } else if (n === 1 && this.lent > 27) { this.descendu = true; this.regler(0); } else if (!n && this.lent > 27 && this.finesse > 0.9) this.regler(0, this.finesse > 1.1 ? 1 : 0.85);
+    else if (n === 1 && !this.descendu && this.vues > 240 && this.lent < 17.6 && !(U.uBrume.value.w > 0) && (devicePixelRatio || 1) > FINESSES[1]) this.regler(2);      // quatre secondes sans une image en retard
+  }
   // on quitte l'écran : tout s'arrête et la mémoire est rendue
   fermer() { this.fini = true; this.scene.traverse((o) => { o.geometry?.dispose(); const m = o.material; if (m) { for (const q of Object.values(m.uniforms || {})) q.value?.isTexture && q.value.dispose(); m.dispose(); } }); for (const c of [this.carteS, this.carteB, this.carteG]) { c.depthTexture.dispose(); c.dispose(); } this.creux?.fermer(); this.rendu.dispose(); this.rendu.forceContextLoss(); }
-  demarrer() { this.vues = 0; U.uLeger.value = options.leger ? 1 : 0; if (options.pas) return; let av = performance.now(); const tour = (t) => { if (this.fini) return; requestAnimationFrame(tour); const ms = t - av; if (ms < 10) return; av = t; if (document.hidden || this.pause) return; if (ms < 400) this.soulager(ms); this.image(Math.min(ms / 1000, 0.1)); }; requestAnimationFrame(tour); }
+  demarrer() { this.regler(options.image ? Math.max(0, NIVEAUX.indexOf(options.image)) : 1); if (options.pas) return; let av = performance.now(); const tour = (t) => { if (this.fini) return; requestAnimationFrame(tour); const ms = t - av; if (ms < 10) return; av = t; if (document.hidden || this.pause) return; if (ms < 3000) this.soulager(ms); this.image(Math.min(ms / 1000, 0.1)); }; requestAnimationFrame(tour); }
 }
