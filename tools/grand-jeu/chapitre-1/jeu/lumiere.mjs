@@ -387,6 +387,9 @@ void main(){
   c += uAubeC * bord * uIci.w * mix(.10, .06, peau) * creux * max(dot(n, uAubeD) + .3, 0.);
 #ifdef VOILE
   { float h = vP.y + .055 * sin(vU.x * 61. + vU.y * 23.) + .05 * sin(vU.y * 83. - vU.x * 17.) + .035 * sin(vU.x * 190. + vU.y * 140.); c = mix(c, vec3(.0035, .0040, .0055) + c * .05 - vBrume.rgb * .42 / max(vBrume.a, .15), 1. - smoothstep(uPele - .012, uPele + .012, h)); }   // le noir qui lâche, de la tête aux pattes
+#ifdef USE_COLOR
+  c = mix(c, dot(c, vec3(.36, .44, .20)) * vec3(.92, 1., 1.13), .82 * step(vTe.r * 1.05, vTe.b) * step(vTe.r, .6));   // les ailes d'un héron cendré restent grises au soleil levant
+#endif
   c /= 1. + .9 * max(c.r, max(c.g, c.b)); c = c * uNoir - vBrume.rgb * .72 * (1. - uNoir) / max(vBrume.a, .15);   // de loin, une découpe noire dans la brume claire
 #endif
   gl_FragColor = vec4(finir(c), 1.);
