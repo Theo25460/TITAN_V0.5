@@ -372,13 +372,13 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
   - en : the fox’s den: a trick with one of the villagers
   - de : der Fuchsbau: ein Kunststück zu zweit mit jemandem aus dem Dorf
 
-- le marché, niveau 1 : quatre styles, qui changent chaque semaine
+- le marché, niveau 1 : deux styles, qui changent chaque semaine
+  - en : the market: two styles, new ones every week
+  - de : der Markt: zwei Stile, jede Woche andere
+
+- le marché, niveau 2 : quatre styles, qui changent chaque semaine
   - en : the market: four styles, new ones every week
   - de : der Markt: vier Stile, jede Woche andere
-
-- le marché, niveau 2 : six styles
-  - en : the market: six styles
-  - de : der Markt: sechs Stile
 
 - le marché, niveau 3 : huit styles
   - en : the market: eight styles

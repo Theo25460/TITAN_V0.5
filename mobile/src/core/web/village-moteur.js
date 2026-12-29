@@ -41,7 +41,7 @@ const BATIMENTS = Object.freeze({
   ecurie: { prix: [180, 700, 1150], effets: ["un habitant part en expédition", "on choisit où il va", "deux habitants partent à la fois"] },
   infirmerie: { prix: [200, 670, 1080], effets: ["réparer coûte 20 % de moins", "35 % de moins", "50 % de moins"] },
   renard: { prix: [230, 620, 1030], effets: ["un premier tour", "il suit une piste vers un lieu oublié", "un tour à deux avec un habitant"] },
-  marche: { prix: [250, 720, 1130], effets: ["quatre styles, qui changent chaque semaine", "six styles", "huit styles"] },
+  marche: { prix: [250, 720, 1130], effets: ["deux styles, qui changent chaque semaine", "quatre styles, qui changent chaque semaine", "huit styles"] },
 });
 const NIVEAU_MAX = 3;
 /** Le nombre de travaux déjà finis au village avant d'ouvrir un niveau 1, 2 ou 3. */

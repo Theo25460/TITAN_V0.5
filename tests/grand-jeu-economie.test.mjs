@@ -572,3 +572,7 @@ test("un joueur qui fait n'importe quoi ne casse rien : ni solde négatif, ni ni
     }
   }
 });
+test("le marché annonce le nombre de styles qu'il vend vraiment", () => {
+  const mots = { 2: "deux", 4: "quatre", 8: "huit" };
+  R.BATIMENTS.marche.effets.forEach((t, i) => { assert.ok(t.startsWith(`${mots[R.ETAL[i + 1]]} styles`), t); assert.equal(R.etal("2027-01-04", i + 1).length, R.ETAL[i + 1]); });
+});

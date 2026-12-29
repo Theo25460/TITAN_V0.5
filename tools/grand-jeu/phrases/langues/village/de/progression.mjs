@@ -14,7 +14,7 @@ export const EFFETS = Object.freeze({
   ecurie: ["jemand geht auf Expedition", "du wählst das Ziel", "zwei sind gleichzeitig unterwegs"],
   infirmerie: ["Reparaturen kosten 20 % weniger", "35 % weniger", "50 % weniger"],
   renard: ["ein erstes Kunststück", "er folgt einer Spur an einen vergessenen Ort", "ein Kunststück zu zweit mit jemandem aus dem Dorf"],
-  marche: ["vier Stile, jede Woche andere", "sechs Stile", "acht Stile"],
+  marche: ["zwei Stile, jede Woche andere", "vier Stile, jede Woche andere", "acht Stile"],
 });
 const QUI = { tomaz: "ein Zimmermann", thais: "eine Schmiedin", solene: "eine Heilerin", cyprien: "ein Händler", basile: "ein Gastwirt", maia: "eine Musikerin" };
 const pieces = (n) => `${enChiffres(n)} Taler`, LETTRES = ["", "Ein Schaden", "Zwei Schäden", "Drei Schäden", "Vier Schäden", "Fünf Schäden", "Sechs Schäden", "Sieben Schäden", "Acht Schäden", "Neun Schäden", "Zehn Schäden", "Elf Schäden", "Zwölf Schäden"], liste = (L) => (L.length > 1 ? `${L.slice(0, -1).join(", ")} und ${L.at(-1)}` : L[0]);
