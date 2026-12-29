@@ -272,6 +272,10 @@ begin
   perform private.titan_purge_expired_data_v1(), public.delete_inactive_users();
   -- A session can be recorded, and an account erased with everything it wrote. Then nothing of this is kept: the next rollback starts from the same accounts.
   begin
+    -- A real athlete does not write the sessions of every mission within the hour: these were written two days ago. The limit of twelve an hour stays as it is.
+    perform set_config('session_replication_role', 'replica', true);
+    update public.training_logs set created_at = created_at - interval '2 days' where user_id = rollback_test.who('1');
+    perform set_config('session_replication_role', 'origin', true);
     perform rollback_test.session('running', 'cardio', 5, 'km', '{"duration": 30}', now() - interval '30 hours');
     perform public.delete_own_account();      -- as the person does it: without its first line, the relations cannot be erased
     for t in select x from jsonb_each(kept) k, jsonb_array_elements_text(k.value) x where x not in ('titan_shield_erasures', 'titan_zone_key') and to_regclass('private.' || x) is not null loop
