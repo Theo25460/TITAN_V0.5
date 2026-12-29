@@ -49,7 +49,15 @@ export class Corps {
     }
     this.racine.updateMatrixWorld(true);
     for (const s in this.main) { const m = this.main[s]; m.f += (m.v - m.f) * Math.min(1, dt * 5); if (m.f > 0.01) this.atteindre(s, m.p, m.f); }
+    this.jointF = (this.jointF || 0) + ((this.joint ? 1 : 0) - (this.jointF || 0)) * Math.min(1, dt * 5); if (this.jointF > 0.01) for (const s of ["L", "R"]) this.poserMain(s, JOINTES[s], this.jointF);
     this.voir(dt); this.figure(dt);
+  }
+  // la main elle-même : où vont les doigts, où regarde son dos, et de combien ils se plient (repère du corps : x à sa gauche, y en haut, z devant)
+  poserMain(s, { doigts, dos, plie, pouce }, f) {
+    const m = this.os["hand_" + s], d1 = this.os["fingers_1_" + s], po = this.os["thumb_1_" + s]; if (!m || !d1 || !po) return; const av = this.racine.getWorldQuaternion(Q()), O = m.getWorldPosition(V()), base = (u, w) => { u.normalize(); w.addScaledVector(u, -w.dot(u)).normalize(); return Q().setFromRotationMatrix(new T.Matrix4().makeBasis(u, w, V().crossVectors(u, w))); };
+    const u = d1.getWorldPosition(V()).sub(O).normalize(), th = po.getWorldPosition(V()).sub(O), w = V().crossVectors(u, th).multiplyScalar(s === "L" ? -1 : 1).normalize(), q = base(V(...doigts).applyQuaternion(av), V(...dos).applyQuaternion(av)).multiply(base(u.clone(), w.clone()).invert());
+    this.monde(m, Q().slerp(q, f)); m.updateMatrixWorld(true); const U = V(...doigts).applyQuaternion(av).normalize(), W = V(...dos).applyQuaternion(av), axe = V().crossVectors(U, W).normalize().negate();
+    plie.forEach((g, k) => { const b = this.os[`fingers_${k + 1}_${s}`]; if (b) { this.monde(b, Q().setFromAxisAngle(axe, g * R * f)); b.updateMatrixWorld(true); } }); if (pouce) { this.monde(po, Q().setFromAxisAngle(U, pouce * R * f)); po.updateMatrixWorld(true); }
   }
   // le bras va chercher un point : épaule, coude, main
   atteindre(s, but, f) {
@@ -94,6 +102,8 @@ export class Corps {
 }
 
 // ---- les poses, en degrés : x pique du nez, y tourne à gauche, z penche. Bras le long du corps à zéro.
+// les deux mains posées l'une sur l'autre
+const JOINTES = { L: { doigts: [-0.80, -0.42, 0.42], dos: [0.10, 0.55, 0.80], plie: [16, 20, 14] }, R: { doigts: [0.78, -0.50, 0.36], dos: [-0.12, 0.62, 0.76], plie: [22, 26, 18] } };
 export const POSES = {
   debout: { spine: [2, 0, 0], chest: [2, 0, 0], upper_arm_L: [4, 0, 9], upper_arm_R: [4, 0, -9], forearm_L: [-14, 0, 0], forearm_R: [-14, 0, 0], thigh_L: [0, 6, 2], thigh_R: [0, -6, -2], fingers_1: [-14, 0, 0], fingers_2: [-18, 0, 0], index_1: [-8, 0, 0] },
   assise: { bassin: [0, -0.40, 0], hips: [-6, 0, 0], spine: [14, 0, 0], chest: [12, 0, 0], neck: [-4, 0, 0], head: [-6, 0, 0], thigh_L: [-82, 10, 0], thigh_R: [-86, -10, 0], shin_L: [92, 0, 0], shin_R: [84, 0, 0], foot_L: [-6, 0, 0], foot_R: [4, 0, 0], upper_arm_L: [-34, 0, 7], upper_arm_R: [-32, 0, -7], forearm_L: [-52, 24, 0], forearm_R: [-56, -24, 0], hand: [-4, 0, 0], fingers_1: [-18, 0, 0], fingers_2: [-22, 0, 0] },

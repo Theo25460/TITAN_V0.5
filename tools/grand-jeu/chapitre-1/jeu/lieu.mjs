@@ -111,7 +111,7 @@ export class Lieu {
     const pose = (x, z, l, h, c, ton, ro = 0) => lot(x, z).push([x, this.sol(x, z) - 0.04, z, g() * 6.283, l, h, ton, ro, c.x, c.y, c.w, c.h]);
     const pris = (x, z) => this.d.ronds.some(([a, b, r]) => Math.hypot(x - a, z - b) < r * 0.8) || this.d.segments.some(([a, b, c, e, w]) => { const vx = c - a, vz = e - b, t = Math.max(0, Math.min(1, ((x - a) * vx + (z - b) * vz) / (vx * vx + vz * vz))); return Math.hypot(x - a - t * vx, z - b - t * vz) < w * 0.7; });
     let essais = 0, n = 0;
-    while (n < 2200 && essais++ < 30000) {
+    while (n < 2000 && essais++ < 30000) {
       const r = Math.sqrt(g()) * 24, a = g() * 6.283, x = -1 + Math.cos(a) * r * 1.05, z = 5 + Math.sin(a) * r * 0.82; if (x < -31 || x > 31 || z < -25 || z > 24) continue;
       const y = this.sol(x, z), use = this.couche(x, z, 2); if (y < this.eau + 0.12 || g() < use * 1.25 || pris(x, z) || (x < -19.6 && x > -23.4 && z < 5.4 && z > -2.2 && Math.abs(x + 20.72 + 0.022 * (5 - z) * (5 - z) + 0.07 * (5 - z)) < 0.80) || Math.hypot(x + 20.1, z - 5.85) < 1.45 || Math.hypot(x + 18.9, z - 7.1) < 1.0) continue;
       const paquet = Math.sin(x * 0.7 + 1.3) * Math.sin(z * 0.6) + Math.sin(x * 0.23 - z * 0.31); if (g() > 0.45 + paquet * 0.4) continue;
@@ -123,6 +123,8 @@ export class Lieu {
       else pose(x, z, h * 1.7, h, haute[(g() * haute.length) | 0], 0.8 + g() * 0.45);
       n++;
     }
+    // autour du puits : de hautes herbes sèches que le vent couche, et la crête derrière n'est plus nue
+    for (let i = 0; i < 430; i++) { const fond = i < 260, a = g() * 6.283, r = 1.9 + Math.pow(g(), 0.75) * 7.0, x = fond ? 11.2 + g() * 16 : 9.6 + Math.cos(a) * r, z = fond ? -7 + g() * 15 : 3.6 + Math.sin(a) * r; if (z > 12 || this.sol(x, z) < this.eau + 0.15 || pris(x, z) || (!fond && g() < this.couche(x, z, 2)) || (x < 9 && z > 2.6 && z < 6.4)) continue; const k = g(); pose(x, z, 0.6 + g() * 0.6, 0.5 + g() * 0.6, k < 0.45 && seche.length ? seche[0] : haute[(g() * haute.length) | 0], 0.8 + g() * 0.4); }
     for (let i = 0; i < 260 && jonc.length; i++) { const x = -22 + g() * 40; const z0 = this.d.rive[Math.round(((x + 32) / 64) * 64)]; const z = z0 + (g() - 0.35) * 1.8; if (Math.abs(x + 3) < 1.7 || Math.sin(x * 0.55) + Math.sin(x * 0.21 + 2) < 0.1 || Math.hypot(x + 9, z - 13) < 2 || Math.abs(x + 9.8) < 1.7 || Math.hypot(x + 6.9, z - 15.2) < 1.7) continue; pose(x, z, 0.75 + g() * 0.4, 1.2 + g() * 0.7, jonc[(g() * jonc.length) | 0], 0.8 + g() * 0.3); }
     for (let i = 0; i < 210 && ronce.length; i++) { const x = -10.0 - Math.pow(g(), 1.25) * 14.0, q = Math.max(0, Math.min(1, (x + 17) / 11)), z = 5.2 + 3 * q * q * (3 - 2 * q) + (g() + g() - 1) * 2.6; if (x < -19.4 && z < 5.4) continue; const bord = Math.abs(z - milieu(x)), devant = x > -14.5; if (devant && bord < 1.15) continue; pose(x, z, (1.25 + g() * 0.7) * (devant ? 0.75 : 1), (0.85 + g() * 0.75) * (devant ? 0.62 : 0.85), ronce[0], 0.80 + g() * 0.35, 1); }
     this.ronces = planterRonces(this); this.puits = creuserPuits(this);
