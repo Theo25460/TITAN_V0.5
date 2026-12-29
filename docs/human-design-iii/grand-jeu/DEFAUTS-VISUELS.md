@@ -153,3 +153,8 @@ Une image pour une image, mêmes noms, mêmes tailles ; l'ancienne reste en plac
 | Joueur : visage | très simple, sourcils en bloc | à faire | utile seulement si une caméra le montre de face | |
 | Héron | œil de jouet, tête en goutte, cou coupé | repris | cou lisse comme un tuyau de tout près | 6c5925293 |
 | Forge du village | cour à l'ombre de deux arbres du décor, qui la cachent aussi vue de loin | à faire | arbres à déplacer par la session du jeu | |
+| Âne de Joren : tête | œil en bille blanche, tête trop petite, museau coupé net, oreilles raides (vu par Théo) | repris | crinière en dents de scie de tout près | |
+| Cheval : œil | petite bille ronde posée sur la peau | repris | naseaux et bouche encore simples | |
+| Écurie : balai | un cône jaune qui semblait flotter | repris | | |
+| Aventurier plâtré : rendu du Profil | plaque de peau sans cheveux derrière l'oreille, doigts dans le bois, ceinture à travers le bras | repris | un petit pli déchiré au poignet droit, de tout près | |
+| Aventurier plâtré : dans le jeu | manche et avant-bras droits près de la béquille, assis | à revoir | lisible de loin, brouillon de près | |

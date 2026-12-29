@@ -7,8 +7,8 @@ export const LIEUX = { balayer: lieu(1.9, -3.05, P), abreuver: lieu(2.75, -3.42,
 // Où se tiennent les bêtes : le geste, la place, le cap. L'âne de Joren est là dès le niveau 1 (stalle 1), le cheval arrive au niveau 2 (stalle 2). « brosse » et le « brosser » ou « brosser_ane » de Joren partent au même instant.
 const bete = (qui, geste, niveau, x, z, cap) => ({ qui, geste, niveau, ...lieu(x, z, cap) });
 export const BETES = {
-  porte_ane: bete("ane", "porte", 1, 1.45, -0.95, P), abreuvoir_ane: bete("ane", "manger", 1, 3.05, -2.76, P), pansage_ane: bete("ane", "brosse", 1, 1.9, -2.98, P / 2), pre_ane: bete("ane", "brouter", 1, 5.4, -3.9, P + 0.7), refus: bete("ane", "refuse", 1, 1.95, -3.1, 0),
-  porte_cheval: bete("cheval", "porte", 2, 2.85, -0.86, P), abreuvoir_cheval: bete("cheval", "manger", 2, 3.05, -2.58, P), pansage_cheval: bete("cheval", "brosse", 2, 1.9, -2.955, P / 2), pre_cheval: bete("cheval", "brouter", 2, 5.4, -3.9, P + 0.7),
+  porte_ane: bete("ane", "porte", 1, 1.45, -1.12, P), abreuvoir_ane: bete("ane", "manger", 1, 3.05, -2.76, P), pansage_ane: bete("ane", "brosse", 1, 1.9, -2.98, P / 2), pre_ane: bete("ane", "brouter", 1, 5.4, -3.9, P + 0.7), refus: bete("ane", "refuse", 1, 1.95, -3.1, 0),
+  porte_cheval: bete("cheval", "porte", 2, 2.85, -0.95, P), abreuvoir_cheval: bete("cheval", "manger", 2, 3.05, -2.58, P), pansage_cheval: bete("cheval", "brosse", 2, 1.9, -2.955, P / 2), pre_cheval: bete("cheval", "brouter", 2, 5.4, -3.9, P + 0.7),
 };
 export const GESTE = { balayer: "balayer", abreuver: "pencher", hisser: "tirer", cirer: "ouvrage" };
 export const CONTACT = {
@@ -43,7 +43,7 @@ export function pieces(f) {
     tige([0.05, 0.66, 0.05], [0.28, 1.72, -0.30], 0.015, BOIS, 0.017, 5);
   });
   // le balai et la fourche, appuyés au poteau des stalles
-  met("balai", { ...ici(2.2, -2.08), cap: SITE.t }, () => { tige([0.02, 0.28, -0.22], [0, 1.45, 0.16], 0.014, BOIS, 0.014, 5); tige([0.03, 0.02, -0.30], [0.02, 0.32, -0.21], 0.10, PAILLE, 0.03, 7); });
+  met("balai", { ...ici(2.2, -2.08), cap: SITE.t }, () => { const G = [0.50, 0.40, 0.28]; tige([0.02, 0.34, -0.10], [0, 1.50, 0.17], 0.020, VIEUX, 0.017, 6); for (let k = -4; k <= 4; k++) tige([0.03 * k, 0.0, -0.17 - 0.02 * (k % 2)], [0.012 * k, 0.40, -0.085], 0.020, G, 0.013, 4); for (const y of [0.33, 0.39]) f.barre([-0.062, y, -0.096 + 0.2 * (y - 0.33)], [0.062, y, -0.096 + 0.2 * (y - 0.33)], 0.055, 0.018, SOMBRE); });   // un balai de brindilles, posé sur ses brins, le manche contre le poteau
   met("fourche", { ...ici(3.95, -0.75), cap: SITE.t }, () => { tige([0, 0.35, -0.12], [0, 1.7, 0.30], 0.015, BOIS, 0.017, 5); for (const x of [-0.09, 0, 0.09]) tige([x * 0.4, 0.38, -0.11], [x, 0.0, -0.24], 0.009, FER, 0.005, 4); });
   for (let k = 0; k < 8; k++) met("brins", { ...ici(1.2 + 0.28 * k, -3.45 - 0.16 * (k % 3)), cap: k * 1.3 }, () => { for (let j = 0; j < 4; j++) f.barre([-0.09 + 0.02 * j, 0.012 + 0.004 * j, 0.05 * j - 0.08], [0.09, 0.016, 0.04 * j - 0.04 * (j % 2)], 0.014, 0.006, NEUF, uni(PAILLE)); });
   return L;

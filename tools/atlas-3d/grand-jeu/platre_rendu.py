@@ -88,7 +88,7 @@ def blesser(v, qui):
     g = np.abs(v.liens['gilet'][0][:, 0]).max()
     k = (np.asarray(W[:, br].sum(1)).ravel() < .75) & (V[:, 2] < v.c.T['upperarm01.R'][2] - .15) & (np.abs(V[:, 0]) > g - .022)
     V = V.copy()
-    V[k, 0] = np.sign(V[k, 0]) * (g - .05)
+    V[k, 0] = np.sign(V[k, 0]) * (g - .09)
     v.liens['tee'] = V, W
     print('lambeaux rentrés', int(k.sum()))
     return ref
@@ -118,6 +118,32 @@ def dans_le_platre(v, qui):
     o.data.vertices.foreach_set('co', q.astype(np.float32).ravel())
     o.data.update()
     return F, a
+
+
+def bras_devant(v):
+    """Le gilet et la ceinture passent derrière l'avant-bras, jamais au travers."""
+    T, e = v.c.T, v.c.ech
+    print('pièces', sorted(v.O))
+    for n, o in v.O.items():
+        if not n.startswith(('gilet', 'ceinture', 'boucle', 'tee')):
+            continue
+        q = np.zeros(len(o.data.vertices) * 3, np.float32)
+        o.data.vertices.foreach_get('co', q)
+        q = q.reshape(-1, 3).astype(float)
+        W = v.liens[n][1]
+        br = [i for i, k in enumerate(v.c.os) if k.startswith(('upperarm', 'lowerarm', 'wrist', 'finger', 'metacarpal'))]
+        libre = np.asarray(W[:, br].sum(1)).ravel() < .5
+        for c, s in (('R', 1), ('L', -1)):
+            a, b = T[f'lowerarm01.{c}'], T[f'wrist.{c}']
+            t = np.clip((q - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)
+            d = q - a - t[:, None] * (b - a)
+            r = (.058 - .020 * t) / e
+            k = libre & (np.hypot(d[:, 0], d[:, 1]) < r)
+            q[k, 0] += s * (r[k] - s * d[k, 0]).clip(0)                         # vers le corps
+            if k.any():
+                print('  écartés', n, c, int(k.sum()))
+        o.data.vertices.foreach_set('co', q.astype(np.float32).ravel())
+        o.data.update()
 
 
 def repere_bequille(qui):
@@ -243,6 +269,7 @@ def rendre(qui, l=600, h=800, spp=24, t=.02, tour=0., sortie='p.png', vue='tout'
     draper(v, qui, 'bequille', t)
     v.poser('bequille', t)
     # le sol de la personne est à v.sol : la posture vient de s'y poser ; on lit la jambe et la main telles qu'elles sont
+    bras_devant(v)
     F, a = dans_le_platre(v, qui)
     d = np.array([0, 0, v.sol])
     R = bpy.data.objects.new('racine', None)

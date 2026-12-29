@@ -105,8 +105,8 @@ Le même squelette de 33 os que le renard et le chat. L'âne de Joren est la pre
 
 | | Fichiers | Triangles | Poids | Garrot |
 |---|---|---|---|---|
-| Âne | `ane.glb`, `ane.png` | 5 299 | 0,70 Mo | 1,08 m |
-| Cheval | `cheval.glb`, `cheval-bai.png` | 5 614 | 0,59 Mo | 1,43 m |
+| Âne | `ane.glb`, `ane.png` | 5 614 | 0,73 Mo | 1,08 m |
+| Cheval | `cheval.glb`, `cheval-bai.png` | 5 806 | 0,60 Mo | 1,43 m |
 
 Une seconde robe de cheval, gris pommelé, reste en réserve : `cheval-gris.png`, sur le même `cheval.glb`.
 
@@ -130,3 +130,25 @@ Une seconde robe de cheval, gris pommelé, reste en réserve : `cheval-gris.png`
 - `PORTE.cheval.charge` et `PORTE.ane.charge` : le bât, un tapis, deux paniers et une couverture roulée, pour partir en expédition. Il suit l'os `spine_2` ; le troisième nombre est son échelle.
 - Au village, les places sont dans `BETES` (`tools/grand-jeu/village-batiments/ecurie.mjs`).
 - En marche et au trot, la pince ne glisse pas (moins de 0,1 cm sur tout l'appui).
+
+## L'aventurier du joueur
+
+Deux silhouettes, `aventurier_1` (fine, chignon, 1,70 m) et `aventurier_2` (large, cheveux courts, 1,79 m), cousues par `gens_neufs.py` comme les autres habitants. Elles ont tous les gestes communs. Chaque `.glb` porte trois maillages sur le même squelette.
+
+| Maillage | Quand le montrer | Image |
+|---|---|---|
+| celui du nom | toujours | `aventurier_N.png` |
+| `botte` : la botte droite et le bas du pantalon | en temps normal | `aventurier_N.png` |
+| `platre` : le plâtre, les orteils, le revers | blessé, à la place de `botte` | `aventurier_N-platre.png` |
+
+`aventurier_N-teintes.png` dit où poser la couleur choisie : rouge pour la tenue, vert pour la cape. On garde la clarté de l'image et on remplace la teinte.
+
+| Geste de blessé | Durée | |
+|---|---|---|
+| `bequille` | 7 s | debout, appuyé |
+| `bequille_marche` | 1,32 s | à cloche-pied, 0,46 m/s |
+| `bequille_assis` | 8 s | assis, la jambe sur un tabouret |
+
+- La béquille est l'outil `bequille`, à accrocher au nœud `bequille_R` pour les deux premiers gestes. Assis, l'ouvrage `repos` apporte les deux tabourets et la béquille posée debout.
+- Le renard dort à côté : geste `dort`, à (0,55 ; 0 ; 0,30) dans le repère de la personne, tourné de 2,4 radians.
+- `profil/aventurier_N-platre.webp` : l'image fixe du Profil, 600 × 800, 22 Ko au plus. `profil/aventurier_N-platre-teintes.webp` : le même masque de couleurs, au même cadrage. Fait par `platre_rendu.py`. Aperçu : `apercu/aventurier-platre.webp`.
