@@ -1,6 +1,6 @@
 // Le moteur du village : l'image, l'ombre du soleil (redessinée seulement quand quelque chose change), l'ombre des habitants, le compteur.
 import * as T from "../../chapitre-1/lib/three.mjs"; import { U } from "./lumiere.mjs";
-const Q = new URLSearchParams(location.search + (location.hash ? "&" + location.hash.slice(1) : "")); export const options = { pas: Q.has("pas"), points: +(Q.get("points") || 0), etat: Q.get("etat") || "", semaine: +(Q.get("semaine") || 0), vague: +(Q.get("vague") || 0), tour: +(Q.get("tour") || 0), leger: Q.has("leger") };
+const Q = new URLSearchParams(location.search + (location.hash ? "&" + location.hash.slice(1) : "")); export const options = { pas: Q.has("pas"), points: +(Q.get("points") || 0), etat: Q.get("etat") || "", semaine: +(Q.get("semaine") || 0), vague: +(Q.get("vague") || 0), tour: +(Q.get("tour") || 0), leger: Q.has("leger"), arbre: +(Q.get("arbre") || 0), souvenirs: +(Q.get("souvenirs") || 0) };
 const TRANCHE = 6500, carte = (n) => { const p = new T.DepthTexture(n, n, T.UnsignedIntType); p.compareFunction = 515; p.minFilter = p.magFilter = T.LinearFilter; return new T.WebGLRenderTarget(n, n, { depthTexture: p, depthBuffer: true, generateMipmaps: false }); };
 const BIAIS = new T.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
 export class Moteur {

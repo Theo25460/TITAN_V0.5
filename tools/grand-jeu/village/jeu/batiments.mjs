@@ -5,6 +5,7 @@
 //   reserve : ce qui attend devant (reserve.mjs) ; chantier : d (sa durée en secondes), base (la pose après le déblai), vue, tour (son rayon), haut (sa hauteur, par niveau), mur, fete (x, z, largeur)
 //   balai (où il s'appuie), clos (ce qu'il faut contourner), sans (une pièce à ne pas poser)
 //   photo : la vue de sa vignette, si le cadrage automatique ne va pas
+//   voile : { niveau : [x0, z0, x1, z1] }, l'endroit de derrière qu'il cache ; quand on le regarde de près, son haut s'efface (lieu.mjs, voiler)
 //   trou : le toit abîmé et sa réparation (toits.mjs) ; fumees ({ x, z, y absolu ou h au-dessus du sol, force }), lampes ([x, y, z, force] ou { x, z, h, f }) : par niveau ; gestes : { nom : { qui, lieu, des (à partir de quel niveau), f(o) } } (ouvrages.mjs)
 import forge from "./fiche-forge.mjs"; import ecurie from "./fiche-ecurie.mjs"; import remparts from "./fiche-remparts.mjs"; import renard from "./fiche-renard.mjs"; import infirmerie from "./fiche-infirmerie.mjs"; import marche from "./fiche-marche.mjs";
 const puits = {

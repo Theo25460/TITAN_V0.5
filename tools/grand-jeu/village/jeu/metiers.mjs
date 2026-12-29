@@ -55,7 +55,7 @@ export class Metiers {
     this.ouChev = (k, h) => cadre(3.462 + (k - 1) * 0.085, S(3.9, 9.4) + 0.945 + h, 8.807 - (k - 1) * 0.046, [0.878, 0, -0.479], [0, 1, 0]); this.chev = [0, 0, -1]; c.mettre(A.cheville[0], this.ouChev(0, -0.02)); c.mettre(A.cheville[1], this.ouChev(1, -0.02)); c.cacher(A.cheville[2]);
     // les tas que l'on déplace : poutres, gerbes, pierres. Un tas = ses places, du bas vers le haut
     const tas = (o) => { o.L.forEach((k, i) => k.forEach((j, r) => c.mettre(j, o.ou(i, r)))); return o; }, deux = (d, y) => [[-d, 0], [0, 0], [d, 0], [-d / 2, y], [d / 2, y]];
-    this.poutres = tas({ L: [A.poutre.slice(0, 4), A.poutre.slice(4)], S: [[1.4, 11.9], [2.7, 7.3]], ou: (i, r) => { const [x, z] = [[1.4, 11.2], [2.7, 6.6]][i], [a, b] = deux(0.16, 0.128)[r]; return cadre(x, S(x, z) + 0.06 + b, z + a, gau(P), haut()); }, R: [-0.33, 0.02, -0.066], G: [0.33, 0.02, -0.066] });
+    this.poutres = tas({ L: [A.poutre.slice(0, 4), A.poutre.slice(4)], S: [[1.4, 11.9], [6.9, 9.5]], ou: (i, r) => { const [x, z] = [[1.4, 11.2], [6.9, 8.8]][i], [a, b] = deux(0.16, 0.128)[r]; return cadre(x, S(x, z) + 0.06 + b, z + a, gau(P), haut()); }, R: [-0.33, 0.02, -0.066], G: [0.33, 0.02, -0.066] });
     this.gerbes = tas({ L: [A.gerbe.slice(0, 4), A.gerbe.slice(4)], S: [[-2.2, -7.75], [-6.2, -8.75]], ou: (i, r) => { const [x, z] = [[-2.2, -8.4], [-6.2, -9.4]][i], [a, b] = deux(0.31, 0.26)[r]; return cadre(x, S(x, z) + 0.15 + b, z + a, gau(P), haut()); }, R: [-0.26, 0.05, -0.13], G: [0.26, 0.05, -0.13] });
     this.murs = tas({ L: [A.pierre.slice(0, 4), A.pierre.slice(4)], S: [[5.6, -6.75], [3.9, -6.75]], ou: (i, r) => { if (!i) { const [a, b, d] = [[-0.2, 0.02, 0], [0.22, 0.05, 0.4], [0.02, 0.18, 0.3], [0.05, 0, 0.2], [-0.1, 0.2, 0.5], [0.2, 0.2, 0]][r]; return mat4(5.6 + a, S(5.6, -7.35) + b, -7.35 + (r === 3 ? 0.27 : r % 2 ? 0.05 : -0.05), d); } const x = 3.9 + [-0.42, 0, 0.42, -0.21, 0.21, 0][r]; return mat4(x, S(3.9, -7.35) + (r > 4 ? 0.36 : r > 2 ? 0.18 : 0), -7.35, r * 2.9); }, R: [-0.19, 0.09, 0], G: [0.19, 0.09, 0], pas: 1 });
     this.murs.bords = Object.fromEntries(A.pierre.map((i) => [i, c.bords(i, 0.09)]));
@@ -159,8 +159,9 @@ export class Metiers {
   f_ronde(p) { return this.promenade(p, this.D.baton, "ronde", P / 2, [0.35, 4.35]); }
   f_rive(p) { return this.promenade(p, this.D.route, "rive", 0, [-8.12, 4.2]); }
   // Odile arrive par la route, son panier au bras, son bâton à la main : elle pose tout, puis s'assoit
-  arrivee(p) {
-    const { e: c, D } = this, i = D.route, j = D.panier, ou = mat4(-7.72, this.sol(-10, 9.6) + 0.02 + 0.765 + 0.42, 4.74, 0.3), pres = [-8.12, 4.2], o = { faire: "ouvrage", vitesse: 1.25, pied: 0.46, dit: "route" }; for (const k of [i, j]) c.mettre(k, this.appuis[i]); this.h.prises.prendre(p, this.enMain(i)); this.h.prises.prendre(p, { c, i: j, sorte: "L", L: [0, 0, 0], bas: 0.42, rentre: () => c.mettre(j, ou) });
+  arrivee(p, deja) {
+    const { e: c, D } = this, i = D.route, j = D.panier, ou = mat4(-7.72, this.sol(-10, 9.6) + 0.02 + 0.765 + 0.42, 4.74, 0.3), pres = [-8.12, 4.2], o = { faire: "ouvrage", vitesse: 1.25, pied: 0.46, dit: "route" }; if (deja) { c.mettre(i, this.appuis[i]); c.mettre(j, ou); return; }                                     // elle était déjà là : ses affaires aussi
+    for (const k of [i, j]) c.mettre(k, this.appuis[i]); this.h.prises.prendre(p, this.enMain(i)); this.h.prises.prendre(p, { c, i: j, sorte: "L", L: [0, 0, 0], bas: 0.42, rentre: () => c.mettre(j, ou) });
     return [{ aller: pres, par: "outil_marche", dit: "route", debut: this.auPas(i, 1) }, pas(0, [{ k: 0.46, avant: 0.35, tient: 0.03, nom: "panier", pose: { c, i: j, L: [0, 0, 0], ou: () => ou }, fait: (r) => this.son("bois", r, { g: 0.4 }) }], { ...o, debut: this.auPas(i, 0) }), pas(0, [{ k: 0.46, avant: 0.35, tient: 0.03, nom: "bâton", pose: { c, i, R: [0, 0, 0], ou: () => this.appuis[i] }, fait: (r) => this.son("bois", r, { g: 0.35, vitesse: 1.4 }) }], o)];
   }
   // elle ne raconte que si quelqu'un l'écoute

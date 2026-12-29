@@ -12,14 +12,14 @@ export default {
     1: { sol: [[-12.9, 20.9, 0.10], [-14.3, 21.2, -0.30], [-13.7, 20.1, 0.25]] }, 2: { sol: [[-10.6, 17.6, 0.10], [-9.3, 17.9, -0.30], [-10.0, 16.8, 0.25]], attend: [-8.4, 16.4], monte: [-8.2, 19.0] }, 3: { sol: [[-15.6, 21.4, 0.10], [-16.9, 21.6, -0.30], [-16.2, 20.5, 0.25]] },
   },
   fumees: { 1: [{ x: F.x, z: F.z, h: 0.75, force: 0.35 }], 2: [{ x: F.x, z: F.z, h: 0.75, force: 0.35 }], 3: [{ x: F.x, z: F.z, h: 0.75, force: 0.35 }, { x: X3, y: Y3, z: Z3, force: 0.7 }] },
-  lampes: { 1: [{ x: F.x, z: F.z, h: 0.35, f: 0.8 }] },
+  lampes: { 1: [{ x: F.x, z: F.z, h: 0.35, f: 0.8 }, { x: -14.2, z: 22.6, h: 1.8, f: 2 }] },
   gestes: {
     // les herbes du mortier deviennent poudre
     piler: { qui: ["solene"], f(o) { return o.geste("piler", { tours: 3, contacts: [0.467, 0.933, 1.4].map((s) => ({ s, d: 0.15, mesure: (p) => o.ecart(p, "pilon", "table_mortier"), fait: (p) => { const a = o.devant(p, 0, 0.96, 0.43); o.souffler(a.x, a.y, a.z, { n: 2, r: 0.05, t: 0.12, v: 0.4, d: 0.5, ton: [0.45, 0.6, 0.3] }); o.son("ramasse", p, { g: 0.4, vitesse: 1.4 }); } })) }); } },
     // l'eau chaude tombe dans le bol
     verser: { qui: ["solene"], jusque: 2, f(o) { return o.geste("verser", { via: [-16.3, 23.72], tours: 1, contacts: [{ s: 2.4, d: 0.6, mesure: (p) => Math.max(0, o.ecart(p, "cruche", "table_bol") - 0.14), fait: (p) => { const a = o.devant(p, 0.055, 0.98, 0.425); o.souffler(a.x, a.y, a.z, { n: 6, r: 0.06, t: 0.25, v: 0.5, d: 1.2, ton: VAPEUR }); o.son("eau", p, { g: 0.6, vitesse: 1.4 }); } }] }); } },
     // un brin de plus dans le panier
-    cueillir: { qui: ["solene"], des: 2, f(o) { return o.geste("cueillir", { tours: 2, contacts: [{ s: 1.12, d: 0.3, sansSuite: 1, mesure: (p) => o.ecartMur(p, "serpe") }, { s: 2.4, d: 0.3, sansSuite: 1, mesure: (p) => o.ecartMain(p, "L", "panier") }] }); } },
+    cueillir: { qui: ["solene"], des: 2, f(o) { return o.geste("cueillir", { tours: 2, contacts: [{ s: 1.12, d: 0.3, sansSuite: 1, mesure: (p) => o.ecartMur(p, "serpe") }, { s: 2.4, d: 0.3, sansSuite: 1, mesure: (p) => Math.max(0, o.ecartMain(p, "L", "panier") - 0.02) }] }); } },
     bander: { qui: ["solene"], f(o) { return o.geste("bander", { tours: 3, contacts: [0.5, 1.7, 2.9].map((k) => ({ k, sansSuite: 1, mesure: (p) => o.ecartMainOutil(p, "L", "bande") })) }); } },
   },
 };

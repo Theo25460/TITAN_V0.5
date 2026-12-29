@@ -9,6 +9,7 @@ export default {
   haut: 3.2, devant: { x: 7.8, z: 11.0, zoom: 0.50 }, degage: { arbres: [[12.8, 11.6, 1]] },
   reserve: { L: 1.7, etabli: { x: 7.0, z: 9.4, n: 3 }, chevre: { x: 9.8, z: 8.0, quoi: "bois", n: 3 }, toit: { bois: [8.2, 2.8, 14.2] } },
   chantier: { d: 11, base: 0.1, vue: { x: 7.8, z: 12.4, zoom: 0.62 }, tour: 3.6, haut: [2.6, 3.8, 5.2], fete: [1.6, 15.2, 4.4] },
+  lampes: { 1: [{ x: 7.6, z: 12.6, h: 1.9, f: 2.4 }] },                                        // une lanterne au-dessus du comptoir
   trou: { L: 1.7, monte: [4.6, 16.6], sol: [[8.3, 10.0, 0.10], [7.0, 9.8, -0.30], [7.9, 9.1, 0.25]], attend: [6.6, 7.4], vue: { x: 7.8, z: 12.2, zoom: 0.55 }, haut: 0.5 },
   gestes: {
     peser: { qui: ["cyprien"], f(o) { return surTable(o, "poids") ? o.geste("peser", { tours: 2, contacts: [0.4, 5.8].flatMap((s) => [{ s, sansSuite: 1, mesure: (p) => o.ecartMain(p, "R", "poids") }, { s: s + 1.9, sansSuite: 1, mesure: (p) => o.ecartMainOutil(p, "R", "balance") }]) }) : null; } },
