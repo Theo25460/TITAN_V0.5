@@ -88,7 +88,7 @@ Ces prix ont pris 20 % le 28/12/2026, arrondis à la dizaine.
 | Écurie | 180 | 700 | 1 150 | une expédition, puis on choisit où, puis deux à la fois |
 | Infirmerie | 200 | 670 | 1 080 | réparer coûte 20, 35, puis 50 % de moins |
 | Tanière du renard | 230 | 620 | 1 030 | des tours et des pistes |
-| Marché | 250 | 720 | 1 130 | quatre, six, puis huit styles par semaine |
+| Marché | 250 | 720 | 1 130 | deux, quatre, puis huit styles par semaine |
 
 Le village complet : 24 travaux, 15 750 pièces. Le niveau 2 s'ouvre après 5 travaux, le niveau 3 après 14.
 
@@ -114,6 +114,7 @@ Le village complet : 24 travaux, 15 750 pièces. Le niveau 2 s'ouvre après 5 tr
 
 - Les douze objets de l'Atelier gardent **leur prix actuel**.
 - Les styles nouveaux : couleur 100, renard 140, sac 220, pose 290, cape 430, tenue 720 (20 % de plus aussi). Avec l'Atelier, 60 styles pour 24 570 pièces.
+  **À l'ouverture, 32** (décision du 29/12/2026) : les 12 de l'Atelier et 20 nouveaux (12 couleurs, 4 parures de renard, 4 capes), pour 14 330 pièces.
 - L'étal change chaque semaine, et tout revient : aucune vente perdue. Un style se rend une fois, dans les sept jours.
 - Un style ne change rien au jeu.
 
@@ -295,7 +296,7 @@ Le bouton pause ne change presque rien aux comptes : s'absenter ne coûte déjà
 | Séance supprimée | Les pièces non dépensées sont reprises, une seule fois. Pas de solde négatif, pas de dette, rien de détruit. La remettre ne paie pas deux fois |
 | Pause pour éviter un Effacé | Le même revient, deux jours après la reprise. Pendant la pause : ni attaque, ni quête, ni expédition, ni travaux |
 | Attaque jamais regardée | On ne bâtit pas avant de l'avoir regardée. Une seule attend à la fois |
-| Accumulation sans fin | Aucun revenu automatique. Village et styles : 40 320 pièces, plus de deux ans à trois séances |
+| Accumulation sans fin | Aucun revenu automatique. Village et styles de l'ouverture : 30 080 pièces, un an et demi à trois séances |
 | Pas gonflés, téléphone secoué | 8 000 par jour au plus, et une seule sorte de gain : des scènes, des trouvailles, une petite aide. Rien n'est vendu ni comparé |
 | Pacte signé puis absence | Il finit sans page : il faut avoir reçu au moins un Effacé |
 | Dépense regrettée | Travail annulé le jour même. Style rendu une fois en sept jours |

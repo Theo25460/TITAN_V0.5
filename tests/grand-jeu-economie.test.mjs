@@ -547,7 +547,7 @@ test("dépense regrettée : le dernier travail s'annule le jour même, un style 
 test("accumulation : aucun bâtiment ne rapporte, et il reste à acheter pour plus de deux ans", () => {
   const sans = nouvelle({ ouvert: DEBUT }), plein = { ...sans, batiments: Object.fromEntries(Object.keys(R.BATIMENTS).map((id) => [id, 3])) }, seances = semaines(1, [0, 1, 2]);
   assert.equal(avancer(plein, seances, jour(2)).etat.pieces, avancer(sans, seances, jour(2)).etat.pieces);
-  // Plus de deux ans avec tous les styles prévus ; les vingt de l'ouverture (décision du 29/12/2026) tiennent un an et demi : les suivants doivent venir avant.
+  // Avec les vingt styles de l'ouverture (décision du 29/12/2026) : un an et demi. Plus de deux ans avec tous ceux qui étaient prévus.
   assert.ok((R.PRIX_VILLAGE + R.PRIX_STYLES_PREVUS) / (de("trois").parSemaine * 52) > 2);
   assert.ok((R.PRIX_VILLAGE + R.PRIX_STYLES) / (de("trois").parSemaine * 52) > 1.5);
 });

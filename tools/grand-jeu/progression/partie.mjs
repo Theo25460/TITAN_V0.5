@@ -10,8 +10,8 @@ import { jours, poses, prevision } from "./vagues.mjs";
 const refus = (code) => Object.assign(new Error(code), { code });
 const copie = (x) => JSON.parse(JSON.stringify(x));
 
-/** La brume et la rancune venaient d'une mauvaise défense choisie : il n'y a plus de choix, donc plus de brume ni de rancune. */
-export const PERMIS = Object.freeze(["arret", "pacte"]);
+/** La brume et la rancune venaient d'une mauvaise défense choisie : il n'y a plus de choix. Le bâtiment à l'arrêt ne retirait plus rien depuis les vagues, et sa phrase aurait fait payer pour rien. Reste le pacte, que l'on choisit. */
+export const PERMIS = Object.freeze(["pacte"]);
 /** Pendant un repos, on ne gagne rien, mais ce qui est déjà gagné se dépense : bâtir, réparer, s'habiller. */
 const DEPENSER = ["reparer", "finir", "acheter", "rendre"];
 
@@ -70,8 +70,8 @@ export function avancer(etat, toutes, jour, tousPas = []) {
   const seances = toutes.filter((x) => !sansPieces(etat, x.jour)), pas = tousPas.filter((x) => !sansPieces(etat, x.jour)), { etat: s, evenements } = Eco.avancer(etat, seances, jour, pas), p = tarif(s).progres;
   const bouges = Object.values(Atlas.semaines(seances, { ouvert: s.ouvert, aujourdhui: jour })).flat().sort();
   p.bouge = bouges.at(-1) || null;
-  // La tour et le rempart ne sont jamais à l'arrêt : une vague passée n'affaiblit pas la défense contre la suivante.
-  if (["tour", "remparts"].includes(actif(s, "arret")?.id)) s.malus = null;
+  // Une partie commencée avant peut encore porter un bâtiment à l'arrêt : il s'efface.
+  if (actif(s, "arret")) s.malus = null;
   // Ce que les habitants ont réparé se finit une seule fois, même après dix vagues : la dette ne monte pas.
   for (const id of Object.keys(s.rafistoles)) s.rafistoles[id] = DETTE;
   for (const a of ARRIVEES) {
@@ -88,7 +88,7 @@ export function avancer(etat, toutes, jour, tousPas = []) {
   if (s.attaque.arrive && !s.pause) {
     // Une absence n'attire personne : la vague attend dans le brouillard, puis laisse deux jours au retour. Le jour même ne compte pas : on regarde la dernière fois d'avant.
     const avant = [bouges.filter((j) => j < jour).at(-1), p.repos.at(-1)?.au].filter(Boolean).sort().at(-1); // un repos a déjà sa règle : il ne compte pas deux fois
-    // Sans aucune séance dans ce qui est relu (120 jours), l'absence est longue aussi.
+    // Sans aucune séance d'avant, l'absence dépasse les 120 jours que le serveur relit.
     if ((!avant || jours(avant, jour) > ABSENCE) && s.attaque.arrive < plus(jour, REPIT)) {
       s.attaque.arrive = plus(jour, REPIT);
       p.dit = null;
@@ -140,7 +140,7 @@ export function agir(etat, action, o) {
     const s = copie(etat), { id } = action, p = prochain(s, id), avant = copie({ pose: s.progres.pose, poses: s.progres.poses, batiments: s.batiments, rafistoles: s.rafistoles, degats: s.degats, malus: s.malus });
     s.dernier = null;
     s.pieces -= p.prix;
-    if (p.etape === 1) { delete s.rafistoles[id]; if (actif(s, "arret")?.id === id) s.malus = null; }
+    if (p.etape === 1) delete s.rafistoles[id];
     if (s.degats?.choses.includes(id)) { const choses = s.degats.choses.filter((x) => x !== id); s.degats = choses.length ? { ...s.degats, choses } : null; }
     s.progres.etapes += compte(id, p.niveau);
     s.progres.pose = jour;

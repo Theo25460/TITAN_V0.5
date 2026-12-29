@@ -18,7 +18,8 @@ end $titan_guard$;
 --   * a new level gives half of what it gave; a held week gives 25, the weeks before that Monday keep their 50;
 --   * once a day, 12 coins: by an optional ad watched to its end, or without any ad for TITAN+ (Coach and Coach Ultra included). Once in all, whatever
 --     the device and even when the plan changes that day. A day missed is not caught up and nothing says so;
---   * the achievements stay, and give no coin.
+--   * the achievements stay, and give no coin;
+--   * while the village rests (convalescence, or a rest one asked for), nothing gives a coin. The XP, the levels and the held weeks go on.
 -- Balances already earned never move. Nothing is sold: no function here takes money, and TITAN+ gives the same 12 coins as the ad, never more.
 --
 -- Every amount lives in one place, private.titan_gains_v1. private.titan_village_replaces_credits_v1() tells the guard of v2-43 that the date may be written.
@@ -38,9 +39,13 @@ $function$;
 create or replace function private.titan_coins_on_v1(p_user uuid)
 returns boolean language sql stable security definer set search_path = ''
 as $function$ select coalesce((select private.titan_user_today(p_user) >= s.paid_from from private.village_settings s), false); $function$;
+-- Does the village of this person rest that day (today when none is given)? Then no coin, from anything: a level, the ad, TITAN+, the days of a held week.
+create or replace function private.titan_coins_rest_v1(p_user uuid, p_day date default null)
+returns boolean language sql stable security definer set search_path = ''
+as $function$ select private.titan_coins_on_v1(p_user) and coalesce((select private.titan_village_unpaid(v.state, coalesce(p_day, private.titan_user_today(p_user))) from private.village_state v where v.user_id = p_user), false); $function$;
 create or replace function private.titan_village_replaces_credits_v1()
 returns boolean language sql immutable set search_path = '' as $function$ select true; $function$;
-revoke all on function private.titan_gains_v1(boolean), private.titan_coins_on_v1(uuid), private.titan_village_replaces_credits_v1() from public, anon, authenticated;
+revoke all on function private.titan_gains_v1(boolean), private.titan_coins_on_v1(uuid), private.titan_coins_rest_v1(uuid, date), private.titan_village_replaces_credits_v1() from public, anon, authenticated;
 
 -- 2. The coins of the day: the person's own day is written, and the base itself refuses a second gain for it.
 alter table private.titan_ad_rewards add column if not exists day date;
@@ -76,7 +81,7 @@ begin
    where r.user_id = p_user_id and r.outcome = 'granted'
      and case when v_on then r.day = v_day else r.created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc' end;
 
-  if v_elite then
+  if v_elite or private.titan_coins_rest_v1(p_user_id) then
     v_outcome := 'not_eligible';
   elsif v_today >= g.day_times then
     v_outcome := 'daily_limit';
@@ -104,22 +109,24 @@ declare
   v_uid uuid := auth.uid();
   v_on boolean;
   v_plus boolean;
+  v_rest boolean;
   g record;
   v_today integer;
   v_last record;
 begin
   if v_uid is null then raise exception 'AUTH_REQUIRED' using errcode = '42501'; end if;
   v_on := private.titan_coins_on_v1(v_uid);
+  v_rest := private.titan_coins_rest_v1(v_uid);
   select * into g from private.titan_gains_v1(v_on);
   select coalesce(p.is_elite, false) into v_plus from public.profiles p where p.id = v_uid;
   select count(*) into v_today from private.titan_ad_rewards r
    where r.user_id = v_uid and r.outcome = 'granted'
      and case when v_on then r.day = private.titan_user_today(v_uid) else r.created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc' end;
   select r.created_at, r.credits_granted, r.outcome into v_last from private.titan_ad_rewards r where r.user_id = v_uid order by r.created_at desc limit 1;
-  return jsonb_build_object('today', v_today, 'dailyMax', g.day_times, 'left', greatest(0, g.day_times - v_today), 'bonusCredits', g.day_coins,
+  return jsonb_build_object('today', v_today, 'dailyMax', g.day_times, 'left', case when v_rest then 0 else greatest(0, g.day_times - v_today) end, 'bonusCredits', g.day_coins,
     'lastAt', v_last.created_at, 'lastCredits', v_last.credits_granted, 'lastOutcome', v_last.outcome,
-    -- « coins »: the Monday has come. « direct »: this account takes them without an ad. « ready »: those of today are still there. « week »: what a held week gives.
-    'coins', v_on, 'direct', v_on and coalesce(v_plus, false), 'ready', v_on and v_today < g.day_times, 'week', g.week);
+    -- « coins »: the Monday has come. « direct »: this account takes them without an ad. « ready »: those of today are still there, and the village does not rest. « week »: what a held week gives.
+    'coins', v_on, 'direct', v_on and coalesce(v_plus, false), 'ready', v_on and not v_rest and v_today < g.day_times, 'week', g.week);
 end;
 $function$;
 
@@ -145,7 +152,8 @@ begin
   if not v_plus then raise exception 'PLUS_REQUIRED' using errcode = '42501'; end if;
   select * into g from private.titan_gains_v1(true);
   v_day := private.titan_user_today(u);
-  if (select count(*) from private.titan_ad_rewards r where r.user_id = u and r.outcome = 'granted' and r.day = v_day) < g.day_times then
+  -- The village rests: no coin, and the day is not spent.
+  if not private.titan_coins_rest_v1(u) and (select count(*) from private.titan_ad_rewards r where r.user_id = u and r.outcome = 'granted' and r.day = v_day) < g.day_times then
     select c.credits_awarded into v_coins from public.titan_apply_weekly_reward_cap(u, 0, g.day_coins) c;
     v_coins := greatest(0, coalesce(v_coins, 0));
     insert into private.titan_ad_rewards (transaction_id, user_id, reward_item, credits_granted, outcome, day)
@@ -203,7 +211,7 @@ begin
   v_xp := v_xp + v_reward_xp;
   v_credits := v_credits + v_reward_credits;
 
-  select g.level_share into v_share from private.titan_gains_v1(private.titan_coins_on_v1(v_uid)) g;
+  select case when private.titan_coins_rest_v1(v_uid) then 0 else g.level_share end into v_share from private.titan_gains_v1(private.titan_coins_on_v1(v_uid)) g;
   while v_leveled_up < 20 loop
     v_req := public.titan_level_requirement(v_level);
     exit when v_xp < v_req;
@@ -261,15 +269,17 @@ AS $function$
 declare
   v_target integer;
   v_days integer;
+  v_paid integer;
 begin
   select least(7, greatest(1, coalesce(nullif(p.game_state -> 'user' ->> 'weeklyGoalSessions', '')::integer, 3))) into v_target
     from public.profiles p where p.id = p_user;
-  select count(*)::integer into v_days from private.titan_day_totals(p_user, p_week, p_week + 7) d where d.active;
+  select count(*)::integer, (count(*) filter (where not private.titan_coins_rest_v1(p_user, d.day)))::integer into v_days, v_paid from private.titan_day_totals(p_user, p_week, p_week + 7) d where d.active;
   return jsonb_build_object('week', p_week, 'days', least(7, coalesce(v_days, 0)), 'target', coalesce(v_target, 3),
     'held', coalesce(v_days, 0) >= coalesce(v_target, 3),
     'claimed', exists (select 1 from private.titan_cadence_claims c where c.user_id = p_user and c.week_start = p_week),
-    -- The week decides, not the day it is claimed: a week held before the Monday keeps its amount.
-    'reward', (select g.week from private.titan_gains_v1(coalesce(p_week >= (select s.paid_from from private.village_settings s), false)) g));
+    -- The week decides, not the day it is claimed: a week held before the Monday keeps its amount. The days of a rest hold the
+    -- week, for the sport, and do not pay it.
+    'reward', case when v_paid < v_days and v_paid < coalesce(v_target, 3) then 0 else (select g.week from private.titan_gains_v1(coalesce(p_week >= (select s.paid_from from private.village_settings s), false)) g) end);
 end;
 $function$;
 

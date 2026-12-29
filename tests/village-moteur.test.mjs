@@ -134,12 +134,14 @@ test("les expéditions : l'écurie les ouvre, trois jours actifs les ramènent, 
 
 test("les phrases disent les nombres des règles, jamais un trou", () => {
   const dit = V.M["progression/phrases.mjs"], nombres = (t) => (t.match(/\d+(?: \d{3})*|1er/g) || []).sort(), batiments = { tour: 3, forge: 2, marche: 1, remparts: 2 };
-  for (const quoi of ["arret", "pacte"]) {
-    const s = { ...neuf(), batiments, rafistoles: { tour: 1 }, malus: { quoi, id: "tour", fin: "2027-02-01" } }, phrase = dit.malus(s);
+  {
+    const s = { ...neuf(), batiments, malus: { quoi: "pacte", fin: "2027-02-01" } }, phrase = dit.malus(s);
     assert.ok(phrase.includes("1er février"), phrase);
     assert.doesNotMatch(phrase, /undefined|NaN|null/);
   }
   assert.equal(dit.malus(neuf()), null);
+  // Une partie commencée avant peut porter un bâtiment à l'arrêt : il s'efface à la première lecture.
+  assert.equal(V.avancer({ ...neuf(), malus: { quoi: "arret", id: "tour", fin: "2027-12-01" } }, [], neuf().jour).etat.malus, null);
   assert.deepEqual(nombres(dit.signerPacte()), [String(V.M["economie/malus.mjs"].MALUS.pacte.jours / 7)]);
   // Trois vagues : sans rien, avec une tour, avec des pièges. La phrase, la prévision et ce que joue la règle sont d'accord.
   for (const [b, pieges] of [[{ auberge: 2, forge: 1 }, []], [{ tour: 3, remparts: 3 }, []], [{ auberge: 3, forge: 3, marche: 2 }, ["braises", "lanternes"]]]) {

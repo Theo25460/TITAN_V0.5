@@ -162,7 +162,7 @@
   function nouvellesDe(v) {
     const n = v.nouvelles, m = v.ecran.malus;
     return [v.ecran.sansPieces && T("repos.pieces", { jour: jourProche(v.ecran.sansPieces, v.jour) }), ...n.arrivees.slice(-2).map((id) => T("nouvelle.arrivee", { nom: gens(id) })), n.gain && T("nouvelle.gain", { n: n.gain }), n.reparees.length && T("nouvelle.reparees", { choses: liste(n.reparees) }), v.vie?.change && T("nouvelle.vie", { nom: v.vie.change.nom || T("nouvelle.auVillage"), texte: v.vie.change.texte }),
-      m && ["arret", "pacte"].includes(m.quoi) && T(`malus.${m.quoi}`, { nom: m.id && m.quoi === "arret" ? nom(m.id) : "", jour: m.fin ? jourDit(m.fin) : "" })].filter(Boolean).slice(0, 3);
+      m?.quoi === "pacte" && T("malus.pacte", { jour: m.fin ? jourDit(m.fin) : "" })].filter(Boolean).slice(0, 3);
   }
   function listeHtml(v) {
     const x = v.ecran, l = ({ attrs, ...o }) => rangee({ action: true, ...o, attrs: { "data-rang": attrs["data-id"] || attrs["data-vi"], ...attrs } }), lignes = [

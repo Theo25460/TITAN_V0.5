@@ -2272,11 +2272,11 @@
         "version": "20270105370100",
         "package": "supabase/release-v2-43",
         "present": true,
-        "sha256": "802c64087be47a7508ab3f12f70107407502b913585bc118043bf0f84d5899ab"
+        "sha256": "20a656ca14db4d5a9a167ba0360e4926e0c53d7b8f9e1516b9d020fc49753c30"
       },
       "identical": null,
       "written_by_a2": true,
-      "note": "Four private tables and three functions called by the applications. The state of a village, a journal written once, the published numbers, and the Monday from which active days give coins, empty here. The rules are those of js/core/village-moteur.js, played on both sides by the same games. One balance: profiles.credits, read under its lock and written back. A gesture sent twice counts once; its day is never before the last one seen nor after today. The base refuses that Monday until a later migration takes the credits of the sessions away. What has been seen is kept as names and dates. Nothing is sold, TITAN+ changes nothing. No existing row changes.",
+      "note": "Five private tables and five functions called by the applications. The state of a village, one date of convalescence erased when the person comes back, a journal written once, the published numbers, and the Monday from which active days give coins, empty here. The rules are those of js/core/village-moteur.js, played on both sides by the same games. One balance: profiles.credits, read under its lock and written back. A gesture sent twice counts once; its day is never before the last one seen nor after today. The base refuses that Monday until a later migration takes the credits of the sessions away. What has been seen is kept as names and dates. Nothing is sold, TITAN+ changes nothing. No existing row changes.",
       "edit": null
     },
     {
@@ -2295,11 +2295,11 @@
         "version": "20270105380100",
         "package": "supabase/release-v2-44",
         "present": true,
-        "sha256": "70dd3e3fd34de37ad7c831e44e97b00d59c4feb35599fc89f4cce0c6ed2b1324"
+        "sha256": "69bbbda4fdc34a3fa327d408d07eb6b8a1813f2c94e310c124baa13ee2205788"
       },
       "identical": null,
       "written_by_a2": true,
-      "note": "Seven functions replaced and four added. Every amount is read in one place, private.titan_gains_v1, before and from the Monday of private.village_settings. From that Monday, a session gives its XP and no credit (the village pays the active days), a level gives half, a held week gives 25, and twelve coins can be taken once a day, by an optional ad or without any for TITAN+, once in all whatever the device. The achievements stay and give no coin. Balances already earned never move. One column and one unique index on private.titan_ad_rewards: the day of the person, so that the base itself refuses a second gain. No existing row changes.",
+      "note": "Seven functions replaced and five added. Every amount is read in one place, private.titan_gains_v1, before and from the Monday of private.village_settings. From that Monday, a session gives its XP and no credit (the village pays the active days), a level gives half, a held week gives 25, and twelve coins can be taken once a day, by an optional ad or without any for TITAN+, once in all whatever the device. The achievements stay and give no coin. While the village rests, nothing gives a coin. Balances already earned never move. One column and one unique index on private.titan_ad_rewards: the day of the person, so that the base itself refuses a second gain. No existing row changes.",
       "edit": null
     }
   ]

@@ -76,5 +76,5 @@ export function geste({ geste: g, etapes, attaque }: VillageEcran): { titre: str
 /** What changed since the last visit: three lines at most, said once. */
 export function nouvellesDe({ jour, nouvelles: n, vie, ecran: { malus: m, sansPieces } }: VueVillage): string[] {
   return [sansPieces ? t("village.repos.pieces", { jour: jourProche(sansPieces, jour) }) : "", ...n.arrivees.slice(-2).map((id) => t("village.nouvelle.arrivee", { nom: habitant(id).nom })), n.gain ? t("village.nouvelle.gain", { count: n.gain }) : "", n.reparees.length ? t("village.nouvelle.reparees", { choses: liste(n.reparees) }) : "",
-    parlent() && vie.change ? t("village.nouvelle.vie", { nom: vie.change.nom ?? t("village.nouvelle.auVillage"), texte: vie.change.texte }) : "", m && ["arret", "pacte"].includes(m.quoi) ? calcule(`village.malus.${m.quoi}`, { nom: m.id && m.quoi === "arret" ? nomDe(m.id) : "", jour: m.fin ? jourDit(m.fin) : "" }) : ""].filter(Boolean).slice(0, 3);
+    parlent() && vie.change ? t("village.nouvelle.vie", { nom: vie.change.nom ?? t("village.nouvelle.auVillage"), texte: vie.change.texte }) : "", m?.quoi === "pacte" ? t("village.malus.pacte", { jour: m.fin ? jourDit(m.fin) : "" }) : ""].filter(Boolean).slice(0, 3);
 }

@@ -172,4 +172,32 @@ begin
   assert r.unlocked and r.reward_credits = 0 and pg_temp.coins(u) = 30 and exists (select 1 from public.user_achievements where user_id = u and achievement_id = 'sess_1_qa'), 'unlocked, nothing given';
   assert not (select unlocked from public.titan_claim_achievement('sess_1_qa')), 'once only';
 end $$;
+-- 8. While the village rests, nothing gives a coin; the XP, the level and the held week go on. What was held before the rest stays paid.
+do $$
+declare u uuid := pg_temp.player(0); p uuid := pg_temp.player(0, true); r jsonb; d date := pg_temp.monday(1);
+begin
+  perform set_config('request.jwt.claims', '', true);
+  update private.village_settings set paid_from = pg_temp.monday(1);
+  update public.profiles set game_state = '{"user":{"weeklyGoalSessions":2}}' where id = u;
+  perform pg_temp.as_user(u);
+  perform public.titan_village_v1(), public.titan_convalescence_v1(true);
+  r := pg_temp.train(u);
+  perform public.titan_village_v1();
+  assert (r ->> 'xp')::integer > 50 and r ->> 'credits' = '0' and pg_temp.coins(u) = 0, 'a session counts for the sport: ' || r::text;
+  assert (select level_bonus = 0 and leveled_up > 0 from public.titan_apply_progression_reward(u, 2000, 0)) and pg_temp.coins(u) = 0, 'a level, without coins';
+  assert public.titan_ad_reward_status_v1() @> '{"ready":false,"left":0}', 'no ad is offered';
+  assert public.titan_ad_reward_grant_v1(u, 'txn-rest-0001', '1712485313', 'Bonus RPG', 1) = 'not_eligible' and pg_temp.coins(u) = 0, 'nor paid';
+  perform pg_temp.as_user(p);
+  perform public.titan_village_v1(), public.titan_convalescence_v1(true);
+  assert public.titan_day_coins_claim_v1() ->> 'coins' = '0' and pg_temp.coins(p) = 0 and not exists (select 1 from private.titan_ad_rewards where user_id = p), 'TITAN+ the same, and the day is not spent';
+  perform public.titan_convalescence_v1(false);
+  assert public.titan_ad_reward_status_v1() @> '{"ready":true}' and public.titan_day_coins_claim_v1() ->> 'coins' = '12', 'back the same day: as if nothing had been';
+  -- Last week: two days, the rest began on the third day. Held and paid. With the rest from the second day: held for the sport, no coin.
+  perform pg_temp.saved(u, d), pg_temp.saved(u, d + 1);
+  update private.village_state set state = jsonb_set(state, '{progres,repos}', jsonb_build_array(jsonb_build_object('le', d + 2, 'du', d + 2, 'au', null))) where user_id = u;
+  perform pg_temp.as_user(u);
+  assert public.titan_cadence_week_status_v1() -> 'previous' @> '{"held":true,"reward":25}', 'held before the rest: ' || (public.titan_cadence_week_status_v1() ->> 'previous');
+  update private.village_state set state = jsonb_set(state, '{progres,repos,0,du}', to_jsonb(d + 1)) where user_id = u;
+  assert public.titan_cadence_week_status_v1() -> 'previous' @> '{"held":true,"reward":0}', 'held during the rest';
+end $$;
 rollback;

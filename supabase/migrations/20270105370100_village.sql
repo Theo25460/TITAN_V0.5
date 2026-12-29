@@ -1,9 +1,9 @@
 -- The village (package release-v2-43). PREPARED, NOT APPLIED: owner's approval required.
 --
 -- What it brings: the server side of the new top-down village of the Aventure tab. The client shows an action at once, the server decides.
---   * four private tables: village_rules (the published numbers), village_settings (one line: the Monday from which active days give coins),
---     village_state (the village of a player, and what they have already seen) and village_events (the journal, never rewritten). No client reads
---     or writes them directly;
+--   * five private tables: village_rules (the published numbers), village_settings (one line: the Monday from which active days give coins),
+--     village_state (the village of a player, and what they have already seen), village_events (the journal, never rewritten) and convalescence (one
+--     date, erased when the person comes back). No client reads or writes them directly;
 --   * public.titan_village_v1(opened, seed): the village today, after counting the active days since the last visit. The two values serve once, to a
 --     person who opened the village without an account first;
 --   * public.titan_village_act_v1(action_id, action, day): one gesture. The rules are those of js/core/village-moteur.js; the same games are played on
@@ -11,7 +11,8 @@
 --     village has seen, never after today;
 --   * public.titan_village_seen_v1(seen): what has been seen (names and dates only), so that a second device does not show it again.
 --
---   * public.titan_village_journal_v1(after, limit): the player's own journal, oldest line first, by pages of 200 lines at most.
+--   * public.titan_village_journal_v1(after, limit): the player's own journal, oldest line first, by pages of 200 lines at most;
+--   * public.titan_convalescence_v1(on): the person says they are recovering, or that they are back. The village rests in between.
 --
 -- Money: one balance, profiles.credits, shown as coins. The state never keeps a copy of it. Nothing is sold, TITAN+ changes nothing, and an absence costs
 -- nothing. Until the Monday of village_settings.paid_from, an active day gives a building step and no coin, and a defence, a quest or a page gives nothing
@@ -24,7 +25,7 @@
 -- 20270105360100 (export chain). Idempotent. The caller owns the transaction: never BEGIN/COMMIT here.
 -- Rollback: tools/db/rollback/v2-43.sql. The villages are kept there.
 
--- 1. The four tables.
+-- 1. The five tables.
 create table if not exists private.village_rules (
   version integer primary key check (version > 0),
   rules jsonb not null check (jsonb_typeof(rules) = 'object'),
@@ -54,6 +55,12 @@ create table if not exists private.village_state (
   started_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+-- « Tu es en convalescence »: one date, and nothing else. Never what hurts, where, nor a word about it. Written when the person asks, erased when they
+-- come back; seen by them alone. The journal of the village only says that the village rests, as it does for any rest.
+create table if not exists private.convalescence (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  since date not null
+);
 create table if not exists private.village_events (
   id bigint generated always as identity primary key,
   user_id uuid not null references auth.users (id) on delete cascade,
@@ -77,8 +84,9 @@ create index if not exists village_events_user_idx on private.village_events (us
 alter table private.village_rules enable row level security;
 alter table private.village_settings enable row level security;
 alter table private.village_state enable row level security;
+alter table private.convalescence enable row level security;
 alter table private.village_events enable row level security;
-revoke all on private.village_rules, private.village_settings, private.village_state, private.village_events from public, anon, authenticated, service_role;
+revoke all on private.village_rules, private.village_settings, private.village_state, private.village_events, private.convalescence from public, anon, authenticated, service_role;
 
 -- The journal is written once. Only the deletion of the account removes its lines.
 create or replace function private.titan_village_event_guard()
@@ -385,7 +393,6 @@ begin
       if v_id <> 'cloture' and not coalesce((s #>> '{degats,sansSuite}')::boolean, false) then
         -- To be finished one day, once, whatever the number of waves.
         s := jsonb_set(s, array['rafistoles', v_id], r -> 'dette');
-        s := private.titan_village_hinder(r, s, 'arret', v_day, jsonb_build_object('id', v_id));
       end if;
       s := private.titan_village_mend(r, s, v_id);
       v_events := v_events || jsonb_build_object('type', 'entraide', 'id', v_id, 'reste', case when jsonb_typeof(s -> 'degats') = 'object' then jsonb_array_length(s #> '{degats,choses}') else 0 end);
@@ -435,8 +442,8 @@ begin
   -- The gentle price of the first damage is for that one only.
   if not coalesce((s #>> '{degats,sansSuite}')::boolean, false) then s := s || jsonb_build_object('tarif', r -> 'reparer'); end if;
 
-  -- The tower and the ramparts never stand idle: a wave gone by does not weaken the defence against the next one.
-  if s #>> '{malus,quoi}' = 'arret' and s #>> '{malus,id}' in ('tour', 'remparts') then s := s || '{"malus":null}'; end if;
+  -- A game begun under an earlier rule may still carry a building standing idle: it goes away.
+  if s #>> '{malus,quoi}' = 'arret' then s := s || '{"malus":null}'; end if;
 
   -- The villagers, always in the same order: one a day, except those who come together.
   v_n := private.titan_village_days(s);
@@ -562,7 +569,6 @@ begin
     v_new := jsonb_build_object('jour', v_day, 'prix', v_price, 'etapes', v_taken, 'avant', jsonb_build_object('pose', s #> '{progres,pose}', 'poses', s #> '{progres,poses}', 'batiments', s -> 'batiments', 'rafistoles', s -> 'rafistoles', 'degats', s -> 'degats', 'malus', s -> 'malus'));
     if v_rank = 1 then
       s := s #- array['rafistoles', v_id];
-      if s #>> '{malus,quoi}' = 'arret' and s #>> '{malus,id}' = v_id then s := s || '{"malus":null}'; end if;
     end if;
     if (s #> '{degats,choses}') ? v_id then
       v_things := (s #> '{degats,choses}') - v_id;
@@ -639,7 +645,6 @@ begin
     if v_coins < v_price then perform private.titan_village_refuse('PIECES'); end if;
     v_coins := v_coins - v_price;
     s := s #- array['rafistoles', v_id];
-    if s #>> '{malus,quoi}' = 'arret' and s #>> '{malus,id}' = v_id then s := s || '{"malus":null}'; end if;
     v_event := v_event || jsonb_build_object('id', v_id, 'prix', v_price);
 
   elsif v_verb = 'lever' then
@@ -811,7 +816,8 @@ $function$;
 
 create or replace function private.titan_village_view(p_user uuid, p_state jsonb)
 returns jsonb language sql stable security definer set search_path = '' as $function$
-  select jsonb_build_object('version', 1, 'today', private.titan_user_today(p_user), 'state', p_state, 'seen', v.seen) from private.village_state v where v.user_id = p_user;
+  select jsonb_build_object('version', 1, 'today', private.titan_user_today(p_user), 'state', p_state, 'seen', v.seen, 'convalescence', (select c.since from private.convalescence c where c.user_id = p_user))
+    from private.village_state v where v.user_id = p_user;
 $function$;
 
 create or replace function private.titan_village_enter()
@@ -826,7 +832,7 @@ begin
 end;
 $function$;
 
--- 6. The four functions a player calls.
+-- 6. The five functions a player calls.
 create or replace function public.titan_village_v1(p_opened date default null, p_seed integer default null)
 returns jsonb language plpgsql security definer set search_path = '' as $function$
 declare
@@ -861,7 +867,32 @@ begin
   v_state := private.titan_village_turn(u, p_day);
   v_result := private.titan_village_apply((select rules from private.village_rules where version = (v_state ->> 'regles')::integer), v_state, p_action);
   perform private.titan_village_write(u, 'act', p_action_id, p_action, v_result -> 'evenements', v_result -> 'etat', (v_state ->> 'pieces')::integer);
+  -- The village back at work: the date of the convalescence has no more use.
+  if p_action ->> 'v' = 'reprendre' then delete from private.convalescence where user_id = u; end if;
   return private.titan_village_view(u, v_result -> 'etat') || jsonb_build_object('replayed', false, 'told', v_result -> 'evenements');
+end;
+$function$;
+
+-- « Une blessure ? » and « Je reprends ». Without an argument: only reads. On: the village rests, by the same rule as any rest (no wave, no coin). Off, or the
+-- agreement taken back: the date is erased and the village goes on. Asked twice, it changes nothing the second time.
+create or replace function public.titan_convalescence_v1(p_on boolean default null)
+returns jsonb language plpgsql security definer set search_path = '' as $function$
+declare
+  u uuid := private.titan_village_enter();
+  v_state jsonb;
+  v_result jsonb;
+  v_action jsonb := jsonb_build_object('v', case when p_on then 'pause' else 'reprendre' end);
+begin
+  if p_on is null then return jsonb_build_object('convalescence', (select since from private.convalescence where user_id = u)); end if;
+  -- Counted with the other gestures of the village: no trace says that it was this one.
+  perform private.titan_rate_limit(u, 'village_act', 600);
+  v_state := private.titan_village_turn(u, null);
+  if p_on then insert into private.convalescence (user_id, since) values (u, (v_state ->> 'jour')::date) on conflict (user_id) do nothing;
+  else delete from private.convalescence where user_id = u; end if;
+  if p_on = (v_state ->> 'pause' is not null) then return private.titan_village_view(u, v_state) || '{"told":[]}'; end if;
+  v_result := private.titan_village_apply((select rules from private.village_rules where version = (v_state ->> 'regles')::integer), v_state, v_action);
+  perform private.titan_village_write(u, 'act', gen_random_uuid(), v_action, v_result -> 'evenements', v_result -> 'etat', (v_state ->> 'pieces')::integer);
+  return private.titan_village_view(u, v_result -> 'etat') || jsonb_build_object('told', v_result -> 'evenements');
 end;
 $function$;
 
@@ -931,6 +962,7 @@ create or replace function private.titan_export_extras_v1(p_uid uuid)
 returns jsonb language sql stable security definer set search_path = '' as $function$
   select private.titan_export_extras_before_village_v1(p_uid) || jsonb_build_object('village', jsonb_build_object(
     'village', (select to_jsonb(s) - 'user_id' from private.village_state s where s.user_id = p_uid),
+    'convalescence', (select c.since from private.convalescence c where c.user_id = p_uid),
     'events', coalesce((select jsonb_agg(to_jsonb(e) - 'user_id' - 'id' order by e.id) from private.village_events e where e.user_id = p_uid), '[]'::jsonb)));
 $function$;
 
@@ -940,13 +972,13 @@ revoke all on function private.titan_village_event_guard(), private.titan_villag
   private.titan_village_hinder(jsonb, jsonb, text, date, jsonb), private.titan_village_wave(jsonb, jsonb, jsonb), private.titan_village_watch(jsonb, jsonb, date), private.titan_village_meet(jsonb, jsonb), private.titan_village_unpaid(jsonb, date), private.titan_village_moment(jsonb, jsonb, date), private.titan_village_advance(jsonb, jsonb, jsonb, date),
   private.titan_village_refuse(text), private.titan_village_apply(jsonb, jsonb, jsonb), private.titan_village_sessions(uuid, date), private.titan_village_write(uuid, text, uuid, jsonb, jsonb, jsonb, integer),
   private.titan_village_turn(uuid, date, date, integer), private.titan_village_view(uuid, jsonb), private.titan_village_image(jsonb), private.titan_village_enter(), private.titan_export_extras_before_village_v1(uuid), private.titan_export_extras_v1(uuid) from public, anon, authenticated;
-revoke all on function public.titan_village_journal_v1(integer, integer), public.titan_village_v1(date, integer), public.titan_village_act_v1(uuid, jsonb, date), public.titan_village_seen_v1(jsonb) from public, anon, authenticated;
-grant execute on function public.titan_village_journal_v1(integer, integer), public.titan_village_v1(date, integer), public.titan_village_act_v1(uuid, jsonb, date), public.titan_village_seen_v1(jsonb) to authenticated;
+revoke all on function public.titan_convalescence_v1(boolean), public.titan_village_journal_v1(integer, integer), public.titan_village_v1(date, integer), public.titan_village_act_v1(uuid, jsonb, date), public.titan_village_seen_v1(jsonb) from public, anon, authenticated;
+grant execute on function public.titan_convalescence_v1(boolean), public.titan_village_journal_v1(integer, integer), public.titan_village_v1(date, integer), public.titan_village_act_v1(uuid, jsonb, date), public.titan_village_seen_v1(jsonb) to authenticated;
 
 -- 8. The numbers, written by tools/build-village.mjs from tools/grand-jeu/. A published version never changes: a village keeps the one it began with.
 -- BEGIN GENERATED SEED (tools/build-village.mjs)
 insert into private.village_rules (version, rules) values (1, $village${"version":1,
-"neuve":{"v":1,"graine":0,"ouvert":null,"pieces":0,"premier":160,"tarif":[60,100,160,300],"entraide":[1,1,1,1],"isaure":null,"livre":{},"acquis":{},"comptes":{},"avance":0,"batiments":{},"chantier":null,"dernier":null,"degats":null,"attaque":{"faites":0,"depuis":0,"arrive":null,"finie":null},"connus":[],"quete":null,"visite":null,"expeditions":[],"trouvailles":0,"styles":{},"rendus":[],"pause":null,"rafistoles":{},"caravane":{"acquises":[],"livre":{},"total":0,"choisies":0,"planches":0,"renseigne":false,"voyageurs":0,"trouvailles":{}},"permis":["arret","pacte"],"malus":null,"pacte":null,"pages":0,"progres":{"poses":{},"etapes":0,"pose":null,"habitants":{},"semaine":null,"dit":null,"pieges":[],"abime":false,"bouge":null,"repos":[],"calme":null,"long":false,"normale":null,"suite":null,"pacte":null,"moments":{},"moment":null},"regles":1,"paye":null,"jour":null},
+"neuve":{"v":1,"graine":0,"ouvert":null,"pieces":0,"premier":160,"tarif":[60,100,160,300],"entraide":[1,1,1,1],"isaure":null,"livre":{},"acquis":{},"comptes":{},"avance":0,"batiments":{},"chantier":null,"dernier":null,"degats":null,"attaque":{"faites":0,"depuis":0,"arrive":null,"finie":null},"connus":[],"quete":null,"visite":null,"expeditions":[],"trouvailles":0,"styles":{},"rendus":[],"pause":null,"rafistoles":{},"caravane":{"acquises":[],"livre":{},"total":0,"choisies":0,"planches":0,"renseigne":false,"voyageurs":0,"trouvailles":{}},"permis":["pacte"],"malus":null,"pacte":null,"pages":0,"progres":{"poses":{},"etapes":0,"pose":null,"habitants":{},"semaine":null,"dit":null,"pieges":[],"abime":false,"bouge":null,"repos":[],"calme":null,"long":false,"normale":null,"suite":null,"pacte":null,"moments":{},"moment":null},"regles":1,"paye":null,"jour":null},
 "gestes":{"visite":[],"batir":["id"],"annuler":[],"regarder":[],"poser":["piege"],"retirer":["piege"],"reparer":["id"],"laisser":[],"finir":["id"],"vivre":["id"],"accepter":[],"refuser":[],"partir":[],"acheter":["style"],"rendre":["style"],"lever":[],"pactiser":[],"pause":[],"reprendre":[]},
 "fermes":["choisir","accueillir"],
 "elan":[0,6,10,12,13,14],
@@ -993,7 +1025,7 @@ insert into private.village_rules (version, rules) values (1, $village${"version
 "queteEcart":14,
 "queteMax":3,
 "habitude":6,
-"malus":{"arret":{"jours":14},"pacte":{"jours":21,"ecart":56}},
+"malus":{"pacte":{"jours":21,"ecart":56}},
 "semainesSans":4,
 "styles":{"couleur-1":100,"couleur-2":100,"couleur-3":100,"couleur-4":100,"couleur-5":100,"couleur-6":100,"couleur-7":100,"couleur-8":100,"couleur-9":100,"couleur-10":100,"couleur-11":100,"couleur-12":100,"renard-1":140,"renard-2":140,"renard-3":140,"renard-4":140,"cape-1":430,"cape-2":430,"cape-3":430,"cape-4":430},
 "etal":[0,2,4,8],

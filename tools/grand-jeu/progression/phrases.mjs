@@ -68,7 +68,6 @@ export const signerPacte = () => `Signer le pacte : un niveau de rempart en moin
 export function malus(s) {
   const m = s.malus, fin = m && date(m.fin);
   if (!m) return null;
-  if (m.quoi === "arret") return `${grand(NOMS[m.id])} perd l’avantage de son dernier niveau jusqu’au ${fin}. Finir ses réparations le rend tout de suite, pour ${pieces(prixPlusTard(m.id, s.batiments, s.rafistoles[m.id], s.tarif))}.`;
   return `Le pacte tient jusqu’au ${fin}. Un niveau de rempart en moins, puis une page rare. Tu peux le rompre, sans la page.`;
 }
 export const RENSEIGNEMENT = "Un renseignement : la route de la prochaine vague. Des lanternes l’attendent déjà.";

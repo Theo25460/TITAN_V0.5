@@ -11,14 +11,14 @@ Ordre : v2-01 → v2-02 → v2-03 → v2-04 → v2-05 → v2-06 → v2-07 → v2
 
 | Fichier | Lot | Origine (fichier et paquet du lot) | SHA du lot | Corps |
 |---|---|---|---|---|
-| `01-20270105370100_village.sql` | le village | nouvelle migration écrite par le village | — | Four private tables and three functions called by the applications. The state of a village, a journal written once, the published numbers, and the Monday from which active days give coins, empty here. The rules are those of js/core/village-moteur.js, played on both sides by the same games. One balance: profiles.credits, read under its lock and written back. A gesture sent twice counts once; its day is never before the last one seen nor after today. The base refuses that Monday until a later migration takes the credits of the sessions away. What has been seen is kept as names and dates. Nothing is sold, TITAN+ changes nothing. No existing row changes. |
+| `01-20270105370100_village.sql` | le village | nouvelle migration écrite par le village | — | Five private tables and five functions called by the applications. The state of a village, one date of convalescence erased when the person comes back, a journal written once, the published numbers, and the Monday from which active days give coins, empty here. The rules are those of js/core/village-moteur.js, played on both sides by the same games. One balance: profiles.credits, read under its lock and written back. A gesture sent twice counts once; its day is never before the last one seen nor after today. The base refuses that Monday until a later migration takes the credits of the sessions away. What has been seen is kept as names and dates. Nothing is sold, TITAN+ changes nothing. No existing row changes. |
 
 ## Procédure
 
 1. `00-check-before.sql` : chaque ligne `ok = true` (état attendu, registre à la version `20270105360100`) : `private` 441 fonctions, droits `e74808eecd33`, corps `e54b30f7016e` ; `public` 460 fonctions, droits `efdaa498d366`, corps `cfb249f1a3f5`.
 2. Les fichiers `01-…` à `01-…` dans l'ordre, un appel par fichier. Chacun est une transaction gardée : refusé s'il est
    rejoué ou si la migration précédente manque ; un refus ne garde rien et le même fichier peut être rejoué.
-3. `99-check-after.sql` : chaque ligne `ok = true` (`private` 470 fonctions, droits `dffff73afaea`, corps `fb10ac0b51cd` ; `public` 464 fonctions, droits `2903d0665180`, corps `55766ea83a8e`), puis `tools/db/postflight-v11.sql`, `postflight-v13.sql` et `postflight-v131.sql` : toutes vraies.
+3. `99-check-after.sql` : chaque ligne `ok = true` (`private` 472 fonctions, droits `f96d1797fce8`, corps `f3ad275b5971` ; `public` 465 fonctions, droits `60d0bf88dce7`, corps `1591ee80c632`), puis `tools/db/postflight-v11.sql`, `postflight-v13.sql` et `postflight-v131.sql` : toutes vraies.
 
 Empreintes mesurées sur une réplique vierge par `tools/db/measure-v2-fingerprints.sh` (`tools/db/v2-fingerprints.json`).
 Répétition complète : `pnpm run test:db` (base jetable vierge) et `tools/db/v2-replica-rehearsal.sh` (réplique synthétique de l'état actuel).

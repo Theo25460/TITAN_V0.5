@@ -273,7 +273,6 @@
       la: "Les ombres attendaient. Elles sont là."
     },
     malus: {
-      arret: "{nom} : la réparation reste à finir.",
       pacte: "Le pacte tient jusqu’au {jour}."
     },
     nouvelle: {

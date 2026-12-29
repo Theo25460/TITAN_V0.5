@@ -42,9 +42,9 @@ Un travail par semaine, une semaine où l'on a bougé. Fini tout de suite, annul
 | Écurie | 180 | 700 | 1 150 | une expédition ; on choisit où ; deux à la fois |
 | Infirmerie | 200 | 670 | 1 080 | réparer coûte 20 ; 35 ; 50 % de moins |
 | Tanière du renard | 230 | 620 | 1 030 | un tour ; une piste ; un tour à deux |
-| Marché | 250 | 720 | 1 130 | 4 ; 6 ; 8 styles par semaine |
+| Marché | 250 | 720 | 1 130 | 2 ; 4 ; 8 styles par semaine |
 
-Styles nouveaux : couleur 100, renard 140, sac 220, pose 290, cape 430, tenue 720. L'Atelier garde ses prix. Un style se rend une fois, dans les sept jours. Aucun ne change le jeu.
+Styles nouveaux : couleur 100, renard 140, sac 220, pose 290, cape 430, tenue 720. À l'ouverture, seulement 12 couleurs, 4 parures de renard et 4 capes. L'Atelier garde ses prix. Un style se rend une fois, dans les sept jours. Aucun ne change le jeu.
 
 ## Se défendre
 

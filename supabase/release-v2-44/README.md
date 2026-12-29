@@ -11,14 +11,14 @@ Ordre : v2-01 → v2-02 → v2-03 → v2-04 → v2-05 → v2-06 → v2-07 → v2
 
 | Fichier | Lot | Origine (fichier et paquet du lot) | SHA du lot | Corps |
 |---|---|---|---|---|
-| `01-20270105380100_coins.sql` | le village, lot G | nouvelle migration écrite par le village, lot G | — | Seven functions replaced and four added. Every amount is read in one place, private.titan_gains_v1, before and from the Monday of private.village_settings. From that Monday, a session gives its XP and no credit (the village pays the active days), a level gives half, a held week gives 25, and twelve coins can be taken once a day, by an optional ad or without any for TITAN+, once in all whatever the device. The achievements stay and give no coin. Balances already earned never move. One column and one unique index on private.titan_ad_rewards: the day of the person, so that the base itself refuses a second gain. No existing row changes. |
+| `01-20270105380100_coins.sql` | le village, lot G | nouvelle migration écrite par le village, lot G | — | Seven functions replaced and five added. Every amount is read in one place, private.titan_gains_v1, before and from the Monday of private.village_settings. From that Monday, a session gives its XP and no credit (the village pays the active days), a level gives half, a held week gives 25, and twelve coins can be taken once a day, by an optional ad or without any for TITAN+, once in all whatever the device. The achievements stay and give no coin. While the village rests, nothing gives a coin. Balances already earned never move. One column and one unique index on private.titan_ad_rewards: the day of the person, so that the base itself refuses a second gain. No existing row changes. |
 
 ## Procédure
 
-1. `00-check-before.sql` : chaque ligne `ok = true` (état attendu, registre à la version `20270105370100`) : `private` 470 fonctions, droits `dffff73afaea`, corps `fb10ac0b51cd` ; `public` 464 fonctions, droits `2903d0665180`, corps `55766ea83a8e`.
+1. `00-check-before.sql` : chaque ligne `ok = true` (état attendu, registre à la version `20270105370100`) : `private` 472 fonctions, droits `f96d1797fce8`, corps `f3ad275b5971` ; `public` 465 fonctions, droits `60d0bf88dce7`, corps `1591ee80c632`.
 2. Les fichiers `01-…` à `01-…` dans l'ordre, un appel par fichier. Chacun est une transaction gardée : refusé s'il est
    rejoué ou si la migration précédente manque ; un refus ne garde rien et le même fichier peut être rejoué.
-3. `99-check-after.sql` : chaque ligne `ok = true` (`private` 473 fonctions, droits `4f966c728573`, corps `8aea0e88f56d` ; `public` 465 fonctions, droits `28f3586c75ed`, corps `5564ae03e1d8`), puis `tools/db/postflight-v11.sql`, `postflight-v13.sql` et `postflight-v131.sql` : toutes vraies.
+3. `99-check-after.sql` : chaque ligne `ok = true` (`private` 476 fonctions, droits `4a469ece6ae8`, corps `941268f87a41` ; `public` 466 fonctions, droits `d2a4b0324afd`, corps `4af0fdfac39e`), puis `tools/db/postflight-v11.sql`, `postflight-v13.sql` et `postflight-v131.sql` : toutes vraies.
 
 Empreintes mesurées sur une réplique vierge par `tools/db/measure-v2-fingerprints.sh` (`tools/db/v2-fingerprints.json`).
 Répétition complète : `pnpm run test:db` (base jetable vierge) et `tools/db/v2-replica-rehearsal.sh` (réplique synthétique de l'état actuel).

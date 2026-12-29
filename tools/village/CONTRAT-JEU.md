@@ -18,9 +18,13 @@ c'est lui qui change quand le jeu change de forme. Les messages, eux, sont ceux 
 - `jour` (aaaa-mm-jj), `langue` (`fr`, `en`, `de`), `calme` (vrai : pas de voyage de caméra, pas d'animation d'interface) ;
 - `ecran.pieces` ; `ecran.gens` : les habitants arrivés, et eux seuls ;
 - `ecran.batiments[]` : `id`, `niveau` (0 à 3, ce qui est debout), `vers` (le niveau en cours, ou null), `etape` et `sur` (« étape 2 sur 3 »), `prix`, `manque`,
-  `commence`, `non` (null : on peut construire ; sinon la raison), `attend` ;
-- `ecran.geste` : la seule chose à faire maintenant. `genre` : `batir`, `choisir`, `defendre`, `reparer`, `reprendre`, `seance` ;
-- `ecran.degats` : `choses[{ id, prix, manque }]`, `laisse` ; `ecran.quete`, `ecran.expedition`, `ecran.moment`, `ecran.pause`, `ecran.attaque` ;
+  `commence`, `non` (null : on peut construire ; sinon la raison), `attend`, `phase` (0 à 3 : fondations, murs, toit), `fragile` (une réparation reste à finir) ;
+- `ecran.geste` : la seule chose à faire maintenant. `genre` : `batir`, `choisir`, `defendre`, `reprendre`, `seance` ;
+- `ecran.degats` : `choses[{ id, prix, manque }]`, `laisse` ; `ecran.quete`, `ecran.expedition`, `ecran.moment` ;
+- `ecran.pause` : le village se repose, sans jamais dire pourquoi. Ni vague ni pièce ; on peut bâtir et réparer ;
+- `ecran.attaque` (null : rien ne vient, ou le village se repose) : `arrive`, `la` (les ombres sont là), `grande`, `ombres`, `force`, `arretees` et `passent`
+  (en force : leur somme fait `force`), `choses` (ce qui sera abîmé), `cout`, `pieges` (posés), `offres[{ id, prix, manque, plus, non }]`, `conseil`.
+  Rien n'est tiré au sort : ce qui est annoncé est ce qui se passe ;
 - `evenements[]` : ce que le dernier geste a fait (`{ type: "batir", id, etape, sur, niveau, fini }`…) ;
 - `vie` : ce que le village a de nouveau à montrer aujourd'hui ;
 - `textes` : `bouton` et `phrase` du geste du moment, `nouvelles[]`, `noms[id]`, `faits[id]` (« Auberge : niveau 1 terminé. ») et `fiches[id]`
@@ -32,13 +36,22 @@ c'est lui qui change quand le jeu change de forme. Les messages, eux, sont ceux 
 |---|---|
 | `pret` | Le programme est là, il attend ses données et l'état. |
 | `debout` `{ dessine: [ids] }` | Le village est à l'écran. `dessine` : les bâtiments que cette version sait dessiner. |
-| `geste` `{ n, action: { v, id? } }` | Un seul geste, jamais un prix : `batir`, `reparer`, `finir`, `laisser`, `annuler`, `partir`, `reprendre`… |
+| `geste` `{ n, action: { v, id?, piege? } }` | Un seul geste, jamais un prix : `batir`, `poser`, `retirer`, `regarder`, `reparer`, `finir`, `laisser`, `annuler`, `partir`, `reprendre`… |
 | `parler` `{ id }` | Un habitant est touché. |
-| `ouvrir` `{ quoi }` | Une feuille de la page : `seance`, `batir`, `defendre`, `reparer`, `gens`, `quete`, `autres`, `liste`. |
+| `ouvrir` `{ quoi }` | Une feuille de la page : `seance`, `batir`, `vague`, `reparer`, `gens`, `quete`, `autres`, `liste`. |
 | `vu` `{ nouvelles?, change?, surprises? }` | Ce qui a été montré, pour ne pas le montrer deux fois. |
 | `panne` | Il ne peut pas continuer (carte graphique perdue, erreur) : la liste prend sa place. |
 
 Une autre forme, une clé de trop : le message est ignoré.
+
+## Une vague
+
+1. `ecran.attaque.la` est vrai : la scène peut commencer. Du cor de Ruben à l'arrivée des ombres sur la place, chaque piège touché envoie `poser` ; la réponse
+   redonne `ecran.attaque`, et avec elle les offres, ce qui passe et ce qui sera abîmé.
+2. Les ombres arrivent sur la place, ou l'on touche « Passer » : le jeu envoie `regarder`, une seule fois.
+3. L'événement `regarder` `{ id, ombres, grande, force, arretees, passent, pieges, choses, crans, note, n, premiere }` est joué tel quel. « Passer » donne le même.
+
+La page fermée entre les deux : les pièges payés restent posés, et la vague attend la prochaine ouverture. Un piège inutile est refusé, jamais payé.
 
 ## Ce que la page décide, et le jeu jamais
 
@@ -50,7 +63,7 @@ même si une animation disait autre chose : un geste annulé pendant un chantier
 - `Partie`, `Interface`, `Vue`, `Paroles` gardent leurs méthodes : `commencer`, `ouvert`, `montrer`, `appui`, `voir`, `construire`, `apres`,
   `annoncer`, `ouvrir`, `habitant`, `aller`. `window.J` reste, avec `J.quitter()`.
 - `options.etat` (bâtiments debout au départ), `VILLAGEOIS` (habitants présents), `textes.mjs` (objets modifiables), `#voile` et sa barre.
-- `attaque.mjs` garde `OUVERTE = true` écrit ainsi tant que l'ancienne attaque existe : l'emballage le ferme.
+- `attaque.mjs` garde `OUVERTE = true` écrit ainsi tant que l'ancienne attaque existe : l'emballage le ferme. Les versions qui jouent les vagues n'ont plus ce fichier.
 - Aucun `eval`, aucun fichier demandé hors de `donnees/` et du chapitre 1, aucune adresse.
 
 La fabrication s'arrête si l'une des formes qu'elle change a disparu. `tests/village-jeu.test.mjs` et `tests/e2e/village.e2e.mjs` disent le reste.
