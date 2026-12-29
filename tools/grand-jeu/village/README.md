@@ -87,7 +87,7 @@ Jouable du début à la fin, au doigt et à la souris :
 Un arbre qui cache un bâtiment ou quelqu'un s'en va tout à fait, en un tiers de seconde. Il ne reste jamais à moitié effacé.
 
 Le compte est fait d'avance dans `jeu/vagues.mjs` : ce que la phrase du début annonce arrive toujours, sans tirage au sort. **Les nombres et les
-prix sont ceux de la session progression** (claude/grand-jeu-progression, 754151eed). `node atelier/nombres.mjs dossier` les lit chez elle, écrit
+prix sont ceux de la session progression** (claude/grand-jeu-progression, 718a1b21c). `node atelier/nombres.mjs dossier` les lit chez elle, écrit
 `jeu/nombres.mjs`, puis compare les deux calculs sur 4 000 villages inventés : aucun écart. La clôture n'est pas dessinée : elle n'est pas comptée.
 
 ## Règles propres à l'essai
