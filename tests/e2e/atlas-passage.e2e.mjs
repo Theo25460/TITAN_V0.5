@@ -111,10 +111,16 @@ test("sous le titre de la carte, ni nom de lieu ni chemin : à 390, à 320, et e
         e("pointerdown", 150, y); e("pointermove", 150 + dx / 2, y + dy / 2); e("pointermove", 150 + dx, y + dy); e("pointerup", 150 + dx, y + dy);
       }, { dx: versX, dy: versY, y: sol - 20 });
       await page.waitForFunction(() => { const r = document.querySelector(".cr-nom").getBoundingClientRect(), n = document.querySelector('.at-lieux [data-lieu="ponton"] .at-nom').getBoundingClientRect(); return n.top < r.bottom - 4 && n.bottom > r.top && n.left < r.right && n.right > r.left; });
-      const t = await titre(), clip = { x: t.x, y: t.y, width: t.l, height: t.h }, avec = await page.screenshot({ clip, animations: "disabled" });
+      // Le fond du titre, sans ses lettres : le navigateur les lisse en gris ou en couleur selon ce qui est affiché derrière (Chromium 161), et la
+      // carte pourrait se cacher dessous.
+      const lettresVues = (oui) => page.evaluate((v) => { document.querySelector(".cr-nom").style.visibility = v; }, oui ? "" : "hidden");
+      const t = await titre(), clip = { x: t.x, y: t.y, width: t.l, height: t.h };
+      await lettresVues(false);
+      const avec = await page.screenshot({ clip, animations: "disabled" });
       await page.evaluate(() => { document.querySelector("[data-at-carte]").style.visibility = "hidden"; });
       const sans = await page.screenshot({ clip, animations: "disabled" });
       await page.evaluate(() => { document.querySelector("[data-at-carte]").style.visibility = ""; });
+      await lettresVues(true);
       assert.ok(avec.equals(sans), `${width} px, lettres à ${lettres} : la carte se voit sous le titre`);
       assert.deepEqual(await coupes(), [], `${width} px, lettres à ${lettres} : un nom à moitié sous le titre`);
     }
