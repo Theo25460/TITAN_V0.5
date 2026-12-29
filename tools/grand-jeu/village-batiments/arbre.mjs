@@ -5,8 +5,8 @@ export { SITE, TAILLES };
 export const JOURS = [0, 120, 330, 560];                                          // le jour où l'arbre passe à la taille 1, 2, 3, 4
 export const taille = (jour) => JOURS.reduce((n, j, i) => (jour >= j ? i + 1 : n), 1);
 // Trois états : combien de lueurs dans le feuillage, combien de lumière dans le creux.
-export const ETATS = { 1: { lueurs: 5, creux: 0.62 }, 2: { lueurs: 14, creux: 0.82 }, 3: { lueurs: 30, creux: 1 } };
-export const etat = (souvenirs) => (souvenirs >= 12 ? 3 : souvenirs >= 5 ? 2 : 1);
+export const ETATS = { 1: { lueurs: 5, creux: 0.8 }, 2: { lueurs: 14, creux: 0.92 }, 3: { lueurs: 30, creux: 1.05 } };
+export const etat = (souvenirs) => (souvenirs >= 40 ? 3 : souvenirs >= 10 ? 2 : 1);
 const monde = ([x, y, z]) => [SITE.x + x, SITE.base + y, SITE.z + z];
 // Où l'on s'assoit : le banc fait le tour, ouvert devant le creux. Dos au tronc, on regarde vers dehors. h : la hauteur du siège. Les tailles 1 et 2 n'ont que les places du fond.
 const place = (a, tailles) => ({ x: SITE.x + Math.cos(a) * 1.06, z: SITE.z + Math.sin(a) * 1.06, cap: Math.PI / 2 - a, h: 0.46, tailles });
@@ -33,8 +33,8 @@ void main(){
     vec3 v = normalize(cameraPosition - vP), x = normalize(cross(vec3(0., 1., 0.), v)), n = normalize(x * vU.x + cross(v, x) * vU.y + v * sqrt(max(0., 1. - d * d))); vec3 b = mix(vec3(.50, .085, .035), vec3(.62, .30, .055), clamp(vD * .75 + vU.y * .3, 0., 1.)); b *= 1. - .75 * smoothstep(.20, .05, length(vU - vec2(0., .78)));
     vec3 L = uSolC * max(dot(n, uSol) * .8 + .2, 0.) * ombre(vP, n, .5) + autour(n) * .8 + lueur(vP, n); a = smoothstep(1., .86, d) * step(.35, vF); gl_FragColor = vec4(finir(b * L) * a, a); return; }
   if (vR < .5) { float n = smoothstep(.15, .03, d), h = pow(1. - d, 2.6); c = vec3(1., .93, .66) * n + vec3(1., .66, .20) * h * .75 * uEclat; a = n; }
-  else if (vR < 1.5) { float q = textureLod(uBruit, vP.xy * .11 + vec2(uTemps * .006, -uTemps * .011), 0.).r, k = smoothstep(.10, .85, vD); c = mix(vec3(.80, .40, .08), vec3(1., .84, .52), k * (.72 + .56 * q)); a = smoothstep(.0, .42, vD) * .94; c *= a; }      // la lumière du dedans : miel au bord, claire au fond, et qui bouge à peine
-  else if (vR < 2.5) { float h = pow(1. - d, 2.); c = vec3(1., .56, .22) * h * .30 * uEclat * uEclat; a = 0.; }
+  else if (vR < 1.5) { float q = textureLod(uBruit, vP.xy * .11 + vec2(uTemps * .006, -uTemps * .011), 0.).r, k = smoothstep(.10, .85, vD); c = mix(vec3(.92, .46, .09), vec3(1.12, .92, .56), k * (.72 + .56 * q)); a = smoothstep(.0, .42, vD) * .94; c *= a; }      // la lumière du dedans : miel au bord, claire au fond, et qui bouge à peine
+  else if (vR < 2.5) { float h = pow(1. - d, 2.); c = vec3(1., .56, .22) * h * (.18 + .22 * uEclat * uEclat); a = 0.; }
   else { float h = pow(1. - d, 1.6); c = vec3(1., .70, .24) * h * .13 * uEclat * uEclat; a = 0.; }                                          // la clarté de tout un nuage de feuilles, quand les souvenirs sont nombreux
   gl_FragColor = vec4(c * vF, a * vF); }`;
 

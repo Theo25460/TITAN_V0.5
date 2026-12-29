@@ -112,7 +112,7 @@ def peau(n, loin=False):
         a, c, ra, rb, _, l = b.L[j]
         if j < nt: y = V[f][:, 1] / (2.05 * H); O = np.array([axe(v, L) for v in y]); w = np.arctan2(V[f][:, 2] - O[:, 2], V[f][:, 0] - O[:, 0]) - 1.9 * y; v, r = V[f][:, 1], .52 * G
         else: ab = (c - a) / np.linalg.norm(c - a); u = np.cross(ab, [0, 0, 1.] if abs(ab[2]) < .8 else [1., 0, 0]); u /= np.linalg.norm(u); s = np.cross(ab, u); q = V[f] - a; w = np.arctan2(q @ s, q @ u); v, r = l + q @ ab, max(ra, .06)
-        w = w[0] + (w - w[0] + math.pi) % (2 * math.pi) - math.pi; tour = max(1, round(2 * math.pi * r * 1.9)); U_.append([(float(p / (2 * math.pi) * tour), float(z * 1.7)) for p, z in zip(w, v)])
+        w = w[0] + (w - w[0] + math.pi) % (2 * math.pi) - math.pi; fin = 1.6 if j < nt else 1.15; tour = max(1, round(2 * math.pi * r * 1.9 * fin)); U_.append([(float(p / (2 * math.pi) * tour), float(z * 1.7 * fin)) for p, z in zip(w, v)])
     q = V - C; dedans = np.exp(-((q[:, 0] - q[:, 1] * .16) / (cl * 1.0)) ** 4 - (q[:, 1] / (ch * 1.02)) ** 4) * (q[:, 2] > -.16 * G) * (q[:, 2] < .4 * G); return V, F, U_, dedans
 
 
