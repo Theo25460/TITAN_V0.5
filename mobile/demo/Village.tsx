@@ -1,10 +1,11 @@
-/* The isolated view of the village in the test builds, without an account: titan://demonstration/aventure/village shows the game, and
-   aventure/evasion a page that tries everything a page can try to get out. What it managed is written on the screen, for e2e/village-android.sh. */
+/* The isolated view of the village in the test builds, without an account: titan://demonstration/aventure/village shows the game,
+   aventure/souvenirs its memory tree, and aventure/evasion a page that tries everything a page can try to get out. What it managed is written on the screen, for e2e/village-android.sh. */
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { VillageListe, VillageMoteur, VillageVies } from "../src/core/village";
+import { VillageArbre, VillageListe, VillageMoteur, VillageVies } from "../src/core/village";
 import { lirePage } from "../src/screens/village/fichiers";
+import type { TrainingLog } from "../src/core/types";
 import { JeuVillage } from "../src/screens/village/Jeu";
 import { motsDuJeu } from "../src/screens/village/mots";
 import { colors, layout } from "../src/theme/tokens";
@@ -19,6 +20,11 @@ function etat() {
   e = VillageMoteur.avancer(e, jours.map((jour) => ({ jour, minutes: 40, cree: jour })), JOUR).etat;
   const vie = VillageVies.aVoir({ partie: e, memoire: {}, changes: {} }, { jour: JOUR }), ecran = VillageListe.ecran(e, JOUR, { moment: vie.moment });
   return { etat: e, jour: JOUR, ecran, vie, evenements: [], calme: true, langue: "fr", textes: { ...motsDuJeu(ecran, []), phrase: "Étape 1 sur 2", bouton: "Poser l’étape" } };
+}
+/** A year of invented sessions, so that the tree is full. */
+function souvenirs() {
+  const seances = Array.from({ length: 60 }, (_, i) => ({ id: `s${i}`, client_event_id: `s${i}`, sport: ["running", "cycling", "swimming"][i % 3], unit: "km", val: 3 + i / 4, date: new Date(Date.UTC(2026, 0, 3 + i * 6, 8)).toISOString(), details: { duration: 25 + i } }));
+  return VillageArbre.entree({ lignes: [], etat: etat().etat, changes: {}, seances: seances as unknown as TrainingLog[], complet: true, jour: JOUR, masques: [], langue: "fr", nomDuSport: (s) => s });
 }
 /* The page keeps the real bridge and rule of security: only the script of the game gives way to this one, and its own rule lets it run. */
 const ESSAIS = `(async function () {
@@ -41,14 +47,15 @@ function evasion(jeu: string) {
   return [...scripts, ESSAIS + fin.slice(fin.indexOf("</script>"))].join("<script>").replace(/script-src [^;]+/, "script-src 'unsafe-inline'");
 }
 
-export function DemoVillage({ evade }: { evade: boolean }) {
+export function DemoVillage({ evade, souvenirs: dedans }: { evade: boolean; souvenirs: boolean }) {
+  const [arbre] = useState(() => (dedans ? { entree: souvenirs(), calme: false, liste: false, seul: true } : null));
   const insets = useSafeAreaInsets(), [recu, setRecu] = useState<string[]>([]), [donnees] = useState(etat), [page, setPage] = useState<string>();
   useEffect(() => { if (evade) void lirePage().then((p) => setPage(evasion(p))); }, [evade]);
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
       <ScreenHead title="Village" />
       <View style={{ paddingHorizontal: layout.margin }}><Txt testID="demo-recu">{recu.join(" ") || "rien"}</Txt></View>
-      {recu.includes("panne") || (evade && !page) ? null : <JeuVillage titre="Le village, vu de dessus" page={page} etat={donnees} onDit={(m) => setRecu((r) => [...r, m.type === "geste" ? m.action.id ?? m.action.v : m.type])} onDebout={() => setRecu((r) => [...r, "debout"])} onPanne={() => setRecu((r) => [...r, "panne"])} />}
+      {recu.includes("panne") || recu.includes("arbre-sort") || (evade && !page) ? null : <JeuVillage titre="Le village, vu de dessus" page={page} etat={donnees} arbre={arbre} onArbreRate={() => setRecu((r) => [...r, "rate"])} onDit={(m) => setRecu((r) => [...r, m.type === "geste" ? m.action.id ?? m.action.v : m.type === "arbre" ? (m.ouvert ? "arbre-ouvre" : "arbre-sort") : m.type])} onDebout={() => setRecu((r) => [...r, "debout"])} onPanne={() => setRecu((r) => [...r, "panne"])} />}
     </View>
   );
 }

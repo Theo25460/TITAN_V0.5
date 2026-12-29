@@ -6,7 +6,7 @@ import { ConvalescenceRegles } from "../core/convalescence";
 import { jourVillage } from "../core/village";
 import { useConvalescence } from "../data/convalescence";
 import { t } from "../i18n";
-import { jourProche } from "../screens/village/mots";
+import { leJour } from "../screens/village/mots";
 import { radius } from "../theme/tokens";
 import { Button } from "../ui/Button";
 import { useMessage } from "../ui/Message";
@@ -29,7 +29,7 @@ function useGestes() {
   }, [changer, message]);
   const reprendre = useCallback(async () => {
     const r = await changer(false);
-    message({ text: !r ? t("convalescence.echec") : [t("convalescence.repris"), r.pieces ? t("convalescence.retour", { jour: jourProche(r.pieces, jourVillage()) }) : ""].filter(Boolean).join(" ") });
+    message({ text: !r ? t("convalescence.echec") : [t("convalescence.repris"), r.pieces ? t("convalescence.retour", { jour: leJour(r.pieces) }) : ""].filter(Boolean).join(" ") });
     return Boolean(r);
   }, [changer, message]);
   return { depuis, commencer, reprendre };
@@ -82,7 +82,7 @@ function Question({ depuis, eventId, libre }: { depuis: string; eventId: string;
     if (!libre || posee.current === eventId) return;
     posee.current = eventId;
     const jour = jourVillage(), le = ConvalescenceRegles.piecesLe(depuis, jour);
-    void ask(t("convalescence.question.titre"), le ? t("convalescence.question.attend", { jour: jourProche(le, jour) }) : t("convalescence.question.paye"), { confirmLabel: t("convalescence.question.oui"), cancelLabel: t("convalescence.question.non"), plain: true })
+    void ask(t("convalescence.question.titre"), le ? t("convalescence.question.attend", { jour: leJour(le) }) : t("convalescence.question.paye"), { confirmLabel: t("convalescence.question.oui"), cancelLabel: t("convalescence.question.non"), plain: true })
       .then((oui) => (oui ? reprendre() : false));
   }, [depuis, libre, eventId, reprendre]);
   return null;

@@ -185,9 +185,15 @@
       },
       approche: "Une vague d’ombres arrive {jour}",
       approcheGrande: "La grande ombre arrive {jour}",
+      arbre: "Arbre à souvenirs",
+      arbreDetail: "Tes premières fois et tes records",
       autres: "Autres choix",
       autresPause: "Mettre en pause",
       autresPacte: "Pause ou pacte"
+    },
+    arbre: {
+      titre: "Souvenirs",
+      non: "L’arbre ne s’ouvre pas. Réessaie dans un moment."
     },
     vague: {
       titre: "La vague",
@@ -269,7 +275,7 @@
       pose: "Le village se repose avec toi.",
       rien: "Le village reprend. Rien n’a changé.",
       fini: "Le village reprend.",
-      pieces: "Les pièces reviennent {jour}.",
+      pieces: "Tes pièces reviennent {jour}.",
       vague: "Aucune ombre avant {jour}.",
       la: "Les ombres attendaient. Elles sont là."
     },

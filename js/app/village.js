@@ -6,17 +6,20 @@
   "use strict";
   const UI = root.TitanUI, { ecrire, bouton, boutonIcone, rangee } = UI;
   const T = (cle, v) => UI.texte(`village.${cle}`, v), E = () => root.TitanVillageEtat, L = () => root.TitanVillageListe, M = () => root.TitanVillageMessages, W = () => root.TitanVillageVie;
-  const ADRESSE = "/village/", DONNEES = "/village/donnees.bin", TAILLE = 7e6, ATTENTE = 12000, SILENCE = 4000, LENT = 25000, DEBOUT = 45000, CLE_LISTE = "titan_village_liste";
+  const ADRESSE = "/village/", DONNEES = "/village/donnees.bin", TAILLE = 7e6, ATTENTE = 12000, SILENCE = 4000, LENT = 25000, DEBOUT = 45000, CLE_LISTE = "titan_village_liste", SOUVENIRS = "/js/core/village-souvenirs.js?v=1";
   const nom = (id) => T(`nom.${id}`), piege = (id) => T(`piege.${id}`), gens = (id) => W().HABITANTS[id].nom, liste = (ids) => ids.map((id) => nom(id).toLocaleLowerCase("fr-FR")).join(", ");
   /** Une phrase commence par une majuscule, un métier aussi. */
   const grand = (t) => t.charAt(0).toLocaleUpperCase("fr-FR") + t.slice(1), metier = (id) => grand(W().HABITANTS[id].metier);
   /** Dans la semaine qui vient, le nom du jour suffit. */
+  /** « le 3 janvier » : le retour des pièces se dit par sa date, comme dans js/app/convalescence.js. */
+  const leJour = (j) => `le ${new Date(`${j}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }).replace(/^1 /, "1er ")}`;
   const jourProche = (j, depuis) => (root.TitanVillageMoteur.nombre(j) - root.TitanVillageMoteur.nombre(depuis) < 7 ? new Date(`${j}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long" }) : jourDit(j));
   const jourDit = (j) => new Date(`${j}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 
-  let hote = null, cadre = null, casse = false, arret = false, dites = null, feuille = null;
+  let hote = null, cadre = null, casse = false, arret = false, dites = null, feuille = null, arbre = null, mots = null;
   /** Hors ligne, le navigateur ne sert pas un cadre isolé depuis le cache du site : la liste prend le relais. Un jeu déjà ouvert continue. */
   const enListe = () => { if (casse || (!cadre && root.navigator.onLine === false)) return true; try { return root.localStorage.getItem(CLE_LISTE) === "1"; } catch { return false; } };
+  const AR = () => root.TitanVillageArbre;
   const calme = () => root.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "reduced";
 
   /** Ce que l'écran montre aujourd'hui, ou null. */
@@ -41,7 +44,7 @@
       else if (e.type === "poser") UI.message({ texte: T("vague.pose", { nom: piege(e.piege) }), action: { libelle: T("bati.annuler"), faire: () => raconter(jouer({ v: "retirer", piege: e.piege })) } });
       else if (e.type === "retirer") UI.message({ texte: T("vague.rendu") });
       else if (e.type === "pause") UI.message({ texte: T("repos.pose"), action: { libelle: T("bati.annuler"), faire: () => raconter(jouer({ v: "reprendre" })) } });
-      else if (e.type === "reprendre") { const { jour } = E().vue(); UI.message({ texte: L().retour(e, jour).map((x) => T(x.cle, x.jour && { jour: jourProche(x.jour, jour) })).join(" ") }); }
+      else if (e.type === "reprendre") { const { jour } = E().vue(); UI.message({ texte: L().retour(e, jour).map((x) => T(x.cle, x.jour && { jour: x.cle === "repos.pieces" ? leJour(x.jour) : jourProche(x.jour, jour) })).join(" ") }); }
       else if (["reparer", "finir"].includes(e.type)) UI.message({ texte: T("reparer.fait") });
       else if (e.type === "laisser") UI.message({ texte: T("reparer.laisse") });
       else if (e.type === "partir") UI.message({ texte: T("partir.fait") });
@@ -123,6 +126,7 @@
       const { quete: q } = lire().ecran;
       return q?.etat !== "offerte" ? `<p class="t-texte">${ecrire(T("non.autre"))}</p>` : `<p class="t-titre">${ecrire(T("quete.phrase", { n: q.but }))}</p><p class="t-secondaire">${ecrire(T("quete.aide"))}</p><div class="vi-gestes">${bouton({ libelle: T("quete.oui"), attrs: { "data-vi": "accepter" } })}${bouton({ libelle: T("quete.non"), genre: "texte", attrs: { "data-vi": "refuser" } })}</div>`;
     }),
+    souvenirs: () => void entrerDansArbre(),
     autres: () => ouvrir("autres", T("rang.autres"), () => {
       const { ecran: x } = lire(), l = (cle, geste) => rangee({ titre: T(`autres.${cle}`), detail: T(`autres.${cle}Detail`), action: true, chevron: false, attrs: { "data-vi": geste } });
       return `<div>${x.malus?.quoi === "pacte" ? l("rompre", "lever") : x.pacte ? l("pacte", "pactiser") : ""}${x.pause ? "" : l("pause", "pause")}</div>`;
@@ -163,7 +167,7 @@
   /** Ce qui a changé depuis la dernière fois : trois lignes au plus, dites une fois par visite. */
   function nouvellesDe(v) {
     const n = v.nouvelles, m = v.ecran.malus;
-    return [v.ecran.sansPieces && T("repos.pieces", { jour: jourProche(v.ecran.sansPieces, v.jour) }), ...n.arrivees.slice(-2).map((id) => T("nouvelle.arrivee", { nom: gens(id) })), n.gain && T("nouvelle.gain", { n: n.gain }), n.reparees.length && T("nouvelle.reparees", { choses: liste(n.reparees) }), v.vie?.change && T("nouvelle.vie", { nom: v.vie.change.nom || T("nouvelle.auVillage"), texte: v.vie.change.texte }),
+    return [v.ecran.sansPieces && T("repos.pieces", { jour: leJour(v.ecran.sansPieces) }), ...n.arrivees.slice(-2).map((id) => T("nouvelle.arrivee", { nom: gens(id) })), n.gain && T("nouvelle.gain", { n: n.gain }), n.reparees.length && T("nouvelle.reparees", { choses: liste(n.reparees) }), v.vie?.change && T("nouvelle.vie", { nom: v.vie.change.nom || T("nouvelle.auVillage"), texte: v.vie.change.texte }),
       m?.quoi === "pacte" && T("malus.pacte", { jour: m.fin ? jourDit(m.fin) : "" })].filter(Boolean).slice(0, 3);
   }
   function listeHtml(v) {
@@ -174,6 +178,7 @@
       x.expedition?.dehors.length ? rangee({ titre: T("rang.dehors"), detail: T("rang.dehorsDetail", { n: x.expedition.dehors[0] }) }) : "",
       x.expedition?.libre && l({ titre: T("rang.partir"), detail: T("rang.partirDetail", { n: root.TitanVillageMoteur.EXPEDITION_JOURS }), chevron: false, attrs: { "data-vi": "partir" } }),
       l({ titre: T("rang.gens"), detail: x.moment ? "" : T("rang.gensNombre", { n: x.gens.length }), alerte: x.moment ? T("rang.moment", { nom: gens(x.moment.qui) }) : "", attrs: { "data-vi": "ouvrir", "data-id": "gens" } }),
+      l({ titre: T("rang.arbre"), detail: T("rang.arbreDetail"), attrs: { "data-vi": "ouvrir", "data-id": "souvenirs" } }),
       x.geste.genre !== "choisir" && l({ titre: T("rang.batiments"), detail: T("rang.batimentsDetail", { n: x.batiments.filter((b) => b.niveau).length, de: x.batiments.length }), attrs: { "data-vi": "ouvrir", "data-id": "batir" } }),
       !(x.pause && x.malus?.quoi !== "pacte") && l({ titre: T("rang.autres"), detail: T(x.pacte || x.malus?.quoi === "pacte" ? "rang.autresPacte" : "rang.autresPause"), attrs: { "data-vi": "ouvrir", "data-id": "autres" } }),
     ].filter(Boolean).join("");
@@ -183,16 +188,17 @@
   /* ---------- Le cadre isolé ---------- */
   /** Pose le jeu. sandbox sans « allow-same-origin » : pour le navigateur, il vient d'une autre origine. Il n'atteint ni la page, ni la session,
       ni le stockage, et la page ne lui répond que par messages. */
-  function poserCadre(zone) {
+  function poserCadre(zone, seul = false) {
     const f = document.createElement("iframe"), passe = M().debit();
     f.className = "vi-cadre";
-    f.title = T("cadre");
+    f.title = T(seul ? "arbre.titre" : "cadre");
     f.setAttribute("sandbox", "allow-scripts");
     f.setAttribute("allow", "");
     f.referrerPolicy = "no-referrer";
     const fin = new AbortController();
     let pret = false, charges = 0;
-    const abandonner = () => { quitterCadre(); casse = arret = true; dessiner(); };
+    // seul : le cadre ne porte que l'arbre à souvenirs. Il ne reçoit alors ni les données du jeu, ni l'état du village.
+    const abandonner = () => { if (seul) return finArbre(true); quitterCadre(); arbre?.sortir(); arbre = null; casse = arret = true; dessiner(); };
     let minuterie = setTimeout(abandonner, ATTENTE);
     const attendre = (ms) => { clearTimeout(minuterie); minuterie = setTimeout(abandonner, ms); };
     const dire = (type, corps, dons) => f.contentWindow?.postMessage(M().ecrire(type, corps), "*", dons); // une origine isolée n'a pas de nom ; seul ce cadre reçoit
@@ -219,10 +225,11 @@
       if (e.source !== f.contentWindow || e.origin !== "null") return;
       const m = M().lire(e.data);
       if (!m || !passe(performance.now())) return;
-      if (m.type === "pret") { if (!pret) { pret = true; envoyer(); void nourrir(); } return; }
+      if (m.type === "pret") { if (!pret) { pret = true; if (seul) { attendre(ATTENTE); envoyerArbre(); } else { envoyer(); void nourrir(); } } return; }
       if (m.type === "debout") { clearTimeout(minuterie); f.dataset.pret = ""; cadre.dessine = m.dessine; return; }
       if (m.type === "panne") { abandonner(); return; }
       if (!pret) return;
+      if (entendreArbre(m, () => clearTimeout(minuterie)) || seul) return;
       if (m.type === "geste") {
         try { raconter(E().agir(m.action)); } catch (x) { dire("refus", { n: m.n, code: String(x.code || "INCONNU"), phrase: refusDit(x.code) }); }
       } else if (m.type === "parler") {
@@ -236,7 +243,7 @@
       }
     }
     function envoyer(evenements = []) {
-      const v = pret && lire();
+      const v = pret && !seul && lire();
       if (!v) return;
       dire("etat", { etat: v.etat, jour: v.jour, ecran: v.ecran, vie: v.vie, evenements, calme: calme(), langue: "fr", textes: textesDuJeu(v) });
     }
@@ -249,7 +256,52 @@
     const tete = sousLaTete(zone);
     f.src = ADRESSE;
     zone.append(f);
-    cadre = { f, envoyer, dessine: [], dire, retirer: () => { fin.abort(); tete.disconnect(); clearTimeout(minuterie); root.removeEventListener("message", entendre); f.remove(); } };
+    cadre = { f, envoyer, dessine: [], dire, pret: () => pret, retirer: () => { fin.abort(); tete.disconnect(); clearTimeout(minuterie); root.removeEventListener("message", entendre); f.remove(); } };
+  }
+  /* ---------- L'arbre à souvenirs ---------- */
+  /** Il s'ouvre dans le même cadre isolé, par-dessus le jeu ou seul depuis la liste. Les bulles sont à tout le monde. Il ne reçoit ses souvenirs qu'au moment
+      où la personne y entre, et n'ouvre rien lui-même : il dit ce qui est touché. */
+  async function entrerDansArbre() {
+    if (arbre || !hote) return;
+    const moi = (arbre = { dernier: "", la: false, minuterie: 0, sortir: () => {} }), encore = () => arbre === moi && hote;
+    try {
+      mots ||= new Promise((ok, non) => { const s = document.createElement("script"); s.src = SOUVENIRS; s.onload = ok; s.onerror = () => { mots = null; s.remove(); non(new Error("reseau")); }; document.head.append(s); });
+      await Promise.all([mots, E().lireArbre()]);
+    } catch { if (encore()) { arbre = null; UI.message({ texte: T("arbre.non") }); } return; }
+    if (!encore()) return;
+    moi.sortir = UI.empiler({ fermer: () => finArbre(), vivante: () => arbre === moi });
+    if (cadre) { moi.minuterie = setTimeout(() => finArbre(true), ATTENTE); envoyerArbre(); return; }
+    moi.seul = true;
+    dessiner();
+  }
+  /** Rejoué à chaque changement du carnet : l'arbre garde sa place et sa bulle ouverte. Rien ne part si rien n'a changé. */
+  function envoyerArbre() {
+    const entree = E().entreeArbre(), dit = entree && JSON.stringify([entree.souvenirs, entree.attend, entree.masques]);
+    if (!entree || !cadre?.pret() || dit === arbre.dernier) return; // avant « pret », personne n'écoute : le message serait perdu
+    arbre.dernier = dit;
+    cadre.dire("souvenirs", { entree, calme: calme() });
+  }
+  /** rate : il ne s'est pas ouvert. */
+  function finArbre(rate = false) {
+    const a = arbre;
+    if (!a) return;
+    arbre = null;
+    clearTimeout(a.minuterie);
+    a.sortir();
+    if (a.seul) quitterCadre(); else cadre?.dire("souvenirs", { entree: null });
+    if (rate) UI.message({ texte: T("arbre.non") });
+    dessiner();
+    if (a.seul) hote?.zone.querySelector('[data-rang="souvenirs"]')?.focus({ preventScroll: true }); else cadre?.f.focus({ preventScroll: true });
+  }
+  /** Rend vrai si le message venait de l'arbre. */
+  function entendreArbre(m, ouvert) {
+    if (!["arbre", "seance", "page", "masquer", "remettre"].includes(m.type)) return false;
+    if (!arbre) return true;
+    if (m.type === "arbre") { if (m.ouvert) { arbre.la = true; hote?.titre(T("arbre.titre"), "", ""); clearTimeout(arbre.minuterie); if (arbre.seul) { ouvert(); cadre.f.dataset.pret = ""; } } else finArbre(m.echec === true); return true; }
+    if (m.type === "masquer" || m.type === "remettre") E().cacher(m.type === "masquer" ? [m.id] : m.ids, m.type === "masquer");
+    // Une séance du carnet, et elle seule. « page » attend l'écran de l'album : aucun bouton n'y mène encore.
+    else if (m.type === "seance") { const l = AR().seance(root.TitanData?.logs?.() || [], m.id); if (l) UI.quitter(() => root.location.assign(`/journal?session=${encodeURIComponent(l.id)}`)); }
+    return true;
   }
   const quitterCadre = () => { cadre?.retirer(); cadre = null; };
   /** Le jeu commence où finit l'en-tête, dont la hauteur change avec la taille du texte et le bandeau. */
@@ -290,6 +342,11 @@
       UI.poser(zone, `<div class="vi-liste"><div class="vi-colonne">${["erreur", "appareil"].includes(statut) ? `<p class="t-texte" role="alert">${ecrire(T(statut === "appareil" ? "place" : "absent"))}</p>${bouton({ libelle: UI.texte("commun.reessayer"), attrs: { "data-vi": "relire" } })}` : UI.squelette({ nombre: 3 })}</div></div>`);
       return;
     }
+    if (arbre?.seul) {
+      titre(T("arbre.titre"), "", "");
+      if (cadre?.f.isConnected) envoyerArbre(); else { UI.poser(zone, ""); poserCadre(zone, true); }
+      return;
+    }
     const la = enListe();
     // Dans le jeu, le compteur de pièces est à l'image : une seule fois sur l'écran.
     titre(T("titre"), la ? T("pieces", { n: v.ecran.pieces }) : "", boutonIcone({ icone: la ? "map" : "menu", nom: T(la ? "versJeu" : "versListe"), attrs: { "data-vi": "basculer", "data-id": la ? "jeu" : "liste" } }) + carnet);
@@ -297,7 +354,7 @@
       quitterCadre();
       if (!dites) { dites = nouvellesDe(v); if (v.vie?.change) E().aVu({ change: v.vie.change }); E().raconte(); }
       UI.poser(zone, listeHtml(v));
-    } else if (cadre?.f.isConnected) cadre.envoyer();
+    } else if (cadre?.f.isConnected) { cadre.envoyer(); if (arbre) envoyerArbre(); }
     else { UI.poser(zone, ""); poserCadre(zone); }
   }
 
@@ -321,11 +378,11 @@
     dessiner();
     if (arrivee) void E().relire();
   }
-  function quitter() { quitterCadre(); feuille?.d.close(); hote = null; dites = null; }
+  function quitter() { const a = arbre; arbre = null; clearTimeout(a?.minuterie); a?.sortir(); quitterCadre(); feuille?.d.close(); hote = null; dites = null; }
 
   root.addEventListener("titan:village-updated", (e) => {
     if (e.detail?.refuses?.length) UI.message({ texte: T("refuse") });
-    if (cadre && e.detail?.evenements && hote) cadre.envoyer(e.detail.evenements); else dessiner();
+    if (cadre && e.detail?.evenements && hote) { cadre.envoyer(e.detail.evenements); if (arbre) envoyerArbre(); } else dessiner();
   });
   for (const ev of ["online", "titan:convalescence"]) root.addEventListener(ev, () => { if (hote) dessiner(); });
   void root.titanConvalescence?.();

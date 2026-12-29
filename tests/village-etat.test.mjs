@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
-const FICHIERS = ["js/core/atlas-moteur.js", "js/core/village-moteur.js", "js/core/village-vie.js", "js/core/village-partie.js", "js/app/village-etat.js"].map((f) => new vm.Script(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), { filename: f }));
+const FICHIERS = ["js/core/atlas-moteur.js", "js/core/village-moteur.js", "js/core/village-vie.js", "js/core/village-souvenirs.js", "js/core/village-arbre.js", "js/core/village-partie.js", "js/app/village-etat.js"].map((f) => new vm.Script(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), { filename: f }));
 const pur = (x) => JSON.parse(JSON.stringify(x)); // les objets viennent d'un autre contexte
 const COMPTE = "11111111-1111-4111-8111-111111111111", VISITEUR = "guest_1700000000000", LUNDI = "2027-01-04";
 const jourN = (n) => new Date(Date.parse(`${LUNDI}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
@@ -24,7 +24,7 @@ function page({ id = COMPTE, disque = new Map(), history = [], drapeau = true, s
     addEventListener: evenements.addEventListener.bind(evenements), dispatchEvent: (e) => { if (e.type === "titan:village-updated") vus.push(pur(e.detail)); return evenements.dispatchEvent(e); },
     localStorage: { getItem: (k) => disque.get(k) ?? null, setItem: (k, v) => { if (etat.plein) throw new Error("QuotaExceededError"); disque.set(k, String(v)); } },
     state: { user: { id, credits: 200 }, history }, saveState() {}, TitanQueue: { list: () => attente }, titanAccountTransition: { epoch: 1, active: false }, titanFlags: { enabled: (k, d) => (k === "screens.village" ? drapeau : d) },
-    TitanFormat: { dateKey: (d) => new Date(d).toISOString().slice(0, 10) }, TitanTraining: { counted: (l) => !l.archived_at, dayOf: (l) => l.date.slice(0, 10) }, TitanProgress: { minutesOf: (l) => ({ minutes: l.minutes }) },
+    TitanFormat: { dateKey: (d) => new Date(d).toISOString().slice(0, 10) }, TitanTraining: { counted: (l) => !l.archived_at, dayOf: (l) => l.date.slice(0, 10) }, TitanProgress: { minutesOf: (l) => ({ minutes: l.minutes }) }, TitanSports: { label: (s) => s }, TitanData: { logs: () => w.state.history },
   };
   w.window = w; w.globalThis = w;
   const ctx = vm.createContext(w);
@@ -43,8 +43,14 @@ function page({ id = COMPTE, disque = new Map(), history = [], drapeau = true, s
       const p = pur(brut);
       assert.equal(v, "Bearer jeton");
       if (etat.panne) throw new TypeError("Failed to fetch");
-      appels.push(nom === "titan_village_v1" ? "lire" : nom === "titan_village_seen_v1" ? "vu" : `${p.p_action.v} ${p.p_day}`);
+      appels.push(nom === "titan_village_v1" ? "lire" : nom === "titan_village_seen_v1" ? "vu" : nom === "titan_village_memory_v1" ? "arbre" : nom === "titan_village_journal_v1" ? `journal ${p.p_after}` : `${p.p_action.v} ${p.p_day}`);
       if (srv.absente) return non("Could not find the function", "PGRST202");
+      if (nom === "titan_village_memory_v1") {
+        if (srv.refus.arbre && p.p_add) return non(srv.refus.arbre);
+        srv.masques = [...new Set([...(srv.masques || []).filter((x) => !p.p_add?.remettre.includes(x)), ...(p.p_add?.masquer || [])])];
+        return { data: { masques: srv.masques }, error: null };
+      }
+      if (nom === "titan_village_journal_v1") { const l = srv.lignes || []; return { data: { after: p.p_after, total: l.length, lines: l.slice(p.p_after, p.p_after + p.p_limit) }, error: null }; }
       if (nom === "titan_village_v1") { if (srv.etat) tourner(null); else tourner(p.p_opened, p); return reponse(); }
       if (nom === "titan_village_seen_v1") {
         if (srv.refus.vu) return non(srv.refus.vu);
@@ -239,4 +245,67 @@ test("ce que deux appareils ont vu : le jour le plus ancien d'un changement rest
   const P = page().w.TitanVillagePartie, vu = (changes) => ({ ...P.VU(), changes }), ici = vu({ fumee: "2027-01-09", porte: "2027-01-04" }), la = vu({ fumee: "2027-01-06", porte: "2027-01-08" });
   assert.deepEqual(pur(P.joindre(ici, la).changes), { fumee: "2027-01-06", porte: "2027-01-04" });
   assert.deepEqual(pur(P.joindre(la, ici).changes), { fumee: "2027-01-06", porte: "2027-01-04" });
+});
+
+test("l'arbre : lire ce qui est caché et le journal, puis seulement la suite ; hors ligne, ce que l'on a déjà lu suffit", async () => {
+  const f = page({ srv: compteNeuf({ masques: ["village ouverture"], lignes: Array.from({ length: 250 }, () => ({ day: LUNDI, told: [] })) }) });
+  f.bouger(0);
+  await f.E.relire();
+  f.appels.length = 0;
+  await f.E.lireArbre();
+  assert.deepEqual(f.appels, ["arbre", "journal 0", "journal 200"]);
+  assert.deepEqual(pur(f.E.entreeArbre().masques), ["village ouverture"]);
+  f.srv.lignes.push({ day: LUNDI, told: [] });
+  await f.E.lireArbre();
+  assert.equal(f.appels.at(-1), "journal 250");
+  f.etat.panne = true;
+  await f.E.lireArbre();
+  // Une page neuve, hors ligne : le journal n'est nulle part, l'arbre ne s'ouvre pas à moitié.
+  const g = page({ srv: f.srv, disque: f.disque });
+  g.etat.panne = true;
+  await assert.rejects(g.E.lireArbre());
+});
+
+test("l'arbre : caché hors ligne, le choix attend, part au retour du réseau, et vaut sur un autre appareil", async () => {
+  const f = page();
+  f.bouger(0);
+  await f.E.relire(); await f.E.lireArbre();
+  f.etat.panne = true;
+  f.E.cacher(["village ouverture"], true);
+  await calme();
+  assert.deepEqual(pur(f.E.entreeArbre().masques), ["village ouverture"]);
+  assert.deepEqual(f.srv.masques, []);
+  f.etat.panne = false;
+  await f.E.relire();
+  assert.deepEqual(f.srv.masques, ["village ouverture"]);
+  const g = page({ srv: f.srv });
+  await g.E.relire(); await g.E.lireArbre();
+  assert.deepEqual(pur(g.E.entreeArbre().masques), ["village ouverture"]);
+  g.E.cacher(["village ouverture"], false);
+  await calme();
+  assert.deepEqual(f.srv.masques, []);
+});
+
+test("l'arbre : un refus du compte ne bloque pas la suite des gestes", async () => {
+  const f = page({ srv: compteNeuf({ refus: { arbre: "VILLAGE_MEMORY_INVALID" } }) });
+  f.bouger(0);
+  await f.E.relire();
+  f.E.cacher(["seance s0"], true);
+  await calme();
+  f.E.agir({ v: "batir", id: "tour" });
+  await calme();
+  assert.equal(f.E.vue().attend, 0);
+  assert.deepEqual(f.partie().arbre.masques, ["seance s0"]);
+});
+
+test("l'arbre : caché sans compte, puis le compte est créé : cela le reste", async () => {
+  const disque = new Map(), f = page({ id: VISITEUR, disque, history: [{ ...seance(0), sport: "running" }] });
+  await f.E.relire(); await f.E.lireArbre();
+  assert.deepEqual(pur(f.E.entreeArbre().souvenirs.map((x) => x.id)), ["seance s0"], "sans compte, seulement le sport");
+  f.E.cacher(["seance s0"], true);
+  assert.deepEqual(pur(f.E.entreeArbre().masques), ["seance s0"]);
+  disque.set("titan_guest_device_id_v1", VISITEUR); disque.set("titan_guest_imported_v1", JSON.stringify({ account: COMPTE, ids: [] }));
+  const g = page({ disque, history: [{ ...seance(0), sport: "running" }], srv: compteNeuf({ seances: [{ ...seance(0), sport: "running" }] }) });
+  await g.E.relire();
+  assert.deepEqual(g.srv.masques, ["seance s0"]);
 });

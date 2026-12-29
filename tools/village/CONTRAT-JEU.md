@@ -39,11 +39,32 @@ c'est lui qui change quand le jeu change de forme. Les messages, eux, sont ceux 
 | `debout` `{ dessine: [ids] }` | Le village est à l'écran. `dessine` : les bâtiments que cette version sait dessiner. |
 | `geste` `{ n, action: { v, id?, piege? } }` | Un seul geste, jamais un prix : `batir`, `poser`, `retirer`, `regarder`, `reparer`, `finir`, `laisser`, `annuler`, `partir`, `reprendre`… |
 | `parler` `{ id }` | Un habitant est touché. |
-| `ouvrir` `{ quoi }` | Une feuille de la page : `seance`, `batir`, `vague`, `reparer`, `gens`, `quete`, `autres`, `liste`. |
+| `ouvrir` `{ quoi }` | Une feuille de la page : `seance`, `batir`, `vague`, `reparer`, `gens`, `quete`, `autres`, `liste`, `souvenirs`. |
 | `vu` `{ nouvelles?, change?, surprises? }` | Ce qui a été montré, pour ne pas le montrer deux fois. |
 | `panne` | Il ne peut pas continuer (carte graphique perdue, erreur) : la liste prend sa place. |
 
 Une autre forme, une clé de trop : le message est ignoré.
+
+## L'arbre à souvenirs
+
+`tools/grand-jeu/memoire/arbre` est emballé dans le même cadre, avec sa police. Il se pose par-dessus le village, ou seul quand la personne joue en liste :
+il ne reçoit alors ni les données du jeu, ni l'état. Les bulles sont à tout le monde ; le lien vers une page de l'album est réservé à TITAN+
+(`js/core/village-arbre.js`).
+
+| La page dit | Contenu |
+|---|---|
+| `souvenirs` `{ entree, calme, liste? }` | Ce que rend `arbreSouvenirs()`, des phrases déjà écrites. À l'entrée, puis à chaque changement du carnet. `entree: null` ferme. `liste` : ouvrir en liste. |
+| `retour` | Le bouton retour d'Android : ferme le souvenir ouvert, puis l'arbre. |
+
+| L'arbre dit | Quand |
+|---|---|
+| `arbre` `{ ouvert, echec? }` | Il est à l'écran ; il est sorti ; il n'a pas pu s'ouvrir. Sans réponse en douze secondes, la page y renonce, et le jeu reste. |
+| `seance` `{ id }` | « Voir la séance ». La page n'ouvre qu'une séance du carnet de la personne. |
+| `page` `{ jour }` | « Page de l'album ». Sans effet tant que l'écran de l'album n'existe pas : aucun bouton n'y mène. |
+| `masquer` `{ id }`, `remettre` `{ ids }` | Un souvenir caché, ou remis (cinquante au plus par message). Le choix suit le compte. |
+
+Le village s'arrête (`J.m.pause`) pendant que la personne est dedans. Cette version du jeu n'a pas l'arbre dehors : on entre par la liste, en fondu. Quand
+le jeu l'aura, il enverra `ouvrir` `{ quoi: "souvenirs" }` et donnera `village` à `ouvrirArbre()` (`LIVRAISON.md`).
 
 ## Une vague
 

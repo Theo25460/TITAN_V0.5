@@ -130,3 +130,45 @@ test("signed out: the copy goes, the waiting actions stay; another account sees 
   mockOwner = "owner-b";
   expect(vue().vue).toBeNull();
 });
+
+const CACHE = "village ouverture", caches = () => vue().entreeArbre()!.masques;
+const lireArbre = () => { const v = vue(); return act(async () => { await v.lireArbre(); }); };
+const cacher = (ids: string[], oui: boolean) => { const v = vue(); return act(async () => { v.cacher(ids, oui); }); };
+test("the memory tree: what another device hid stays hidden, and what was read once is enough without a network", async () => {
+  mockServer.masques = [CACHE];
+  await relire();
+  expect(vue().entreeArbre()).toBeNull();
+  await lireArbre();
+  expect(caches()).toEqual([CACHE]);
+  data.oublierVillagePourLesEssais();
+  mockOnline = false;
+  await relire(); await lireArbre();
+  expect(caches()).toEqual([CACHE]);
+  await cacher([CACHE], false);
+  expect(caches()).toEqual([]);
+  mockOnline = true;
+  await relire();
+  expect(mockServer.masques).toEqual([]);
+});
+test("the memory tree never read on this phone, no network: it does not open", async () => {
+  await relire();
+  mockOnline = false;
+  const v = vue();
+  await expect(v.lireArbre()).rejects.toThrow("OFFLINE");
+});
+test("hidden without a network, then signed out: the diary goes, the choice waits and reaches the account", async () => {
+  await relire(); await lireArbre();
+  expect(await stored(data.villageJournalKey("owner-a"))).not.toBeNull();
+  mockOnline = false;
+  await cacher([CACHE], true);
+  await act(async () => { await forgetAccountCache("owner-a"); });
+  expect(await stored(data.villageJournalKey("owner-a"))).toBeNull();
+  expect(await stored(data.villageCachesKey("owner-a"))).toEqual([{ id: CACHE, cache: true }]);
+  data.oublierVillagePourLesEssais();
+  mockOnline = true;
+  await relire();
+  expect(mockServer.masques).toEqual([CACHE]);
+  expect(await stored(data.villageCachesKey("owner-a"))).toEqual([]);
+  await act(async () => { await forgetAccountCache("owner-a", { keepQueue: false }); });
+  expect((await AsyncStorage.getAllKeys()).filter((k) => k.endsWith(":owner-a"))).toEqual([]);
+});

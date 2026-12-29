@@ -169,7 +169,31 @@ export function brancher({ paquet, lancer }) {
     } catch (e) { console.error(e); panne(); }
   }
 
+  /* ---------- L'arbre à souvenirs (tools/grand-jeu/memoire/arbre), vu du dedans ----------
+     Il se pose par-dessus le village, ou seul quand la personne joue en liste : il ne demande ni les données du jeu, ni l'état. Il dit ce qui est touché, la
+     page fait le reste. Cette version du jeu n'a pas encore l'arbre dehors : on y entre par un fondu ; la plongée viendra avec lui (LIVRAISON.md). */
+  const REMIS = 50; // js/core/village-messages.js n'en lit pas plus dans un message
+  let arbre = null;
+  function souvenirs({ entree, calme, liste }) {
+    if (!entree) return arbre?.fermer();
+    if (arbre) return arbre.mettre(entree);
+    const hote = document.createElement("div"), dessous = ["jeu", "voile"].map((id) => document.getElementById(id)).filter(Boolean), reposer = (oui) => { for (const e of dessous) e.inert = oui; if (J) J.m.pause = oui; };
+    hote.id = "arbre";
+    document.body.append(hote);
+    const partir = (echec) => { arbre = null; hote.remove(); reposer(false); dire("arbre", { ouvert: false, ...(echec && { echec: true }) }); };
+    try {
+      arbre = window.TitanArbreSouvenirs.ouvrirArbre(hote, entree, { calme: Boolean(calme), quand: {
+        seance: (id) => dire("seance", { id }), page: (jour) => dire("page", { jour }), masquer: (id) => dire("masquer", { id }),
+        remettre: (ids) => { for (let i = 0; i < ids.length; i += REMIS) dire("remettre", { ids: ids.slice(i, i + REMIS) }); },
+        dedans: () => { reposer(true); dire("arbre", { ouvert: true }); }, dehors: () => reposer(false), sorti: () => partir(false),
+      } });
+      if (liste) arbre.liste(true);
+    } catch (e) { console.error(e); partir(true); }
+  }
+
   entendre((m) => {
+    if (m.type === "souvenirs") return souvenirs(m);
+    if (m.type === "retour") return arbre?.retour();
     if (fini) return;
     if (m.type === "donnees") donnees(m);
     else if (m.type === "etat") { S = m; if (J) appliquer(); else void essayer(); }

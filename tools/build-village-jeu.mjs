@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { dirname, join, posix } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
+import { emballer } from "./grand-jeu/memoire/arbre/emballer.mjs";
 
 const RACINE = fileURLToPath(new URL("../", import.meta.url)), JEU = "tools/grand-jeu/", V = `${JEU}village/`, C = `${JEU}chapitre-1/`;
 const lire = (f) => readFileSync(join(RACINE, f)), dit = (f) => lire(f).toString("utf8"), la = (f) => existsSync(join(RACINE, f));
@@ -26,6 +27,12 @@ const sansTexteExecute = (t) => changer(changer(t, "let[args,invokerFnBody]=crea
   "var invokerFunction=function(obj,func,destructorsRef,args){var a=kind===0?[obj]:[],ou=args;for(var i=0;i<argCount;++i){a.push(types[i].readValueFromPointer(ou));ou+=types[i].argPackAdvance}var rv=kind===1?new func(...a):func.call(...a);if(!retType.isVoid)return emval_returnValue(retType,destructorsRef,rv)};",
   "décodeur de textures, appels");
 
+/** Une bibliothèque déjà compacte se reprend telle quelle : la réécrire l'allongeait de 139 Ko. Seule sa dernière ligne change : « export{a as B}; ». */
+function compacte(t) {
+  const m = /\bexport\{([^{}]+)\};?\s*(\/\*![\s\S]*\*\/)?\s*$/.exec(t);
+  if (!m || /(?:^|[;}\n])\s*(?:import|export)\b/.test(t.slice(0, m.index).replace(/^\/\*[\s\S]*?\*\//, ""))) return null;
+  return `${t.slice(0, m.index)}${m[1].split(",").map((x) => { const [ici, la = ici] = x.trim().split(/\s+as\s+/); return `exports.${la}=${ici}`; }).join(";")};\n${m[2] || ""}\n`;
+}
 /** Chaque source devient une fonction. Les adresses de fichiers deviennent des noms du paquet : « titan://jeu/… » ne mène nulle part. */
 function programme() {
   const faits = new Map(), enCours = new Set();
@@ -36,7 +43,7 @@ function programme() {
     let t = dit(f);
     if (f === `${V}jeu/attaque.mjs`) t = changer(t, "OUVERTE = true", "OUVERTE = false", "l'ancienne attaque");
     t = t.replaceAll("import.meta.url", JSON.stringify(`titan://jeu/${f.replace(JEU, "")}`));
-    const js = ts.transpileModule(t, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, removeComments: !f.includes("/lib/") }, fileName: f.replace(/\.mjs$/, ".js") }).outputText
+    const js = (f.includes("/lib/") && compacte(t)) || ts.transpileModule(t, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, removeComments: !f.includes("/lib/") }, fileName: f.replace(/\.mjs$/, ".js") }).outputText
       .replace(/\brequire\("(\.[^"]+)"\)/g, (_, de) => { const x = posix.join(posix.dirname(f), de); prendre(x); return `prendre(${JSON.stringify(x.replace(JEU, ""))})`; });
     if (/\brequire\(|\bimport\s*\(/.test(js)) throw new Error(`${f} : un import n'a pas été repris`);
     faits.set(f, `D[${JSON.stringify(f.replace(JEU, ""))}] = ${f === MAIN ? "async " : ""}function (exports) {\n${js}};\n`);
@@ -83,10 +90,12 @@ const empreinte = (t) => `'sha256-${createHash("sha256").update(t).digest("base6
 /** Ce dont le jeu a besoin et que « default-src 'none' » refuse : décoder ses formes et ses textures (WebAssembly, dans un fil à part). Aucun réseau. */
 const BESOINS = "img-src data:; font-src data:; worker-src blob:; connect-src 'none'";
 export async function tout() {
-  const page = dit(`${V}index.html`), corps = page.match(/<body>([\s\S]*)<\/body>/)[1], donnees = paquet(await fichiers()), pont = dit("village/pont.js"), jeu = programme();
+  const page = dit(`${V}index.html`), corps = page.match(/<body>([\s\S]*)<\/body>/)[1], donnees = paquet(await fichiers()), pont = dit("village/pont.js"), arbre = emballer(), jeu = `${arbre.js}\n${programme()}`;
   let style = page.match(/<style>([\s\S]*?)<\/style>/)[1].trim().replace(/url\((donnees\/polices\/[\w-]+\.ttf)\)/g, (_, f) => `url(data:font/ttf;base64,${lire(V + f).toString("base64")})`);
-  if (/url\((?!data:)/.test(style)) throw new Error("index.html : une adresse reste dans le style");
-  style = `/* PRODUIT par tools/build-village-jeu.mjs. */\n${style}\n${dit("tools/village/liaison-jeu.css")}`;
+  // L'arbre à souvenirs s'écrit dans la police du site : le cadre n'a aucun réseau, elle voyage dedans.
+  const archivo = `@font-face { font-family: Archivo; font-weight: 100 900; font-stretch: 62% 125%; src: url(data:font/woff2;base64,${lire("css/fonts/archivo-latin-variable.woff2").toString("base64")}); }`;
+  style = `/* PRODUIT par tools/build-village-jeu.mjs. */\n${style}\n${dit("tools/village/liaison-jeu.css")}\n${archivo}\n${arbre.css}`;
+  if (/url\((?!data:)/.test(style)) throw new Error("une adresse reste dans le style");
   const dedans = changer(corps, '<script type="module" src="jeu/main.mjs"></script>', "", "index.html").trim();
   // La première barre est celle du jeu : tout est déjà reçu quand il démarre. Celle que l'on voit suit les données.
   const barres = changer(dedans, "<u><i></i></u>", "<u hidden><i></i></u><u><i data-recu></i></u>", "la barre de chargement");

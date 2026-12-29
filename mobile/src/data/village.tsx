@@ -6,13 +6,16 @@ import { useQuery } from "@tanstack/react-query";
 import * as Crypto from "expo-crypto";
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { AppState } from "react-native";
-import { jourVillage, seancesVillage, VillageListe, VillageMoteur, VillagePartie, VillageVies, type VillageAction, type VillageEcran, type VillageEtatJeu, type VillageEvent, type VillageNouvelles, type VillagePartieGardee, type VillageVie } from "../core/village";
+import { jourVillage, seancesVillage, VillageArbre, VillageListe, VillageMoteur, VillagePartie, VillageVies, type VillageAction, type VillageEcran, type VillageEtatJeu, type VillageEvent, type VillageNouvelles, type VillageCaches, type VillageLigne, type VillagePartieGardee, type VillageSouvenirs, type VillageVie } from "../core/village";
+import { Sports } from "../core";
 import type { TrainingLog } from "../core/types";
+import { getLocale } from "../i18n";
 import { isOnline, onReconnect } from "../lib/network";
 import { onAccountErased, ownerKey, readJSON, writeJSON } from "../lib/storage";
 import { ownerRpc } from "./api";
 import { useAuth, useOwner } from "./auth";
 import { flagsKey, flagsQuery } from "./flags";
+import { coverageOf } from "./historyCoverage";
 import { queryClient } from "./queryClient";
 import { queueSnapshot } from "./queue";
 
@@ -20,6 +23,9 @@ export const VILLAGE_FLAG = "screens.village";
 /** Two copies: the account's answer, erased at sign-out; the actions not sent yet, kept because they exist nowhere else. */
 export const villageKey = (owner: string) => ownerKey("village", owner);
 export const villageFileKey = (owner: string) => ownerKey("village-outbox", owner);
+/** The memory tree. What was hidden and not sent yet stays at sign-out, like the actions; the village's diary is only a copy, and goes. */
+export const villageCachesKey = (owner: string) => ownerKey("village-outbox.arbre", owner);
+export const villageJournalKey = (owner: string) => ownerKey("village-journal", owner);
 const RETRY_MS = 30_000;
 /** « Une blessure ? » (data/convalescence.tsx): its answer also comes with each one of the village. In memory only. */
 export const convalescenceKey = (owner: string) => ["convalescence", owner] as const;
@@ -38,18 +44,23 @@ const front = (owner: string) => store.owner === owner;
 function keep(owner: string, partie: VillagePartieGardee, more: Partial<Store> = {}) {
   if (!front(owner)) return;
   publish({ partie, ...more });
-  const { file, ...rest } = partie, write = async () => { await writeJSON(villageKey(owner), rest); await writeJSON(villageFileKey(owner), file); };
+  const { file, ...rest } = partie, caches = partie.arbre?.attend, write = async () => { await writeJSON(villageKey(owner), rest); await writeJSON(villageFileKey(owner), file); if (caches) await writeJSON(villageCachesKey(owner), caches); };
   const said = (plein: boolean) => () => { if (front(owner) && store.plein !== plein) publish({ plein }); };
   writing = writing.then(write, write).then(said(false), said(true));
 }
 const waiting = async (owner: string) => { const f = await readJSON<VillagePartieGardee["file"]>(villageFileKey(owner), []); return Array.isArray(f) ? f : []; };
+/** What the person hid here before signing out, still to send, over what is known. */
+async function caches(owner: string, arbre?: VillageCaches): Promise<{ arbre?: VillageCaches }> {
+  const attend = await readJSON<VillageCaches["attend"]>(villageCachesKey(owner), []);
+  return Array.isArray(attend) && attend.length ? { arbre: VillageArbre.recu({ masques: arbre?.masques ?? [], attend, lu: arbre?.lu ?? false }, null) } : arbre ? { arbre: { ...arbre, attend: [] } } : {};
+}
 async function load(owner: string) {
   if (front(owner) && store.partie) return;
   if (!front(owner)) { clearTimeout(retry); publish(empty(owner)); }
   await writing;
-  const copy = await readJSON<Omit<VillagePartieGardee, "file"> | null>(villageKey(owner), null), file = await waiting(owner);
+  const copy = await readJSON<Omit<VillagePartieGardee, "file"> | null>(villageKey(owner), null), file = await waiting(owner), hidden = await caches(owner, copy?.arbre);
   if (!front(owner) || store.partie || !copy?.vu || !VillagePartie.lisible(copy.base?.etat)) return;
-  publish({ partie: { ...copy, file }, statut: "pret" });
+  publish({ partie: { ...copy, ...hidden, file }, statut: "pret" });
 }
 
 /* ---------- The server ---------- */
@@ -65,7 +76,7 @@ async function lay(owner: string, { base, vu }: Awaited<ReturnType<typeof ask>>,
   if (p) return keep(owner, { ...p, base, vu: VillagePartie.joindre(p.vu, vu), file: p.file.filter((x) => x.id !== done) });
   // A village that has just been born is told from its beginning; one another device already knows, from today.
   const born = base.etat.ouvert === base.le && !base.etat.progres.etapes ? VillageMoteur.nouvelle({ ouvert: base.etat.ouvert, graine: 0, pieces: base.etat.pieces }) : base.etat;
-  keep(owner, { base, file: await waiting(owner), actes: [], vu, montre: VillagePartie.trace(born) });
+  keep(owner, { base, ...(await caches(owner)), file: await waiting(owner), actes: [], vu, montre: VillagePartie.trace(born) });
 }
 /** Sends what waits, one at a time and in order; reads the account when nothing does and `read` asks for it. */
 async function empties(owner: string, read: boolean) {
@@ -88,6 +99,13 @@ async function empties(owner: string, read: boolean) {
         const part = VillagePartie.envoi(p.vu);
         try { await ownerRpc(owner, "titan_village_seen_v1", { p_seen: part }, () => front(owner)); } catch (e) { if (VillagePartie.verdict(e) !== "jeter") throw e; } // only a memory: it stays here
         if (front(owner) && JSON.stringify(VillagePartie.envoi(store.partie!.vu)) === JSON.stringify(part)) keep(owner, { ...store.partie!, vuAttend: false });
+        continue;
+      }
+      const part = VillageArbre.envoi(p?.arbre);
+      if (part) {
+        let answer: unknown = null;
+        try { answer = await ownerRpc(owner, "titan_village_memory_v1", { p_add: part }, () => front(owner)); } catch (e) { if (VillagePartie.verdict(e) !== "jeter") throw e; } // refused: the choice stays here
+        if (front(owner)) keep(owner, { ...store.partie!, arbre: VillageArbre.recu(store.partie!.arbre, answer, part) });
         continue;
       }
       if (known || (p && !read)) return;
@@ -119,6 +137,30 @@ function send(owner: string, read = false): Promise<void> {
   return me.done;
 }
 
+/* ---------- The memory tree ---------- */
+let journal: { owner: string; lignes: VillageLigne[] } | null = null;
+/** Before the tree opens: what the account hides, and the rest of its village's diary. Throws when nothing was ever read here: a memory hidden on another
+    device must not come back. */
+async function lireArbre(owner: string): Promise<void> {
+  if (journal?.owner !== owner) {
+    const lignes = await readJSON<VillageLigne[] | null>(villageJournalKey(owner), null);
+    journal = Array.isArray(lignes) && front(owner) ? { owner, lignes } : null;
+  }
+  try {
+    if (!isOnline()) throw new Error("OFFLINE");
+    await send(owner);
+    const still = () => front(owner), reponse = await ownerRpc(owner, "titan_village_memory_v1", {}, still);
+    if (!still() || !store.partie) throw new Error("AUTH_REQUIRED");
+    keep(owner, { ...store.partie, arbre: VillageArbre.recu(store.partie.arbre, reponse) });
+    const avant = journal?.lignes.length ?? -1;
+    let suite = { lignes: journal?.lignes ?? [], fini: false };
+    while (!suite.fini) suite = VillageArbre.page(suite.lignes, await ownerRpc(owner, "titan_village_journal_v1", { p_after: suite.lignes.length, p_limit: 200 }, still));
+    if (!still()) throw new Error("AUTH_REQUIRED");
+    journal = { owner, lignes: suite.lignes };
+    if (suite.lignes.length !== avant) await writeJSON(villageJournalKey(owner), suite.lignes).catch(() => undefined); // a phone without room reads it again next time
+  } catch (e) { if (!front(owner) || !store.partie?.arbre?.lu || journal?.owner !== owner) throw e; }
+}
+
 /* ---------- What the screens use ---------- */
 const openFor = (owner: string) => !missing && queryClient.getQueryData<{ flags?: Record<string, boolean> }>(flagsKey(owner))?.flags?.[VILLAGE_FLAG] === true;
 /** The phone's copy at once, then the account. Never rejects: `statut` says where it stands. */
@@ -145,6 +187,8 @@ export type Village = {
   /** Plays an action on what is shown. Throws the refusal of the rules, with its code. */ agir(a: VillageAction): { evenements: VillageEvent[]; etat: VillageEtatJeu };
   /** The person has just read what had changed. */ raconte(): void;
   aVu(o: { change?: VillageVie["change"]; surprises?: VillageVie["surprises"]; dite?: string }): void; relire(): void;
+  /** The memory tree: to call before it opens (rejects when it cannot), what it receives, and what the person hides or puts back. */
+  lireArbre(): Promise<void>; entreeArbre(): VillageSouvenirs | null; cacher(ids: string[], oui: boolean): void;
 };
 export function useVillage(logs: TrainingLog[]): Village {
   const owner = useOwner(), s = useSyncExternalStore(subscribe, () => store), mine = s.owner === owner, partie = mine ? s.partie : null;
@@ -172,7 +216,16 @@ export function useVillage(logs: TrainingLog[]): Village {
     keep(owner, { ...p, vu: { memoire: r.memoire, changes: r.changes, dites: dite ? [...p.vu.dites, dite].slice(-40) : p.vu.dites }, vuAttend: true });
   }, [owner]);
   const relire = useCallback(() => { void relireVillage(owner); }, [owner]);
-  return { vue, statut: mine ? s.statut : "attente", refuses: mine ? s.refuses : 0, plein: mine && s.plein, agir, raconte, aVu, relire };
+  const lire = useCallback(() => lireArbre(owner), [owner]), arbre = partie?.arbre, changes = partie?.vu.changes;
+  const entreeArbre = useCallback(() => (vue && changes && journal?.owner === owner ? VillageArbre.entree({
+    lignes: journal.lignes, etat: vue.etat, changes, seances: logs, complet: coverageOf(owner)?.complete === true, jour: vue.jour, masques: arbre?.masques ?? [], langue: getLocale(), nomDuSport: Sports.label,
+  }) : null), [owner, vue, changes, arbre, logs]);
+  const cacher = useCallback((ids: string[], oui: boolean) => {
+    if (!front(owner) || !store.partie) return;
+    keep(owner, { ...store.partie, arbre: VillageArbre.changer(store.partie.arbre, ids, oui, { compte: true }) });
+    if (isOnline()) void send(owner);
+  }, [owner]);
+  return { lireArbre: lire, entreeArbre, cacher, vue, statut: mine ? s.statut : "attente", refuses: mine ? s.refuses : 0, plein: mine && s.plein, agir, raconte, aVu, relire };
 }
 
 /** Mounted once: the copy of the phone at start, the account at each return to the app and when the network comes back. */
@@ -193,7 +246,7 @@ function Sync({ owner }: { owner: string }) {
   useEffect(() => () => leave(owner), [owner]);
   return null;
 }
-const leave = (owner: string) => { if (front(owner)) { clearTimeout(retry); publish(empty(null)); } };
+const leave = (owner: string) => { if (journal?.owner === owner) journal = null; if (front(owner)) { clearTimeout(retry); publish(empty(null)); } };
 onAccountErased(leave);
 /** Tests only. */
-export const oublierVillagePourLesEssais = () => { clearTimeout(retry); missing = false; sending = null; store = empty(null); writing = Promise.resolve(); };
+export const oublierVillagePourLesEssais = () => { clearTimeout(retry); missing = false; sending = null; journal = null; store = empty(null); writing = Promise.resolve(); };

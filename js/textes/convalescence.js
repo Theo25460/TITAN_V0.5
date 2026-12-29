@@ -19,11 +19,11 @@
     question: {
       titre: "Tu reprends ?",
       paye: "Ta séance est enregistrée. Si tu reprends, elle rapporte ses pièces.",
-      attend: "Ta séance est enregistrée. Si tu reprends, les pièces reviennent {jour}.",
+      attend: "Ta séance est enregistrée. Si tu reprends, tes pièces reviennent {jour}.",
       oui: "Oui, je reprends",
       non: "Pas encore"
     },
-    retour: "Les pièces reviennent {jour}.",
+    retour: "Tes pièces reviennent {jour}.",
     echec: "Pas de réseau. Réessaie dans un moment.",
     reglage: {
       titre: "Ma date de convalescence",

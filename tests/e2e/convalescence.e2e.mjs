@@ -43,7 +43,7 @@ test("du Profil : ce qui s'arrête est dit avant, un seul appui, puis « Je repr
   assert.equal(await page.evaluate(() => window.TitanData.cadenceSettings().pauses.includes(window.TitanFormat.dateKey(window.TitanFormat.weekStart(new Date())))), true);
   assert.deepEqual(await garde(page), []);
   await page.locator(".cv-ligne").getByRole("button", { name: "Je reprends" }).click();
-  await page.locator(".toast").getByText(/^Te revoilà\s! Les pièces reviennent (?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\.$/).waitFor();
+  await page.locator(".toast").getByText(/^Te revoilà\s! Tes pièces reviennent le (?:1er|\d{1,2})\s(?:janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)\.$/).waitFor();
   await page.locator(".cv-ligne").waitFor({ state: "detached" });
 });
 
@@ -85,6 +85,21 @@ test("après une séance : « Pas encore » ne change rien, « Oui, je reprends 
   await feuille(page).getByRole("button", { name: "Oui, je reprends" }).click();
   await page.locator(".cv-ligne").waitFor({ state: "detached" });
   assert.deepEqual(await page.evaluate(() => window.soinSrv.appels), [{}, { p_on: false }]);
+});
+
+test("avant cinq jours : la question et « Je reprends » disent la date, jamais que la séance rapporte ses pièces", async (t) => {
+  const le = new Date(`${ilya(-3)}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }).replace(/^1 /, "1er ");
+  const { page } = await pret(t, { soin: ilya(2), chemin: "/aujourdhui" });
+  await page.locator(".cv-ligne").waitFor();
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("titan:session-stored", { detail: { ownerId: window.state.user.id, logId: "essai" } })));
+  await feuille(page).getByRole("button", { name: "Pas encore" }).waitFor();
+  const dit = plat(await feuille(page).innerText());
+  assert.ok(dit.includes(`Ta séance est enregistrée. Si tu reprends, tes pièces reviennent le ${le}.`), dit);
+  assert.doesNotMatch(dit, /rapporte/);
+  await feuille(page).getByRole("button", { name: "Pas encore" }).click();
+  await refermee(page);
+  await page.locator(".cv-ligne").getByRole("button", { name: "Je reprends" }).click();
+  await page.waitForFunction((fin) => [...document.querySelectorAll(".toast")].some((e) => e.innerText.replace(/\s/g, " ").includes(fin)), `Te revoilà ! Tes pièces reviennent le ${le}.`);
 });
 
 test("le village dit la même chose et le même bouton y met fin", async (t) => {

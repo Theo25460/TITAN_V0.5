@@ -12,7 +12,7 @@
   let connu = null, lecture = null, geste = null; // { id, depuis } de ce compte, ou null tant que le serveur n'a rien dit
 
   const depuis = () => (ouvert() && connu?.id === compte() ? connu.depuis : null);
-  const jourProche = (j) => new Date(`${j}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long" }); // cinq jours au plus : le nom suffit
+  const leJour = (j) => `le ${new Date(`${j}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }).replace(/^1 /, "1er ")}`; // « le 3 janvier » : les pièces ne reviennent pas avant
   const jourDit = (j) => new Date(`${j}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 
   /** La réponse du compte, d'où qu'elle vienne : cette lecture, un appui, ou le village (js/app/village-etat.js). */
@@ -57,7 +57,7 @@
     const vue = await changer(false);
     if (!vue) return false;
     const e = (vue.told || []).find((x) => x.type === "reprendre");
-    UI.message({ texte: [T("repris"), e?.pieces && e.pieces > jour() && T("retour", { jour: jourProche(e.pieces) })].filter(Boolean).join(" ") });
+    UI.message({ texte: [T("repris"), e?.pieces && e.pieces > jour() && T("retour", { jour: leJour(e.pieces) })].filter(Boolean).join(" ") });
     return true;
   }
   /** « Une blessure ? » : ce qui s'arrête, dit avant ; puis un seul bouton, qui vaut accord. Déjà en convalescence : la même feuille propose de reprendre. */
@@ -92,7 +92,7 @@
       const la = depuis();
       if (!la) return;
       const le = R().piecesLe(la, jour());
-      if (await UI.demander({ titre: T("question.titre"), phrase: le ? T("question.attend", { jour: jourProche(le) }) : T("question.paye"), oui: T("question.oui"), non: T("question.non") })) await reprendre();
+      if (await UI.demander({ titre: T("question.titre"), phrase: le ? T("question.attend", { jour: leJour(le) }) : T("question.paye"), oui: T("question.oui"), non: T("question.non") })) await reprendre();
     } finally { posee = false; }
   }
 

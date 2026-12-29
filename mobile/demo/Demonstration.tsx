@@ -22,7 +22,7 @@ import { DemoVillage } from "./Village";
 
 export type View3 = "commandes" | "contenu" | "graphiques";
 /** `page`: how many screen heights down, so that a robot photographs the whole screen without a gesture. */
-export type Place = { space: SpaceId; view: View3; page?: number; sheet?: boolean; /** The isolated view of the village: the game, or a page that tries to get out. */ village?: "jeu" | "evasion" };
+export type Place = { space: SpaceId; view: View3; page?: number; sheet?: boolean; /** The isolated view of the village: the game, or a page that tries to get out. */ village?: "jeu" | "souvenirs" | "evasion" };
 const SPACES: [SpaceId, string][] = [["qg", "Accueil"], ["seance", "Séance"], ["progres", "Progrès"], ["aventure", "Aventure"], ["cercle", "Communauté"], ["profil", "Profil"]];
 const VIEWS: { value: View3; label: string }[] = [{ value: "commandes", label: "Commandes" }, { value: "contenu", label: "Contenu" }, { value: "graphiques", label: "Graphiques" }];
 
@@ -31,7 +31,7 @@ export function readPlace(path: string | null | undefined): Place | null {
   const m = /^(?:titan:\/\/demonstration\/)?([a-z]+)\/([a-z]+)(?:\/(\d))?\/?$/.exec(path ?? "");
   const space = SPACES.find(([id]) => id === m?.[1])?.[0];
   if (!m || !space) return null;
-  if (space === "aventure" && (m[2] === "village" || m[2] === "evasion")) return { space, view: "commandes", village: m[2] === "village" ? "jeu" : "evasion" };
+  if (space === "aventure" && (m[2] === "village" || m[2] === "souvenirs" || m[2] === "evasion")) return { space, view: "commandes", village: m[2] === "village" ? "jeu" : m[2] };
   if (m[2] === "feuille") return { space, view: "commandes", sheet: true };
   const view = VIEWS.find((v) => v.value === m[2])?.value;
   return view ? { space, view, page: Number(m[3] ?? 0) } : null;
@@ -210,7 +210,7 @@ const theme = (): Theme => ({
 });
 
 export function Demonstration({ place }: { place: Place }) {
-  if (place.village) return <DemoVillage key={place.village} evade={place.village === "evasion"} />;
+  if (place.village) return <DemoVillage key={place.village} evade={place.village === "evasion"} souvenirs={place.village === "souvenirs"} />;
   return (
     <ToastProvider>
       <NavigationContainer key={JSON.stringify(place)} theme={theme()}>

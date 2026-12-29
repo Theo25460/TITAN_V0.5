@@ -82,7 +82,7 @@
     ouvert: () => !village.rate && root.titanFlags?.enabled?.("screens.village", false) === true && (!village.pret || root.TitanVillageEtat.ouvert()),
     charger() {
       const style = new Promise((ok, non) => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "/css/titan/village.css?v=1"; l.onload = ok; l.onerror = non; document.head.append(l); });
-      village.vol ||= ["/js/core/atlas-moteur.js?v=1", "/js/core/village-moteur.js?v=1", "/js/core/village-vie.js?v=1", "/js/core/village-phrases.js?v=1", "/js/core/village-partie.js?v=1", "/js/core/village-liste.js?v=1", "/js/core/village-messages.js?v=1", "/js/textes/village.js?v=1", "/js/app/village-etat.js?v=1", "/js/app/village.js?v=1"]
+      village.vol ||= ["/js/core/atlas-moteur.js?v=1", "/js/core/village-moteur.js?v=1", "/js/core/village-vie.js?v=1", "/js/core/village-phrases.js?v=1", "/js/core/village-arbre.js?v=1", "/js/core/village-partie.js?v=1", "/js/core/village-liste.js?v=1", "/js/core/village-messages.js?v=1", "/js/textes/village.js?v=1", "/js/app/village-etat.js?v=1", "/js/app/village.js?v=1"]
         .reduce((avant, adresse) => avant.then(() => atlas.script(adresse)), style).then(() => { village.pret = true; }, () => { village.rate = true; }).finally(() => { dessiner(); });
     },
   };

@@ -3,11 +3,12 @@
 import { readFileSync } from "node:fs";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { AccessibilityInfo, Linking } from "react-native";
+import { AccessibilityInfo, BackHandler, Linking } from "react-native";
 import { around, freshClient } from "../test-fixtures/adventure";
 import { journal, partieVillage, serveurVillage } from "../test-fixtures/village";
 import { VillageListe, VillageMoteur, type VillageEtatJeu } from "../src/core/village";
 import { flagsKey } from "../src/data/flags";
+import { setCoverage } from "../src/data/historyCoverage";
 import { queryClient } from "../src/data/queryClient";
 import { setLocaleForTests } from "../src/i18n";
 import { ToastProvider } from "../src/components/Toast";
@@ -43,6 +44,7 @@ const { injecte } = require("react-native-webview") as { injecte: string[] };
 async function ouvrir(depart = partieVillage(), { liste = false, drapeau = true } = {}) {
   if (liste) await AsyncStorage.setItem("titan.village-liste.v1", "true");
   mockServer = serveurVillage(depart); mockLogs = journal(depart.seances);
+  setCoverage("owner-a", { complete: true } as NonNullable<Parameters<typeof setCoverage>[1]>);
   const qc = freshClient();
   for (const c of [queryClient, qc]) c.setQueryData(flagsKey("owner-a"), { flags: { "screens.village": drapeau, "screens.atlas": drapeau } });
   const ui = () => around(qc, <ToastProvider><AdventureScreen /></ToastProvider>), view = render(ui());
@@ -343,5 +345,96 @@ describe("the list", () => {
     mockOnline = true;
     await touch("village-relire");
     jeu();
+  });
+});
+
+describe("the memory tree", () => {
+  const entrer = async (o = {}) => { const v = await ouvrir(partieVillage({ il_y_a: 5, actifs: [0, 2, 4] }), { liste: true, ...o }); await liste(); await touch("village-rang-arbre"); return v; };
+  const envois = (type: string) => dits().filter((d) => d.type === type) as unknown as { entree: { langue: string; souvenirs: { id: string; seance: string | null; page: boolean }[]; masques: string[] } | null; liste: boolean }[];
+  test("alone from the list: neither the game's data nor the village, sentences only", async () => {
+    await entrer();
+    await dit("pret");
+    expect(dits().map((d) => d.type)).toEqual(["souvenirs"]);
+    expect(screen.getByTestId("village-titre")).toHaveTextContent("Souvenirs");
+    expect(screen.queryByTestId("village-basculer")).toBeNull();
+    const { entree } = envois("souvenirs")[0]!;
+    expect(entree!.souvenirs.map((s) => s.id)).toContain("village ouverture");
+    expect(entree!.souvenirs.every((s) => !s.page)).toBe(true);
+    expect(injecte.join()).not.toMatch(/owner-a|secret-token|client_event_id|email|heart|weight/);
+    await dit("arbre", { ouvert: true });
+    expect(dits().map((d) => d.type)).toEqual(["souvenirs"]); // the same thing is not sent twice
+    await dit("arbre", { ouvert: false });
+    expect(screen.queryByTestId("village-jeu")).toBeNull();
+    await liste();
+  });
+  test("it only opens a session of the journal, hides only what has the shape of a memory, and plays nothing", async () => {
+    const v = await entrer();
+    await dit("pret"); await dit("arbre", { ouvert: true });
+    for (const id of ["inconnue", "../Settings", "s0 ", ""]) await dit("seance", { id });
+    for (const id of ["Settings", "village ../x", "seance <b>"]) await dit("masquer", { id });
+    await dit("page", { jour: "2026-12-05" });
+    await dit("geste", { n: 1, action: { v: "batir", id: "tour" } });
+    await dit("ouvrir", { quoi: "seance" });
+    expect(mockNav.navigate).not.toHaveBeenCalled();
+    expect([mockServer.gestes(), mockServer.masques]).toEqual([[], []]);
+    await dit("masquer", { id: "village ouverture" });
+    expect(mockServer.masques).toEqual(["village ouverture"]);
+    expect(envois("souvenirs").at(-1)!.entree!.masques).toEqual(["village ouverture"]);
+    await dit("remettre", { ids: ["village ouverture"] });
+    expect(mockServer.masques).toEqual([]);
+    // The account gave the session another identifier than the one it was written with, which the memory keeps.
+    mockLogs = (mockLogs as { id: string }[]).map((l) => ({ ...l, id: `compte-${l.id}` }));
+    await v.encore();
+    await dit("seance", { id: "s0" });
+    expect(mockNav.navigate).toHaveBeenCalledWith("SessionDetail", { id: "compte-s0" });
+  });
+  test("over the game: the game stays, Android's back button goes to the tree, then the village is there again", async () => {
+    const appuis: Parameters<typeof BackHandler.addEventListener>[1][] = [], retire = jest.fn();
+    jest.spyOn(BackHandler, "addEventListener").mockImplementation((_, f) => { appuis.push(f); return { remove: retire }; });
+    await ouvrir();
+    await dit("pret"); await dit("debout", { dessine: ["tour"] });
+    await dit("ouvrir", { quoi: "souvenirs" });
+    expect(envois("souvenirs")).toHaveLength(1);
+    await dit("arbre", { ouvert: true });
+    expect(screen.getByTestId("village-titre")).toHaveTextContent("Souvenirs");
+    await act(async () => { appuis.at(-1)!({} as never); });
+    expect(dits().at(-1)!.type).toBe("retour");
+    await dit("arbre", { ouvert: false });
+    expect(retire).toHaveBeenCalled();
+    expect(screen.getByTestId("village-titre")).toHaveTextContent("Ton village");
+    expect(jeu()).toBeTruthy();
+  });
+  test("a screen reader gets the list of memories at once", async () => {
+    jest.spyOn(AccessibilityInfo, "isScreenReaderEnabled").mockResolvedValue(true);
+    await entrer({ liste: false });
+    await dit("pret");
+    expect(envois("souvenirs")[0]!.liste).toBe(true);
+  });
+  test.each(["en", "de"] as const)("in %s", async (langue) => {
+    setLocaleForTests(langue);
+    await entrer();
+    await dit("pret");
+    expect(envois("souvenirs")[0]!.entree!.langue).toBe(langue);
+  });
+  test("no network the first time: one sentence, and the list stays", async () => {
+    await ouvrir(undefined, { liste: true });
+    await liste();
+    mockOnline = false;
+    await touch("village-rang-arbre");
+    expect(screen.getByText("L’arbre ne s’ouvre pas. Réessaie dans un moment.")).toBeTruthy();
+    expect(screen.queryByTestId("village-jeu")).toBeNull();
+  });
+  test("it never answers: twelve seconds, one sentence, the list; over the game, the game stays", async () => {
+    jest.useFakeTimers();
+    await entrer();
+    await act(async () => { await jest.advanceTimersByTimeAsync(12_100); });
+    expect(screen.queryByTestId("village-jeu")).toBeNull();
+    expect(screen.getByText("L’arbre ne s’ouvre pas. Réessaie dans un moment.")).toBeTruthy();
+    await touch("village-basculer");
+    await dit("pret"); await dit("debout", { dessine: ["tour"] });
+    await dit("ouvrir", { quoi: "souvenirs" });
+    await act(async () => { await jest.advanceTimersByTimeAsync(12_100); });
+    expect(jeu()).toBeTruthy();
+    expect(envois("souvenirs").at(-1)!.entree).toBeNull();
   });
 });

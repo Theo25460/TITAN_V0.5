@@ -3,9 +3,9 @@
    anything, store anything or reach the network, and it never receives the account, the session or a health value. What it says is held as hostile
    and read by js/core/village-messages.js, as on the website. If it does not answer, breaks or tries to leave, `onPanne`: the list takes over. */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { BackHandler, StyleSheet, View } from "react-native";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
-import { VillageMessages, type VillageMessage } from "../../core/village";
+import { VillageMessages, type VillageMessage, type VillageSouvenirs } from "../../core/village";
 import { colors } from "../../theme/tokens";
 import { lireDonnees, lirePage } from "./fichiers";
 
@@ -18,9 +18,14 @@ const SANS_ADRESSE = /^(?:null|about:blank|data:text\/html[^/]*)?$/;
 export type JeuDit = Exclude<VillageMessage, { type: "pret" } | { type: "debout" } | { type: "panne" }>;
 export type Dire = (type: "etat" | "refus" | "parole", corps: object) => void;
 
-export function JeuVillage({ titre, etat, onDit, onPanne, onDebout, page }: { /** Tests only: a page that tries to get out (demo/village.ts). */ page?: string; titre: string; /** What the game shows. The same object is not sent twice. */ etat: object; onDit: (m: JeuDit, dire: Dire) => void; onPanne: () => void; /** The village is on the screen, with the buildings this version draws. */ onDebout?: (dessine: string[]) => void }) {
+/** The memory tree in the same view: over the game, or alone (`seul`), and then the view receives neither the game's data nor the village. */
+export type Arbre = { entree: VillageSouvenirs; calme: boolean; /** With a screen reader: its list at once. */ liste: boolean; seul: boolean };
+export function JeuVillage({ titre, etat, arbre = null, onDit, onPanne, onArbreRate, onDebout, page }: { arbre?: Arbre | null; /** The tree did not open in time; the game itself is fine. */ onArbreRate?: () => void; /** Tests only: a page that tries to get out (demo/village.ts). */ page?: string; titre: string; /** What the game shows. The same object is not sent twice. */ etat: object; onDit: (m: JeuDit, dire: Dire) => void; onPanne: () => void; /** The village is on the screen, with the buildings this version draws. */ onDebout?: (dessine: string[]) => void }) {
   const vue = useRef<WebView>(null), pret = useRef(false), passe = useRef(VillageMessages.debit()), dernier = useRef(etat), panne = useRef(onPanne);
   const [html, setHtml] = useState(page), source = useMemo(() => ({ html: html ?? "" }), [html]), minuterie = useRef<ReturnType<typeof setTimeout>>(undefined), la = useRef(true);
+  const seul = arbre?.seul === true, porte = useRef(arbre), rate = useRef(onArbreRate), arbreLa = useRef(false), plante = useRef(false), attente = useRef<ReturnType<typeof setTimeout>>(undefined);
+  porte.current = arbre;
+  rate.current = onArbreRate;
   panne.current = onPanne;
   dernier.current = etat;
   // The text is data, quoted twice: nothing in it can be read as code.
@@ -39,17 +44,36 @@ export function JeuVillage({ titre, etat, onDit, onPanne, onDebout, page }: { /*
       .then(() => { if (la.current) { attendre(DEBOUT); envoyer("donnees", { fin: true }); } })
       .catch(() => { if (la.current) panne.current(); });
   }
-  useEffect(() => { if (pret.current) dire("etat", etat); }, [etat, dire]);
+  useEffect(() => { if (pret.current && !seul) dire("etat", etat); }, [etat, dire, seul]);
+  /** Sent when the person enters, then at each change of the journal: the tree keeps its place and its open memory. */
+  const planter = useCallback(() => {
+    const a = porte.current;
+    if (!pret.current) return;
+    if (a) envoyer("souvenirs", { entree: a.entree, calme: a.calme, liste: a.liste }); else if (plante.current) envoyer("souvenirs", { entree: null });
+    plante.current = !!a;
+  }, [envoyer]);
+  useEffect(planter, [arbre, planter]);
+  const ouvert = !!arbre;
+  useEffect(() => {
+    if (!ouvert) return;
+    arbreLa.current = false;
+    if (!seul) attente.current = setTimeout(() => rate.current?.(), ATTENTE);
+    // Android's back button closes the open memory, then the tree. Before it is there, it gives up.
+    const back = BackHandler.addEventListener("hardwareBackPress", () => { if (arbreLa.current) envoyer("retour", {}); else rate.current?.(); return true; });
+    return () => { clearTimeout(attente.current); back.remove(); };
+  }, [ouvert, seul, envoyer]);
   function entendre({ nativeEvent: { data, url } }: WebViewMessageEvent) {
     if (typeof data !== "string" || data.length > 4000 || !SANS_ADRESSE.test(url ?? "")) return;
     let lu: unknown;
     try { lu = JSON.parse(data); } catch { return; }
     const m = VillageMessages.lire(lu);
     if (!m || !passe.current(performance.now())) return;
-    if (m.type === "pret") { if (!pret.current) { pret.current = true; dire("etat", dernier.current); nourrir(); } return; }
+    if (m.type === "pret") { if (!pret.current) { pret.current = true; if (porte.current?.seul) attendre(ATTENTE); else { dire("etat", dernier.current); nourrir(); } planter(); } return; }
     if (m.type === "debout") { clearTimeout(minuterie.current); onDebout?.(m.dessine); return; }
     if (m.type === "panne") return onPanne();
-    if (pret.current) onDit(m, dire);
+    if (!pret.current) return;
+    if (m.type === "arbre" && m.ouvert) { arbreLa.current = true; clearTimeout(attente.current); if (seul) clearTimeout(minuterie.current); }
+    onDit(m, dire);
   }
   const fini = () => panne.current();
   if (html === undefined) return <View style={styles.jeu} testID="village-attente" accessibilityState={{ busy: true }} />;

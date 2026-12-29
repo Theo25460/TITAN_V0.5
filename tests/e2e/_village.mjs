@@ -7,9 +7,9 @@ import { enTetes } from "../../tools/lib/en-tetes.mjs";
 export { demarrer, etat, plat, feuille, refermee, axe } from "./_aventure.mjs";
 
 /* Dans la page : le serveur garde le village du compte (localStorage). window.villageSrv.mode : "" | "echec" | "absente" | un code de refus. */
-function serveurVillage({ depart, mode, seances }) {
+function serveurVillage({ depart, mode, seances, lignes, masques }) {
   const CLE = "__serveur_village", lire = () => JSON.parse(localStorage.getItem(CLE)), ecrire = (s) => localStorage.setItem(CLE, JSON.stringify(s));
-  if (!lire()) ecrire({ etat: depart, recus: {}, appels: [], gestes: [], vu: {}, mode });
+  if (!lire()) ecrire({ etat: depart, recus: {}, appels: [], gestes: [], vu: {}, lignes, masques, memoire: [], mode });
   window.villageSrv = { get tout() { return lire(); }, set mode(m) { ecrire({ ...lire(), mode: m }); } };
   const client = window.titanClient || window.initTitanSupabaseClient(), direct = client.rpc.bind(client);
   client.rpc = (nom, p) => {
@@ -21,6 +21,13 @@ function serveurVillage({ depart, mode, seances }) {
       if (s.mode === "echec") throw new TypeError("Failed to fetch");
       if (s.mode === "absente") return { data: null, error: { code: "PGRST202", message: "Could not find the function" } };
       if (nom === "titan_village_seen_v1") { s.vu = p.p_seen; ecrire(s); return { data: s.vu, error: null }; }
+      if (nom === "titan_village_memory_v1") {
+        if (p.p_add) s.memoire.push(p.p_add);
+        s.masques = [...s.masques.filter((x) => !p.p_add?.remettre.includes(x)), ...(p.p_add?.masquer || []).filter((x) => !s.masques.includes(x))];
+        ecrire(s);
+        return { data: { lettres: [], longs: [], pages: [], bilans: [], masques: s.masques, plus: false }, error: null };
+      }
+      if (nom === "titan_village_journal_v1") return { data: { version: 1, after: p.p_after, total: s.lignes.length, lines: s.lignes.slice(p.p_after, p.p_after + p.p_limit) }, error: null };
       const act = nom === "titan_village_act_v1";
       if (act && s.mode) return { data: null, error: { code: "P0001", message: s.mode } };
       s.etat = V.avancer(s.etat || V.nouvelle({ ouvert: jour, graine: 7, pieces: 200 }), seances, act ? p.p_day : jour).etat;
@@ -67,24 +74,26 @@ export async function partie({ il_y_a = 0, actifs = [], pieces = 200, gestes = [
   const V = require("../../js/core/village-moteur.js"), jour = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" }), ouvert = V.plus(jour, -il_y_a);
   const seances = actifs.map((n) => ({ jour: V.plus(ouvert, n), minutes: 40, cree: V.plus(ouvert, n) }));
   let etat = V.nouvelle({ ouvert, graine: 7, pieces });
+  const lignes = [];
   for (let n = 0; n <= il_y_a; n++) {
-    etat = V.avancer(etat, seances, V.plus(ouvert, n)).etat;
-    for (const [quand, action] of gestes) if (quand === n) etat = V.agir(etat, action).etat;
+    const suivre = (r) => { etat = r.etat; if (r.evenements.length) lignes.push({ day: V.plus(ouvert, n), kind: "visit", told: r.evenements }); };
+    suivre(V.avancer(etat, seances, V.plus(ouvert, n)));
+    for (const [quand, action] of gestes) if (quand === n) suivre(V.agir(etat, action));
   }
-  return { etat: fin ? fin(etat, { V, jour }) : etat, seances, V, jour };
+  return { etat: fin ? fin(etat, { V, jour }) : etat, seances, lignes, V, jour };
 }
 /** cadre : false sert une adresse vide à la place du jeu. reglesDuSite : false enlève celles de la page, qui refusent l'outil d'accessibilité. liste : la personne a choisi la liste. */
-export async function ouvrir({ depart = null, soin = null, mode = "", drapeau = true, liste = false, cadre = true, reglesDuSite = true, chemin = "/adventure", changerAussi = null, ...options } = {}) {
+export async function ouvrir({ depart = null, soin = null, mode = "", drapeau = true, liste = false, cadre = true, reglesDuSite = true, chemin = "/adventure", changerAussi = null, masques = [], ...options } = {}) {
   const p = depart || await partie({ actifs: [0] });
   const f = await ouvrirAventure("regulier", null, { ...options, changer: (data) => {
     if (drapeau) data.flags["screens.village"] = data.rpc.titan_feature_flags_v1.flags["screens.village"] = true;
     changerAussi?.(data);
     // L'historique du compte dit les mêmes jours que le serveur.
     const modele = data.history[0];
-    data.history = p.seances.map((s, i) => { const id = `00000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`, quand = `${s.jour}T06:00:00.000Z`; return { ...structuredClone(modele), id, client_event_id: id, sport: "running", unit: "min", val: s.minutes, created_at: quand, date: quand, performed_at: quand, details: { duration: s.minutes, client_event_id: id } }; });
+    data.history = p.seances.map((s, i) => { const id = `00000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`, quand = `${s.jour}T06:00:00.000Z`, saisie = id.replace(/^0/, "a"); return { ...structuredClone(modele), id, client_event_id: saisie, sport: "running", unit: "min", val: s.minutes, created_at: quand, date: quand, performed_at: quand, details: { duration: s.minutes, client_event_id: saisie } }; });
   } });
   if (liste) await f.context.addInitScript(() => { if (window === top) localStorage.setItem("titan_village_liste", "1"); });
-  await f.context.route((url) => url.pathname === "/js/app/village-etat.js", (route) => completer(route, `;(${serveurVillage.toString()})(${JSON.stringify({ depart: p.etat, mode, seances: p.seances })});`));
+  await f.context.route((url) => url.pathname === "/js/app/village-etat.js", (route) => completer(route, `;(${serveurVillage.toString()})(${JSON.stringify({ depart: p.etat, mode, seances: p.seances, lignes: p.lignes || [], masques })});`));
   if (soin) await f.context.addInitScript((jour) => { if (window === top && !localStorage.getItem("__soin_pose")) { localStorage.setItem("__soin_pose", "1"); localStorage.setItem("__serveur_soin", jour); } }, soin);
   await f.context.route((url) => url.pathname === "/js/app/convalescence.js", (route) => completer(route, `;(${serveurSoin.toString()})();`));
   // Les en-têtes du site publié, sans la règle qui force https : l'essai est servi en http.

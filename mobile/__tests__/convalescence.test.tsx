@@ -82,7 +82,7 @@ test("« Je reprends » dit quand les pièces reviennent ; sans réseau, rien ne
   expect(screen.getByTestId("convalescence-ligne")).toBeTruthy();
   mockCompte.panne = false;
   await touch("convalescence-reprendre");
-  expect(screen.getByText(/^Te revoilà\s! Les pièces reviennent (?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\.$/)).toBeTruthy();
+  expect(screen.getByText(/^Te revoilà\s! Tes pièces reviennent le (?:1er|\d{1,2})\s(?:janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)\.$/)).toBeTruthy();
   expect(screen.queryByTestId("convalescence-ligne")).toBeNull();
 });
 
@@ -97,6 +97,14 @@ test("après une séance : la question attend la fin d'une scène, « Pas encore
   await act(async () => { v.rerender(autour({ children: <Fin /> })); });
   expect(screen.queryByText(/^Tu reprends\s\?$/)).toBeNull();
   expect(mockCompte.appels).toEqual([{}]);
+});
+
+test.each([[2, /^Ta séance est enregistrée\. Si tu reprends, tes pièces reviennent le (?:1er|\d{1,2})\s\p{L}+\.$/u], [5, /^Ta séance est enregistrée\. Si tu reprends, elle rapporte ses pièces\.$/]])("après %i jours de repos, la question ne promet que ce qui est vrai", async (jours, phrase) => {
+  mockCompte.depuis = ilya(jours);
+  await montrer(<Fin />);
+  await waitFor(() => screen.getByText(/^Tu reprends\s\?$/));
+  expect(screen.getByText(phrase)).toBeTruthy();
+  await act(async () => { fireEvent.press(screen.getByText("Pas encore")); }); // une question sans réponse resterait devant la suivante
 });
 
 test("la date reste en mémoire : jamais dans ce que le téléphone garde", async () => {
