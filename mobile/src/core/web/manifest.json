@@ -1,10 +1,10 @@
 {
   "source": "Theo25460/TITAN_V0.5",
-  "sha": "eea61cc6631a238122283de2f55a5aee9fe2eacb",
+  "sha": "9e5cf3d38f1c4f2d0585ec2af96cd43233068e7d",
   "files": {
     "format.js": "f3866c5c37e231de361679f68cdf84dbd503c8be6609df27e89dd1d733e7fcd3",
     "cime.js": "09fabad938a5a9f8a1b4a68cc1975513b0e4bd1cc625b7ad5dd852a33b29ef4b",
-    "training-store.js": "cfb26c8d1617e82d718ae55834cb106d2219b406aad86a189a983280a673cb0f",
+    "training-store.js": "aa3e277380b75fe45c4407f198065b081e1c0964e63a7a74f5e173c74237245c",
     "effort.js": "8e11c4dece0b44299faf1f70fd1ee1a5225d764673cfda816a07d4d57551b756",
     "sports-catalog.js": "7ce1d58f76b039d44694dda4ae2c150a34d700509fce20b0cdb8f6356a85e0d6",
     "sports.js": "44f21928ff15466efc6d7a23fa0a566cabd9b26b05a27ed886463716263ec402",
@@ -117,6 +117,7 @@
     "village-moteur.js": "c4fbec4188a6de9ce26c82342cce2a629a104082fc5c2e088167ad539cf18b1c",
     "village-vie.js": "0954ac29721c23bba1384ffb1feb50d4bbb84296ed3d588d44f5e528d30c4458",
     "village-phrases.js": "82a7d9a00edd19a38adbe8a1de6f09d81c97af2b58d14ac4c269c4b55bed8949",
+    "village-partie.js": "81c792efcae1bbca2e1b3e7b3aa84645445d36d761f9fb4f1961ca7e0b3dad8c",
     "hameau.js": "df8b6067f60bb78158f55dd564058c3da84a9b8c61bd88976e080f644c80eed5",
     "hameau-calques.js": "c08bb010d36ac3600448b9b705bcc98169c31086dc72aaa23678cd203f57b515",
     "trouvailles.js": "124977257d159a7fe33f5afce9dd58a17f909ace014852555d1dc26a423c1fef",
