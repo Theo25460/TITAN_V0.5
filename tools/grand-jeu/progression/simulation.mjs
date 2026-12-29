@@ -40,15 +40,17 @@ function voulu(s, profil) {
 /**
  * Deux ans d'une personne. Rend { profil, faits, visites, bilan } ; faits : [{ d, quoi, id }] dans l'ordre, d compté depuis 1.
  * quoi : habitant, batiment (premier niveau), niveau (2 ou 3), etape, efface (jamais rencontré), page, voyageur, moment, change, style, surprise (jamais vue).
+ * dehors : ce que TITAN donne hors du village, par jour : dehors({ i, bouge }) → pièces. depart : la bourse du premier jour.
  */
-export function partie(profil, { graine = GRAINE, jours = JOURS, quotidien = true, ouvert = DEBUT } = {}) {
-  let s = nouvelle({ ouvert, graine }), memoire = {}, changes = {}, fin = null, moinsDeChoix = Infinity, dons = [];
+export function partie(profil, { graine = GRAINE, jours = JOURS, quotidien = true, ouvert = DEBUT, dehors = null, depart = null } = {}) {
+  let s = nouvelle({ ouvert, graine, ...(depart !== null && { pieces: depart }) }), memoire = {}, changes = {}, fin = null, moinsDeChoix = Infinity, dons = [];
   const seances = [], pas = [], faits = [], visites = [], vus = new Set(), revues = [], argent = [], repos = { visites: 0, choses: 0 }, attaques = [];
   let gains = 0, reparations = 0, abimees = 0, habille = -7;
   for (let i = 0; i < jours; i++) {
     const d = i + 1, jour = R.plus(ouvert, i), sem = Math.floor(i / 7), bouge = QUAND[profil.n(sem, graine)].includes(i % 7), absent = profil.absent && sem >= profil.absent[0] && sem < profil.absent[1];
     pas.push({ jour, pas: absent ? 0 : Math.round(4500 * (0.5 + R.tirage(graine ^ 0x7a5, i))), minutes: bouge ? 45 : 0 });
     if (bouge) seances.push({ jour, minutes: 45, cree: jour });
+    if (dehors) s = { ...s, pieces: s.pieces + dehors({ i, bouge }) };
     if (absent || !(bouge || i === 0 || R.tirage(graine ^ 0xace, i) < profil.passe)) { argent.push({ gains, reparations, solde: s.pieces }); continue; }
     visites.push(d);
     const note = (quoi, id) => { if (!vus.has(`${quoi} ${id}`)) { vus.add(`${quoi} ${id}`); faits.push({ d, quoi, id }); } }, avant = faits.length, bourse = gains;

@@ -154,6 +154,8 @@ const STYLES = Object.freeze({
   ...Object.fromEntries(Object.entries(OUVERTS).flatMap(([g, n]) => Array.from({ length: n }, (_, i) => [`${g}-${i + 1}`, GENRES[g][0]]))),
 });
 const PRIX_STYLES = Object.values(STYLES).reduce((a, b) => a + b, 0);
+/** Le même total une fois tous les styles prévus dessinés et ouverts. */
+const PRIX_STYLES_PREVUS = Object.values(ATELIER).reduce((a, b) => a + b, 0) + Object.values(GENRES).reduce((t, [prix, n]) => t + prix * n, 0);
 const ETAL = [0, 2, 4, 8]; // huit styles tournent : deux par semaine, puis quatre, puis tous
 const RENDRE_JOURS = 7;
 /** Les genres mélangés, pour que chaque étal montre plusieurs prix. */
@@ -180,7 +182,7 @@ const cle = (n) => new Date(n * 864e5).toISOString().slice(0, 10);
 const plus = (jour, n) => cle(nombre(jour) + n);
 const lundi = Atlas.lundi;
 const numero = (semaine) => Math.floor((nombre(semaine) + 3) / 7);
-return { Atlas, PIECES_PAR_ELAN, PREMIER, SANS_CORRECTIF, BAREME, JOURS_MAX, piecesDe, semaineDe, BIENVENUE, PRIME_DEFENSE, PRIME_QUETE, PRIME_PAGE, CADEAU_ISAURE, BATIMENTS, NIVEAU_MAX, TRAVAUX_AVANT, TRAVAUX_TOTAL, PRIX_VILLAGE, travaux, prochain, FAIBLESSES, EFFACES, PREMIERE_ATTAQUE, JOURS_ENTRE, ECART_ATTAQUES, PREAVIS, GEANT_TOUTES, VIE, VIE_PAR_HABITANT, COUP_DEBUT, COUP_PAR_TRAVAIL, COUP_GEANT, TRACE_GEANT, ARRETE, POSES, coup, resoudre, tirage, quiVient, indices, CRANS_MAX, REPARER, CLOTURE, ENTRAIDE, PLUS_TARD, PLUS_TARD_MAX, prixPlusTard, REMISE, prixReparation, touches, QUETE_ECART, QUETE_MAX, HABITUDE_SEMAINES, demande, EXPEDITION_JOURS, PARTIS, TROUVAILLES_PAR_PAGE, PAGES_MAX, TROUVAILLES_MAX, ATELIER, GENRES, OUVERTS, STYLES, PRIX_STYLES, ETAL, RENDRE_JOURS, TOUR_COMPLET, etal, enVente, nombre, cle, plus, lundi };
+return { Atlas, PIECES_PAR_ELAN, PREMIER, SANS_CORRECTIF, BAREME, JOURS_MAX, piecesDe, semaineDe, BIENVENUE, PRIME_DEFENSE, PRIME_QUETE, PRIME_PAGE, CADEAU_ISAURE, BATIMENTS, NIVEAU_MAX, TRAVAUX_AVANT, TRAVAUX_TOTAL, PRIX_VILLAGE, travaux, prochain, FAIBLESSES, EFFACES, PREMIERE_ATTAQUE, JOURS_ENTRE, ECART_ATTAQUES, PREAVIS, GEANT_TOUTES, VIE, VIE_PAR_HABITANT, COUP_DEBUT, COUP_PAR_TRAVAIL, COUP_GEANT, TRACE_GEANT, ARRETE, POSES, coup, resoudre, tirage, quiVient, indices, CRANS_MAX, REPARER, CLOTURE, ENTRAIDE, PLUS_TARD, PLUS_TARD_MAX, prixPlusTard, REMISE, prixReparation, touches, QUETE_ECART, QUETE_MAX, HABITUDE_SEMAINES, demande, EXPEDITION_JOURS, PARTIS, TROUVAILLES_PAR_PAGE, PAGES_MAX, TROUVAILLES_MAX, ATELIER, GENRES, OUVERTS, STYLES, PRIX_STYLES, PRIX_STYLES_PREVUS, ETAL, RENDRE_JOURS, TOUR_COMPLET, etal, enVente, nombre, cle, plus, lundi };
   })();
   M["economie/caravane.mjs"] = (() => {
 /* LE GRAND JEU, la caravane : ce que les pas font avancer. Proposition du 28/12/2026, branchée nulle part.

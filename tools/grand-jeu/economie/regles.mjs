@@ -149,6 +149,8 @@ export const STYLES = Object.freeze({
   ...Object.fromEntries(Object.entries(OUVERTS).flatMap(([g, n]) => Array.from({ length: n }, (_, i) => [`${g}-${i + 1}`, GENRES[g][0]]))),
 });
 export const PRIX_STYLES = Object.values(STYLES).reduce((a, b) => a + b, 0);
+/** Le même total une fois tous les styles prévus dessinés et ouverts. */
+export const PRIX_STYLES_PREVUS = Object.values(ATELIER).reduce((a, b) => a + b, 0) + Object.values(GENRES).reduce((t, [prix, n]) => t + prix * n, 0);
 export const ETAL = [0, 2, 4, 8]; // huit styles tournent : deux par semaine, puis quatre, puis tous
 export const RENDRE_JOURS = 7;
 /** Les genres mélangés, pour que chaque étal montre plusieurs prix. */
