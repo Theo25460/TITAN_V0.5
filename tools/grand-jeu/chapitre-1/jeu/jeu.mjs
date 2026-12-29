@@ -339,15 +339,14 @@ export class Jeu {
       const f = this.pendant((dt) => { k = Math.min(1, k + dt / 3.0); const e = doux(k, 0, 1); if (b.taille === 1) b.clair = 1.2 * (1 - doux(k, 0, 0.42)); a.x = d0[0] * (1 - 0.28 * e); a.y = d0[1] * (1 - 0.32 * e); this.o.uBr.uF.value = d0[2] + (0.22 - d0[2]) * e; U.uExpo.value = d0[3] + (1 - d0[3]) * e; c.lerpVectors(c0, c1, e); au.copy(a0).multiplyScalar(1 - 0.20 * e); if (k >= 1) f(); });
       cam.poser([P0, R0, cam.F], [V(-7.35, EAU + 1.20, 24.9), V(-4.66, EAU + 0.98, 29.28), 33], 3.2); s.jouer("aile", { g: 0.5, retard: 0.9 }); await this.attends(1.35); }
     b.petit(-4.78, 29.06, -1.04); this.pendant(() => { if (!b.vol) { b.sol = x.pont(); } }); b.rendu = true; b.noirPetit = 1; b.calme = 1; b.regard.set(-10.8, EAU + 1.2, 34.6); s.nappe("grenouilles", 0.8, 3); b.oeil.copy(b.regard);
-    { const y0 = x.pont(); let k = 0; b.uPele.value = y0 + 1.3; b.voile.set(y0 - 1.3, y0 - 0.9, 1); const f = this.pendant((dt) => { k = Math.min(1, k + dt / 1.5); if (b.poisson) b.poisson.visible = k > 0.75; b.voile.set(y0 - 1.3 + 3.0 * k, y0 - 0.9 + 3.0 * k, 1); if (k >= 1) { b.voile.set(-9, -8, 0); f(); } }); await this.attends(1.85); j.corps.racine.visible = true; }
+    // il renaît gris, au milieu des plumes, des pattes à la tête ; jamais d'oiseau noir de près
+    { const y0 = x.pont(); let k = 0; b.uPele.value = -99; b.voile.set(y0 - 0.6, y0 - 0.57, 1); const f = this.pendant((dt) => { k = Math.min(1, k + dt / 0.7); if (b.poisson) b.poisson.visible = k > 0.8; b.voile.set(y0 - 0.6 + 2.4 * k, y0 - 0.57 + 2.4 * k, 1); if (k >= 1) { b.voile.set(-9, -8, 0); f(); } }); await this.attends(1.85); j.corps.racine.visible = true; }
     cam.poser([V(-7.35, EAU + 1.20, 24.9), V(-4.66, EAU + 0.98, 29.28), 33], [V(-7.10, EAU + 1.12, 25.3), V(-4.84, EAU + 1.04, 29.35), 29], 7.4);
-    // il est posé, noir encore ; et le noir lâche, de la tête aux pattes, par petites plumes
-    { const y0 = x.pont(); b.uPele.value = y0 + 1.3; let k = 0; setTimeout0(this, 0.9, () => { b.tomberPlumes(V(-4.70, 0, 29.0), 0.15, y0 + 0.08); s.jouer("lanterne", { g: 0.14, vitesse: 0.7 }); const f = this.pendant((dt) => { k = Math.min(1, k + dt / 2.4); b.uPele.value = y0 + 1.15 - 1.35 * k; if (k >= 1) { b.uPele.value = -99; f(); } }); }); }
-    setTimeout0(this, 5.0, () => b.regard.set(-10.8, EAU + 0.9, 33.0)); await this.dit(DIT.petit[0], { quand: 3.3 }); await this.attends(0.6); this.o.uBr.uF.value = 0.12;   /* une nappe de brume couperait la barque en deux */
-    // l'envol : de tout près, à contre-jour, lentement ; on le suit jusqu'à ce que le matin le prenne. Puis Isaure, qui le regarde partir
-    { const p = i.racine.position, q = V(-4.78, x.pont() + 0.75, 29.06), suit = () => q; this.iVa = null; j.corps.racine.visible = i.racine.visible = false; this.regardLibre = false; const f = this.pendant((dt) => q.lerp(V(b.p.x, b.sol + 0.72, b.p.z), 1 - Math.exp(-dt * 5.5)));
-      const pres = V(-3.8, 0.42, -1.9), devant = V(-0.12, 0.08, 0.46); cam.poser([V(-7.55, EAU + 0.78, 26.1), suit, 42], [() => q.clone().add(pres), () => q.clone().add(devant), 43], 3.4, { courbe: "doux" }); setTimeout0(this, 0.5, () => { b.envoler(V(-0.55, 0, 2.0), 0.62); s.jouer("aile", { g: 0.7 }); }); await this.attends(5.4); f();
-      this.o.uBr.uF.value = 1; p.set(-6.4, this.l.pied(-6.4, 14.0), 14.0); this.iCap = i.racine.rotation.y = 0.05; i.racine.visible = true; i.vise = V(-4.6, EAU + 6.5, 40); i.visageV.triste = 0; i.visageV.sourire = 0.5; i.avance(0.8); cam.poser(this.visage(-0.42, 0.0, 0.92, 33, -0.05), this.visage(-0.34, 0.01, 0.84, 32, -0.04), 3, { courbe: "net" }); await this.attends(2.4); }
+    // il tourne la tête vers nous, et garde son poisson
+    setTimeout0(this, 0.5, () => b.regard.set(-9.6, EAU + 1.0, 26.6)); await this.dit(DIT.petit[0], { quand: 1.5 }); await this.attends(0.9);
+    // il reste là : on ne le voit pas voler, ses ailes ne sont pas assez belles pour être vues de près
+    { const p = i.racine.position; this.iVa = null; p.set(-6.4, this.l.pied(-6.4, 14.0), 14.0); this.iCap = i.racine.rotation.y = 0.05; i.visageV.triste = 0; this.h.poser(this.h.h); this.o.uBr.uF.value = 0.6; j.corps.racine.visible = i.racine.visible = false;
+      cam.poser([V(-9.6, EAU + 1.75, 17.2), V(-3.9, EAU + 2.35, 30), 40], [V(-9.35, EAU + 1.85, 17.7), V(-3.9, EAU + 2.5, 30), 38], 4, { courbe: "net" }); await this.attends(3.0); this.o.uBr.uF.value = 1; j.corps.racine.visible = i.racine.visible = true; }
     this.h.poser(this.h.h);                                                  // l'air du matin reprend sa brume
   }
 
