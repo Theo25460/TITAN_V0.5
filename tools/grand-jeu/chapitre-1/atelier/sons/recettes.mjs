@@ -233,6 +233,24 @@ function lanterne() {
   return bords(dansLieu(y, COUR, { sec: 1, part: 0.07 }), 0.002, 0.12);
 }
 
+/** Un cœur, entendu de l'intérieur : deux coups sourds. Le grave ne sort pas d'un téléphone : on ajoute de la peau, de 250 à 800 Hz. */
+function coeur() {
+  const s = 0.6, r = hasard(283), y = vide(s);
+  for (const [a, g, k] of [[0.02, 1, 1], [0.27, 0.66, 1.13]]) {
+    poser(y, modes(0.36, [[58, 0.5, 0.15], [92, 0.6, 0.12], [150, 0.7, 0.10], [236, 0.9, 0.085], [372, 1, 0.07], [560, 0.7, 0.05], [820, 0.35, 0.032]].map(([f, q, t]) => [f * k, q, t]), 0.006), a, g);
+    poser(y, air(0.14, r, 520 * k, 1.1, (t) => bosse(t, 0, 0.02, 0.13)), a, g * 0.6);
+  }
+  return bords(mordre(y, 1.8), 0.004, 0.12);
+}
+/** Une flamme qu'on étouffe : elle s'écrase, siffle une fois, et il n'en reste qu'un grain de cendre. */
+function eteint() {
+  const s = 0.9, r = hasard(287), y = vide(s);
+  poser(y, air(s, r, (t) => 1900 * Math.exp(-t * 5) + 260, 0.9, (t) => bosse(t, 0, 0.05, 0.42)), 0, 1);
+  poser(y, chute(0.7, 420, 96, 5, 0.22), 0.01, 0.42);
+  grains(y, r, { de: 0.2, a: 0.8, combien: 14, hauteur: [900, 2600], densite: (t) => 1 - rampe(t, 0.3, 0.8), force: () => 0.4 });
+  return bords(dansLieu(y, BRUME, { sec: 1, part: 0.22 }), 0.003, 0.3);
+}
+
 /* ---- Le puits ---- */
 
 function manivelle() {
@@ -405,6 +423,8 @@ export const RECETTES = [
   { id: "souffle", ...geste, vise: -22, faire: souffleBraise },
   { id: "embrase", ...geste, vise: -18, faire: embrase },
   { id: "lanterne", ...geste, vise: -22, faire: lanterne },
+  { id: "coeur", ...geste, genre: "alerte", vise: -20, debit: 40, faire: coeur },
+  { id: "eteint", ...geste, genre: "alerte", vise: -20, debit: 40, faire: eteint },
   { id: "seau", ...geste, faire: seau },
   { id: "corde", ...geste, vise: -22, faire: corde },
   { id: "cloche_essai", ...geste, vise: -21, faire: clocheEssai },

@@ -21,6 +21,8 @@
   "souffle": {"fichier":"souffle.mp3","duree":1.6,"boucle":false,"debut":null,"fin":null,"gain":1,"genre":"geste"},
   "embrase": {"fichier":"embrase.mp3","duree":2.2,"boucle":false,"debut":null,"fin":null,"gain":1,"genre":"geste"},
   "lanterne": {"fichier":"lanterne.mp3","duree":0.8,"boucle":false,"debut":null,"fin":null,"gain":1,"genre":"geste"},
+  "coeur": {"fichier":"coeur.mp3","duree":0.6,"boucle":false,"debut":null,"fin":null,"gain":1,"genre":"alerte"},
+  "eteint": {"fichier":"eteint.mp3","duree":0.9,"boucle":false,"debut":null,"fin":null,"gain":1,"genre":"alerte"},
   "seau": {"fichier":"seau.mp3","duree":2.5,"boucle":false,"debut":null,"fin":null,"gain":1,"genre":"geste"},
   "corde": {"fichier":"corde.mp3","duree":0.9,"boucle":false,"debut":null,"fin":null,"gain":1,"genre":"geste"},
   "cloche_essai": {"fichier":"cloche_essai.mp3","duree":1.5,"boucle":false,"debut":null,"fin":null,"gain":1,"genre":"geste"},
