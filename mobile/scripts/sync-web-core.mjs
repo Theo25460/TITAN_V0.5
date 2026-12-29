@@ -45,6 +45,7 @@ export const MODULES = [
   "js/core/carnet-scelle.js",
   "js/core/carnet-cachet.js",
   "js/core/fit.js",
+  "js/core/trace-amis.js",
   "js/core/trace.js",
   "js/core/activity-file.js",
   "js/core/adventure-rpg.js",

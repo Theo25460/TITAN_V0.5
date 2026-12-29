@@ -4,8 +4,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { coupeTrace } from "../src/lib/coupeTrace";
 
-const mockAuth = { getSession: jest.fn(), getUser: jest.fn() };
-jest.mock("../src/lib/supabase", () => ({ supabase: { get auth() { return mockAuth; } } }));
+const mockAuth = { getSession: jest.fn(), getUser: jest.fn() }, mockRpc = jest.fn();
+jest.mock("../src/lib/supabase", () => ({ supabase: { get auth() { return mockAuth; }, rpc: (...a: unknown[]) => ({ setHeader: () => mockRpc(...a) }) } }));
 
 type Cas = { nom: string; zones: number[][]; garde: number[][] | null; segs: number[][][] };
 const reference = JSON.parse(readFileSync(join(__dirname, "../../sql/tests/300_trace_cut.sql"), "utf8").split("$cas$")[1]!) as { cle: string; decalages: number[][]; cas: Cas[] };
@@ -27,10 +27,25 @@ test("les mêmes points montrés que par le serveur", () => {
 });
 
 describe("le secret du compte", () => {
-  const { cleDeCoupe } = jest.requireActual<typeof import("../src/data/api")>("../src/data/api");
+  const { cleDeCoupe, _resetRpcMissing } = jest.requireActual<typeof import("../src/data/api")>("../src/data/api");
+  const absente = { data: null, error: { code: "PGRST202", message: "Could not find the function" } };
   const identites = [{ identity_id: "bbb", id: "x", created_at: "2026-12-02T10:00:00Z" }, { identity_id: "aaa", id: "y", created_at: "2026-12-03T10:00:00Z" }];
-  beforeEach(() => { mockAuth.getSession.mockReset(); mockAuth.getUser.mockReset(); });
-  test("la première identité de la session, sans rien demander au serveur", async () => {
+  beforeEach(() => { mockAuth.getSession.mockReset(); mockAuth.getUser.mockReset(); mockRpc.mockReset(); mockRpc.mockResolvedValue(absente); _resetRpcMissing(); });
+  test("le serveur qui le garde le donne : l'identité de la session ne sert plus", async () => {
+    mockAuth.getSession.mockResolvedValue({ data: { session: { user: { id: "o1", identities: identites } } } });
+    mockRpc.mockResolvedValue({ data: "5d0c7a52-9e1b-4f3a-8c46-2b7e19d0a3f8", error: null });
+    expect(await cleDeCoupe("o1")).toBe("5d0c7a52-9e1b-4f3a-8c46-2b7e19d0a3f8");
+    expect(mockRpc).toHaveBeenCalledWith("titan_my_place_key_v1", {}); expect(mockAuth.getUser).not.toHaveBeenCalled();
+  });
+  test("aucun secret à donner, ou une erreur : rien, et l'identité ne le remplace pas", async () => {
+    mockAuth.getSession.mockResolvedValue({ data: { session: { user: { id: "o1", identities: identites } } } });
+    mockRpc.mockResolvedValue({ data: null, error: null });
+    expect(await cleDeCoupe("o1")).toBeNull();
+    mockRpc.mockResolvedValue({ data: null, error: { code: "57014", message: "canceling statement due to statement timeout" } });
+    expect(await cleDeCoupe("o1")).toBeNull();
+    expect(mockAuth.getUser).not.toHaveBeenCalled();
+  });
+  test("un serveur qui ne le garde pas encore : la première identité de la session", async () => {
     mockAuth.getSession.mockResolvedValue({ data: { session: { user: { id: "o1", identities: identites } } } });
     expect(await cleDeCoupe("o1")).toBe("bbb"); expect(mockAuth.getUser).not.toHaveBeenCalled();
   });

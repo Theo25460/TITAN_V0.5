@@ -681,8 +681,9 @@ const orNull = async <T,>(answer: Promise<{ ok: true; data: T } | { ok: false }>
 const need = async <T,>(answer: Promise<{ ok: true; data: T } | { ok: false }>): Promise<T> => { const r = await answer; if (!r.ok) throw Object.assign(new Error("RPC_MISSING"), { missing: true }); return r.data; };
 /** The private zones of the account; null when this server has none of them yet. */
 export const privateZones = async (owner: string): Promise<PrivateZone[] | null> => { const r = await newerRpc<PrivateZone[] | null>(owner, "titan_private_zones_v1", {}); return r.ok ? r.data ?? [] : null; };
+/** `outings`, `challenges`: how many of them lost a route already placed there because it goes through this zone (v2-42; absent before). */
 export const privateZoneSave = (owner: string, z: { id: string | null; name: string; lat: number; lon: number; radiusM: number }) =>
-  need(newerRpc<{ id: string; created: boolean }>(owner, "titan_private_zone_save_v1", { p_id: z.id, p_name: z.name, p_lat: z.lat, p_lon: z.lon, p_radius_m: z.radiusM }));
+  need(newerRpc<{ id: string; created: boolean; outings?: number; challenges?: number }>(owner, "titan_private_zone_save_v1", { p_id: z.id, p_name: z.name, p_lat: z.lat, p_lon: z.lon, p_radius_m: z.radiusM }));
 export const privateZoneDelete = (owner: string, id: string) => need(newerRpc<boolean>(owner, "titan_private_zone_delete_v1", { p_id: id }));
 /** The stretches the account follows; null when this server cannot keep any. */
 export const stretches = async (owner: string): Promise<Stretch[] | null> => { const r = await newerRpc<Stretch[] | null>(owner, "titan_stretches_v1", {}); return r.ok ? r.data ?? [] : null; };
@@ -692,9 +693,11 @@ export const stretchDelete = (owner: string, id: string) => need(newerRpc<boolea
 /** The routes of the account that go near both points (degrees × 100 000). */
 export const routesNear = (owner: string, from: [number, number], to: [number, number]) =>
   need(newerRpc<NearRoute[]>(owner, "titan_routes_near_v1", { p_from_lat: from[0], p_from_lon: from[1], p_to_lat: to[0], p_to_lon: to[1] }));
-/** Coupe des tracés renforcée : le secret avec lequel ce compte coupe, le même que celui du serveur. Lu dans la session ; demandé au serveur quand elle
-    ne le porte pas. Null : aucun, et rien ne part. */
+/** Coupe des tracés renforcée : le secret avec lequel ce compte coupe, le même que celui du serveur, qui le garde et ne le donne qu'à lui. Un serveur
+    qui ne le garde pas encore : la première identité de la session, demandée au serveur quand elle ne la porte pas. Null : aucun, et rien ne part. */
 export async function cleDeCoupe(owner: string): Promise<string | null> {
+  const garde = await newerRpc<string | null>(owner, "titan_my_place_key_v1", {}).catch((e: unknown) => { if ((e as { code?: string })?.code === "AUTH_REQUIRED") throw e; return { ok: true as const, data: null }; });
+  if (garde.ok) return garde.data || null;
   const lue = coupeTrace().cleDe((await assertOwner(owner)).user);
   if (lue) return lue;
   const { data } = await supabase.auth.getUser();

@@ -116,12 +116,8 @@
     const { ok, valeur } = await faire(b, (j) => rpc("titan_moment_cheer", { p_id: b.dataset.id }, j), { relire: false, muet: true, social: true }), m = moment(b.dataset.id);
     if (ok && m) { m.cheered = valeur?.cheered === true; m.cheers = Number(valeur?.count) || 0; C.dessiner(); }
   };
-  /** Son propre partage : ce qu'il montre, et l'effacer. */
-  gestes["cv-sien"] = (b) => {
-    const id = b.dataset.id;
-    C.feuille({ titre: C.T("fil.sien"), html: () => { const m = moment(id); return m ? `<p class="t-ligne">${ecrire(m.title)}</p>${m.detail ? `<p class="t-secondaire">${ecrire(m.detail)}</p>` : ""}` : null; },
-      pied: () => bouton(C.T("fil.supprimer"), "cv-supprimer", { genre: "danger", attrs: { "data-id": id } }) });
-  };
+  /** Son propre partage : la feuille du Fil (js/app/communaute.js). */
+  gestes["cv-sien"] = (b) => C.feuilleSien(b.dataset.id, () => moment(b.dataset.id), "cv-supprimer");
   gestes["cv-supprimer"] = async (b) => {
     const m = moment(b.dataset.id);
     if (!m) return;

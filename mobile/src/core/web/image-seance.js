@@ -114,16 +114,16 @@
 
   /** L'image d'une séance sans carte. `km` : ses kilomètres déjà lus ({ v }), `minutes` : sa durée. L et H : la boîte du dessin.
       @param {any} log @param {{ L?: number, H?: number, km?: { v: number }[], minutes?: number, max?: number }} [o] */
-  /** Un tracé simplifié, quand le partage en porte un (mission F41) : { v: 1, w, h, lines: [[x, y, x, y…]…] }, y vers le bas, départ et arrivée déjà
-      retirés par le serveur. Sa forme seule compte : ni échelle, ni lieu, ni fond de carte. */
+  /** Un tracé simplifié, quand le partage en porte un (mission F41) : { v: 1, w, h, lines: [[x, y, x, y…]…] }, y vers le bas, préparé
+      par le serveur. Sa forme seule compte : ni échelle, ni lieu, ni fond de carte, et aucun rond qui dirait où la sortie commence. */
   function chemin(t, L, H) {
     const lignes = t?.v === 1 && t.w > 0 && t.h > 0 && Array.isArray(t.lines) ? t.lines : [];
     const bon = (l) => Array.isArray(l) && l.length >= 4 && l.length % 2 === 0 && l.every(Number.isFinite);
     if (!lignes.length || !lignes.every(bon) || lignes.reduce((n, l) => n + l.length, 0) > 800) return null;
     const k = Math.min((L - 72) / t.w, (H - 48) / t.h), x0 = (L - t.w * k) / 2, y0 = (H - t.h * k) / 2;
     const q = lignes.map((l) => Array.from({ length: l.length / 2 }, (_, i) => [x0 + l[2 * i] * k, y0 + l[2 * i + 1] * k]));
-    const d = q.map((l) => l.map(([x, y], i) => `${i ? "L" : "M"}${r1(x)} ${r1(y)}`).join("")).join(""), fin = q[q.length - 1];
-    return { genre: "trace", fond: "terrain", compte: 0, unite: 0, formes: [trace(d, "fond", 9), trace(d, "trace", 4.5), ...bouts(q[0][0], fin[fin.length - 1])] };
+    const d = q.map((l) => l.map(([x, y], i) => `${i ? "L" : "M"}${r1(x)} ${r1(y)}`).join("")).join("");
+    return { genre: "trace", fond: "terrain", compte: 0, unite: 0, formes: [trace(d, "fond", 9), trace(d, "trace", 4.5)] };
   }
 
   function dessin(log, { L = 390, H = 230, km = [], minutes = 0, max = 4 } = {}) {

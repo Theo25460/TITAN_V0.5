@@ -6,7 +6,6 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSessionInterstitial } from "../../ads/useSessionInterstitial";
 import { BeaconMoment, type Beacon } from "../../components/BeaconMoment";
-import { useNomAvant } from "../../components/ChoisirNom";
 import { Signe } from "../../components/Crest";
 import { Icon } from "../../components/Icon";
 import { BlocPersonnage, bilanDe, ScenePersonnage } from "../../components/Personnage";
@@ -14,7 +13,7 @@ import { RouteTrace } from "../../components/RouteTrace";
 import { SummitRange } from "../../components/SummitRange";
 import { useToast } from "../../components/Toast";
 import { Format, GrandeScene, Sports, SyncState, Training, type PersonnageScene } from "../../core";
-import { beatenRecord, recordText, sessionMetrics } from "../../core/moment";
+import { beatenRecord, recordText } from "../../core/moment";
 import { sessionStory } from "../../core/shareStory";
 import type { TrainingLog } from "../../core/types";
 import { momentShare } from "../../data/api";
@@ -29,6 +28,7 @@ import { useLiveSettlement } from "../../data/live";
 import { usePersonnage } from "../../data/personnage";
 import { useQueue } from "../../data/queue";
 import { useReceipt } from "../../data/receipts";
+import { partagerAvecTrace, type ChoixTrace } from "../../data/tracesAmis";
 import { t } from "../../i18n";
 import { readAutoShare } from "../../lib/community";
 import { errorMessage } from "../../lib/errors";
@@ -49,9 +49,9 @@ import { teinte } from "../../theme/teintes";
 import { colors, layout, radius } from "../../theme/tokens";
 import { Button, FillContext, IconButton } from "../../ui/Button";
 import { Banner, ListRow, Sport } from "../../ui/Rows";
-import { LocalSheet } from "../../ui/Sheet";
 import { Figure, InkContext, LARGE, Txt } from "../../ui/Txt";
 import { nomSeance } from "../../lib/structure";
+import { ChoixPartage, titrePartage } from "./ChoixPartage";
 
 const autoShared = new Set<string>();
 /** How long « Terminer » leaves a beacon that is being lit. */
@@ -74,7 +74,6 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
   const adventureQuery = useAdventure();
   const action = useAdventureAction();
   const [shared, setShared] = useState(false);
-  const nommer = useNomAvant(owner);
   const [choosing, setChoosing] = useState(false);
   const [finishing, setFinishing] = useState(false);
   /** `leaves`: asked by « Terminer », so « Continuer » goes home; from « Voir », it only closes. */
@@ -137,6 +136,8 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
   tenue.current = comptee ? tenue.current ?? rapporte : null;
   const trouvaille = tenue.current;
   const record = useMemo(() => (log && status === "confirmed" ? beatenRecord(logs, log) : null), [logs, log, status]);
+  const shareId = receipt?.log_id ?? (log?.syncStatus === "confirmed" ? log.id : null);
+  // F41: a drawing is offered for an ordinary session only; a record keeps its figure, which would give the length of what is hidden.
   // F7: a success is seen before it is read. Refused, deleted or corrected, the session keeps none: everything follows the journal.
   const { success, sentence, measures } = useMemo(() => {
     const o = { logs, week: { target: prefs.weeklyGoalSessions, pauses: prefs.cadencePauses } }, told = log && status !== "error";
@@ -193,22 +194,21 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
       </View>
     );
 
-  async function shareWithFriends() {
-    const logId = receipt?.log_id ?? (log?.syncStatus === "confirmed" ? log.id : null);
+  async function partager(avec: ChoixTrace | null) {
+    const logId = shareId;
     if (!log || !logId) return;
-    const rec = record;
-    try {
-      await momentShare({
-        kind: rec ? "record" : "session",
-        title: rec ? t("session.result.shareRecordTitle", { sport: nomSeance(log), record: recordLabel(rec).toLowerCase(), value: recordText(rec) }) : `${nomSeance(log)}, ${sessionMetrics(log).filter(([k]) => k !== t("session.metric.rpe")).slice(0, 3).map(([, v]) => v).join(", ")}`,
-        detail: rec?.previous ? t("session.result.before", { value: recordText(rec, rec.previous.value) }) : null,
-        sport: log.sport,
-        logId,
-        visibility: "friends",
-      });
-      setShared(true);
-      toast({ kind: "ok", title: t("session.result.shared") });
-    } catch (e) {
+    const rec = record, mots = {
+      title: rec ? t("session.result.shareRecordTitle", { sport: nomSeance(log), record: recordLabel(rec).toLowerCase(), value: recordText(rec) }) : titrePartage(log),
+      detail: rec?.previous ? t("session.result.before", { value: recordText(rec, rec.previous.value) }) : null,
+      sport: log.sport,
+      logId,
+    };
+    await (avec ? partagerAvecTrace(owner, avec, mots) : momentShare({ kind: rec ? "record" : "session", ...mots, visibility: "friends" }));
+    setShared(true);
+    toast({ kind: "ok", title: t("session.result.shared") });
+  }
+  async function shareWithFriends() {
+    try { await partager(null); } catch (e) {
       toast({ kind: "err", title: t("session.result.shareFailed"), message: errorMessage(e) });
     }
   }
@@ -348,10 +348,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
         <View style={[styles.foot, { paddingBottom: insets.bottom + (fontScale > LARGE ? 12 : 20) }]}>
           <View style={styles.width}><Button session label={t("entry.result.done")} loading={finishing} onPress={finish} testID="result-done" /></View>
         </View>
-        <LocalSheet visible={choosing} onClose={() => setChoosing(false)} title={t("entry.result.share")}>
-          <ListRow visual={<Icon name="share" size={24} color={colors.tx} />} title={t("entry.result.image")} detail={t("entry.result.imageDetail")} onPress={openStory} testID="share-image" />
-          <ListRow visual={<Icon name="group" size={24} color={colors.tx} />} title={t("entry.result.friends")} detail={t("entry.result.friendsDetail")} last onPress={async () => { setChoosing(false); if (await nommer()) void shareWithFriends(); }} testID="share-friends" />
-        </LocalSheet>
+        <ChoixPartage owner={owner} seance={record ? null : shareId} visible={choosing} onClose={() => setChoosing(false)} onImage={openStory} onShare={partager} />
         {scene && vuePersonnage ? <ScenePersonnage scene={scene} look={vuePersonnage.look} onClose={() => setScene(null)} onContinue={() => { setScene(null); leave(); }} /> : null}
         {gain ? <gain.Scene onClose={() => setGain(null)} onContinue={() => { setGain(null); leave(); }} /> : null}
         {village?.Scene ? <village.Scene onClose={() => setVillage(null)} onContinue={() => { setVillage(null); leave(); }} /> : null}

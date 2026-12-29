@@ -127,6 +127,22 @@ le téléphone et l'e-mail déclarés sont alors **affichés sur la fiche**. Il 
 4. déclarer les **mêmes** valeurs dans la Play Console, puis relire les conditions avec un juriste : à partir du 1er mars 2027, le vendeur affiché
    change (onglet « Textes légaux », constat sur Google Play).
 
+## 4 quinquies. Le tracé montré aux amis (F41) : proposition, à valider par Théo
+
+À faire avant d'ouvrir `screens.traces_amis`. La première ligne est à faire avant d'ouvrir `screens.cordee_commune`, même sans F41. Tant que les deux drapeaux sont
+fermés, rien ne change.
+
+| Formulaire | Aujourd'hui | Proposition | Pourquoi |
+|---|---|---|---|
+| Sécurité des données › Localisation précise, la trace enregistrée | collectée ; note : « elle n'est jamais partagée et se supprime une par une ou avec le compte » | **Collectée : oui. Partagée : non.** Note : « elle reste dans la bibliothèque privée et se supprime une par une ou avec le compte ; le parcours que la personne pose dans une sortie proposée ou un défi n'est montré qu'à ceux qui viennent ou qui acceptent, sans ses zones privées » | les sorties proposées et les défis (N8, paquet v2-27) montrent un parcours choisi : « jamais » ne serait plus vrai. Même règle de Google que la ligne suivante : la personne le choisit et s'y attend |
+| Sécurité des données › Localisation précise, le tracé montré aux amis | rien | **Collectée : oui. Partagée : non.** Note à ajouter : « à la demande de la personne, partage par partage, ses amis acceptés voient un dessin sans lieu, ni échelle, ni heure, avec la distance, la durée et l'allure de ce qui est dessiné ; ce partage n'envoie la position à personne » | [Google](https://support.google.com/googleplay/answer/11416267?hl=en) ne compte pas comme un partage un envoi que la personne déclenche elle-même et auquel elle s'attend. La finalité reste « fonctionnement de l'application » |
+| Classification (IARC) › position montrée à d'autres personnes | non | **Non** | [la question](https://support.google.com/googleplay/android-developer/answer/17033915?hl=en) porte sur la position actuelle et précise. Le dessin est celui d'une sortie finie, sans lieu, et réservé aux comptes de 15 ans ou plus. Relire les mots exacts dans la console avant de répondre |
+| Politique de confidentialité | version 34 | **version 35**, déjà écrite en trois langues : article 3 (« Tracé montré à tes amis »), article 4 et article 8 | elle dit aussi ce qui reste : le départ est caché sur le dessin, pas introuvable, et une personne qui connaît la région peut reconnaître un chemin à sa forme |
+| App Store › Confidentialité › Position précise | recueillie, liée au compte, pas de suivi | **rien à changer** | même donnée, même finalité |
+
+Réponse de Théo, le 28 décembre 2026 : « Oui au deux premier non au 3eme on met l'option cacher le point de départ ». Le tracé se partage donc à partir de 15 ans,
+selon la tranche déclarée, et « Cacher le point de départ » est coché d'avance ; chacun peut le décocher.
+
 ## 5. Test interne (l'étape qui prouve que tout marche)
 
 1. Tests › **Test interne** › *Créer une release* › envoie le `.aab` signé `upload`.

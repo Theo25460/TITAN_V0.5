@@ -1,7 +1,8 @@
 /* TITAN · Le Fil continue tout seul (mission F39, décision du 28/12) : la suite est là avant qu'on arrive en bas.
    Ce qui est déjà lu se montre d'abord ; le serveur ne donne une page de plus que si on descend, une à la fois, jamais dans un onglet caché.
    « Voir la suite » reste au bout pour le clavier et le lecteur d'écran : la touche Tab n'allonge pas la page, le bas reste donc atteignable.
-   Les deux formes du Fil (communaute.js, commune.js) s'en servent ; une seule est à l'écran à la fois. */
+   Les deux formes du Fil (communaute.js, commune.js) s'en servent ; une seule est à l'écran à la fois.
+   Les tracés que des amis ont choisi de montrer (F41) se demandent ici, juste avant que leurs partages arrivent à l'écran. */
 (function (root) {
   "use strict";
   const UI = root.TitanUI, C = () => root.TitanCommunaute;
@@ -19,22 +20,57 @@
     const dit = etat === "panne" ? T("suitePanne") : etat === "coupe" ? T("suiteCoupee") : "";
     return `<div class="cm-pied" data-fil-pied="${etat || "suite"}">${dit ? `<p class="t-secondaire" role="status">${UI.ecrire(dit)}</p>` : ""}${UI.bouton({ libelle: dit ? UI.texte("commun.reessayer") : T("suite"), genre: "second", attrs: { "data-geste": "fil-suite", "aria-busy": etat === "vol" ? "true" : null } })}</div>`;
   }
+
+  /* ---------- Les tracés (F41) ----------
+     Drapeau fermé : rien ne se demande et rien n'attend. Ouvert, le dessin arrive avec les mots et ne pousse rien : la réponse s'attend, un court
+     instant au plus. Passé cet instant, les mots se montrent, et le dessin les rejoint. */
+  const PATIENCE = 700;
+  let A = null, affiche = false, attente = null, poses = new Map(); // A : js/app/traces-amis.js, une fois là ; poses : partage → le dessin montré
+  const avecTraces = () => root.titanFlags?.enabled?.("screens.traces_amis", false) === true && Boolean(root.TitanShare?.traces);
+  const seances = (liste) => liste.filter((m) => m.kind === "session").map((m) => m.id);
+  const lire = async (ids) => { A = await root.TitanShare.traces(); await A?.lire(ids); };
+  const auPlus = (promesse) => Promise.race([promesse.catch(() => {}), new Promise((ok) => root.setTimeout(ok, PATIENCE))]);
+  /** Les partages de debut à fin, avant qu'ils se montrent. */
+  const prevoir = (debut, fin) => auPlus(lire(seances(source.liste.slice(debut, fin))));
+  const avecTrace = (m) => { const trace = A?.connu(m.id) || null; poses.set(m.id, trace); return trace ? { ...m, trace } : m; };
+  /** Le premier dessin du Fil attend ses tracés, à la place des barres du chargement. */
+  function attend(liste) {
+    if (affiche || !avecTraces() || !root.navigator.onLine || seances(liste).every((id) => A?.connu(id) !== undefined)) return false;
+    if (!attente) { const moi = attente = auPlus(lire(seances(liste))).then(() => { if (attente !== moi) return; attente = null; affiche = true; C().dessiner(); }); }
+    return true;
+  }
+  /** Après chaque dessin : ce qui manque se demande, et un tracé retiré s'en va. */
+  async function tenirTraces() {
+    const ids = seances(source.liste.slice(0, vus()));
+    await lire(ids).catch(() => {});
+    if (ids.some((id) => poses.has(id) && poses.get(id) !== (A?.connu(id) || null))) C().dessiner();
+  }
+
   /** Le Fil et son pied. Une image loin du haut attend qu'on s'en approche. */
   function html(s) {
     source = s;
-    return `<section class="cm-fil" aria-label="${UI.esc(T("nom"))}"${etat === "vol" ? ' aria-busy="true"' : ""}>${s.liste.slice(0, vus()).map((m, i) => (i < 3 ? s.article(m) : s.article(m).replaceAll('<img class="av', '<img loading="lazy" class="av'))).join("")}</section>${pied()}`;
+    const liste = s.liste.slice(0, vus()), section = (dedans, occupe) => `<section class="cm-fil" aria-label="${UI.esc(T("nom"))}"${occupe ? ' aria-busy="true"' : ""}>${dedans}</section>`;
+    if (attend(liste)) return section(UI.squelette({ nombre: 3 }), true);
+    affiche = true; poses = new Map();
+    return `${section(liste.map(avecTrace).map((m, i) => (i < 3 ? s.article(m) : s.article(m).replaceAll('<img class="av', '<img loading="lazy" class="av'))).join(""), etat === "vol")}${pied()}`;
   }
 
   /** Montre la suite. voulu : la personne l'a demandée, un échec d'avant se retente. */
   async function suivre({ voulu = false } = {}) {
     if (!source || !reste() || etat === "vol" || (!voulu && (etat || root.document.hidden))) return false;
-    if (resteLu()) { montres = vus() + PAS; etat = ""; C().dessiner(); return true; }
+    if (resteLu()) {
+      if (avecTraces()) { const n = ++tour; etat = "vol"; await prevoir(vus(), vus() + PAS); if (n !== tour) return false; }
+      montres = vus() + PAS; etat = ""; C().dessiner(); return true;
+    }
     if (!root.navigator.onLine) { etat = "coupe"; C().dessiner(); return false; }
+    // Avec des tracés, la page reçue attend les siens : rien au-delà de ce qui est lu ne s'ouvre d'avance.
+    if (avecTraces()) montres = Math.min(vus(), source.liste.length);
     const n = ++tour, avant = vus();
     etat = "vol";
     C().dessiner();
     let recue = false;
     try { recue = await source.demander(); } catch { recue = false; }
+    if (recue && n === tour && avecTraces()) { C().dessiner(); await prevoir(avant, avant + PAS); }
     if (n !== tour) return false;
     etat = recue ? "" : root.navigator.onLine ? "panne" : "coupe";
     if (recue) montres = avant + PAS;
@@ -101,10 +137,11 @@
   }
   /** Après chaque dessin de la page. */
   function dessine(zone) {
-    if (!zone.querySelector(".cm-fil")) return;
+    if (!zone.querySelector(".cm-fil") || !affiche) return;
+    if (avecTraces()) void tenirTraces();
     if (retour) root.queueMicrotask(poserRetour); else bientot();
   }
-  const oublier = () => { tour++; source = null; montres = 0; etat = ""; descend = false; };
+  const oublier = () => { tour++; source = null; montres = 0; etat = ""; descend = false; affiche = false; attente = null; poses = new Map(); };
   /** Une vue s'ouvre : ce qu'on avait fait défiler dans l'autre ne compte pas. */
   const entrer = () => { descend = false; };
   root.TitanFilContinu = { html, entrer, suivre, toucher, dessine, place, revenir, oublier };

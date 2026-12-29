@@ -207,7 +207,13 @@ void p.fond.then((oui) => { if (oui && la(v) && v.plan?.hote === place) { v.surv
       if (!restaure && la(v)) v.retour();
     } catch (faute) { if (v.encore()) rate(faute); } finally { v.occupe = false; }
   }
-  const partager = (v) => root.TitanStory.open({ kind: "session", input: root.TitanStory.sessionInput(v.log) }, { isCurrent: () => la(v), route: root.TitanStory.routeOf(v.log) });
+  const image = (v) => root.TitanStory.open({ kind: "session", input: root.TitanStory.sessionInput(v.log) }, { isCurrent: () => la(v), route: root.TitanStory.routeOf(v.log) });
+  /** Ses amis aussi, quand leur Fil sait montrer un tracé (F41) : la même règle qu'après la séance, trente jours au plus. */
+  const auxAmis = (l) => root.titanFlags?.enabled?.("screens.traces_amis", false) === true && envoi(l).state === "confirmed" && !root.TitanEffort.isHistorical(l.date) && Boolean(root.TitanShare?.available());
+  function partager(v) {
+    if (!auxAmis(v.log)) return void image(v);
+    root.TitanMoment.choisirPartage({ image: () => { if (la(v)) void image(v); }, amis: () => { if (la(v)) void root.TitanShare.open({ ...root.TitanShare.preparer(v.log), sport: v.log.sport, logId: v.log.id }); } });
+  }
   /** L'assistance reçoit la séance déjà nommée, pour cette fois seulement (js/app/assistance.js la lit et l'efface). */
   function signaler(l) {
     try { sessionStorage.setItem("titan_signaler_seance", JSON.stringify({ compte: root.state.user.id, seance: `${root.TitanNouvelle?.titre(l) ?? root.TitanSports.label(l.sport)}, ${root.TitanTraining.at(l).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}`, reference: K.idOf(l) })); } catch { /* sans stockage, la personne la nommera */ }
@@ -260,7 +266,7 @@ void p.fond.then((oui) => { if (oui && la(v) && v.plan?.hote === place) { v.surv
   function toucher(cible) {
     const v = vue, b = cible.closest("[data-action], button[data-menu], [data-verifier], [data-refaire], [data-garder-modele], [data-tous-km], [data-envoi-action], [data-revoir]");
     if (!v || !(b instanceof HTMLElement) || !v.hote.contains(b)) return false;
-    if (b.dataset.action === "partager") void partager(v);
+    if (b.dataset.action === "partager") partager(v);
     else if (b.dataset.action === "menu") menu(v);
     else if (b.dataset.menu) agir(v, b.dataset.menu);
     else if ("revoir" in b.dataset) void root.TitanRoutes.revoir(v.trace.doc, { sport: v.log.sport, nom: K.nommer(v.log), encore: () => la(v) });
