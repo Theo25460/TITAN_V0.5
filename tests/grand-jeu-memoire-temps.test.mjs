@@ -8,8 +8,6 @@ import { semainesPour, tempsDeConstruction } from "../tools/grand-jeu/memoire/te
 import { DEBUT, PROFILS, vivreTroisAns } from "../tools/grand-jeu/memoire/simulation.mjs";
 
 const n = R.nombre, plus = R.plus, VIE = Object.fromEntries(PROFILS.map((p) => [p.id, vivreTroisAns(p)]));
-let graine = 7;
-const parmi = (l) => l[Math.floor(R.tirage(20270104, graine++) * l.length)];
 
 test("le temps de construction : une fourchette que le vrai moteur confirme, ou rien", () => {
   let essais = 0, justes = 0;
@@ -23,7 +21,7 @@ test("le temps de construction : une fourchette que le vrai moteur confirme, ou 
       while ((e.batiments[id] || 0) < cible && jours < 300) {
         const d = plus(jour, ++jours);
         e = Jeu.avancer(e, v.seances.filter((x) => x.jour <= d && n(x.jour) > n(d) - 130).map((x) => ({ jour: x.jour, minutes: x.minutes, cree: x.jour })), d).etat;
-        if (e.attaque.arrive && e.attaque.arrive <= d) e = Jeu.agir(e, { v: "regarder", defenses: [parmi(R.FAIBLESSES)] }).etat;
+        if (e.attaque.arrive && e.attaque.arrive <= d) e = Jeu.agir(e, { v: "regarder" }).etat;
         if (e.degats) try { e = Jeu.agir(e, { v: "reparer" }).etat; } catch (x) { assert.equal(x.code, "PIECES"); }
         while ((e.batiments[id] || 0) < cible && !empeche(e, id, d)) e = Jeu.agir(e, { v: "batir", id }).etat;
       }

@@ -81,7 +81,7 @@ const tour = (k, ...l) => l[k % l.length];
 /** k : la combien de ce genre. Rend [titre, phrase, la même chose quand le village a le titre (« Le même jour, … ») ou null, ce qui reste devant une phrase du village]. */
 export const SPORT = {
   premiere: () => ["Ta première séance", "Le feu était déjà allumé.", "ta première séance."],
-  compte: ({ nombre, date, k }) => [`${nombre} séances`, tour(k, `La toute première, c’était le ${date}.`, `Tout a commencé le ${date}, sans faire de bruit.`, `Il y a eu le ${date}. Et puis toutes les autres.`), null],
+  compte: ({ nombre, date, k }) => [`${nombre} séances`, tour(k, `La toute première, c’était le ${date}.`, `Tout a commencé le ${date}, sans faire de bruit.`, `Il y a eu le ${date}. Et puis toutes les autres.`, `Depuis le ${date}, chacune a laissé quelque chose ici.`, `La première date du ${date}. Celle-ci lui ressemble un peu.`), null],
   retour: ({ k }) => ["Te revoilà", tour(k, "Quelqu’un a poussé le banc pour te faire de la place.", "Il restait de la soupe, comme par hasard.", "Ta chaise n’avait pas bougé."), "tu reprenais. On avait gardé ta place."],
   "nouveau-sport": ({ famille, jour, k }) => [PREMIERE[famille] || "Un sport tout neuf", tour(k, `C’était un ${jour}. On a ouvert une page exprès.`, `Un ${jour}. On ne savait pas encore ce que ça donnerait.`, `Un ${jour}, juste pour voir.`), PREMIERE[famille] ? `${min(PREMIERE[famille])}.` : "un sport tout neuf."],
   seuil: ({ famille, seuil, valeur, jour }) => { const x = { course: `ton premier ${seuil} km`, marche: `ta première marche de ${seuil} km`, velo: `ta première sortie de ${seuil} km à vélo`, natation: `tes premiers ${seuil} m à la nage` }[famille]; return [maj(x), `${valeur} exactement, un ${jour}.`, `${x}.`]; },

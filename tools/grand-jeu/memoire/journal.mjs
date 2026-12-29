@@ -23,10 +23,10 @@ export function lireJournal(lignes) {
 /** Une vague d'ombres vient chaque semaine : on ne raconte que la première, la première grande ombre, la première casse, la première fois que tout tient ensuite,
     puis une grande ombre de temps en temps. avant : les vagues déjà passées. */
 function marquante(avant, a) {
-  const casse = (x) => x.crans > 0 && !x.geant, derniere = avant.findLast((x) => x.marquante);
+  const casse = (x) => x.crans > 0 && !x.grande, derniere = avant.findLast((x) => x.marquante);
   if (!avant.length) return true;
-  if (a.geant) return !avant.some((x) => x.geant) || nombre(a.jour) - nombre(derniere.jour) >= VAGUES_ECART;
-  return casse(a) ? !avant.some(casse) : avant.some(casse) && !avant.slice(avant.findIndex(casse)).some((x) => !x.geant && !casse(x));
+  if (a.grande) return !avant.some((x) => x.grande) || nombre(a.jour) - nombre(derniere.jour) >= VAGUES_ECART;
+  return casse(a) ? !avant.some(casse) : avant.some(casse) && !avant.slice(avant.findIndex(casse)).some((x) => !x.grande && !casse(x));
 }
 /**
  * Le village à la fin d'un jour.
@@ -38,7 +38,7 @@ export function villageAu({ ouvert, evenements, changes = {} }, jour) {
     if (e.jour > jour) continue;
     if (e.type === "habitant") v.arrivees[e.id] = e.jour;
     if (e.type === "vivre") v.moments.push({ id: e.id, jour: e.jour });
-    if (e.type === "regarder") { const a = { id: e.id, geant: Boolean(e.geant), crans: e.crans, bonne: Boolean(e.bonne), jour: e.jour }; v.attaques.push({ ...a, marquante: marquante(v.attaques, a) }); }
+    if (e.type === "regarder") { const a = { grande: Boolean(e.grande ?? e.geant), choses: e.choses || [], crans: e.crans, jour: e.jour }; v.attaques.push({ ...a, marquante: marquante(v.attaques, a) }); }
     if (e.type === "batir") {
       if (!e.fini) { v.poses[e.id] = e.etape; continue; }
       delete v.poses[e.id];

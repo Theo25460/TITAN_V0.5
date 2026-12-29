@@ -129,7 +129,7 @@ const min = (t) => t[0].toLowerCase() + t.slice(1), tour = (k, ...l) => l[k % l.
 export const CAP = { pied: "zu Fuß", velo: "mit dem Rad" };
 export const SPORT = {
   premiere: () => ["Deine erste Einheit", "Das Feuer brannte schon.", "deine erste Einheit."],
-  compte: ({ nombre, date, k }) => [`${nombre} Einheiten`, tour(k, `Die allererste war am ${date}.`, `Alles hat am ${date} angefangen, ganz leise.`, `Da war der ${date}. Und dann alle anderen.`), null],
+  compte: ({ nombre, date, k }) => [`${nombre} Einheiten`, tour(k, `Die allererste war am ${date}.`, `Alles hat am ${date} angefangen, ganz leise.`, `Da war der ${date}. Und dann alle anderen.`, `Seit dem ${date} hat jede etwas hiergelassen.`, `Die erste stammt vom ${date}. Diese hier sieht ihr ein bisschen ähnlich.`), null],
   retour: ({ k }) => ["Da bist du ja wieder", tour(k, "Jemand hat die Bank verrückt, um dir Platz zu machen.", "Es war noch Suppe da, ganz zufällig.", "Dein Stuhl stand noch an derselben Stelle."), "Du hast wieder angefangen. Wir hatten deinen Platz freigehalten."],
   "nouveau-sport": ({ famille, jour, k }) => [NOUVEAU[famille] || "Ein ganz neuer Sport", tour(k, `Es war ein ${jour}. Wir haben extra eine Seite dafür aufgeschlagen.`, `Ein ${jour}. Wir wussten noch nicht, was daraus wird.`, `Ein ${jour}, einfach mal so.`), `${min(NOUVEAU[famille] || "ein ganz neuer Sport")}.`],
   seuil: ({ famille, seuil, valeur, jour }) => { const x = `${PREMIER[famille]} über ${seuil} ${famille === "natation" ? "m" : "km"}`; return [grand(x), `Genau ${valeur}, an einem ${jour}.`, `${x}.`]; },

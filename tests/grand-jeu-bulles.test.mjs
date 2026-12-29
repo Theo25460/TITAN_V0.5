@@ -5,6 +5,7 @@ import { arbreSouvenirs, bulles, trier, TRIS } from "../tools/grand-jeu/memoire/
 import { seanceDeSouvenir, tempsSur } from "../tools/grand-jeu/memoire/mesures.mjs";
 import { cadre, endroits, place } from "../tools/grand-jeu/memoire/arbre/place.mjs";
 import { BORD, placer } from "../tools/grand-jeu/memoire/arbre/noms.mjs";
+import { emballer } from "../tools/grand-jeu/memoire/arbre/emballer.mjs";
 import { instant, viser } from "../tools/grand-jeu/memoire/arbre/passage.mjs";
 import { fr } from "../tools/grand-jeu/memoire/langues/arbre/fr.mjs";
 import { en } from "../tools/grand-jeu/memoire/langues/arbre/en.mjs";
@@ -134,4 +135,12 @@ test("le passage part de l'image telle qu'elle est, finit dans la lumière, et s
   const f = [195, 143], d = Math.hypot(390, 844), t0 = instant(0, v, f, d), t1 = instant(1, v, f, d);
   assert.deepEqual(t0, { zoom: 1, x: v.x, y: v.y, bouchon: 1, image: 1 }); assert.deepEqual([t1.x, t1.y, t1.image, t1.bouchon], [...f, 0, 0]);
   let z = 0; for (let t = 0; t <= 1; t += 0.02) { const i = instant(t, v, f, d); assert.ok(i.zoom >= z); z = i.zoom; }
+});
+test("l'écran s'emballe en un programme sans réseau, sans mémoire, sans texte exécuté, et une feuille qui ne sort pas de l'arbre", () => {
+  const { js, css } = emballer(), root = {}; new Function("window", js)(root);
+  assert.deepEqual(Object.keys(root), ["TitanArbreSouvenirs"]);
+  for (const k of ["ouvrirArbre", "preparer"]) assert.equal(typeof root.TitanArbreSouvenirs[k], "function", k);
+  assert.equal(root.TitanArbreSouvenirs.LUMIERE, "rgb(255, 242, 199)", "la couleur où finit la plongée de l'arbre du village");
+  assert.doesNotMatch(js, /https?:|\bfetch\(|XMLHttp|localStorage|indexedDB|\beval\(|new Function|import\.meta|Math\.random/); assert.ok(js.length < 80_000, String(js.length));
+  for (const [, regle] of css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/(?:^|\})\s*([^{}@]+)\{/g)) for (const x of regle.split(/,(?![^()]*\))/)) assert.match(x.trim(), /^\.arbre-souvenirs/, x);
 });

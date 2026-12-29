@@ -5,9 +5,9 @@ import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import * as R from "../economie/regles.mjs";
 import * as Jeu from "../partage/partie.mjs";
-import { approche } from "../economie/partie.mjs";
 import { choix, empeche } from "../progression/partie.mjs";
 import { BATIMENTS } from "../progression/regles.mjs";
+import { conseil, debord } from "../progression/vagues.mjs";
 import { change } from "../progression/annee.mjs";
 import { momentPret } from "../progression/habitants.mjs";
 import { lireJournal } from "./journal.mjs";
@@ -39,11 +39,10 @@ function seance(profil, k, i, jour) {
   const minutes = s.minutes ?? Math.round(s.km ? s.km * ALLURE[s.sport] * (1 - 0.12 * t) : s.metres / 40);
   return { id: `${profil.id}-${k}`, debut: R.nombre(jour) * 864e5 + profil.heure * 6e4, jour, minute: profil.heure, minutes, km: null, metres: null, denivele: null, terrain: "|", series: s.charge ? 12 : 0, charge: null, ensemble: false, dehors: Boolean(s.km), plusieurs: false, valable: true, ...s };
 }
-/** Le chantier commencé d'abord ; les remparts si un coup deviendrait trop fort ; sinon le moins cher. */
+/** Le chantier commencé d'abord ; ce qui défend si une vague passerait ; sinon le moins cher. */
 function voulu(s) {
   const c = choix(s);
-  if (c.includes("remparts") && R.coup(R.travaux(s.batiments)) * 0.5 >= R.VIE[s.batiments.remparts || 0]) return "remparts";
-  return c.find((id) => s.progres.poses[id]) || c.sort((a, b) => BATIMENTS[a].prix[s.batiments[a] || 0] - BATIMENTS[b].prix[s.batiments[b] || 0])[0] || null;
+  return c.find((id) => s.progres.poses[id]) || (debord(s) && ["remparts", "tour"].find((id) => c.includes(id))) || c.sort((a, b) => BATIMENTS[a].prix[s.batiments[a] || 0] - BATIMENTS[b].prix[s.batiments[b] || 0])[0] || null;
 }
 
 /** Trois ans d'une personne. pas(jour, { village, seances, etat }) est appelé à chaque visite, à la fin de la journée : c'est là qu'on lit la mémoire. */
@@ -61,8 +60,9 @@ export function vivreTroisAns(profil, { jours = JOURS, ouvert = DEBUT, graine = 
     const r = Jeu.avancer(s, seances.filter((x) => R.nombre(x.jour) > R.nombre(jour) - 130).map((x) => ({ jour: x.jour, minutes: x.minutes, cree: x.jour })), jour);
     s = r.etat; ecrire(i ? "day" : "start", r.evenements);
     if (s.attaque.arrive && s.attaque.arrive <= jour) {
-      const pistes = R.tirage(GRAINE ^ 0x99, i) < 0.75 ? R.indices(s, approche(s)) : R.FAIBLESSES;
-      faire({ v: "regarder", defenses: [pistes[Math.floor(R.tirage(GRAINE ^ 0x5, i) * pistes.length)]] });
+      // Trois fois sur quatre, la personne lit la prévision et pose ce qu'on lui conseille, si elle a de quoi.
+      if (R.tirage(GRAINE ^ 0x99, i) < 0.75) for (const { prix, pieges } = conseil(s), l = prix <= s.pieces ? [...pieges] : []; l.length;) faire({ v: "poser", piege: l.shift() });
+      faire({ v: "regarder" });
     }
     if (s.degats) { try { faire({ v: "reparer" }); } catch (e) { if (e.code !== "PIECES") throw e; } }
     for (let id; (id = voulu(s)) && !empeche(s, id, jour);) faire({ v: "batir", id });

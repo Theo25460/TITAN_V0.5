@@ -10,6 +10,7 @@
 .arbre-souvenirs [data-r="lumiere"], .arbre-souvenirs [data-r="passage"], .arbre-souvenirs [data-r="passage"] > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .arbre-souvenirs [data-r="lumiere"] { touch-action: none; }
 .arbre-souvenirs [data-r="passage"] { z-index: 1; will-change: transform, opacity; } .arbre-souvenirs [data-r="passage"]:empty { display: none; }
+.arbre-souvenirs [data-r="voile"] { position: absolute; inset: 0; z-index: 1; }
 
 .arbre-souvenirs [data-r="dedans"] { position: absolute; inset: 0; pointer-events: none; transition: opacity .35s; }
 .arbre-souvenirs [data-r="dedans"].efface { opacity: 0; }

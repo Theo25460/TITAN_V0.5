@@ -8,6 +8,7 @@ import { AILLEURS, MIGRATION, MODULES, avecRegles, tout } from "../tools/build-v
 const require = createRequire(import.meta.url), lire = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
 globalThis.TitanAtlas = require("../js/core/atlas-moteur.js");
 const V = require("../js/core/village-moteur.js"), W = require("../js/core/village-vie.js"), P = require("../js/core/village-phrases.js");
+const S = require("../js/core/village-souvenirs.js"), L = require("../js/core/village-souvenirs-langues.js");
 const { cle, nombre } = V, jourN = (j, n) => cle(nombre(j) + n);
 /** Une valeur, ses fonctions comprises, en texte. */
 const plat = (v) => JSON.stringify(v instanceof Function ? String(v) : v, (_, x) => (x instanceof Function ? String(x) : x));
@@ -31,7 +32,7 @@ test("les modules et les règles du serveur sont à jour", () => {
 });
 
 test("rien n'est perdu en route : chaque export des sources est dans le module, avec la même valeur", async () => {
-  const M = { ...W.M, ...P.M };
+  const M = { ...W.M, ...P.M, ...S.M, ...L.M };
   assert.ok(Object.keys(M).length >= 18);
   for (const [chemin, exports] of Object.entries(M)) {
     const source = await import(`../tools/grand-jeu/${chemin}`);

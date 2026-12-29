@@ -1,5 +1,6 @@
 /* LA MÉMOIRE DU VILLAGE : tous les nombres, au même endroit. Pur : ni page, ni réseau, ni horloge, ni hasard. Voir README.md. */
-export { REGLES as REGLES_DU_VILLAGE } from "../partage/partie.mjs";
+import { REGLES } from "../partage/partie.mjs";
+export const REGLES_DU_VILLAGE = REGLES;
 /** Gardé avec chaque souvenir et chaque lettre. À augmenter quand une règle ou un texte change de sens. */
 export const VERSION = 1;
 

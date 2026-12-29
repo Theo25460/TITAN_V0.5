@@ -359,7 +359,7 @@ test("une vague d'ombres par semaine : seules les marquantes se racontent", () =
   for (const v of VIES) {
     const l = villageAu(v.village, v.fin).attaques, m = l.filter((x) => x.marquante), ou = `${v.profil.id} : ${m.length} sur ${l.length}`;
     assert.ok(l.length > 40 && m.length >= 4 && m.length <= 14, ou);
-    assert.ok(l[0].marquante && l.find((x) => x.geant).marquante && (!l.some((x) => x.crans && !x.geant) || l.find((x) => x.crans && !x.geant).marquante), ou);
+    assert.ok(l[0].marquante && l.find((x) => x.grande).marquante && (!l.some((x) => x.crans && !x.grande) || l.find((x) => x.crans && !x.grande).marquante), ou);
     assert.ok(souvenirs(entree(v)).filter((s) => /vague|grande-ombre/.test(s.sujet)).length <= 2, ou);
     assert.ok(v.recues.filter((r) => /^(?:vague|grande)/.test(r.situation)).length <= 7, ou);
     let dits = 0;

@@ -16,8 +16,8 @@ export function duVillage(village, jour, { souvenirs: T }) {
     dire(b.jour, b.niveau === 1 ? 2 : b.niveau === 3 ? 1 : 0, `bati-${b.id}-${b.niveau}`, [titre, b.id === "marche" && b.niveau === 1 && T.RANGS[premiers] ? remplir(T.HUITIEME, { rang: T.RANGS[premiers] }) : phrase]);
   }
   if (v.complet) dire(v.complet, 3, "complet", T.COMPLET);
-  const [a] = v.attaques, g = v.attaques.find((x) => x.geant);
-  if (a && !a.geant) dire(a.jour, 2, "vague", a.crans ? T.ATTAQUE.casse : v.finis.some((b) => b.id === "remparts" && b.jour <= a.jour) ? T.ATTAQUE.tient : T.ATTAQUE.tientSans);
+  const [a] = v.attaques, g = v.attaques.find((x) => x.grande);
+  if (a && !a.grande) dire(a.jour, 2, "vague", a.crans ? T.ATTAQUE.casse : v.finis.some((b) => b.id === "remparts" && b.jour <= a.jour) ? T.ATTAQUE.tient : T.ATTAQUE.tientSans);
   if (g) dire(g.jour, 1, "grande-ombre", T.ATTAQUE.geant);
   for (const m of v.moments) { const x = MOMENTS.find((k) => k.id === m.id); if (x) dire(m.jour, 0, `moment-${m.id}`, [T.MOMENT[x.qui[0]][x.rang], T.MOMENT_TEXTE[x.id]], { fort: x.reste ? 1 : 0 }); }
   for (const [id, le] of Object.entries(v.changes)) {

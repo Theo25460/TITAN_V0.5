@@ -9,10 +9,12 @@ import { DECALE, PLACES, placer } from "./noms.mjs";
 import { passage } from "./passage.mjs";
 
 export { preparer };
-const TRIS = ["tout", "premieres", "records", "sports", "village"], ENTREE = 1.05, SORTIE = 0.85;
+/** La couleur où finit la plongée de l'arbre du village (village-batiments/arbre.mjs, plonge: 1). L'intérieur commence et finit dessus : aucune couture. */
+export const LUMIERE = "rgb(255, 242, 199)";
+const TRIS = ["tout", "premieres", "records", "sports", "village"], ENTREE = 1.05, SORTIE = 0.85, SEUIL = 0.8; // en secondes ; SEUIL : quand le village fait lui-même la plongée
 const ICONES = { sortir: "M15 5l-7 7 7 7", liste: "M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01", fermer: "M6 6l12 12M18 6L6 18" };
 const icone = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONES[n]}"/></svg>`;
-const PAGE = `<canvas data-r="lumiere" aria-hidden="true"></canvas><div data-r="passage" aria-hidden="true"></div>
+const PAGE = `<canvas data-r="lumiere" aria-hidden="true"></canvas><div data-r="passage" aria-hidden="true"></div><div data-r="voile" aria-hidden="true" hidden></div>
 <div data-r="dedans"><header><button type="button" class="rond" data-r="sortir">${icone("sortir")}</button><h1 data-r="ou" aria-live="polite"></h1><button type="button" class="rond" data-r="bascule">${icone("liste")}</button></header>
 <div data-r="bulles" role="group"></div><div data-r="liste" hidden><ol></ol><button type="button" data-r="remettre" hidden></button></div><p data-r="mot"></p><nav data-r="tri"></nav></div>
 <section data-r="ouverte" role="dialog" aria-modal="true" hidden><button type="button" class="rond" data-r="fermer">${icone("fermer")}</button>
@@ -25,7 +27,8 @@ const POUSSIERES = Array.from({ length: 46 }, (_, i) => ({ g: graineDe(`p${i}`),
  * @param {HTMLElement} hote  Un élément positionné, de la taille de l'image du village.
  * @param {object} entree  Ce que rend arbreSouvenirs().
  * @param {object} [o]
- * @param {() => (null | {image: CanvasImageSource, creux: {x: number, y: number, r: number}} | Promise<any>)} [o.village]  Demandé en entrant et en sortant.
+ * @param {() => (null | "lumiere" | {image: CanvasImageSource, creux: {x: number, y: number, r: number}} | Promise<any>)} [o.village]  Demandé en entrant et en sortant. "lumiere" : le village
+ *   couvre déjà l'écran de LUMIERE, et l'y couvrira encore à la sortie.
  * @param {boolean} [o.calme]  Mouvement réduit : ni plongée ni bulles qui bougent, la liste d'abord.
  * @param {number} [o.finesse]  Pixels par point, deux au plus.
  * @param {{ seance?: (id: string) => void, page?: (jour: string) => void, masquer?: (id: string) => void, remettre?: (ids: string[]) => void, dedans?: () => void, dehors?: () => void, sorti?: () => void }} [o.quand]
@@ -39,7 +42,7 @@ export function ouvrirArbre(hote, entree, { village = () => null, calme = false,
 
   /* ---------- l'état ---------- */
   let toutes = [], liste = [], ou_est = [], tri = "tout", etat = "attente", ouverte = null, enListe = false, fini = false;
-  let cam = 0, but = null, vitesse = 0, avance = 0, plonge = 0, sens = 1, porte = null, ouvre = 0, temps = 0, range = 1, doigt = null, clavier = null;
+  let cam = 0, but = null, vitesse = 0, avance = 0, plonge = 0, sens = 1, porte = null, ouvre = 0, temps = 0, range = 1, doigt = null, clavier = null, voile = false;
   function calculer() {
     const avant = new Map(toutes.map((b) => [b.id, b]));
     toutes = tous.filter((b) => !masques.has(b.id)).map((b) => { const a = avant.get(b.id); return { ...b, g: graineDe(b.id), image: imageDe(b), rang: a?.rang ?? 0, cote: a?.cote ?? 1, vis: a?.vis ?? 0 }; });
@@ -103,7 +106,7 @@ export function ouvrirArbre(hote, entree, { village = () => null, calme = false,
 
   function image(dt) {
     temps += dt;
-    if (etat === "entre" || etat === "sort") { plonge = Math.max(0, Math.min(1, plonge + (sens > 0 ? dt / ENTREE : -dt / SORTIE))); if (sens > 0 && plonge === 1) dedans(); if (sens < 0 && plonge === 0) return finir(), false; }
+    if (etat === "entre" || etat === "sort") { plonge = Math.max(0, Math.min(1, plonge + (sens > 0 ? dt / (voile ? SEUIL : ENTREE) : -dt / (voile ? SEUIL : SORTIE)))); if (sens > 0 && plonge === 1) dedans(); if (sens < 0 && plonge === 0) return finir(), false; }
     if (range < 1) range = Math.min(1, range + dt / 1.05);
     ouvre += ((ouverte ? 1 : 0) - ouvre) * (1 - Math.exp(-dt * 7)); if (calme || Math.abs((ouverte ? 1 : 0) - ouvre) < 0.002) ouvre = ouverte ? 1 : 0;
     // glisser : le doigt tient les bulles ; lâchées, elles courent un peu puis se posent
@@ -119,7 +122,8 @@ export function ouvrirArbre(hote, entree, { village = () => null, calme = false,
     if (!S) return cam !== avant;
     // pendant le passage, tout l'intérieur suit le creux du tronc
     const [px, py] = porte ? porte.montrer(plonge, C.fuite) : [0, 0], fuite = [C.fuite[0] + px, C.fuite[1] + py];
-    if (!porte && plonge < 1) racine.style.opacity = lisse(0, 0.4, plonge).toFixed(3); else if (racine.style.opacity) racine.style.opacity = "";
+    if (voile) voiler();
+    else if (!porte && plonge < 1) racine.style.opacity = lisse(0, 0.4, plonge).toFixed(3); else if (racine.style.opacity) racine.style.opacity = "";
     const o = lisse(0, 1, ouvre), dessin = [], cands = [], ronds = [];
     for (const p of POUSSIERES) { // des grains de lumière, à des profondeurs différentes
       const z = (p.z + temps * 0.006 - (avance + recul * 0.5) * -0.05) % 1, e = Math.pow(((z % 1) + 1) % 1, 2.2) * 1.25 + 0.03, a = p.g * 6.283; dessin.push([-1, fuite[0] + Math.sin(a + temps * 0.02) * e * C.l * 0.75, fuite[1] + (0.42 + 0.58 * Math.abs(Math.cos(a))) * e * C.H * 0.72, 1.1 + 3.4 * e * p.h, lisse(0, 0.12, e) * lisse(1.25, 0.8, e) * (0.35 + 0.4 * Math.sin(temps * (0.4 + p.h) + a * 9)) * (1 - 0.6 * o), -1, 1, p.g]);
@@ -148,19 +152,25 @@ export function ouvrirArbre(hote, entree, { village = () => null, calme = false,
   /** L'image du village, tout de suite ou dans la demi-seconde. Sans elle, l'arbre apparaît en fondu. */
   const demander = async () => { try { return await Promise.race([village(), new Promise((r) => setTimeout(r, 500, null))]); } catch { return null; } };
   const ouvrirPorte = (v) => { porte?.fermer(); porte = v?.image && v.creux ? passage(E.passage, v, C.W, C.H, net) : null; };
+  /** La lumière du seuil se retire vers le point de fuite, ou en revient. Pleine, elle est unie d'un bord à l'autre. */
+  function voiler() {
+    const [x, y] = C.fuite, D = Math.hypot(Math.max(x, C.W - x), Math.max(y, C.H - y)), a = D * (1 - 1.75 * lisse(-0.25, 1, plonge) + 0.27 * (1 - plonge)), px = (n) => `${(a + D * n).toFixed(1)}px`; E.voile.hidden = plonge === 1;
+    E.voile.style.background = plonge === 0 ? LUMIERE : `radial-gradient(circle at ${x}px ${y}px, ${LUMIERE} ${px(0)}, rgba(255, 208, 120, .8) ${px(0.25)}, rgba(232, 146, 52, .34) ${px(0.5)}, rgba(200, 110, 30, 0) ${px(0.8)})`;
+  }
+  const accueillir = (v) => { voile = v === "lumiere"; E.voile.hidden = !voile; racine.style.opacity = ""; ouvrirPorte(voile ? null : v); };
   async function entrer() {
     const v = S ? await demander() : null; if (fini) return;
     hote.append(racine); mesurer(); veille.observe(racine); racine.focus({ preventScroll: true });
     if (!S) { plonge = 1; dedans(); basculer(true); return reveiller(); }
-    ouvrirPorte(v); sens = 1; plonge = 0; mettreEtat("entre"); image(0); reveiller();
+    accueillir(v); sens = 1; plonge = 0; mettreEtat("entre"); image(0); reveiller();
   }
-  function dedans() { porte?.fermer(); porte = null; plonge = 1; mettreEtat("dedans"); dire(true); if (racine.contains(document.activeElement) || document.activeElement === document.body) (enListe ? E.bascule.hidden ? E.sortir : E.bascule : racine).focus?.({ preventScroll: true }); quand.dedans?.(); }
+  function dedans() { porte?.fermer(); porte = null; plonge = 1; E.voile.hidden = true; mettreEtat("dedans"); dire(true); if (racine.contains(document.activeElement) || document.activeElement === document.body) (enListe ? E.bascule.hidden ? E.sortir : E.bascule : racine).focus?.({ preventScroll: true }); quand.dedans?.(); }
   async function sortir() {
     if (fini || etat === "sort" || etat === "attente") return;
     if (ouverte) fermer();
     const seche = !S || enListe; quand.dehors?.();
     if (seche) return finir();
-    const de = etat; mettreEtat("sort"); if (de !== "entre") { const v = await demander(); if (fini) return; ouvrirPorte(v); } sens = -1; reveiller();
+    const de = etat; mettreEtat("sort"); if (de !== "entre") { const v = await demander(); if (fini) return; accueillir(v); } sens = -1; reveiller();
   }
   /** Toucher pendant le passage l'achève. */
   function sauter() { if (etat === "entre") dedans(); else if (etat === "sort") finir(); reveiller(); }
@@ -172,7 +182,7 @@ export function ouvrirArbre(hote, entree, { village = () => null, calme = false,
 
   /* ---------- le doigt ---------- */
   const lumiere = E.lumiere, point = (e) => { const c = racine.getBoundingClientRect(); return [e.clientX - c.left, e.clientY - c.top]; };
-  E.passage.addEventListener("pointerdown", sauter);
+  for (const e of [E.passage, E.voile]) e.addEventListener("pointerdown", sauter);
   lumiere.addEventListener("pointerdown", (e) => { if (etat === "entre" || etat === "sort") return sauter(); if (etat !== "dedans" || ouverte || enListe || doigt) return; doigt = { id: e.pointerId, y: e.clientY, y0: e.clientY, t: e.timeStamp, bouge: false }; vitesse = 0; but = null; lumiere.setPointerCapture(e.pointerId); reveiller(); });
   lumiere.addEventListener("pointermove", (e) => {
     if (!doigt || e.pointerId !== doigt.id) return;
