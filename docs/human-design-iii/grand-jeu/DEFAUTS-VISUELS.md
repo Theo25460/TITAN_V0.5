@@ -152,4 +152,4 @@ Une image pour une image, mêmes noms, mêmes tailles ; l'ancienne reste en plac
 | Joueur : cape | en marchant, la manche gauche la traverse un peu, de face ; bords du drap en pointe sur la bretelle | à faire | | |
 | Joueur : visage | très simple, sourcils en bloc | à faire | utile seulement si une caméra le montre de face | |
 | Héron | œil de jouet, tête en goutte, cou coupé | repris | cou lisse comme un tuyau de tout près | 6c5925293 |
-| Forge du village | cour à l'ombre de deux arbres du décor, qui la cachent aussi vue de loin | à faire | arbres à déplacer par la session du jeu ; de tout près, le charbon est en gros blocs | |
+| Forge du village | cour à l'ombre de deux arbres du décor, qui la cachent aussi vue de loin | à faire | arbres à déplacer par la session du jeu | |

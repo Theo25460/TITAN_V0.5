@@ -19,8 +19,8 @@ def foyer(m, g, casse=False):
     m.t = SUIE; mur(m, (FX + .84, 1.32), (FX - .84, 1.32), .52, lambda t: .56, g, cel=(.42, .30), pierres=0); m.t = (.62, .58, .54); planche(m, (FX - .86, .69, 1.42), (FX + .86, .69, 1.42), .80, .13, g, mat='roche')
     if casse: m.t = (1, 1, 1); return
     m.t = NOIR; bloc(m, (FX, .762, 1.40), (1.24, .03, .60), g)
-    for i in range(5 if LOIN[0] else 24):                                                          # le charbon, puis la braise au milieu
-        a, q = g.uniform(0, 6.3), math.sqrt(g.random()); x, z = FX + .50 * q * math.cos(a), 1.35 + .24 * q * math.sin(a); m.t = BRAISE if q < .5 and i % 4 else BRAISE2 if q < .82 else (.30, .26, .26); s = g.uniform(.055, .085); pierre(m, (x, .80 + .07 * (1 - q), z), (s, s * .8, s), g, 1, .2, .15, 'uni', rot(g.normal(size=3), g.uniform(0, 6)))
+    for i in range(8 if LOIN[0] else 28):                                          # le charbon, puis la braise au milieu
+        a, q = g.uniform(0, 6.3), math.sqrt(g.random()); eclat(m, (FX + .54 * q * math.cos(a), .80 + .09 * (1 - q), 1.35 + .25 * q * math.sin(a)), g.uniform(.040, .070) * (1.8 if LOIN[0] else 1), g, BRAISE if q < .5 and i % 4 else BRAISE2 if q < .80 else (.26, .22, .23), 'uni')
     a = len(m.V); nappe(m, [(FX + u * .82, h, 1.99) for h in (.78, 1.02, 1.36, 1.98) for u in (-1, 0, 1)], [[3 * j + i + 3, 3 * j + i + 4, 3 * j + i + 1, 3 * j + i] for j in range(3) for i in (0, 1)]); m.T[a:] = [t for h in ((1.05, .34, .12), (.78, .27, .13), (.42, .22, .16), (.24, .20, .18)) for t in (tuple(np.array(h) * .62), h, tuple(np.array(h) * .62))]      # la lueur sur le fond du foyer
     m.t = (.40, .31, .25); planche(m, (FX - 1.32, 1.94, .98), (FX + 1.32, 1.94, .98), .27, .27, g); m.t = (1, 1, 1)
 
@@ -57,7 +57,7 @@ def charpente(m, g, k):
     m.t = (.92, .80, .68); z0 = BAS[1] + .24
     for x in (-2.95, -1.05, 2.95): k(x); perche(m, (x, -.3, z0), (x, pente(z0) - .16, z0), .10, g, 7); perche(m, (x, 1.75, z0), (x + (.52 if x < 0 else -.52), pente(z0) - .12, z0), .05, g, 5)
     k(1); perche(m, (-3.25, pente(z0) - .10, z0), (3.25, pente(z0) - .09, z0), .095, g, 7)
-    for x in (-3.0, 3.05) if LOIN[0] else (-3.0, -2.0, -1.05, 1.62, 2.4, 3.05): perche(m, (x + .03, pente(BAS[1] - .06) - .09, BAS[1] - .06), (x, pente(ZM) - .09, ZM), .05, g, 5)
+    for x in () if LOIN[0] else (-3.0, -2.0, -1.05, 1.62, 2.4, 3.05): perche(m, (x + .03, pente(BAS[1] - .06) - .09, BAS[1] - .06), (x, pente(ZM) - .09, ZM), .05, g, 5)
 
 
 def planches(m, g, k):
@@ -97,7 +97,7 @@ def niveau(m, g, n):
         for k in range(8): a = k * .785; m.t = tuple(np.array(NEUVE) * g.uniform(.8, 1)); pierre(m, (FX + .42 * np.sign(round(math.cos(a), 3)), 5.80, 1.76 + .38 * np.sign(round(math.sin(a), 3))), (.23, .085, .19), g, 1, .12, .05, 'mur', rot([0, 1, 0], g.uniform(-.1, .1)))
     au1(.10); charpente(m, g, lambda u: au1(.46)); planches(m, g, au1)
     if n == 1: pierres_du_toit(m, g, au1)
-    au1(.97); cour(m, g); tas(m, 3.10, -.72, .60, .46, g, (.13, .135, .17), 18 if n < 3 else 11); roue(m, (-3.34, .52, .20), .54, (1, .28, .10), g); caisse(m, -2.35, 0, .75, .25, .46, g)
+    au1(.97); cour(m, g); charbon(m, 3.10, -.72, .58, .44, g, n=40 if n < 3 else 28); roue(m, (-3.34, .52, .20), .54, (1, .28, .10), g); caisse(m, -2.35, 0, .75, .25, .46, g)
     if n > 1: deux(m, g, au2, n)
     if n > 2: trois(m, g, E)
     m.o = 0.; m.t = (1, 1, 1)
@@ -107,7 +107,7 @@ def deux(m, g, e, n):
     """Étape 1 : les murs. 2 : la charpente. 3 : la couverture. 4 : la cheminée, la meule, l'enseigne."""
     fin = lambda t: pente(2.05 - t) - .10; m.t = NEUVE; e(1, .1); mur(m, (-3.32, ZM + .2), (-3.32, .42), .42, lambda t: fin(t - .2), g, trous=((.75, 1.40, 1.0, 1.75),), cel=(.44, .32) if n < 3 else (.50, .36), pierres=0); e(1, .5); mur(m, (3.32, .42), (3.32, ZM + .2), .42, lambda t: fin(1.63 - t), g, cel=(.44, .32) if n < 3 else (.50, .36), pierres=0); m.t = (1, 1, 1)
     m.t = (.98, .80, .60)                                                        # des poteaux équarris sur des dés de pierre, de chaque côté de la cour
-    for x in (-3.45, 3.45): e(2, .1); m.t = NEUVE; pierre(m, (x, .12, ZP), (.24, .26, .24), g, 1, .08, .04, 'mur', np.eye(3)); m.t = (.98, .80, .60); e(2, .2); planche(m, (x, .3, ZP), (x, pente(ZP) - .06, ZP), .21, .21, g, haut=(0, 0, 1)); planche(m, (x, 1.6, ZP), (x * .80, pente(ZP) - .05, ZP), .12, .13, g, haut=(0, 0, 1))
+    for x in (-3.45, 3.45): e(2, .1); m.t = NEUVE; LOIN[0] or pierre(m, (x, .12, ZP), (.24, .26, .24), g, 1, .08, .04, 'mur', np.eye(3)); m.t = (.98, .80, .60); e(2, .2); planche(m, (x, .3, ZP), (x, pente(ZP) - .06, ZP), .21, .21, g, haut=(0, 0, 1)); planche(m, (x, 1.6, ZP), (x * .80, pente(ZP) - .05, ZP), .12, .13, g, haut=(0, 0, 1))
     e(2, .45); planche(m, (-3.75, pente(ZP) - .02, ZP), (3.75, pente(ZP) - .02, ZP), .20, .22, g)
     for x in (-3.6, 3.6): e(2, .6); planche(m, (x, pente(-.16) + .02, -.16), (x, pente(2.55) + .02, 2.55), .10, .20, g); planche(m, (x, pente(2.45), 2.45), (x, 2.70, 3.35), .10, .18, g)
     # l'appentis à charbon, à droite de l'écran : ouvert devant, on voit le tas noir
@@ -115,9 +115,10 @@ def deux(m, g, e, n):
     for z in (Z0, Z1): e(2, .75); m.t = (.90, .78, .66); perche(m, (X0 + .1, -.4, z), (X0 + .1, 1.62, z), .08, g)
     e(2, .85); perche(m, (X0 + .1, 1.62, Z0 - .15), (X0 + .1, 1.62, Z1 + .15), .07, g); e(3, .72)
     for i in range(3): planche(m, (X0 + .06, .25 + .42 * i, Z0), (X0 + .06, .25 + .42 * i, Z1), .36, .04, g, haut=(1, 0, 0))
+    for i in range(2): planche(m, (X0 + .06, .22 + .30 * i, Z0 - .04), (X1 + .02, .24 + .30 * i, Z0 - .04), .27, .05, g)
     e(3, .80); z = Z0 - .22
     while z < Z1 + .2: l = g.uniform(.22, .33) * (2 if LOIN[0] else 1); m.t = tuple(np.array([.70, .64, .58]) * g.uniform(.76, 1.12)); planche(m, (X1 - .02, 2.36, z + l / 2), (X0 - .18 - g.uniform(0, .18), 1.60, z + l / 2 + g.normal(0, .02)), l - .012, .04, g); z += l
-    e(4, .1); tas(m, -4.25, .38, .82, .88, g, (.12, .125, .16), 18 if n < 3 else 12, (.10, .18))
+    e(4, .1); charbon(m, -4.25, .38, .82, .84, g, n=26 if n < 3 else 16, k=8)
     # les bardeaux : par-dessus les planches, du bas vers le faîte ; la hotte passe au travers
     te = (.36, .43, .54); Lx = 3.86; B = lambda y, z, x: (x, y, z); ZF = 2.42; YF = pente(ZF) + .16; H_ = lambda y, k: np.interp(y, [q[0] for q in HOTTE], [q[k] for q in HOTTE]); passe = lambda x, y, z: not (abs(x - FX) < H_(y, 3) - .10 and z > H_(y, 2) - H_(y, 4) + .06); bardeaux(m, B(pente(-.22) + .15, -.22, -Lx), B(pente(-.22) + .15, -.22, Lx), B(YF, ZF, Lx), B(YF, ZF, -Lx), 20 if n < 3 else 17, 7, g, te, passe, lambda v: e(3, .05 + .65 * v))
     bardeaux(m, B(2.62, 3.45, Lx), B(2.62, 3.45, -Lx), B(YF, ZF, -Lx), B(YF, ZF, Lx), 11, 3, g, te, ordre=lambda v: e(3, .5 + .2 * v)); e(3, .9); m.t = (.44, .40, .38)
@@ -157,7 +158,7 @@ def trois(m, g, E):
             k = (i + 1) % n; u = (i * 5 % n) / n; E(1 if J < 2 else 2 if J < 4 else 3, .3 + .2 * J + .3 * u if J < 2 else .5 * (J % 2) + .4 * u if J < 4 else .33 * (J - 4) + .3 * u); m.nappes.add(len(m.F))
             m.t = tuple(np.array((1.10, .92, .74) if j else NEUVE) * g.uniform(.86, 1.06) * (.62 if J > 5 else 1)); m.ajoute([P_[j][i], P_[j + 1][i], P_[j + 1][k], P_[j][k]], [[0, 1, 2, 3]], [[(i * .55, prof[j][0]), (i * .55, prof[j + 1][0]), (i * .55 + .55, prof[j + 1][0]), (i * .55 + .55, prof[j][0])]], 'mur')
     E(1, .1); m.t = tuple(np.array(W.DALLE) * .9)
-    for i in range(0, 11, 1 + LOIN[0]): a = 2.9 + i * .37; q = 1.62 + .10 * (i % 2); X, Z = x + math.cos(a) * q, z + math.sin(a) * q; pierre(m, (X, float(W.lieu.hauteur(X, Z)) - .01, Z), (.33, .08, .28), g, 1, .2, .07, 'roche', rot([0, 1, 0], -a))
+    for i in range(0, 11, 1 + 2 * LOIN[0]): a = 2.9 + i * .37; q = 1.62 + .10 * (i % 2); X, Z = x + math.cos(a) * q, z + math.sin(a) * q; pierre(m, (X, float(W.lieu.hauteur(X, Z)) - .01, Z), (.33, .08, .28), g, 1, .2, .07, 'roche', rot([0, 1, 0], -a))
     # la bouche de coulée : une niche noire, une langue de fonte rouge, sa rigole
     a = -math.pi / 2 - .12; d = np.array([math.cos(a), 0, math.sin(a)]); s = np.array([-d[2], 0, d[0]]); o = np.array([x, y, z]); E(2, .6)
     for u in (-1, 1): m.t = NEUVE; pierre(m, o + d * 1.24 + s * u * .37 + [0, .32, 0], (.13, .36, .16), g, 1, .08, .04, 'mur', rot([0, 1, 0], -a))
@@ -166,10 +167,10 @@ def trois(m, g, E):
     for h in (1.02, 1.95, 2.82):
         E(4, .2); r = np.interp(h, [q[0] for q in prof], [q[1] for q in prof]) + .045; m.t = FER; q = [[(x + math.cos(b) * r, y + h + e, z + math.sin(b) * r) for b in np.arange(n) / n * 6.2832 + .24] for e in (-.05, .05)]; m.ajoute(q[0] + q[1], [[i, n + i, n + (i + 1) % n, (i + 1) % n] for i in range(n)], None, 'uni')
     E(4, .7)
-    K = 7 if LOIN[0] else 11
+    K = 6 if LOIN[0] else 11
     for i in range(K): b = i / K * 6.2832; m.t = tuple(np.array(NEUVE if i % 3 else VIEILLE) * g.uniform(.72, .95)); pierre(m, (x + math.cos(b) * .76, y + 3.06, z + math.sin(b) * .76), (.17, .13, 2.5 / K), g, 1, .15, .06, 'mur', rot([0, 1, 0], -b))
-    E(7, .7); k = 10; a = len(m.V); nappe(m, [(x, y + 3.02, z)] + [(x + math.cos(b) * .66, y + 2.93, z + math.sin(b) * .66) for b in np.arange(k) / k * 6.2832], [[0, 1 + (i + 1) % k, 1 + i] for i in range(k)]); m.T[a] = (1.75, .80, .20); m.T[a + 1:a + 1 + k] = [(1.30, .34, .10)] * k
-    for i in range(5 if LOIN[0] else 15): b, q = g.uniform(0, 6.3), .56 * math.sqrt(g.random()); m.t = (.24, .20, .20) if i % 3 else BRAISE2; pierre(m, (x + math.cos(b) * q, y + 3.01, z + math.sin(b) * q), (.11, .07, .09), g, 1, .2, .15, 'uni', rot([0, 1, 0], b))
+    E(7, .7); k = 10; a = len(m.V); nappe(m, [(x, y + 3.02, z)] + [(x + math.cos(b) * .66, y + 2.93, z + math.sin(b) * .66) for b in np.arange(k) / k * 6.2832], [[0, 1 + (i + 1) % k, 1 + i] for i in range(k)]); m.T[a] = (1.55, .62, .16); m.T[a + 1:a + 1 + k] = [(.80, .24, .11)] * k
+    for i in range(9 if LOIN[0] else 46): b, q = i * 2.39996, .64 * math.sqrt((i + .6) / (9 if LOIN[0] else 46)); eclat(m, (x + math.cos(b) * q, y + 3.035 - .10 * q, z + math.sin(b) * q), g.uniform(.055, .095) * (1.9 if LOIN[0] else 1), g, BRAISE2 if g.random() > .30 + q else (.23, .19, .20), 'uni')
     # la passerelle : on y monte le minerai et le charbon
     A, B = np.array([4.62, 0, 2.75]), np.array([x + .06, y + 2.93, z + .92]); A[1] = float(W.lieu.hauteur(A[0], A[2])) + .05; m.t = (.86, .70, .52); w = np.array([.38, 0, 0]); E(5, .1)
     for t in (.42, .74): C = A + (B - A) * t; X = float(W.lieu.hauteur(C[0], C[2])); [perche(m, C + w * s_ * 1.25 + [0, X - C[1] - .2, 0], C + w * s_ - [0, .05, 0], .065, g) for s_ in (-1, 1)]; perche(m, (C[0] - .47, X + .35, C[2]), (C[0] + .42, C[1] - .3, C[2]), .04, g)
@@ -187,10 +188,11 @@ def trois(m, g, E):
     for i in range(0, 3, 1 + LOIN[0]): planche(m, (X - .85, Y0 + .02 + i * .20, Z - .54), (X + .85, Y0 + .02 + i * .20, Z - .54), .15, .03 + .05 * LOIN[0], g, haut=(0, .8, -.6))
     te = (.42, .49, .60)
     for s_ in (-1, 1): bardeaux(m, (X - s_ * 1.08, Y0 + .60, Z - s_ * .82) if s_ > 0 else (X + 1.08, Y0 + .60, Z + .82), (X + s_ * 1.08, Y0 + .60, Z - s_ * .82) if s_ > 0 else (X - 1.08, Y0 + .60, Z + .82), (X + s_ * 1.08, Y0 + 1.12, Z), (X - s_ * 1.08, Y0 + 1.12, Z), 6, 2, g, te, ordre=lambda v: E(6, .6 + .3 * v))
-    # la grille de fer forgée pour la porte du village, appuyée au poteau
-    E(7, .0); c0 = np.array([-3.62, .03, -1.95]); u, v = np.array([.92, 0, .39]), np.array([.10, 1.75, .26]); m.t = FER
-    for i in range(5): planche(m, c0 + u * i * .25, c0 + u * i * .25 + v * (1.12 if i % 2 == 0 else 1.02), .035, .035, g, mat='uni')
-    for t in (.18, .80): planche(m, c0 - u * .05 + v * t, c0 + u * 1.05 + v * t, .06, .03, g, haut=(0, .15, -1), mat='uni')
+    # la grille du village, en cours : appuyée à l'appentis, deux barreaux manquent encore, ils attendent par terre
+    E(7, .0); y = float(W.lieu.hauteur(-4.3, -1.15)); c0 = np.array([-4.98, y, -1.20]); u, v = np.array([1.22, 0, .02]), np.array([0, 1.50, .52]); m.t = tuple(np.array(FER) * .62)
+    for i in (0, 1, 3, 5): planche(m, c0 + u * i * .2, c0 + u * i * .2 + v * (1.10 if i in (0, 5) else 1.0), .042, .042, g, mat='uni')
+    for t in (.14, .80): planche(m, c0 - u * .02 + v * t, c0 + u * 1.02 + v * t, .065, .03, g, haut=(0, .33, -1), mat='uni')
+    for i in range(2 - LOIN[0]): planche(m, (-4.75 + .1 * i, y + .03, -1.50 - .13 * i), (-3.35 + .16 * i, y + .04, -1.62 - .10 * i), .042, .042, g, mat='uni')
 
 
 if __name__ == '__main__':

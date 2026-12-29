@@ -7,17 +7,17 @@ La forge, à tous ses états, au format demandé par la session du jeu (29/12/20
 
 | Fichier | De près | De loin | Poids |
 |---|---|---|---|
-| forge-0 | 3 934 triangles | 720 | 71 Ko |
-| forge-1 | 3 607 | 780 | 71 Ko |
-| forge-2 | 4 587 | 1 224 | 92 Ko |
-| forge-3 | 4 759 | 1 482 | 99 Ko |
+| forge-0 | 3 934 triangles | 720 | 67 Ko |
+| forge-1 | 3 471 | 769 | 67 Ko |
+| forge-2 | 4 464 | 1 207 | 87 Ko |
+| forge-3 | 4 748 | 1 490 | 97 Ko |
 
 ## Ce qui change
 
 1. Ruine : la hotte ouverte, des poutres brûlées, une roue de charrette dans l'herbe.
 2. Niveau 1 : un toit de planches lestées de pierres, le foyer rallumé.
 3. Niveau 2 : des bardeaux, une haute cheminée coiffée, l'appentis à charbon, la meule. Les planches du niveau 1 restent dessous.
-4. Niveau 3 : un bas fourneau rond, sa gueule rouge vue d'en haut, une passerelle, un lanterneau, la grille du village. Pas de roue à eau, le lac est trop loin.
+4. Niveau 3 : un bas fourneau rond, sa gueule rouge vue d'en haut, une passerelle, un lanterneau, la grille du village en cours, appuyée à l'appentis. Pas de roue à eau, le lac est trop loin.
 
 ## Brancher
 

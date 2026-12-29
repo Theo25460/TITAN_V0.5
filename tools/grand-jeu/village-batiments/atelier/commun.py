@@ -136,6 +136,24 @@ def tas(m, x, z, r, h, g, te, n=26, t=(.09, .17), mat='roche', etire=1.):
     m.t = (1, 1, 1)
 
 
+def eclat(m, c, s, g, te, mat='roche'):
+    """Un morceau cassé : trois ou quatre facettes inégales, chacune sa teinte. Le dessous ne se voit pas."""
+    n = 3 if s < .05 or LOIN[0] else int(g.integers(3, 5)); a = g.uniform(0, 6.3); b = [(c[0] + math.cos(a + (i + g.uniform(-.25, .25)) / n * 6.2832) * s * g.uniform(.7, 1.25), c[1] - s * .45, c[2] + math.sin(a + (i + g.uniform(-.25, .25)) / n * 6.2832) * s * g.uniform(.6, 1.1)) for i in range(n)]; h = (c[0] + g.uniform(-.45, .45) * s, c[1] + s * g.uniform(.35, .75), c[2] + g.uniform(-.45, .45) * s)
+    for i in range(n): m.t = tuple(np.array(te) * g.uniform(.65, 1.5)); m.ajoute([b[i], h, b[(i + 1) % n]], [[0, 1, 2]], None, mat)
+
+
+def charbon(m, x, z, r, h, g, te=(.11, .115, .15), n=44, k=9):
+    """Un tas de charbon : une butte cabossée et beaucoup de petits morceaux, les plus gros roulés en bas."""
+    y0 = float(W.lieu.hauteur(x, z)); k = 5 if LOIN[0] else k; n = n // 6 if LOIN[0] else n; f = lambda q: h * max(-.12, 1 - q ** 1.35)
+    R = [[(x, y0 + h * .95, z)]] + [[(x + math.cos(b) * q * r * g.uniform(.86, 1.14), y0 + f(q) + g.uniform(-.05, .05), z + math.sin(b) * q * r * g.uniform(.86, 1.14)) for b in (np.arange(k) + .5 * j) / k * 6.2832] for j, q in enumerate((.36, .72, 1.06))]
+    for j in range(3):
+        for i in range(k):
+            A, B, C, D = R[j][i % len(R[j])], R[j][(i + 1) % len(R[j])], R[j + 1][(i + 1) % k], R[j + 1][i]
+            for t in ([[A, C, D]] if j == 0 else [[A, B, D], [B, C, D]]): m.t = tuple(np.array(te) * g.uniform(.6, 1.35)); m.ajoute(t, [[0, 1, 2]], None, 'roche')
+    for i in range(n): a, q = g.uniform(0, 6.3), math.sqrt(g.random()) * 1.22; eclat(m, (x + math.cos(a) * r * q, y0 + max(.02, f(q)) + .015, z + math.sin(a) * r * q), g.uniform(.035, .075) * (.8 + .5 * q) * (2 if LOIN[0] else 1), g, te)
+    m.t = (1, 1, 1)
+
+
 # la caméra du jeu regarde toujours vers le lac : d'où elle peut être, vue d'une pierre
 YEUX = np.array([(math.sin(a) * math.cos(b), math.sin(b), -math.cos(a) * math.cos(b)) for a in np.radians(np.linspace(-40, 40, 9)) for b in np.radians(np.linspace(14, 64, 6))])
 def ecrire(nom, site, m, trou=None, suite=''):
