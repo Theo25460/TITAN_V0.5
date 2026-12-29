@@ -45,6 +45,8 @@ def bras_(p, k, b, a, paume, q=1., doigts=POING):
 
 # Le bâton : la longueur sous la main (m), l'écart sur le côté, et où il se plante devant soi, à l'arrêt puis en marchant.
 BATON = dict(isaure=(1.02, .40, .30, .46), odile=(1.00, .40, .30, .46), anselme=(.89, .36, .27, .40), gil=(1.12, .42, .30, None), ruben=(1.16, .42, .30, .46), voutee=(.92, .34, .34, .40))
+POING_BATON = POING * np.array([[.8], [.78], [.78], [.78], [.78]])              # les doigts font le tour du bois, sans se refermer sur eux-mêmes
+CREUX_BATON = np.array([-.006, .026, 0.])                                      # de là où la main se place au milieu de la boucle des doigts, en mètres, dans le geste « debout »
 MONDE = {}                                                                     # par personne : combien de mètres vaut une unité, et la hauteur du sol
 
 
@@ -73,7 +75,7 @@ def planter(qui, c, p, t, va):
     if qui in M.NEUFS:
         bout, poing = np.array([x, y, sol + leve]), np.array([x, main, sol + leve + math.sqrt(lg ** 2 - d ** 2)])
         u_ = (poing - bout) / lg
-        return M.saisir(c, p, 'R', qui, M.en_metres(qui, poing), (u_[0], u_[2], -u_[1]), (.05, -.1, 1), (-.8, -.6, -.8))
+        return M.saisir(c, p, 'R', qui, M.en_metres(qui, poing), (u_[0], u_[2], -u_[1]), (.05, -.1, 1), (-.8, -.6, -.8), doigts=POING_BATON if qui == 'voutee' else None)
     bout, poing = np.array([x, y, sol + leve]), np.array([x, main, sol + leve + math.sqrt(lg ** 2 - d ** 2)])
     u_ = (poing - bout) / lg
     n = np.array([1., 0, 0])
@@ -663,21 +665,21 @@ def masque(d, n):
 
 def branche(v, d, c, R):
     """Un bâton de marche, dans la posture de pose : il suit la main droite, dont le geste « debout » le tient droit."""
-    import isaure_corps as I
     from ombres_village import endroit, ligne, tube
     i, ech = NOMS.index('hand_R'), v.c.ech
     v.c.poser(G.droit(v.c))
-    M0, o = TR.etat(v.c)[0][PRIS][i], I.poignee(v.c, 'R')
+    L0, T0 = (q[PRIS][i] for q in TR.etat(v.c))
+    M0, o = L0, T0 + L0 @ M.FIN['voutee']['off']['R']                            # le creux du poing fermé, là où la main vient se placer ; pas celui de la main ouverte
     bas = BATON['voutee'][0]
     P_, t = ligne([(0, 0, -bas), (.010, .004, -.55), (-.008, -.006, -.15), (.006, .004, .10), (.016, .010, .30), (.050, .016, .385)], 9)
-    V, N, F = tube(P_ / ech, np.interp(t, [0, .5, .9, 1], [.0125, .0155, .019, .026]) / ech, 6)
+    V, N, F = tube(P_ / ech, np.interp(t, [0, .5, .9, 1], [.0125, .0142, .019, .026]) / ech, 6)
     Q = M0 @ R.T
     P3 = d['P'][d['F'][:, 0]] if len(d['P']) == len(d['V']) else d['P']
     u = d['U'][d['F'][P3 == list(d['parts']).index('ceinture')]].reshape(-1, 2)
     u = np.repeat(np.median(u, 0)[None], len(V), 0)
     W = np.zeros((len(V), len(NOMS)), np.float32)
     W[:, i] = 1
-    V, N = o + V @ Q.T, N @ Q.T
+    V, N = o + (V + CREUX_BATON / ech) @ Q.T, N @ Q.T
     return V, N, np.c_[u[:, 0], 1 - u[:, 1]], endroit(V, N, F), W
 
 
