@@ -1,4 +1,3 @@
-// Repris tel quel de claude/finition-visuelle (commit 0b299abf9), tools/grand-jeu/village-habitants/outils.mjs. Le corriger là-bas, puis le recopier ici.
 // Les outils de ces habitants, écrits comme ceux de village/jeu/outils.mjs (même classe Forme, même sens : y suit le manche, vers le haut du poing). Formes tracées par le code.
 // manche : l'outil suit un nœud (place et orientation). charge : il se tient entre prise_R et prise_L, face à soi. pend : il pend à un nœud, toujours d'aplomb.
 // PORTE dit ce que chacun tient, et à quel nœud, pendant les gestes « outil » et « outil_marche ».
@@ -8,7 +7,7 @@ export const PORTE = {
   tomaz: deux(["poutre_epaule", "epaule_R"]), odile: deux(["baton_route", "manche_R"], ["panier_pommes", "prise_L"]), sacha: deux(["lanterne", "prise_R"]), gil: { outil: [["rame", "manche_R"]], outil_marche: [["rame_epaule", "manche_R"]] }, anselme: deux(["canne_appui", "manche_R"], ["cahier", "poitrine"]),
   ruben: { ...deux(["perche", "manche_R"]), cor: [["cor", "manche_R"]], longue_vue: [["longue_vue", "manche_R"]], entailler: [["couteau", "manche_R"]] },
   solene: { ...deux(["panier_herbes", "prise_L"]), piler: [["pilon", "manche_R"]], verser: [["cruche", "manche_R"]], cueillir: [["serpe", "manche_R"], ["brins", "manche_L"]], bander: [["bande", "manche_L"]] },
-  basile: { ...deux(["plateau", "prise_L"]), tonneau: [["chope", "manche_L"]], remuer: [["cuillere", "manche_R"]], essuyer: [["chiffon", "prise_R"]], trancher: [["couteau_pain", "manche_R"]] },
+  basile: { ...deux(["plateau", "prise_L"]), tonneau: [["chope", "manche_L"]], remuer: [["cuillere", "manche_R"]], essuyer: [["chiffon", "prise_R"]], trancher: [["couteau_pain", "manche_R"]], enfourner: [["pelle_pain_pleine", "manche_R"]] },
   thais: { ...deux(["masse", "manche_R"], ["pince", "manche_L"]), forger: [["masse", "manche_R"], ["pince_fer", "manche_L"]], tremper: [["pince_fer", "manche_R"]], limer: [["lime", "manche_R"]], attiser: [["tisonnier", "manche_R"]] },
   cyprien: { ...deux(["rouleaux", "epaule_R"]), peser: [["balance", "prise_L"]], deplier: [["etoffe"]] },
   maia: { ...deux(["luth", "luth"]), luth_assis: [["luth", "luth"]], accorder: [["luth", "luth"]], flute: [["flute", "manche_R"]] },
@@ -17,6 +16,8 @@ export const PORTE = {
   aventurier_1: { bequille: [["bequille", "bequille_R"]], bequille_marche: [["bequille", "bequille_R"]] }, aventurier_2: { bequille: [["bequille", "bequille_R", 1.045]], bequille_marche: [["bequille", "bequille_R", 1.045]] },
   nine: { ...deux(["poupee", "prise_L"]), fleurs: [["bouquet", "manche_L"]] },
 };
+// PARURE : ce qui reste sur la personne pendant tous les gestes. Les lunettes d'Anselme sont sur son nez, remontées sur son front, ou perdues : au jeu de montrer l'un, l'autre, ou rien, selon sa phrase.
+export const PARURE = { anselme: { nez: ["lunettes", "head"], front: ["lunettes_front", "head"] } };
 // OUVRAGE : ce que chacun travaille, et qui doit être là. Posé aux pieds de la personne, tourné comme elle (x à sa gauche, y en haut, z devant). Sans lui, le geste se ferait dans le vide : ne jamais jouer l'un sans l'autre.
 export const OUVRAGE = {
   chauffer: "brasero", entailler: "poteau", piler: "table_mortier", verser: "table_bol", cueillir: "massif", tonneau: "tonneau", remuer: "marmite", essuyer: "table", trancher: "table_pain",
@@ -58,6 +59,16 @@ export const modeles = (T) => {
   const S = (o, c, x, y, z, a, b, d, ry = 0, n = 12, m = 8) => o.pousse(new T.SphereGeometry(1, n, m), c, M(a, b, d, ry, x, y, z));
   const anneau = (o, x, y, z, r, e, c, n = 16) => o.pousse(new T.TorusGeometry(r, e, 6, n), c, new T.Matrix4().makeRotationX(Math.PI / 2).setPosition(x, y, z));
   const LAITON = [0.56, 0.42, 0.20], NOIR = [0.13, 0.125, 0.13], ACIER = [0.46, 0.48, 0.51], BRAISE = [1.0, 0.42, 0.12], PIERRE = [0.42, 0.40, 0.36], VERT = [0.24, 0.33, 0.17], LIN = [0.66, 0.62, 0.53], EAU = [0.16, 0.26, 0.28], GRES = [0.47, 0.33, 0.24];
+  // deux verres ronds cerclés de laiton, un pont, deux branches jusqu'aux oreilles ; un reflet clair dit qu'il y a du verre. q place un point dans le repère de la tête
+  const OR = [0.36, 0.24, 0.09];
+  const lunettes = (o, q) => {
+    const arc = (cx, r, e, a0, a1, n, c) => { for (let i = 0; i < n; i++) { const p = (k) => { const a = a0 + ((a1 - a0) * k) / n; return q(cx + r * Math.cos(a), 0.033 + r * Math.sin(a), 0.115 - Math.abs(cx + r * Math.cos(a)) * 0.16); }; o.tige(p(i - 0.06), p(i + 1.06), e, c, e, 5); } };
+    for (const s of [-1, 1]) {
+      arc(s * 0.0285, 0.0205, 0.0021, 0, Math.PI * 2, 18, OR); arc(s * 0.0285, 0.0135, 0.0011, 1.9, 2.7, 3, [0.86, 0.90, 0.92]);
+      o.tige(q(s * 0.0488, 0.037, 0.107), q(s * 0.068, 0.040, 0.090), 0.0021, OR, 0.0021, 5).tige(q(s * 0.068, 0.040, 0.090), q(s * 0.082, 0.036, 0.004), 0.0021, OR, 0.0018, 5);
+    }
+    return o.tige(q(-0.0085, 0.037, 0.114), q(0, 0.0405, 0.1175), 0.0022, OR, 0.0022, 5).tige(q(0, 0.0405, 0.1175), q(0.0085, 0.037, 0.114), 0.0022, OR, 0.0022, 5);
+  };
   // la béquille que Tomaz a taillée : un pied, deux montants cintrés, une poignée de cuir, un coussin de peau. q place un point : x en travers, y le long (0 à la poignée), z vers l'avant
   const canne = (o, q) => {
     const F = [0.44, 0.33, 0.22], E = [[-0.46, 0.016], [-0.31, 0.022], [-0.14, 0.050], [0, 0.0605], [0.20, 0.070], [0.425, 0.079]];
@@ -91,6 +102,8 @@ export const modeles = (T) => {
     rame_epaule: { manche: 1, f: (o) => rame(o, -0.42) },
     // une poutre équarrie à la hache : arêtes rabattues, faces qui ondulent, fil du bois, bouts en cernes
     poutre_epaule: { manche: 1, f: poutre },
+    lunettes: { manche: 1, f: (o) => lunettes(o, (x, y, z) => [x, y, z]) },
+    lunettes_front: { manche: 1, f: (o) => lunettes(o, (x, y, z) => [x, 0.093 + (y - 0.033) * 0.86 + (z - 0.115) * 0.30, 0.131 - (y - 0.033) * 0.50 + (z - 0.115) * 0.93]) },
     cahier: { manche: 1, f: (o) => o.bloc(0, 0, 0, 0.185, 0.245, 0.030, [0.30, 0.21, 0.16]).bloc(0.004, 0, 0, 0.183, 0.232, 0.022, [0.78, 0.73, 0.60]).bloc(-0.05, 0, 0.001, 0.014, 0.247, 0.032, [0.52, 0.40, 0.25]) },
     lanterne: { pend: 1, f: (o) => { o.tige([-0.05, -0.12, 0], [0, 0, 0], 0.005, [0.15, 0.13, 0.11]).tige([0.05, -0.12, 0], [0, 0, 0], 0.005, [0.15, 0.13, 0.11]).tige([0, -0.165, 0], [0, -0.115, 0], 0.088, [0.15, 0.13, 0.11], 0.045, 8).tige([0, -0.345, 0], [0, -0.165, 0], 0.056, [1.0, 0.78, 0.42], 0.056, 8).tige([0, -0.370, 0], [0, -0.340, 0], 0.084, [0.15, 0.13, 0.11], 0.080, 8); for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) o.tige([x * 0.05, -0.345, z * 0.05], [x * 0.05, -0.165, z * 0.05], 0.006, [0.15, 0.13, 0.11]); return o; } },
     panier_pommes: { pend: 1, f: (o) => { o.tige([0, -0.40, 0], [0, -0.22, 0], 0.13, OSIER, 0.185, 14).tige([0, -0.225, 0], [0, -0.205, 0], 0.190, BOIS, 0.190, 14).tige([-0.18, -0.21, 0], [-0.09, -0.03, 0], 0.011, BOIS).tige([0.18, -0.21, 0], [0.09, -0.03, 0], 0.011, BOIS).tige([-0.09, -0.03, 0], [0.09, -0.03, 0], 0.012, BOIS);
@@ -136,6 +149,8 @@ export const modeles = (T) => {
     // la brosse du cheval : le dos dans la paume, les crins contre le poil (brosser)
     brosse: { pend: 1, f: (o) => { o.bloc(0, 0, 0.012, 0.175, 0.080, 0.022, BOIS).bloc(0, 0, 0.032, 0.162, 0.070, 0.020, [0.74, 0.62, 0.40]); return o.bloc(0, 0, -0.006, 0.050, 0.086, 0.008, [0.36, 0.22, 0.13]); } },
     chiffon: { pend: 1, f: (o) => { for (const [x, y, z, a, b, r] of [[0, -0.034, 0.02, 0.115, 0.014, 0.2], [0.055, -0.030, 0.055, 0.060, 0.018, 0.9], [-0.060, -0.030, 0.045, 0.055, 0.016, -0.7], [0.01, -0.028, -0.055, 0.075, 0.015, 0.1]]) S(o, [0.68, 0.64, 0.55], x, y, z, a, b, 0.055, r, 10, 6); return o.bloc(0.02, -0.037, 0.10, 0.17, 0.007, 0.05, [0.30, 0.38, 0.46], 0.15); } },
+    pelle_pain: { manche: 1, f: (o) => o.tige([0, -0.24, 0], [0, 0.96, 0], 0.015, CLAIR, 0.013).bloc(0, 1.13, 0, 0.27, 0.36, 0.016, CLAIR) },
+    pelle_pain_pleine: { manche: 1, f: (o) => o.tige([0, -0.24, 0], [0, 0.96, 0], 0.015, CLAIR, 0.013).bloc(0, 1.13, 0, 0.27, 0.36, 0.016, CLAIR).pousse(new T.SphereGeometry(1, 12, 8), [0.74, 0.62, 0.43], new T.Matrix4().makeScale(0.115, 0.115, 0.060).setPosition(0, 1.12, 0.045)) },
     couteau_pain: { manche: 1, f: (o) => o.tige([0, -0.060, 0], [0, 0.060, 0], 0.013, BOIS, 0.012).bloc(0, 0.066, 0, 0.018, 0.012, 0.032, FER).bloc(0, 0.185, -0.006, 0.004, 0.235, 0.032, ACIER) },
     plateau: { pend: 1, f: (o) => { o.tige([0.01, 0.036, 0.02], [0.01, 0.050, 0.02], 0.185, BOIS, 0.190, 20); anneau(o, 0.01, 0.054, 0.02, 0.187, 0.009, CLAIR, 20); chope(o, -0.075, 0.050, 0.075, 2.4); chope(o, 0.095, 0.050, 0.080, 0.5); chope(o, 0.03, 0.050, -0.085, -1.2); return miche(o, -0.085, 0.088, -0.045, 0.7, 0.62); } },
     // --- Thaïs

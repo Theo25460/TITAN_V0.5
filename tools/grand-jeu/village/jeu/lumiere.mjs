@@ -165,7 +165,7 @@ export function eau(uC) {
 }
 
 // ---------------------------------------------------------------- les habitants
-const GENS_V = /* glsl */ `
+export const GENS_V = /* glsl */ `
 uniform float uGonfle; uniform vec3 uCapuche;
 #include <common>
 #include <skinning_pars_vertex>

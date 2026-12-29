@@ -1,0 +1,27 @@
+// Les habits et la peau, deuxième façon : la même lumière que le reste du village (lumiere.mjs), mais chaque matière lui répond à sa manière.
+// Le relief des plis est une vraie image ; la peau laisse passer un peu de jour au bord de l'ombre, le cuir luit, la laine a un duvet, les cheveux brillent en long, l'œil garde un point clair.
+// Un liseré de ciel détache chacun du sol, un peu plus fort quand on le regarde de loin et de haut.
+import * as T from "../../chapitre-1/lib/three.mjs"; import * as L from "./lumiere.mjs";
+export const SORTES = ["peau", "oeil", "poil", "cuir", "laine", "lin"];
+// la matière voyage dans un nombre par point : 0 peau, 1 œil, 2 poil, 3 cuir, 4 laine, 5 lin (divisé par 8)
+export const HABITS = /* glsl */ `
+vec3 habit(vec3 alb, vec3 ng, vec3 n, float sorte){
+  float k = floor(sorte * 8. + .5); vec3 V = normalize(cameraPosition - vP), H = normalize(uSol + V); float peau = step(k, .5), oeil = step(abs(k - 1.), .5), poil = step(abs(k - 2.), .5), cuir = step(abs(k - 3.), .5), laine = step(abs(k - 4.), .5);
+  float nl = dot(n, uSol), nv = max(dot(n, V), 0.), nh = max(dot(n, H), 0.), s = ombre(vP, ng, .05), lu = dot(alb, vec3(.3, .55, .15)), loin = smoothstep(9., 34., distance(cameraPosition, vP));
+  alb = max(mix(vec3(lu), alb, mix(1.14, .98, peau) + .10 * loin), 0.) * mix(1.34, .90, smoothstep(.06, .46, lu)); s *= nuage(vP.xz);
+  float d = max(nl, 0.), w = clamp((nl + .32) / 1.32, 0., 1.); vec3 jour = vec3(d); jour = mix(jour, vec3(w * w * .55 + d * .45) + vec3(.20, .055, .02) * smoothstep(-.35, .05, nl) * smoothstep(.55, .05, nl), peau); jour = mix(jour, vec3(w * .35 + d * .65), max(laine, poil * .6));
+  vec3 ciel = autour(n), c = alb * (uSolC * .92 * jour * s + ciel * (.70 + .22 * nv) + lueur(vP, n));
+  // ce qui luit
+  c += uSolC * s * (peau * .055 * pow(nh, 22.) + cuir * .17 * pow(nh, 26.) + poil * (.05 + alb * 1.1) * .5 * pow(nh, 14.) + oeil * .9 * pow(nh, 160.)) + ciel * (cuir * .10 + peau * .035 + poil * .05) * pow(1. - nv, 4.) + ciel * oeil * .05;
+  // le duvet de la laine, et le liseré
+  float b = 1. - nv; c += alb * (uSolC * s * .5 + ciel) * laine * pow(b, 2.4) * .55; c += (ciel * .55 + uSolC * s * .18) * (.25 + alb) * pow(b, 3.2) * mix(.20, .62, loin) * smoothstep(-.35, .35, n.y + .25);
+  return c;
+}`;
+const RELIEF = /* glsl */ `vec3 plis(sampler2D uR, vec2 uvr, vec3 ng, float fort){ vec2 r = texture2D(uR, uvr).ra * 2. - 1.; vec3 px = dFdx(vP), py = dFdy(vP); vec2 ux = dFdx(uvr), uy = dFdy(uvr); vec3 a = cross(py, ng), b = cross(ng, px), tg = a * ux.x + b * uy.x, bt = a * ux.y + b * uy.y; float q = inversesqrt(max(dot(tg, tg), dot(bt, bt)) + 1e-12); return normalize(ng + (tg * r.x - bt * r.y) * q * fort); }`;
+export function villageois(carte, relief) {
+  return L.matiere(L.GENS_V.replace("varying vec2 vU;", "varying vec2 vU; attribute float _mat; varying float vK;").replace("vU = uv;", "vU = uv; vK = _mat;"), HABITS + RELIEF + /* glsl */ `uniform sampler2D uC, uR; uniform float uCligne; uniform vec3 uPaupiere; varying vec2 vU; varying vec3 vN; varying float vK;
+void main(){ vec3 ng = normalize(vN) * (gl_FrontFacing ? 1. : -1.), n = plis(uR, vU, ng, 1.); float k = vK;
+  // la teinte est lue un peu plus floue que la clarté : la compression de l'image fait des carrés de couleur, l'œil ne les voit plus
+  vec3 fin = texture2D(uC, vU).rgb, flou = texture2D(uC, vU, abs(k * 8. - 2.5) < 2. ? 3. : 1.7).rgb, c = flou * dot(fin, vec3(.3, .55, .15)) / max(dot(flou, vec3(.3, .55, .15)), .003); if (abs(k * 8. - 1.) < .5) { c = fin; if (uCligne > .5) { c = uPaupiere * .82; k = 0.; } }
+  gl_FragColor = vec4(finir(habit(c, ng, n, k)), 1.); }`, { uC: L.u(carte), uR: L.u(relief), uCligne: L.u(0), uPaupiere: L.u(new T.Vector3(.4, .22, .15)), uGonfle: L.u(0), uCapuche: L.u(new T.Vector3(8, 9, 0)), uCape: L.u(new T.Vector4(0, 0, 0, 0)) }, {}, { side: T.DoubleSide });
+}

@@ -144,7 +144,7 @@ class Glb:
                 t[:, i] = np.einsum('fba,fb->fa', R[:, p], P[:, i] - P[:, p])
         return l, t
 
-    def maillage(s, nom, V, N, UV, F, J, W, mat, formes=(), couleur=None):
+    def maillage(s, nom, V, N, UV, F, J, W, mat, formes=(), couleur=None, sorte=None, plus=None):
         """V, N en repère Blender, posture de pose. formes : [(nom, dV, dN)]."""
         c = 34962
         W = np.round(W * 255).astype(int)
@@ -154,12 +154,14 @@ class Glb:
                                  JOINTS_0=s.acc(J, 'VEC4', 5121, c), WEIGHTS_0=s.acc(W, 'VEC4', 5121, c, True)), indices=s.acc(F.reshape(-1), 'SCALAR', 5123 if len(V) < 65535 else 5125, 34963), material=mat)
         if couleur is not None:                                               # teinte par point, multipliée à la texture (linéaire)
             p['attributes']['COLOR_0'] = s.acc(np.round(np.clip(np.c_[couleur, np.ones(len(V))], 0, 1) * 65535).astype(int), 'VEC4', 5123, c, True)
+        if sorte is not None:                                                  # la matière de chaque point (peau, œil, poil, cuir, laine, lin), lue par le jeu
+            p['attributes']['_MAT'] = s.acc(np.asarray(sorte) / 8, 'SCALAR', cible=c)
         m = dict(name=nom, primitives=[p])
         if formes:
             p['targets'] = [dict(POSITION=s.acc_forme(d @ K.T, True), **({} if n is None else dict(NORMAL=s.acc_forme(n @ K.T)))) for _, d, n in formes]
             m['weights'], m['extras'] = [0.] * len(formes), dict(targetNames=[q[0] for q in formes])
         s.j['meshes'].append(m)
-        s.j['nodes'].append(dict(name=nom, mesh=len(s.j['meshes']) - 1, skin=0))
+        s.j['nodes'].append(dict(name=nom, mesh=len(s.j['meshes']) - 1, skin=0, **({'extras': plus} if plus else {})))
         s.j['scenes'][0]['nodes'].append(len(s.j['nodes']) - 1)
         return len(s.j['nodes']) - 1
 

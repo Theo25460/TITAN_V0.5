@@ -390,6 +390,9 @@ def manche_et_tronc(o, W, c, A, Wa):
 def cuire(nom):
     import bpy
     import cuisson as K
+    import gens_fins
+    if nom in gens_fins.FINS:
+        return gens_fins.cuire(nom)
     G.TAILLE[nom] = TAILLE[nom]
     v = G.Vivant(nom)
     c = v.c
@@ -781,6 +784,10 @@ def gestes(nom):
     cou, ctr = TB[NOMS.index('neck')][2], TB[NOMS.index('spine')] * [1, 1, 0]
     B1 = elargir(nom, TB, cou, ctr)
     B1[:2] = TB[:2]
+    fin = 'fin' in d
+    if fin:                                                                    # gens_fins.py : la tête et les mains un rien plus présentes, le relief, la matière de chaque point
+        import gens_fins
+        V_fin, B1 = gens_fins.proportions(nom, elargir(nom, d['V'].astype(float), cou, ctr), d['W'], B1, LB, NOMS, None, None)
     for n, (L, T_, ips) in clips.items():
         T2 = T_.copy()
         for i, p in enumerate(PARENTS):
@@ -788,6 +795,8 @@ def gestes(nom):
                 T2[:, i] = T2[:, p] + np.einsum('fab,b->fa', L[:, p] @ LB[p].T, B1[i] - B1[p])
         clips[n] = L, T2, ips
     V, U, W, F_ = elargir(nom, d['V'].astype(float), cou, ctr), d['U'], d['W'], d['F']
+    if fin:
+        V = V_fin
     s = np.array([0, 0, sol])
     J, Wq = TR.quatre(W)
     N_ = TR.normales(V, F_)
@@ -795,11 +804,14 @@ def gestes(nom):
     ao, pli = np.clip(d['a'][..., :1] * 1.12, 0, 1), np.clip(d['n'][..., 2:3] * 2 - 1, 0, 1)
     c = teinter(nom, d['c'], d) * (.30 + .70 * ao) * (.50 + .50 * pli ** 2.2)
     os.makedirs(SORTIE, exist_ok=True)
+    if fin:
+        c, rel = gens_fins.images(sys.modules[__name__], nom, d)
+        Image.fromarray((np.clip(rel, 0, 1) * 255 + .5).astype(np.uint8), 'RGBA').save(os.path.join(SORTIE, nom + '-relief.png'), optimize=True)
     Image.fromarray((TR.srgb(np.clip(c, 0, 1)) * 255 + .5).astype(np.uint8)).save(os.path.join(SORTIE, nom + '.png'), optimize=True)
     g = Glb('TITAN, atelier de finition')
     g.squelette(NOMS, PARENTS, LB, (B1 - s) * ech)
     if jambe is None:
-        g.maillage(nom, (V - s) * ech, N_, np.c_[U[:, 0], 1 - U[:, 1]], F_, J, Wq, g.matiere(nom, (1., 1., 1.), double=True))
+        g.maillage(nom, (V - s) * ech, N_, np.c_[U[:, 0], 1 - U[:, 1]], F_, J, Wq, g.matiere(nom, (1., 1., 1.), double=True), **(dict(sorte=d['M'], plus=dict(paupiere=[round(float(x), 4) for x in d['paupiere']])) if fin else {}))
     else:                                                                      # trois maillages sur le même squelette : tout le monde, la botte droite, le plâtre. Le jeu montre l'un ou l'autre des deux derniers
         import platre_formes as FO
         parts = list(d['parts'])
@@ -823,16 +835,16 @@ def gestes(nom):
         baton = branche(v, d, c, clips['debout'][0][0, NOMS.index('hand_R')])
         g.maillage('baton', *(baton[0] * ech - s * ech, baton[1]), *baton[2:4], *TR.quatre(baton[4]), g.matiere(nom, (1., 1., 1.), double=True))
     for k in 'RL':
-        g.vide('prise_' + k, 'hand_' + k, (v.c.L[f'wrist.{k}'].T @ (I.poignee(v.c, k) - v.c.T[f'wrist.{k}'])) * ech)
+        g.vide('prise_' + k, 'hand_' + k, (v.c.L[f'wrist.{k}'].T @ (I.poignee(v.c, k) - v.c.T[f'wrist.{k}'])) * ech * (gens_fins.MAIN if fin else 1))
     if nom in MANCHE:                                                          # un long manche : l'axe vertical du nœud suit le manche quand la personne tient son outil
         u = np.array(MANCHE[nom]) / np.linalg.norm(MANCHE[nom])
         x = np.cross([0, -1., 0], u) if abs(u[1]) < .5 else np.cross(Z, u)
         x /= np.linalg.norm(x)
-        g.vide('manche_R', 'hand_R', (v.c.L['wrist.R'].T @ (I.poignee(v.c, 'R') - v.c.T['wrist.R'])) * ech, clips['outil'][0][0, NOMS.index('hand_R')].T @ np.stack([x, np.cross(u, x), u], 1))
+        g.vide('manche_R', 'hand_R', (v.c.L['wrist.R'].T @ (I.poignee(v.c, 'R') - v.c.T['wrist.R'])) * ech * (gens_fins.MAIN if fin else 1), clips['outil'][0][0, NOMS.index('hand_R')].T @ np.stack([x, np.cross(u, x), u], 1))
     if 'bequille' in M.FIN[nom]:                                               # l'axe vertical du nœud suit la béquille, son axe avant la poignée
         g.vide('bequille_R', 'hand_R', M.FIN[nom]['bequille'][0] * ech, M.FIN[nom]['bequille'][1])
     for k, R_ in M.FIN[nom]['N'].items():                                      # les six derniers : un nœud par main, dont l'axe vertical suit tout ce qu'elle serre
-        g.vide('manche_' + k, 'hand_' + k, M.FIN[nom]['off'][k] * ech, R_)
+        g.vide('manche_' + k, 'hand_' + k, M.FIN[nom]['off'][k] * ech * (gens_fins.MAIN if fin else 1), R_)
     if 'luth' in M.FIN[nom]:
         g.vide('luth', 'chest', M.FIN[nom]['luth'][0] * ech, M.FIN[nom]['luth'][1])
     if nom in ('tomaz', 'cyprien'):                                            # l'épaule droite, où la poutre se pose

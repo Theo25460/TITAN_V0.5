@@ -2,7 +2,7 @@
 import { Vector3, Quaternion } from "../../chapitre-1/lib/three.mjs";
 const S = new Vector3(), E = new Vector3(), W = new Vector3(), W_ = new Vector3(), H = new Vector3(), B = new Vector3(), D = new Vector3(), K = new Vector3(), A = new Vector3(), Q = new Quaternion(), P = new Quaternion(), R = new Quaternion(), UN = new Quaternion(), MAIN = new Quaternion();
 // une rotation du monde appliquée à un os
-function tourner(o, q) { o.parent.getWorldQuaternion(P); R.copy(P).invert().multiply(q).multiply(P); o.quaternion.premultiply(R); o.updateWorldMatrix(false, true); }
+export function tourner(o, q) { o.parent.getWorldQuaternion(P); R.copy(P).invert().multiply(q).multiply(P); o.quaternion.premultiply(R); o.updateWorldMatrix(false, true); }
 export function membres(g) {
   g.updateWorldMatrix(true, true); const o = (n) => g.getObjectByName(n), m = { R: [o("upper_arm_R"), o("forearm_R"), o("hand_R"), o("prise_R")], L: [o("upper_arm_L"), o("forearm_L"), o("hand_L"), o("prise_L")], tete: o("head"), cou: o("neck"), dos: o("spine"), bassin: o("hips"), jambes: ["R", "L"].map((s) => [o("thigh_" + s), o("shin_" + s), o("foot_" + s)]) }; m.tete.getWorldQuaternion(Q); m.devant = new Vector3(0, 0, 1).applyQuaternion(Q.invert());
   m.os = [...m.R.slice(0, 3), ...m.L.slice(0, 3), m.tete, m.cou, m.dos, ...m.jambes.flat()]; m.haut = m.bassin.position.clone(); m.pose = m.os.map((b) => b.quaternion.clone()); const l = ([a, b, c]) => a.getWorldPosition(S).distanceTo(b.getWorldPosition(E)) + E.distanceTo(c.getWorldPosition(W)); m.long = { R: l(m.R), L: l(m.L) }; return m;
