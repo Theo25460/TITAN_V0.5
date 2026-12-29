@@ -1,4 +1,4 @@
-// Ce qui attend devant chaque ruine : les pierres, les poutres, l'établi, la chèvre qui hisse les charges. Tout est là dès le début, et tout part dans le bâtiment à mesure que les habitants le montent.
+// Ce qui attend devant chaque ruine : les pierres, les poutres, l'établi, la chèvre qui hisse les charges. Rien n'y est tant que le chantier n'a pas commencé ; ensuite tout part dans le bâtiment à mesure que les habitants le montent.
 import * as T from "../../chapitre-1/lib/three.mjs"; import { Moule, Choses, BOIS, VIEUX, PALE, LIEN, mat4 } from "./choses.mjs"; import { cadre, gau, haut, doux } from "./prises.mjs";
 const P = Math.PI, UN = [1, 1, 1], FER = [0.60, 0.62, 0.66], CORDE = [0.80, 0.68, 0.48], SOMBRE = [0.52, 0.40, 0.26], PIERRE = [1.12, 1.03, 0.89], BRAS = 0.95, ARRIERE = 0.20, BAS = 0.62, HAUTE = 2.42, POULIE = 3.02;
 export const TABLE = 0.80, CHARGE = BRAS;

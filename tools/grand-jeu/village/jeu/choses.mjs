@@ -25,11 +25,11 @@ export class Moule {
     this.faces(V, F, (k, i, p) => [u0 + (p > 1 ? R.l : 0), v0 + D[k + (p === 1 || p === 2 ? 1 : 0)]], mat, te); return this.faces(V, [[7, 6, 5, 4, 3, 2, 1, 0], [8, 9, 10, 11, 12, 13, 14, 15]], () => [0, 0], "uni", bout);
   }
   // un rondin et son écorce ; les bouts montrent le bois
-  rondin(a, b, r, te = [1, 1, 1], o = {}) { return this.double(() => this.rondin1(a, b, r, te, o), () => this.rondin1(a, b, r, te, { ...o, n: (o.n ?? 9) > 7 ? 6 : 5, simple: true })); }
+  rondin(a, b, r, te = [1, 1, 1], o = {}) { return this.double(() => this.rondin1(a, b, r, te, o), () => this.rondin1(a, b, r, te, { ...o, n: (o.n ?? 9) > 7 ? 7 : 5, simple: true })); }
   rondin1(a, b, r, te, { r2 = r, n = 9, mat = "ecorce", bout = COUPE, bord = CROUTE, simple = false }) {
     const R = this.repere(a, b), V = [], F = [], g = this.g, tour = Math.max(1, Math.round((6.283 * r) / 0.5 * 2) / 2), v0 = g(0, 4), bo = Array.from({ length: n }, () => 1 + (g() - 0.5) * 0.10); const pt = (k, j, q, dl = 0) => { const w = (j / n) * 6.283, x = Math.cos(w) * q, y = Math.sin(w) * q; return [k.x + R.s.x * x + R.h.x * y + R.d.x * dl, k.y + R.s.y * x + R.h.y * y + R.d.y * dl, k.z + R.s.z * x + R.h.z * y + R.d.z * dl]; };
     for (const [k, q] of [[R.A, r], [R.B, r2]]) for (let j = 0; j < n; j++) V.push(pt(k, j, q * bo[j])); for (let j = 0; j < n; j++) F.push([j, (j + 1) % n, n + ((j + 1) % n), n + j]); this.faces(V, F, (k, i, p) => mat === "bois" ? [v0 + (p > 1 ? R.l : 0), ((k + (p === 1 || p === 2 ? 1 : 0)) / n) * tour] : [((k + (p === 1 || p === 2 ? 1 : 0)) / n) * tour, v0 + (p > 1 ? R.l : 0)], mat, te, true);
-    if (bout && simple && Math.max(r, r2) < 0.12) this.faces(V, [Array.from({ length: n }, (_, j) => n - 1 - j), Array.from({ length: n }, (_, j) => n + j)], () => [0, 0], "uni", bout); else if (bout) for (const [k, q, s] of [[R.A, r, -1], [R.B, r2, 1]]) { const W_ = [], G = []; const K = simple ? [[1, 0], [0.88, 0.001]] : [[1, 0], [0.88, 0.001], [0.42, 0.002]], d = K.length - 1; for (const [f, e] of K) for (let j = 0; j < n; j++) W_.push(pt(k, j, q * bo[j] * f, s * e)); const t = (x) => (s > 0 ? x : [...x].reverse()); for (let i = 0; i < d; i++) for (let j = 0; j < n; j++) G.push(t([i * n + j, i * n + ((j + 1) % n), (i + 1) * n + ((j + 1) % n), (i + 1) * n + j])); G.push(t(Array.from({ length: n }, (_, j) => d * n + j))); this.faces(W_, G, () => [0, 0], "uni", (_, f) => (f < n ? bord : f < 2 * n || simple ? bout : COEUR)); } return this;
+    if (bout && simple && Math.max(r, r2) < 0.05) this.faces(V, [Array.from({ length: n }, (_, j) => n - 1 - j), Array.from({ length: n }, (_, j) => n + j)], () => [0, 0], "uni", bout); else if (bout) for (const [k, q, s] of [[R.A, r, -1], [R.B, r2, 1]]) { const W_ = [], G = []; const K = simple ? [[1, 0], [0.88, 0.001]] : [[1, 0], [0.88, 0.001], [0.42, 0.002]], d = K.length - 1; for (const [f, e] of K) for (let j = 0; j < n; j++) W_.push(pt(k, j, q * bo[j] * f, s * e)); const t = (x) => (s > 0 ? x : [...x].reverse()); for (let i = 0; i < d; i++) for (let j = 0; j < n; j++) G.push(t([i * n + j, i * n + ((j + 1) % n), (i + 1) * n + ((j + 1) % n), (i + 1) * n + j])); G.push(t(Array.from({ length: n }, (_, j) => d * n + j))); this.faces(W_, G, () => [0, 0], "uni", (_, f) => (f < n ? bord : f < 2 * n || simple ? bout : COEUR)); } return this;
   }
   // une moitié de bûche debout, de y = 0 à h : écorce derrière, bois clair devant (du côté +x si s = 1)
   moitie(r, h, s, te = [1, 1, 1]) { return this.double(() => this.moitie1(r, h, s, te, 6), () => this.moitie1(r, h, s, te, 3)); }
@@ -59,7 +59,7 @@ export function ecart(p, a, b, c) {
   const s = (u, v) => { const d = v.clone().sub(u), t = Math.min(1, Math.max(0, p.clone().sub(u).dot(d) / (d.lengthSq() || 1))); return u.clone().addScaledVector(d, t).distanceTo(p); }, u = b.clone().sub(a), v = c.clone().sub(a), n = u.clone().cross(v), l = n.length(); if (l > 1e-9) { n.divideScalar(l); const h = p.clone().sub(a).dot(n), q = p.clone().addScaledVector(n, -h), dans = [[a, b], [b, c], [c, a]].every(([e, f]) => f.clone().sub(e).cross(q.clone().sub(e)).dot(n) >= 0); if (dans) return Math.abs(h); } return Math.min(s(a, b), s(b, c), s(c, a));
 }
 // pendant une vague, un écran large montre trop de choses à la fois : les outils posés à plus de 14 m, perdus dans le brouillard, ne sont plus dessinés
-const LARGE = 14, PRES = 13;
+const LARGE = 14, PRES = 26;
 export class Choses {
   // centre et rayon : hors de l'image, rien n'est dessiné
   constructor(m, im, moule, { x = 0, z = 0, r = 0, loin = 60 } = {}) {
