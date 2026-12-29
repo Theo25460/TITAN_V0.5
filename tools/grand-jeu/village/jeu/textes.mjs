@@ -19,7 +19,7 @@ export const compter = (n) => (n < 20 ? UN[n] : DIX[Math.floor(n / 10)] + (n % 1
 export const VAGUE = {
   // garde : ce qui défend le village. Le feu seul, la tour, ou la tour et le rempart
   arrive: (n, arretees, grande, garde) => { const [qui, un, tout] = { feu: ["Le feu", "en arrêtera", "les arrêtera toutes"], tour: ["La tour", "en arrêtera", "les arrêtera toutes"], deux: ["La tour et le rempart", "en arrêteront", "les arrêteront toutes"] }[garde]; return [`${Grand(compter(n))} ombres arrivent.${grande ? " Une grande ombre les mène." : ""}`, arretees >= n ? `${qui} ${tout}.` : `${qui} ${un} ${compter(arretees)}.`]; },
-  pieges: { clochettes: "Clochettes", lanternes: "Lanternes", braises: "Braises" }, retient: (n) => (n > 1 ? `Retient ${n} ombres` : "Retient 1 ombre"), pose: "En place", passer: "Passer",
+  pieges: { clochettes: "Clochettes", lanternes: "Lanternes", braises: "Braises" }, retient: (n, sur) => `Retient ${n} sur ${sur}`, pose: "En place", passer: "Passer",
   rien: (n) => ["Le brouillard est parti.", `Rien n’est abîmé. Le village gagne ${n} pièces.`], lanternes: ["Le brouillard est parti.", "Les lanternes sont rallumées."],
 };
 // ce qui est abîmé, et la réparation

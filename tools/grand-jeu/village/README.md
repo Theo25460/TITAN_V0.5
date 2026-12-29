@@ -62,7 +62,8 @@ Jouable du début à la fin, au doigt et à la souris :
 - **Réparer** : un appui, 100 pièces pour un bâtiment de niveau 1, et trois habitants ramassent les morceaux tombés, dressent une chèvre et referment le toit botte par botte. Ou bien
   on les laisse faire : c'est gratuit et fini la semaine suivante, puis il reste le même prix à payer, une seule fois, quand on veut. La toute première fois, une seule chose est
   abîmée : 80 pièces au plus, et rien à payer ensuite si on laisse faire.
-- **Voir une vague** (bouton « Essai ») : le village est prêté tout construit avec 500 pièces, et 3, 12 ou 38 ombres arrivent tout de suite.
+- **Le bouton d'un piège** dit combien il retient sur ce qui passe encore (« Retient 3 sur 5 »), et se met à jour quand un autre piège est posé. Le moins cher de ceux qui suffisent seuls est un peu plus clair.
+- **Voir une vague** (bouton en haut, à côté du son, là où aucune étiquette ne passe) : le village est prêté tout construit avec 500 pièces, et 3, 12 ou 38 ombres arrivent tout de suite.
 - **Gagner** : « J'ai fait une séance » donne les pièces de la semaine : 160, 40, 40, 20, 20, puis rien.
 
 Un arbre qui cache un bâtiment ou quelqu'un s'en va tout à fait, en un tiers de seconde. Il ne reste jamais à moitié effacé.
@@ -96,7 +97,7 @@ Des comptes, dans une image de 390 x 844. Ce n'est pas une vitesse : **aucun té
 | Au pire du chantier de la tour | 70 | 114 854 |
 | Au pire d'une vague de dix ombres, réparations comprises | 67 | 141 448 |
 | Au pire d'une vague de trente-huit ombres et la grande ombre, deux faisceaux | 65 | 141 342 |
-| Au pire d'une vague de 38 ombres, la grande ombre en plus | 64 | 141 666 |
+| Au pire d'une vague de 38 ombres, la grande ombre en plus | 64 | 143 606 |
 
 Sur un écran d'ordinateur, plus large, on voit plus de choses : 148 931 triangles et 74 appels au pire, dans la vue la plus haute.
 C'est tout près de la limite. Pour y tenir, cinq habitants au plus ont leur forme complète (quatre de loin), une pièce cachée n'est plus envoyée au

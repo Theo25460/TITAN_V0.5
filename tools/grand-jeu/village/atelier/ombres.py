@@ -1,4 +1,4 @@
-# Les quatre ombres du brouillard : un cerf, une personne qui porte sa barque sur le dos, une personne voûtée, un chien. Tout est tracé par ce fichier, sans modèle ni image d'ailleurs.
+# Les quatre ombres du brouillard : un cerf, une personne qui porte sa barque sur l'épaule, une personne voûtée, un chien. Tout est tracé par ce fichier, sans modèle ni image d'ailleurs.
 # Une forme = des volumes fondus ensemble (distance signée), une peau posée dessus, puis allégée. Chaque point sait à quel membre il tient et sa vraie couleur, celle que le faisceau lui rend.
 # usage : python ombres.py <dossier donnees>
 import sys, json, gzip, struct, os
@@ -80,25 +80,26 @@ def voutee():
     for s in (-1, 1): f.yeux.append((s * .06, 1.53, .43, 2, 1.40, .10))
     return f, ((-.75, -.08, -.75), (.75, 1.95, .75)), 520
 def porteur():
-    # quelqu'un qui porte sa barque retournée sur les épaules : on voit la coque, deux bras levés, deux jambes
+    # quelqu'un qui porte sa barque sur l'épaule, couchée sur le côté : longue, pointue des deux bouts, ouverte vers le dehors. La tête, le corps et les deux jambes restent libres : d'en haut on voit une personne et une barque, pas un parapluie
     f = Forme(.040); H, C, P, B, S = (.10, .17, .24), (.42, .30, .17), (.55, .33, .20), (.20, .13, .08), (.07, .045, .03)
-    f.c((0, .88, -.02), (0, 1.34, .02), .185, .20, H).c((0, .86, -.02), (0, .72, -.02), .20, .24, H, (3, 0, .95, 0)).b((0, 1.10, .13), (.13, .16, .10), C).b((0, 1.60, .10), (.115, .14, .13), P).c((0, 1.40, .04), (0, 1.52, .08), .075, .07, P)
+    f.c((-.03, .90, -.02), (-.05, 1.32, .02), .165, .185, H).b((-.05, 1.10, .13), (.12, .16, .09), C).b((-.09, 1.62, .10), (.115, .14, .13), P).c((-.07, 1.38, .04), (-.09, 1.52, .08), .072, .068, P)
     for s in (-1, 1):
-        m = (1, 0 if s > 0 else .5, .84, 0); f.c((s * .10, .84, 0), (s * .12, .46, .03), .10, .070, B, m).c((s * .12, .46, .03), (s * .12, .08, -.02), .066, .052, B, m).c((s * .12, .05, -.03), (s * .13, .045, .14), .055, .045, S, m)
-        f.c((s * .20, 1.32, .02), (s * .36, 1.42, .22), .080, .060, H).c((s * .36, 1.42, .22), (s * .40, 1.74, .34), .056, .046, P).b((s * .40, 1.78, .35), (.055, .06, .055), P)
-        f.yeux.append((s * .055, 1.62, .24, 0, 0, 0))
-    f.deja = coque(); q = f.deja[0]; k = .78; e = .10                                                       # la coque du dessous, retournée, un peu relevée devant
-    x, y, z = q[:, 0] * k, (1.10 - q[:, 1]) * k, q[:, 2] * k; q[:] = np.stack([x, 1.74 + y * np.cos(e) + z * np.sin(e), .12 + z * np.cos(e) - y * np.sin(e)], -1); f.deja[1][:, 1] *= -1; f.deja[4][:] = f.deja[4][:, ::-1]
-    return f, ((-.6, -.08, -.45), (.6, 1.95, .55)), 460
+        m = (1, 0 if s > 0 else .5, .88, 0); x = -.03 + s * .11; f.c((x, .88, 0), (x + s * .03, .47, .04), .098, .066, B, m).c((x + s * .03, .47, .04), (x + s * .03, .08, -.02), .062, .050, B, m).c((x + s * .03, .05, -.03), (x + s * .04, .045, .15), .055, .045, S, m)
+        f.yeux.append((-.09 + s * .055, 1.64, .24, 0, 0, 0))
+    f.c((.13, 1.31, .02), (.34, 1.10, .20), .078, .058, H).c((.34, 1.10, .20), (.56, 1.16, .34), .054, .046, P).b((.59, 1.18, .36), (.055, .06, .055), P)      # un bras passe dessous
+    f.c((-.23, 1.31, .02), (-.20, 1.30, .30), .076, .058, H).c((-.20, 1.30, .30), (.14, 1.60, .46), .052, .044, P).b((.18, 1.64, .47), (.055, .06, .055), P)     # l'autre tient le bord du haut
+    Q, N, K, M, I = coque(bancs=(-.95, -.10, .85), creux=(.115, .060, .028)); k, t = np.array([.62, .62, .80]), .95                                 # t : comme la barque penche vers le dehors
+    q, n = (Q - [0, .80, 0]) * k, N / k; n /= np.linalg.norm(n, axis=1)[:, None] + E; R = np.array([[np.cos(t), np.sin(t), 0], [-np.sin(t), np.cos(t), 0], [0, 0, 1]]); f.deja = (q @ R.T + [.44, 1.42, .04], n @ R.T, K, M, I)
+    return f, ((-.6, -.08, -.45), (.8, 1.95, .7)), 480
 # une vraie barque : creuse, pointue des deux bouts ; le dehors, le dedans, le bord
-def coque(nz=14, nv=8):
-    B, D, R = (.17, .085, .035), (.34, .21, .10), (.46, .07, .03); P, C, I = [], [], []
+def coque(nz=14, nv=8, bancs=(), creux=None):
+    B, D, R = (.17, .085, .035), creux or (.34, .21, .10), (.46, .07, .03); Q = (.40, .25, .12); P, C, I = [], [], []
     def pt(i, j, e):
         z = -1 + 2 * i / nz; l = max(.62 * (1 - abs(z) ** 2.3) - e, .0); a = (j / nv - .5) * np.pi; h = .60 * abs(z) ** 2.4; fond = .50 + e + h * 1.05; haut = 1.10 + h; return (np.sin(a) * l, haut - (haut - fond) * np.cos(a) ** .62, z * (2.12 - e))
     for e, T_, sens in ((0, B, 1), (.05, D, -1)):
         b = len(P)
         for i in range(nz + 1):
-            for j in range(nv + 1): P.append(pt(i, j, e)); C.append(R if e == 0 and j in (0, nv) else T_)
+            for j in range(nv + 1): P.append(pt(i, j, e)); C.append(R if e == 0 and j in (0, nv) else Q if creux and e and i % 3 == 1 else T_)
         for i in range(nz):
             for j in range(nv): q = [b + i * (nv + 1) + j, b + (i + 1) * (nv + 1) + j, b + (i + 1) * (nv + 1) + j + 1, b + i * (nv + 1) + j + 1]; I += [[q[0], q[1], q[2]], [q[0], q[2], q[3]]] if sens < 0 else [[q[0], q[2], q[1]], [q[0], q[3], q[2]]]
     P, I = np.array(P), np.array(I); n = np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]]); N = np.zeros_like(P); [np.add.at(N, I[:, k], n) for k in range(3)]
@@ -107,7 +108,10 @@ def coque(nz=14, nv=8):
     k, m = (nz + 1) * (nv + 1), nv + 1; bord = []
     for j, s in ((0, 1), (nv, -1)):
         for i in range(nz): a, b_ = i * m + j, (i + 1) * m + j; t = [[a, b_, b_ + k], [a, b_ + k, a + k]]; bord += t if s > 0 else [x[::-1] for x in t]
-    L = np.array(bord); up = np.cross(P[L[:, 1]] - P[L[:, 0]], P[L[:, 2]] - P[L[:, 0]])[:, 1]; L[up < 0] = L[up < 0][:, ::-1]; I = np.concatenate([I, L]); return P, N / (np.linalg.norm(N, axis=1)[:, None] + E), np.array(C), np.zeros((len(P), 4)), I
+    L = np.array(bord); up = np.cross(P[L[:, 1]] - P[L[:, 0]], P[L[:, 2]] - P[L[:, 0]])[:, 1]; L[up < 0] = L[up < 0][:, ::-1]; I = np.concatenate([I, L])
+    for z in bancs:                                                                             # une planche en travers, vue des deux côtés
+        l = .62 * (1 - abs(z / 2.12) ** 2.3) - .04; b = len(P); y = .92; P = np.concatenate([P, [(x * l, y, z + d) for x, d in ((-1, -.13), (1, -.13), (1, .13), (-1, .13))]]); N = np.concatenate([N, [(0, 1, 0)] * 4]); C += [Q] * 4; I = np.concatenate([I, [[b, b + 2, b + 1], [b, b + 3, b + 2], [b, b + 1, b + 2], [b, b + 2, b + 3]]])
+    return P, N / (np.linalg.norm(N, axis=1)[:, None] + E), np.array(C), np.zeros((len(P), 4)), I
 def partie(f, boite, but, pas=.03):
     P, I = peau(f, *boite, pas); P, I = alleger(P, I, but); D = f.tous(P); W = np.exp(-(D - D.min(0)) / .02); W /= W.sum(0); col = np.einsum("ij,ik->jk", W, np.array([t for _, t, _ in f.L])); qui = np.array([m for _, _, m in f.L], float)[D.argmin(0)]; return P, pente(f, P), col, qui, I
 def main(ou):
