@@ -146,8 +146,8 @@ def foulee(c, t, al, genre):
     if court:
         appui, avant, talon, leve, haut = .36, .34, 6, 58, .235
     else:
-        appui, avant, talon, leve, haut = .62, .385, 19, 47, .030
-    P_ = {k: Pied(c, k, pas, appui, avant, al['ecart'] * (.62 if court else 1), al['ouvre'] * (.5 if court else 1), talon, leve, haut, *((.16, .42) if court else (.13, .52))) for k in 'LR'}
+        appui, avant, talon, leve, haut = al.get('foulee', (.62, .385, 19, 47, .030))
+    P_ = {k: Pied(c, k, pas, appui, avant, al['ecart'] * (.62 if court else 1), al['ouvre'] * (.5 if court else 1), talon, leve, haut, *((.16, .42) if court else al.get('talon', (.13, .52)))) for k in 'LR'}
     dec = {'R': 0., 'L': .5}
     a = TAU * (t - (.18 if court else .31))                                     # 0 : le pied droit porte tout le poids
     roulis, dos = al['roulis'], al['dos'] + (8 if court else 0)

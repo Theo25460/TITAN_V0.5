@@ -163,8 +163,12 @@ def assis(c, t, al, qui=''):
 LISTE = dict(repos=(repos, 4.0, 1), marche=(marche, 1.0, 1), course=(course, .7, 1), ramasse=(ramasse, 1.2, 0), tourne_manivelle=(tourne_manivelle, 1.5, 1), souffle=(souffle, 2.0, 1), tire_corde=(tire_corde, 1.2, 1), sursaut=(sursaut, .8, 0), assis=(assis, 4.0, 1))
 
 
+FOULEE = dict(foulee=(.61, .30, 15, 58, .030), talon=(.15, .52), rebond=.015)  # vu de près, le genou se tend et se plie comme celui d'un vrai marcheur
+
+
 def brancher():
     """Les gestes du jeu en 3D, avec leur durée exacte, dans l'atelier du tissu."""
+    G.ALLURE['joueur'].update(FOULEE)
     for n, (f, d, _) in LISTE.items():
         k = 'r_' + n
         G.GESTES[k], G.DUREE[k] = f, d

@@ -943,6 +943,20 @@ def montrer(c, R, i, t, duree, boucle, oe, soupir=1.):
     return L, T_, [w[k] for k in FORMES]
 
 
+def bras_souple(c):
+    """Un bras n'arrive jamais tendu d'un coup : près du bout de sa course, la main ralentit au lieu de verrouiller le coude."""
+    dur, l0 = type(c).ik, np.linalg.norm(c.tete['lowerarm01.L'] - c.tete['upperarm01.L'])
+
+    def ik(a, b, l1, l2, pole):
+        if abs(l1 - l0) < .004:
+            v, L = np.asarray(b, float) - a, l1 + l2
+            d, d0, m = np.linalg.norm(v), .93 * L, .060 * L
+            if d > d0:
+                b = a + v / d * (d0 + m * (1 - math.exp(-(d - d0) / m)))
+        return dur(a, b, l1, l2, pole)
+    c.ik = ik
+
+
 def posture_assise(c, q, t=0., duree=6., boucle=True, soupir=1.):
     """Ce que Corps.poser attend, à partir des réglages d'un geste."""
     sou = math.sin(TAU * t * round(duree / 3.6 + .01 if boucle else 1) / duree) if boucle else math.sin(TAU * t / 3.6)
@@ -1017,6 +1031,7 @@ def gestes(sortie=None, petit=''):
     G = Glb()
     assembler(G, c, petit, True)
     oe = yeux_de(c)
+    bras_souple(c)
     G.vide('prise_R', 'hand_R', np.array([-.010, -.075, -.020]))
     G.vide('prise_L', 'hand_L', np.array([.010, -.075, -.020]))
     for n, (duree, boucle, cles, cl, voix) in liste().items():

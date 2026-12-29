@@ -15,6 +15,20 @@ from corps import X, Y, Z, part, rot
 TAU = math.tau
 NC = 5
 RETENUE = .11                                                                  # en mètres
+FOULEE = dict(foulee=(.555, .30, 15, 58, .030), talon=(.15, .48), rebond=.012)  # sa marche à elle, le genou qui se tend et se plie comme dans la vraie vie
+
+
+def brancher():
+    G.GESTES['r_marche'] = lambda c, t, al, qui='': G.foulee(c, t, {**al, **FOULEE}, 'marcher')
+    G.DUREE['r_marche'], G.AIR['r_marche'] = 1., (0, 1.34, 0)
+    if not any(p[0] == 'r_marche' for p in G.PLAN['isaure']):
+        G.PLAN['isaure'].append(('r_marche', (45,), 15))
+
+
+def tissu():
+    """Sa cape pendant cette marche ($ATLAS_TRAVAIL/jouable/isaure-r_marche.npz)."""
+    brancher()
+    G.bouger('isaure', 'r_marche')
 
 
 def matrices(L, T_, LB, TB):
@@ -28,6 +42,7 @@ def melee(J, W, A, t):
 
 class Debout:
     def __init__(s, d, LB, TB, assise):
+        brancher()
         s.v = v = G.Vivant('isaure', False)
         s.LB, s.TB, s.sans, s.d = LB, TB, d['pantalon_sans'].astype(float), d
         s.pas = G.PAS['marcher'] / v.c.ech
@@ -249,7 +264,7 @@ class Debout:
     def cape_qui_bouge(s):
         """Le tissu simulé pendant qu'elle marche et se tient debout, résumé en quelques formes."""
         v, R = s.v, []
-        for nom, g, n in (('marche', 'marcher', 30), ('debout_repos', 'debout', 180)):
+        for nom, g, n in (('marche', 'r_marche', 30), ('debout_repos', 'debout', 180)):
             E = []
             for i in range(n):
                 v.matrices(g, i / n)
@@ -399,7 +414,7 @@ class Debout:
             cl = TR.cligner(tt, n / 30, (.4,) if nom == 'marche' else (1.2, 3.9), True)
             for i in range(n + 1):
                 t = (i % n) / n
-                M = v.matrices('marcher' if nom == 'marche' else 'debout', t)
+                M = v.matrices('r_marche' if nom == 'marche' else 'debout', t)
                 L, T_ = s.etat()
                 T_ = T_ - [0, 0, v.sol]
                 a = TAU * t
@@ -476,3 +491,7 @@ class Debout:
         """La même que l'image 0 des gestes assis."""
         B = {k: np.asarray(q, float) for k, q in TR.BASE.items()}
         return TR.posture_assise(c, B)
+
+
+if __name__ == '__main__':
+    tissu()                                                                    # isaure_debout.py : à lancer une fois avant temps_reel.py gestes

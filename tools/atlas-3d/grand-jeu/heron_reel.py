@@ -624,7 +624,7 @@ def repos(b, t):
 def pas(b, t):
     """Une foulée : le poids passe sur une patte, puis l'autre se décolle, se ferme, avance et se pose sans bruit."""
     P, L = {}, {}
-    app = .72
+    app = .66
     for k, d in (('R', 0.), ('L', .5)):
         q = (t - d) % 1
         p0 = b.pieds0[k].copy()
@@ -634,10 +634,9 @@ def pas(b, t):
             L[k] = 0.
         else:
             u = (q - app) / (1 - app)
-            s = lisse(u)
-            p0[1] += PAS * app / 2 - PAS * app * s
-            p0[2] += .115 * math.sin(math.pi * u ** .85) ** 1.4
-            L[k] = math.sin(math.pi * min(1, u * 1.02)) ** .8 * (1 - lisse((u - .55) / .45) * .6)
+            p0[1] += PAS * app / 2 + PAS * (q - app) - PAS * lisse(u)          # dans le monde, il part de l'arrêt et y revient : aucun à-coup
+            p0[2] += .115 * math.sin(math.pi * u ** .85) ** 2
+            L[k] = math.sin(math.pi * u ** .9) ** 1.7 * (1 - lisse((u - .55) / .45) * .6)
         P[k] = p0
     a = TAU * (t - .36)                                                        # 0 : le pied droit porte seul
     ap = math.cos(a)
