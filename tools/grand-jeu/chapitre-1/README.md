@@ -33,6 +33,8 @@ L'ouverture écrite est `docs/human-design-iii/grand-jeu/histoire/02-ouverture.m
 | Isaure est de dos, une gamelle à la main, et se retourne à la fin | Assise près de la braise ; on voit son visage dès le début | `ouverture()` |
 | Troisième geste : ouvrir le chemin (1 Élan), avec ses quatre répliques sur l'Élan | Le dernier Élan répare la barque du héron. Le chemin s'ouvre en marchant. « Une fois ouvert, il reste ouvert », « Voilà, plus d'Élan » et « Il revient les jours où tu bouges » ne sont pas dites : la règle de l'Élan reste à placer | `laBarque()` et `leChemin()` |
 | « Le feu, d'abord. On souffle, mais pas trop fort. » | « Le feu, d'abord. On souffle. » : le geste ne mesure pas la force. À la demande de la session qui suit les missions ; Théo peut la rétablir | `leFeu` dans `jeu/textes.mjs` |
+| Aucun texte pour deux moments du jeu | Ajouté ici : « Il manque des planches. Il y en a près de la barque. » et « Ne bouge pas quand il regarde. » À valider par Théo | `trou` et `immobile` dans `jeu/textes.mjs` |
+| Le feu jamais allumé est aux Marées : « Derrière le phare, un feu tout prêt, bois rangé par taille. » | Dans l'Aube, comme le prévoit la bible : « Un feu tout prêt, bois rangé par taille. » La suite, « Rien n'a brûlé. Quelqu'un l'a préparé, et n'est pas resté. », est mot pour mot | `foyer` dans `jeu/textes.mjs` |
 | Un compteur d'Élan, de 0 à 4 | Quatre lueurs dans le monde, aucun chiffre | `elanRestant()` |
 | La balise, la version courte de 24 secondes | Pas encore faites | |
 

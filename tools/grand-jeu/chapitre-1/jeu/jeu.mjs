@@ -346,7 +346,7 @@ export class Jeu {
     setTimeout0(this, 5.0, () => b.regard.set(-10.8, EAU + 0.9, 33.0)); await this.dit(DIT.petit[0], { quand: 3.3 }); await this.attends(0.6); this.o.uBr.uF.value = 0.12;   /* une nappe de brume couperait la barque en deux */
     // l'envol : de tout près, à contre-jour, lentement ; on le suit jusqu'à ce que le matin le prenne. Puis Isaure, qui le regarde partir
     { const p = i.racine.position, q = V(-4.78, x.pont() + 0.75, 29.06), suit = () => q; this.iVa = null; j.corps.racine.visible = i.racine.visible = false; this.regardLibre = false; const f = this.pendant((dt) => q.lerp(V(b.p.x, b.sol + 0.72, b.p.z), 1 - Math.exp(-dt * 5.5)));
-      cam.poser([V(-7.55, EAU + 0.78, 26.1), suit, 42], [V(-7.35, EAU + 0.95, 26.3), suit, 28], 5.4, { courbe: "doux" }); setTimeout0(this, 0.5, () => { b.envoler(V(-0.55, 0, 2.0), 0.62); s.jouer("aile", { g: 0.7 }); }); await this.attends(5.4); f();
+      const pres = V(-3.8, 0.42, -1.9), devant = V(-0.12, 0.08, 0.46); cam.poser([V(-7.55, EAU + 0.78, 26.1), suit, 42], [() => q.clone().add(pres), () => q.clone().add(devant), 43], 3.4, { courbe: "doux" }); setTimeout0(this, 0.5, () => { b.envoler(V(-0.55, 0, 2.0), 0.62); s.jouer("aile", { g: 0.7 }); }); await this.attends(5.4); f();
       this.o.uBr.uF.value = 1; p.set(-6.4, this.l.pied(-6.4, 14.0), 14.0); this.iCap = i.racine.rotation.y = 0.05; i.racine.visible = true; i.vise = V(-4.6, EAU + 6.5, 40); i.visageV.triste = 0; i.visageV.sourire = 0.5; i.avance(0.8); cam.poser(this.visage(-0.42, 0.0, 0.92, 33, -0.05), this.visage(-0.34, 0.01, 0.84, 32, -0.04), 3, { courbe: "net" }); await this.attends(2.4); }
     this.h.poser(this.h.h);                                                  // l'air du matin reprend sa brume
   }

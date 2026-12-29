@@ -1,5 +1,5 @@
 // Ce qui se dit. « ouverture » et « gestes » : mot pour mot ouverture.json (branche claude/grand-jeu-histoire). « lac » : les textes du Grand Héron, 06-aube-completee.md.
-// « foyer » : le feu jamais allumé, 05-textes-des-marees.md, sans le phare. Rien n'est inventé ici.
+// « foyer » : le feu jamais allumé, 05-textes-des-marees.md, sans le phare. Trois consignes de jeu sont ajoutées, faute de texte écrit : « trou » (deux phrases) et « immobile ».
 // Une seule retouche : « bete » disait « celle-là » et « elle » ; le chapitre n'a qu'une bête, le Grand Héron, et l'on croyait en voir deux.
 export const T = {
   isaure: ["Quatre murs, une braise et moi. C’est tout le village."],
