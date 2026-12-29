@@ -1,10 +1,11 @@
-/* LE GRAND JEU : les vagues d'ombres. Elles sortent du brouillard, les habitants vont au refuge, la tour et le rempart défendent.
+/* LE GRAND JEU : les vagues de monstres. Ils sortent du brouillard, les habitants vont au refuge, la tour et le rempart défendent.
+   Dans le code, « ombre » et « ombres » restent les noms des champs : ce sont les monstres.
    Pur et sans hasard : ce que la prévision annonce est exactement ce qui arrive. Les nombres sont dans regles.mjs. */
 import { CLOTURE, nombre, prixReparation, tirage } from "../economie/regles.mjs";
 import { actif } from "../economie/malus.mjs";
 import { BATIMENTS, FEU, FORGE, GRANDE_FORCE, GRANDE_TOUTES, NIVEAUX_TOTAL, OMBRES, PIEGES, PIEGES_MAX, PREMIERE, REMPART, REPARER, TOUR, VARIE, niveaux } from "./regles.mjs";
 
-/** Les ombres d'une vague ordinaire, sans la variation. */
+/** Les monstres d'une vague ordinaire, sans la variation. */
 export const taille = (batiments) => OMBRES.debut + (OMBRES.fin - OMBRES.debut) * (Math.max(0, niveaux(batiments) - OMBRES.des) / (NIVEAUX_TOTAL - OMBRES.des)) ** OMBRES.courbe;
 /** La n-ième vague (à partir de 1) : { ombres, grande, force }. force : ce qu'il faut arrêter. */
 export function vague({ graine, batiments }, n) {
@@ -22,9 +23,9 @@ export const poses = (s) => [...(s.caravane.renseigne && s.progres.pieges.length
 
 /** Dans quel ordre la n-ième vague s'en prend au village : tous les bâtiments bâtis, décidé d'avance, puis la clôture. */
 export const cibles = (s, n) => [...Object.keys(BATIMENTS).filter((id) => s.batiments[id]).map((id, i) => [tirage(s.graine ^ 0x2f6e2b1, n * 16 + i), id]).sort((a, b) => a[0] - b[0]).map((x) => x[1]), CLOTURE];
-/** L'assaut, une fois la place atteinte : { entrent, coups: [{ tour, ombre, chose }], fuient }. Les ombres qui passent sont numérotées à partir de 1 ; dans une grande vague, la 1 est la grande.
-    À chaque tour, chaque ombre encore là abîme une chose encore debout ; puis la tour et le feu frappent. Une petite ombre pèse 1 ; la grande pèse tout le reste de la vague, et ne tombe qu'après les petites.
-    Cela finit quand il n'y a plus d'ombre, ou plus rien debout : celles qui restent s'enfuient dans la forêt. */
+/** L'assaut, une fois la place atteinte : { entrent, coups: [{ tour, ombre, chose }], fuient }. Les monstres qui passent sont numérotés à partir de 1 ; dans une grande vague, le 1 est le grand.
+    À chaque tour, chaque monstre encore là abîme une chose encore debout ; puis la tour et le feu frappent. Un petit pèse 1 ; le grand pèse tout le reste de la vague, et ne tombe qu'après les petits.
+    Cela finit quand il n'y a plus de monstre, ou plus rien debout : ceux qui restent s'enfuient dans la forêt. */
 export function assaut(s, v, n, passent, max = Infinity) {
   const b = s.batiments, la = s.degats?.choses || [], debout = cibles(s, n).filter((id) => !la.includes(id)).slice(0, max), coups = [];
   const lourde = v.grande ? v.force - v.ombres + 1 : 0, vivantes = (p) => (p <= 0 ? 0 : v.grande ? 1 + Math.max(0, p - lourde) : p);

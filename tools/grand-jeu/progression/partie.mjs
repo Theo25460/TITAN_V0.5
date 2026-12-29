@@ -130,6 +130,12 @@ export function empeche(s, id, jour) {
 }
 /** Faut-il proposer ce chantier avant de payer les réparations ? Oui si la dernière étape date d'une semaine et que tout payer empêcherait la suivante. Une proposition : la personne choisit. */
 export const chantierDabord = (s, id, jour) => Boolean(s.degats && s.progres.pose && prochain(s, id) && jours(s.progres.pose, jour) >= CHANTIER_DABORD && s.pieces >= prochain(s, id).prix && s.pieces - Eco.note(s) < prochain(s, id).prix);
+/** Ce que « Tout réparer » garde pour le chantier : le prix de la prochaine étape, celle du chantier en cours sinon la moins chère, si la dernière date d'une semaine et que tout payer l'empêcherait. 0 : rien. */
+export function aGarder(s, jour) {
+  if (!s.degats || !s.progres.pose || jours(s.progres.pose, jour) < CHANTIER_DABORD) return 0;
+  const [etape] = choix(s).map((id) => ({ prix: prochain(s, id).prix, neuf: s.progres.poses[id] ? 0 : 1 })).sort((a, b) => a.neuf - b.neuf || a.prix - b.prix);
+  return etape && s.pieces - Eco.note(s) < etape.prix ? Math.min(etape.prix, s.pieces) : 0;
+}
 export const complet = (s) => niveaux(s.batiments) >= NIVEAUX_TOTAL && !Object.keys(s.rafistoles).length;
 
 export function agir(etat, action, o) {
@@ -162,11 +168,16 @@ export function agir(etat, action, o) {
   }
   if (action.v === "poser" || action.v === "retirer") return pieger(etat, action, jour);
   if (action.v === "regarder") return regarder(etat, jour);
-  if (action.v === "pause" && !etat.pause && etat.attaque.arrive && etat.attaque.arrive <= jour) { // les ombres sont déjà là : cette vague se termine d'abord
+  if (action.v === "pause" && !etat.pause && etat.attaque.arrive && etat.attaque.arrive <= jour) { // les monstres sont déjà là : cette vague se termine d'abord
     const la = regarder(etat, jour), r = agir(la.etat, action, o);
     return { etat: r.etat, evenements: [...la.evenements, ...r.evenements] };
   }
-  const depense = etat.pause && DEPENSER.includes(action.v), r = Eco.agir(depense ? { ...etat, pause: null } : etat, action, o);
+  const depense = etat.pause && DEPENSER.includes(action.v), garde = action.v === "reparer" && !action.id ? aGarder(etat, jour) : 0;
+  let r;
+  try { r = Eco.agir(depense || garde ? { ...etat, pause: depense ? null : etat.pause, pieces: etat.pieces - garde } : etat, action, o); } catch (e) {
+    throw garde && e.code === "PIECES" ? refus("RESERVE") : e; // il faut choisir une chose précise, ou laisser faire
+  }
+  if (garde) { r.etat.pieces += garde; r.evenements[0].garde = garde; }
   if (depense) r.etat.pause = etat.pause;
   tarif(r.etat);
   if (action.v === "pause") reposer(r.etat, jour);
@@ -199,7 +210,7 @@ function rouvrir(s, avant, jour) {
   return { pieces: r.au, vague: a.arrive };
 }
 
-/** Un piège, pour la vague qui est là : du cor de Ruben jusqu'à ce que les ombres atteignent la place, quand `regarder` calcule le résultat. Pas les jours d'avant. */
+/** Un piège : de l'annonce, deux jours avant, jusqu'à ce qu'on lance l'attaque, quand `regarder` calcule le résultat. Jamais après. */
 function pieger(etat, { v, piege }, jour) {
   const s = copie(etat), p = s.progres;
   if (!Object.hasOwn(PIEGES, piege)) throw refus("INCONNU");
@@ -211,7 +222,7 @@ function pieger(etat, { v, piege }, jour) {
     return { etat: s, evenements: [{ type: v, piege, prix }] };
   }
   if (s.pause) throw refus("PAUSE");
-  if (!s.attaque.arrive || s.attaque.arrive > jour) throw refus("PAS_ENCORE");
+  if (!s.attaque.arrive || s.attaque.arrive > plus(jour, PREAVIS)) throw refus("PAS_ENCORE");
   if (!prevision(s).passent) throw refus("INUTILE"); // jamais une pièce pour rien
   if (poses(s).length >= PIEGES_MAX) throw refus("COMPLET");
   if (s.pieces < prix) throw refus("PIECES");

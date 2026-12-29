@@ -36,16 +36,16 @@ export function rempart(s, id = null) {
   if (!rempartFaible(s, id)) return null;
   const p = prochain(s.batiments, "remparts"), quoi = id && !rempartFaible(s) ? `Si tu bâtis ${NOMS[id]} d'abord, ton rempart deviendra trop faible` : "Ton rempart est trop faible";
   const suite = !p ? "" : travaux(s.batiments) < TRAVAUX_AVANT[p.niveau - 1] ? ` ; il pourra monter après ${TRAVAUX_AVANT[p.niveau - 1] - travaux(s.batiments)} travaux de plus` : ` ; le monter au niveau ${p.niveau} coûte ${pieces(prixTravail(s, "remparts"))}`;
-  return `${quoi} : une vague d'ombres laissera un dégât${suite}.`;
+  return `${quoi} : une vague de monstres laissera un dégât${suite}.`;
 }
 /* ---------------------------------------------------------------- les malus */
-export const signerPacte = () => `Signer le pacte : un niveau de rempart en moins pendant ${MALUS.pacte.jours / 7} semaines, contre une page rare si une vague d'ombres vient pendant ce temps.`;
+export const signerPacte = () => `Signer le pacte : un niveau de rempart en moins pendant ${MALUS.pacte.jours / 7} semaines, contre une page rare si une vague de monstres vient pendant ce temps.`;
 export function malus(s) {
   const m = s.malus, fin = m && date(m.fin);
   if (!m) return null;
   if (m.quoi === "arret") return `${grand(NOMS[m.id])} perd l'avantage de son dernier niveau jusqu'au ${fin}, sauf si tu finis ses réparations pour ${pieces(prixPlusTard(m.id, s.batiments, s.rafistoles[m.id], s.tarif))}.`;
   if (m.quoi === "brume") return `La brume tient jusqu'au ${fin} : chaque chemin coûte un Élan de plus, sauf si tu rallumes la balise pour ${MALUS.brume.balise} Élan.`;
-  if (m.quoi === "rancune") return `Les ombres sont en colère jusqu'au ${fin} : la prochaine vague frappera plus fort une fois, sauf si tu rallumes leur lieu.`;
+  if (m.quoi === "rancune") return `Les monstres sont en colère jusqu'au ${fin} : la prochaine vague frappera plus fort une fois, sauf si tu rallumes leur lieu.`;
   return `Le pacte tient jusqu'au ${fin} : un niveau de rempart en moins, puis une page rare ; tu peux le rompre, sans la page.`;
 }
 /* ---------------------------------------------------------------- la caravane */
