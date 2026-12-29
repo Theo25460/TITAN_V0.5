@@ -14,7 +14,7 @@ html, body { margin: 0; height: 100%; background: var(--encre); color: var(--cla
 #voile, #gris { position: fixed; inset: 0; pointer-events: none; }
 #voile { background: var(--encre); }
 #gris { opacity: 0; background: radial-gradient(ellipse at center, rgba(150,160,165,0) 30%, rgba(150,160,165,.55) 100%); backdrop-filter: none; }
-#sous { position: fixed; left: 0; right: 0; bottom: calc(44px + var(--bas)); margin: 0 auto; max-width: 22em; padding: 0 22px; text-align: center; font-size: 18px; line-height: 1.45; text-wrap: balance; text-shadow: 0 1px 3px rgba(0,0,0,.9), 0 0 22px rgba(0,0,0,.8); opacity: 0; transition: opacity .28s; pointer-events: none; }
+#sous { white-space: pre-line; position: fixed; left: 0; right: 0; bottom: calc(44px + var(--bas)); margin: 0 auto; max-width: 22em; padding: 0 22px; text-align: center; font-size: 18px; line-height: 1.45; text-wrap: balance; text-shadow: 0 1px 3px rgba(0,0,0,.9), 0 0 22px rgba(0,0,0,.8); opacity: 0; transition: opacity .28s; pointer-events: none; }
 #sous.la { opacity: 1; } #sous::before { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 210px; z-index: -1; background: linear-gradient(to top, rgba(5,8,15,.62), rgba(5,8,15,.40) 45%, rgba(5,8,15,0)); }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; }
 button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 4px; }

@@ -18,9 +18,9 @@ export class Camera {
   libre(dt, P, R) {
     const j = this.suivi, p = j.pos, et = this.m.format < 0.8; this.repos += dt;
     // le but est hors de vue : elle se tourne vers lui, et l'on n'a plus qu'à pousser tout droit
-    // s'il marche exprès ailleurs, elle le laisse faire ; tout près du but, elle tourne juste assez pour garder le but dans l'image
+    // s'il marche exprès ailleurs, elle le laisse faire (mais pousser du côté de la flèche, c'est chercher le but : elle tourne) ; tout près du but, elle tourne juste assez pour garder le but dans l'image
     let g = 0, large = 0.40; const tour = (a) => Math.atan2(Math.sin(a), Math.cos(a)); this.ailleurs = Math.max(0, (this.ailleurs || 0) - dt);
-    if (this.but) { const x = p.x - this.but.x, z = p.z - this.but.z, loin = Math.hypot(x, z); if (loin > 1.6 && j.allure > 0.3 && Math.abs(tour(j.cap - Math.atan2(-x, -z))) > 1.35) this.ailleurs = 1.6; if (this.repos > 1.2 && !this.ailleurs) { const az = (q) => Math.atan2(this.P.x - q.x, this.P.z - q.z), vue = Math.atan2(this.P.x - this.R.x, this.P.z - this.R.z);
+    if (this.but) { const x = p.x - this.but.x, z = p.z - this.but.z, loin = Math.hypot(x, z); if (loin > 1.6 && j.allure > 0.3 && Math.abs(tour(j.cap - Math.atan2(-x, -z))) > 1.35) this.ailleurs = this.pousse ? 0 : 1.6; if (this.repos > 1.2 && !this.ailleurs) { const az = (q) => Math.atan2(this.P.x - q.x, this.P.z - q.z), vue = Math.atan2(this.P.x - this.R.x, this.P.z - this.R.z);
       if (this.temoin && loin < 6) { const a = az(this.but); large = 0.05; g = tour(a + Math.max(-0.2, Math.min(0.2, tour(az(this.temoin) - a) * 0.5)) - vue); }   // au bout du ponton : la cloche d'un côté, celui qui regarde de l'autre
       else if (loin > 1.6) g = tour(Math.atan2(x, z) - this.lacet); else if (loin > 0.3) { large = et ? 0.15 : 0.40; g = tour(az(this.but) - vue); } } }
     if (Math.abs(g) > large) this.lacet += Math.sign(g) * Math.min(1.5, Math.abs(g) * 1.5) * (0.35 + 0.65 * Math.min(1, j.allure * 1.5)) * dt;
