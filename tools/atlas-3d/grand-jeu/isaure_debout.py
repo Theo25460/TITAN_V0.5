@@ -114,12 +114,13 @@ class Debout:
         K_ = np.load(travail(os.environ.get('ISAURE_CAPE', 'isaure-cape-i.npz')))
         n, ca = int(K_['cols']), int(K_['cou'])
         k = np.flatnonzero(s.P == 0)
-        j = cKDTree(K_['V']).query(s.V[k])[1]
+        uv = s.d['corps_U'][k].astype(float)                                   # la peinture suit la trame du tissu : elle dit sa place exacte à chaque point, même au fond d'un pli
+        uv = (uv - uv.min(0)) / np.ptp(uv, axis=0)
         Vs = s.v.D['V:cape'].astype(float)
         ns = 132
         rs, ra = len(Vs) // ns, len(K_['V']) // n
         cs = int(s.cou_debout(Vs.reshape(rs, ns, 3)))
-        r, c = j // n, (j % n) / (n - 1) * (ns - 1)
+        r, c = uv[:, 0] * (ra - 1), (1 - uv[:, 1]) * (ns - 1)
         s.u = np.where(r <= ca, r * cs / ca, cs + (r - ca) * (rs - 1 - cs) / (ra - 1 - ca)), c
         s.k = k
         g = np.clip((ca - r) / (ca * .45), 0, 1)                               # la capuche est celle de la femme assise, portée par la tête ; le drapé debout ne commence qu'au cou
@@ -288,7 +289,9 @@ class Debout:
         return IV.suivre(d['A:' + nom].astype(float), d['W:' + nom].astype(float), IV.ailleurs(M, d['M0']))
 
     def lire(s, Q, ns=132):
+        from scipy.ndimage import gaussian_filter
         g = Q.reshape(-1, ns, 3)
+        g = gaussian_filter(g, (1.2, 2.2, 0), mode='nearest')                  # des plis plus fins que la trame du jeu y feraient des dents
         r, c = s.u
         r0, c0 = np.minimum(r.astype(int), len(g) - 2), np.minimum(c.astype(int), ns - 2)
         a, b = (r - r0)[:, None], (c - c0)[:, None]
