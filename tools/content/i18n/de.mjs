@@ -210,7 +210,7 @@ export default function de({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
     body: docLayout("/supprimer-mon-compte", {
       nav: legalNav,
       h1: "Dein TITAN-Konto löschen",
-      ref: "Version 14 des französischen Textes · aktualisiert am 28. Dezember 2026",
+      ref: "Version 15 des französischen Textes · aktualisiert am 29. Dezember 2026",
       body: `${legalNotice("/supprimer-mon-compte")}
 <h2>In der App oder auf der Website</h2>
 <ol><li>Melde dich bei TITAN an (Android-App oder <a href="/login" hreflang="fr">titan-app.fr</a>).</li><li>Öffne <strong>Profil</strong> und dann den Bereich <strong>Konto und Daten</strong> („Profil“, „Compte et données“ auf Französisch).</li><li>Wenn du eine Kopie behalten willst, wähle zuerst <strong>Alle meine Daten exportieren</strong>.</li><li>Wähle <strong>Mein Konto löschen</strong>, gib zur Bestätigung das auf dem Bildschirm angezeigte Wort ein (<strong>SUPPRIMER</strong> in der französischen Version) und bestätige.</li></ol>
@@ -247,7 +247,7 @@ ${table("Tabelle", ["Daten", "Was bleibt", "Dauer"], [
     body: docLayout("/legal_privacy", {
       nav: legalNav,
       h1: "Datenschutzerklärung",
-      ref: "Version 34 des französischen Textes · aktualisiert am 28. Dezember 2026",
+      ref: "Version 35 des französischen Textes · aktualisiert am 29. Dezember 2026",
       body: `${legalNotice("/legal_privacy")}
 <h2>1. Kurz gesagt</h2>
 <ul><li>TITAN ist <strong>standardmäßig privat</strong>: Dein Trainingstagebuch, deine Notizen und deine Statistiken sind nur für dich sichtbar, solange du nichts anderes entscheidest.</li><li>Wir verkaufen keine Daten. <strong>Auf der Website wird keine Werbung geladen</strong>, aber die kostenlose Version der Android-App zeigt Werbung von Google AdMob: nur nachdem du das Einwilligungsformular von Google beantwortet hast, nie während einer Einheit und nie mit TITAN+ oder einem Coach-Angebot.</li><li>Nutzungsstatistiken werden nur mit deiner Einwilligung mit deinem Konto verknüpft; du kannst sie ganz ablehnen.</li><li>Du kannst alle deine Daten jederzeit unter Profil <strong>exportieren</strong> oder <strong>löschen</strong>.</li></ul>

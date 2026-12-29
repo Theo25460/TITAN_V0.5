@@ -210,7 +210,7 @@ export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
     body: docLayout("/supprimer-mon-compte", {
       nav: legalNav,
       h1: "Delete your TITAN account",
-      ref: "Version 14 of the French text · updated on 28 December 2026",
+      ref: "Version 15 of the French text · updated on 29 December 2026",
       body: `${legalNotice("/supprimer-mon-compte")}
 <h2>From the app or the website</h2>
 <ol><li>Sign in to TITAN (Android app or <a href="/login" hreflang="fr">titan-app.fr</a>).</li><li>Open <strong>Profile</strong>, then the <strong>Account and data</strong> section (“Profil”, “Compte et données” in French).</li><li>If you want to keep a copy, first choose <strong>Export all my data</strong>.</li><li>Choose <strong>Delete my account</strong>, type the confirmation word shown on screen (<strong>SUPPRIMER</strong> in the French version) to confirm, then validate.</li></ol>
@@ -247,7 +247,7 @@ ${table("Table", ["Data", "What remains", "Period"], [
     body: docLayout("/legal_privacy", {
       nav: legalNav,
       h1: "Privacy policy",
-      ref: "Version 34 of the French text · updated on 28 December 2026",
+      ref: "Version 35 of the French text · updated on 29 December 2026",
       body: `${legalNotice("/legal_privacy")}
 <h2>1. In short</h2>
 <ul><li>TITAN is <strong>private by default</strong>: your log, your notes and your statistics are visible only to you until you decide otherwise.</li><li>We sell no data. <strong>No ads are loaded on the website</strong>, but the free version of the Android app shows Google AdMob ads: only after you have answered Google’s consent form, never during a session, and never with TITAN+ or a Coach offer.</li><li>Usage statistics are linked to your account only with your consent; you can refuse them entirely.</li><li>You can <strong>export</strong> or <strong>delete</strong> all your data from Profile, at any time.</li></ul>

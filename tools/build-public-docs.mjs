@@ -48,8 +48,8 @@ doc({
   h1: "Politique de confidentialité",
   eyebrow: "Confiance",
   description: "Quelles données TITAN traite, pourquoi, pendant combien de temps, qui peut les voir et comment exercer tes droits : privé par défaut, aucune publicité sur le site.",
-  ref: "Version 34",
-  updated: "28 décembre 2026",
+  ref: "Version 35",
+  updated: "29 décembre 2026",
   nav: legalNav,
   body: `<h2>1. En bref</h2>
 <ul><li>TITAN est <strong>privé par défaut</strong> : ton journal, tes notes et tes statistiques ne sont visibles que par toi tant que tu n’en décides pas autrement.</li><li>Nous ne vendons aucune donnée. <strong>Aucune publicité n’est chargée sur le site web</strong>, mais la version gratuite de l’application Android affiche des publicités Google AdMob : seulement après ta réponse au formulaire de consentement de Google, jamais pendant une séance, et jamais avec TITAN+ ou une offre Coach.</li><li>Les statistiques d’usage ne sont liées à ton compte qu’avec ton accord ; tu peux les refuser entièrement.</li><li>Tu peux <strong>exporter</strong> ou <strong>supprimer</strong> toutes tes données depuis Profil, à tout moment.</li></ul>
@@ -196,8 +196,8 @@ doc({
   title: "Supprimer mon compte et mes données | TITAN",
   h1: "Supprimer mon compte TITAN",
   eyebrow: "Confiance",
-  ref: "Version 14",
-  updated: "28 décembre 2026",
+  ref: "Version 15",
+  updated: "29 décembre 2026",
   description: "Comment supprimer ton compte TITAN et tes données depuis l’application ou par e-mail, ce qui est effacé tout de suite, ce qui est conservé et combien de temps.",
   nav: legalNav,
   body: `<h2>Depuis l’application ou le site</h2>
@@ -276,11 +276,13 @@ writeFileSync(
 /* ---------------------------------------------------------------- Changelog */
 // An entry without a version number (null) records a change of the legal documents between two releases (privacy policy § 13).
 const releases = [
+  [null, "Documents de confiance mis à jour", "29 décembre 2026", [
+    "Politique de confidentialité (version 35) et suppression du compte (version 15) : elles nomment le tracé que tu peux choisir de montrer à tes amis, qui n’est pas encore ouvert. Il est réservé aux comptes de 15 ans ou plus. Tes amis reçoivent un dessin sans lieu ni échelle, et ton point de départ est caché d’avance sur le dessin.",
+  ]],
   [null, "Documents de confiance mis à jour", "28 décembre 2026", [
     "Politique de confidentialité (version 32) et suppression du compte (version 12) : les phrases sur la sauvegarde chiffrée de chaque nuit sont plus complètes. Les durées ne changent pas.",
     "Politique de confidentialité (version 33) et suppression du compte (version 13) : elles nomment la mesure choisie et le cairn, qui ne sont pas encore ouverts. Les autres lisent un mot, jamais ton chiffre sans ton accord.",
     "Politique de confidentialité (version 34) et suppression du compte (version 14) : elles nomment Mon carnet, un fichier de tes séances que TITAN pourra sceller. Cette fonction n’est pas encore ouverte. TITAN ne garde aucune copie du fichier, seulement un numéro au hasard propre à ton compte, effacé avec lui.",
-    "Politique de confidentialité (version 34) et suppression du compte (version 14) : elles nomment le tracé que tu peux choisir de montrer à tes amis, qui n’est pas encore ouvert. Il est réservé aux comptes de 15 ans ou plus. Tes amis reçoivent un dessin sans lieu ni échelle, et ton point de départ est caché d’avance sur le dessin.",
   ]],
   [null, "Politique de confidentialité mise à jour", "28 décembre 2026", [
     "Politique de confidentialité (version 21) et suppression du compte (version 7) : TITAN fait maintenant une sauvegarde chiffrée de sa base chaque nuit. Les textes nomment GitHub et Cloudflare, qui y participent, et disent qu’une sauvegarde est effacée après 31 jours environ.",

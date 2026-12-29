@@ -33,7 +33,7 @@ la deuxième. Le détail technique est dans la mission (`09-master-prompt-implem
 | Pages vélo, musculation et Sports | Un cycliste, un athlète au soulevé de terre et une nageuse en 3D, dans la même lumière que l'accueil. Textes, adresses, titres et descriptions sont les mêmes. La liste des sports ne saute plus à l'ouverture (F22) |
 | Grades et insignes | Sept lieux d'une même montagne remplacent les blasons peints. Chaque insigne a son propre dessin, du Carnet au Profil et aux Grands moments. Mêmes grades, mêmes insignes gagnés, mêmes dates (F8) |
 | Adresses du site | Quatre adresses changent : `/reglages` et `/notifications` ouvrent leurs écrans, `/carriere` mène aux Statistiques, `/fonctions` mène à l'Aide. `/partage` reçoit un fichier de montre partagé avec le site installé (R9). Les pages référencées gardent leur adresse, leur titre et leur description, sauf deux descriptions réécrites : `/alternative-strava` (R11) et `/pour-les-coachs` (N9) |
-| Textes légaux | Conditions version 14 (places des coachs, article 4.2 bis), politique de confidentialité version 34, règles de la communauté version 4, suppression du compte version 14, mentions complétées. **À relire avant de publier** (R4, R6, R7, R10, N2, N3, N4, N5, N7, N8, F9, N9, F21, F41) |
+| Textes légaux | Conditions version 14 (places des coachs, article 4.2 bis), politique de confidentialité version 35, règles de la communauté version 4, suppression du compte version 15, mentions complétées. **À relire avant de publier** (R4, R6, R7, R10, N2, N3, N4, N5, N7, N8, F9, N9, F21, F41) |
 | Page des nouveautés | `/changelog` annonce dix fonctions **encore fermées**, parce que les textes légaux les nomment déjà : les modèles de séance (N2), le tracé d'un fichier de montre (N3), la carte des sorties (N4), l'Atlas (N5), le laboratoire (N7), le partage de l'effort ressenti (F9), la Cordée avec ses sorties et ses avis (N8), le cairn (F15), Mon carnet (F21), puis le tracé montré aux amis (F41). Si tu préfères ne pas les annoncer, le décider avant l'étape 3 |
 | Questions nouvelles | L'âge à l'inscription (refus sous 13 ans). Un accord à part avant d'enregistrer la fréquence cardiaque, la gêne ou le point de la semaine (R7) |
 
@@ -402,7 +402,7 @@ pas de réparer en ligne.
   une année : chacune se montre au moins un jour sur cinq.
 - **La Cordée** (N8) : `screens.cordee_commune` s'ouvre dans cet ordre :
   1. appliquer `v2-11`, `v2-17`, `v2-21`, `v2-23`, puis `v2-27` (**ACCORD**) ;
-  2. relire les textes légaux : confidentialité version 34, suppression du compte version 14, règles version 4. Ils nomment la Cordée, les
+  2. relire les textes légaux : confidentialité version 35, suppression du compte version 15, règles version 4. Ils nomment la Cordée, les
      sorties, les réponses, le profil sportif et l'identifiant d'envoi du téléphone, et partent en ligne avec le site (**ACCORD**). Ils disent « si la
      fonction est activée » : drapeau fermé, ils décrivent une chose qui n'existe pas encore pour les joueurs et rien de nouveau n'est enregistré.
      Un essai refuse une table absente de ces pages : pour ne les changer qu'à l'ouverture, il faudrait publier le site et ouvrir le même jour ;
@@ -416,7 +416,7 @@ pas de réparer en ligne.
   5. pour retirer aussi `v2-27` de la base, rarement utile : « Retirer un paquet », plus haut (**ACCORD**).
 - **Le tracé montré aux amis** (F41) : `screens.traces_amis` s'ouvre dans cet ordre :
   1. appliquer `v2-42`, après `v2-38` (**ACCORD**) ;
-  2. mettre en ligne les textes légaux avec le site (**ACCORD**). Réponse de Théo du 29/12/2026, mot pour mot : « oui je suis d'accord pour les textes de
+  2. mettre en ligne les textes légaux, confidentialité version 35 et suppression du compte version 15, avec le site (**ACCORD**). Réponse de Théo du 29/12/2026, mot pour mot : « oui je suis d'accord pour les textes de
      confidentialité ». La question : « Tu es d'accord avec ces textes de confidentialité pour le parcours des amis ? ». Théo en avait lu un résumé, pas
      le texte entier : tracé montré par choix et à partir de 15 ans ; dessin sans carte, lieu ni heure ; au moins 300 m cachés autour du départ et de
      l'arrivée sauf si la personne l'enlève ; 90 jours au plus ; un départ peut finir par se deviner ; aucun juriste n'a relu. Cet accord garde les textes
