@@ -120,6 +120,8 @@ jobs:
     env:
       EXPO_PUBLIC_TITAN_ADS: ${{ (inputs.ads == 'test' || inputs.ads == 'live') && '1' || '' }}
       EXPO_PUBLIC_TITAN_ADS_LIVE: ${{ inputs.ads == 'live' && '1' || '' }}
+      # The rewarded unit of Android, once the owner has created it (repository variable, not a secret). Empty: a live build shows no such ad.
+      EXPO_PUBLIC_TITAN_AD_REWARDED: ${{ inputs.ads == 'live' && vars.TITAN_ANDROID_AD_REWARDED || '' }}
       EXPO_PUBLIC_TITAN_BILLING: ${{ inputs.billing && '1' || '' }}
       EXPO_PUBLIC_TITAN_HC_DISTANCE: ${{ inputs.health_distance && '1' || '' }}
       EXPO_PUBLIC_TITAN_GOOGLE: ${{ inputs.google_signin && '1' || '' }}

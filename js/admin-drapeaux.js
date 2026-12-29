@@ -12,8 +12,9 @@
   const DRAPEAUX = [
     ["ads.android", [A], "Toutes les publicités de l'application Android."],
     ["ads.android.interstitial", [A], "Publicité plein écran après une séance, sur Android. Demande aussi ads.android."],
-    ["ads.ios", [A], "Toutes les publicités de l'application iPhone."],
-    ["ads.ios.rewarded", [A], "Publicité facultative contre un bonus dans l'Atelier, sur iPhone. Demande aussi ads.ios."],
+    ["ads.android.rewarded", [S, A], "Publicité au choix contre les pièces du jour, sur Android. N'ouvre aucune autre publicité. Rien ne s'affiche avant le lundi des pièces."],
+    ["ads.ios", [S, A], "Toutes les publicités de l'application iPhone."],
+    ["ads.ios.rewarded", [S, A], "Publicité facultative contre un bonus dans l'Atelier, sur iPhone. Demande aussi ads.ios."],
     ["auth.anonymous", [A], "Découvrir l'application sans créer de compte."],
     ["auth.google", [S], "Bouton « Continuer avec Google » du site."],
     ["content_report_v1", [S, A], "Signaler un membre, un Moment, un défi ou une guilde."],

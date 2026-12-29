@@ -9,7 +9,7 @@ jest.mock("../src/lib/supabase", () => ({ supabase: { rpc: (name: string, p: unk
 jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a" }));
 jest.mock("../src/lib/network", () => ({ useOnline: () => true }));
 jest.mock("../src/data/coachMemory", () => ({ useCoachMemory: () => null }));
-jest.mock("../src/ads/useAds", () => ({ useAdsRemote: () => ({ banners: true, interstitial: false }) }));
+jest.mock("../src/ads/useAds", () => ({ useAdsRemote: () => ({ banners: true, interstitial: false }), useRewardedRemote: () => false }));
 const mockAds = { phase: "idle" };
 jest.mock("../src/ads/sdk", () => ({ adsManager: { subscribe: () => () => undefined, get: () => mockAds } }));
 jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useNavigation: () => ({ navigate: jest.fn() }) }));

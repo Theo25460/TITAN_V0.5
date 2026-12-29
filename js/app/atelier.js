@@ -184,10 +184,19 @@
     else if (o.etat === "plus") { phrase = T("avecPlus"); suite = bouton({ libelle: T("voirPlus"), genre: "second", href: "/profile#titan-plus" }); }
     return `<div class="pf-geste bloc"><p><strong class="t-ligne">${ecrire(o.nom)}</strong>${phrase ? `<span class="t-secondaire">${ecrire(phrase)}</span>` : ""}</p>${choisir}${suite}</div>`;
   }
-  /** TITAN+ : les pièces du jour, sans pub. Prises, la ligne s'en va sans un mot ; un jour manqué ne se dit jamais. */
+  /** Où un compte gratuit prend ses pièces du jour : les téléphones dont la pub au choix est ouverte. Elle demande 15 ans déclarés. */
+  const TELEPHONES = { iphone: ["ads.ios", "ads.ios.rewarded"], android: ["ads.android.rewarded"] };
+  function telephones() {
+    if (root.TitanAccordsCompte?.age?.() !== "15+") return "";
+    const la = Object.keys(TELEPHONES).filter((t) => TELEPHONES[t].every((d) => root.titanFlags?.enabled?.(d, false) === true));
+    return la.length > 1 ? "deux" : la[0] || "";
+  }
+  /** TITAN+ : les pièces du jour, sans pub. Prises, la ligne s'en va sans un mot ; un jour manqué ne se dit jamais.
+      Compte gratuit : le site n'a pas de pub, une ligne dit que l'application les donne. Payer n'est jamais le seul chemin. */
   function duJourHtml() {
-    if (!gains?.direct || !gains.ready) return "";
+    if (!gains?.coins || !gains.ready) return "";
     const n = enCredits(Number(gains.bonusCredits) || 0);
+    if (!gains.direct) { const ou = telephones(); return ou ? `<p class="t-secondaire pf-ailleurs" data-du-jour-ailleurs>${ecrire(T(`duJour.ailleurs.${ou}`, { pieces: n }))}</p>` : ""; }
     return `<div class="pf-jour bloc" data-du-jour><p><strong class="t-ligne">${ecrire(T("duJour.titre"))}</strong><span class="t-secondaire">${ecrire(T("duJour.plus", { pieces: n }))}</span></p>${bouton({ libelle: T("duJour.prendre", { pieces: n }), genre: "second", inactif: occupe(), attrs: { "data-prendre": true } })}</div>`;
   }
   const categories = () => `<div class="pf-categories" data-categories>${UI.choix({ nom: T("categories"), options: GENRES.map((id) => ({ id, libelle: T(`genres.${id}`) })), actif: genre })}</div>`;

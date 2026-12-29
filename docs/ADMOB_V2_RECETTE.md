@@ -113,6 +113,19 @@ Rien de ce qui suit n'est vérifiable depuis ce conteneur (consoles authentifié
 2. Après quelques jours sans incident : 100 %. Puis créer `ads.android.interstitial` (même progression).
 3. Coupure d'urgence : décocher `ads.android` (tout) ou `ads.android.interstitial` (l'interstitiel seul).
 
+## 6 bis. La pub au choix contre les pièces du jour (Android)
+
+- Même carte et même règle que sur iPhone : douze pièces, une fois par jour en tout, quel que soit le téléphone. Le serveur décide et paie
+  (`functions/admob-ssv.mjs`, `titan_ad_reward_grant_v1`, migration v2-44). Rien ne s'affiche avant le lundi des pièces.
+- Interrupteur à part, `ads.android.rewarded` : il n'ouvre ni bannière ni interstitiel. Il demande un build `ads=test` ou `ads=live`.
+- Demande **non personnalisée** pour tout le monde, 15 ans déclarés, jamais pour TITAN+ ou un coach. Le formulaire de Google attend l'appui sur le
+  bouton. Réglages › Confidentialité permet de revoir ce choix.
+- Bloc d'essai de Google tant que celui de TITAN n'existe pas. Un build `ads=live` sans bloc valable ne montre pas la carte.
+- Le jour venu, trois valeurs, hors du dépôt : `TITAN_ANDROID_AD_REWARDED` (variable du dépôt GitHub), `ADMOB_ANDROID_REWARDED_UNIT` et
+  `ADMOB_SSV_ENABLED=true` (Netlify, fonctions seulement). Le bloc rappelle `https://titan-app.fr/functions/admob-ssv`.
+- Textes à revoir ce jour-là : confidentialité (15 ans, publicité au choix, Google renvoie l'identifiant du compte), Sécurité des données de Google
+  Play (identifiant du compte partagé avec Google pour la récompense) et déclaration « Annonces : Oui ».
+
 ## 7. Tests exécutés ici
 
 | Commande | Résultat |

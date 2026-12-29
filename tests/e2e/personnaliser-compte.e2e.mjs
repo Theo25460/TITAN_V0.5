@@ -393,6 +393,29 @@ test("le lundi venu : sans TITAN+, déjà prises, ou avec un serveur plus ancien
   }
 });
 
+test("compte gratuit : une ligne dit que l'application donne les pièces du jour, seulement là où sa pub est ouverte et à 15 ans déclarés", async () => {
+  const { page, context, errors } = await atelierPage(360, false, false, { ...GAINS, direct: false });
+  await page.waitForFunction(() => window.atelierCalls.some((c) => c.name === "titan_ad_reward_status_v1"));
+  const poserEtLire = async (drapeaux, age = "15+") => {
+    await page.evaluate(({ drapeaux, age }) => {
+      window.TitanAccordsCompte = { ...window.TitanAccordsCompte, age: () => age };
+      window.titanFlags.enabled = (cle) => cle === "screens.village" || drapeaux.includes(cle);
+      dispatchEvent(new CustomEvent("titan:flags-updated"));
+    }, { drapeaux, age });
+    await pose(page);
+    const la = page.locator("[data-du-jour-ailleurs]");
+    return (await la.count()) ? (await la.innerText()).replace(/\s+/g, " ") : null;
+  };
+  assert.equal(await poserEtLire([]), null);
+  assert.equal(await poserEtLire(["ads.ios.rewarded", "ads.android"]), null, "un interrupteur sur deux, ou les autres pubs seules");
+  assert.equal(await poserEtLire(["ads.ios", "ads.ios.rewarded"]), "Dans l’application iPhone, gratuite : 12 pièces par jour.");
+  assert.equal(await poserEtLire(["ads.android.rewarded"]), "Dans l’application Android, gratuite : 12 pièces par jour.");
+  assert.equal(await poserEtLire(["ads.ios", "ads.ios.rewarded", "ads.android.rewarded"]), "Dans l’application, gratuite : 12 pièces par jour.");
+  for (const age of ["13-14", null]) assert.equal(await poserEtLire(["ads.ios", "ads.ios.rewarded"], age), null, `âge : ${age}`);
+  assert.equal(await page.locator("[data-du-jour]").count(), 0);
+  assert.deepEqual(errors, []); await context.close();
+});
+
 test("un refus du serveur ne change rien au solde et se dit en une phrase", async () => {
   const { page, context, errors } = await atelierPage(360, true, false, GAINS);
   await page.evaluate(() => { window.atelierRefus = "PLUS_REQUIRED"; });

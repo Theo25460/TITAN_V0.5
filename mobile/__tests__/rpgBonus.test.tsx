@@ -14,14 +14,15 @@ const mockRpc = jest.fn();
 type Fake = { listeners: Record<string, (() => void)[]>; load: jest.Mock; show: jest.Mock; unitId: string; userId: string };
 const mockAds: Fake[] = [];
 jest.mock("../src/data/auth", () => ({ useOwner: () => "00000000-0000-4000-8000-0000000000a1", useAuth: () => ({ owner: "00000000-0000-4000-8000-0000000000a1" }) }));
-jest.mock("../src/ads/useAds", () => ({ useAdContext: () => mockContext, useAdsStart: () => undefined, useIosRewardedRemote: () => mockRewardedOn }));
+jest.mock("../src/ads/useAds", () => ({ useAdContext: () => mockContext, useAdsStart: () => undefined, useRewardedRemote: () => mockRewardedOn }));
 const mockDire = jest.fn();
 let mockVillage = false;
 jest.mock("../src/data/village", () => ({ useVillageOuvert: () => mockVillage, relireVillage: async () => undefined }));
 jest.mock("../src/ui/Message", () => ({ useMessage: () => mockDire }));
 jest.mock("../src/data/api", () => ({ ownerRpc: (_o: string, name: string) => mockRpc(name) }));
 jest.mock("../src/ads/sdk", () => ({
-  createIosRewarded: (unitId: string, userId: string) => {
+  adsManager: { get: () => ({ phase: "ready" }) },
+  createRewarded: (unitId: string, userId: string) => {
     const ad: Fake = { listeners: { loaded: [], earned: [], closed: [], error: [] }, load: jest.fn(), show: jest.fn(async () => undefined), unitId, userId };
     mockAds.push(ad);
     const on = (k: string) => (l: () => void) => { ad.listeners[k]!.push(l); return () => undefined; };

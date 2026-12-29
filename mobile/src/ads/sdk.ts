@@ -80,7 +80,7 @@ export async function loadIosNative(unitId: string): Promise<IosNativeHandle> {
   };
 }
 
-export type IosRewardedHandle = {
+export type RewardedHandle = {
   load(): void;
   show(): Promise<void>;
   onLoaded(l: () => void): () => void;
@@ -88,8 +88,9 @@ export type IosRewardedHandle = {
   onClosed(l: () => void): () => void;
   onError(l: () => void): () => void;
 };
-/** One rewarded ad. `userId` travels to Google and comes back in the signed server-side verification callback: the server grants. */
-export function createIosRewarded(unitId: string, userId: string): IosRewardedHandle {
+/** One rewarded ad, on either phone, never personalised: the athlete may be 15 to 17. `userId` travels to Google and comes back in the signed
+    server-side verification callback: the server grants. */
+export function createRewarded(unitId: string, userId: string): RewardedHandle {
   const g = lib();
   const ad = g.RewardedAd.createForAdRequest(unitId, { ...IOS_REQUEST, serverSideVerificationOptions: { userId, customData: "rpg" } });
   return {

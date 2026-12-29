@@ -4136,6 +4136,11 @@ direct: {
           titre: "Les pièces du jour",
           pub: "{pieces} une fois par jour, après une pub. C’est au choix.",
           plus: "{pieces} une fois par jour, sans pub avec TITAN+.",
+          ailleurs: {
+            iphone: "Dans l’application iPhone, gratuite : {pieces} par jour.",
+            android: "Dans l’application Android, gratuite : {pieces} par jour.",
+            deux: "Dans l’application, gratuite : {pieces} par jour.",
+          },
           prendre: "Prendre {pieces}",
           recu: "{pieces} de plus.",
           deja: "C’est déjà fait pour aujourd’hui.",
