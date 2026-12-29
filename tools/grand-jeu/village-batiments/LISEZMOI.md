@@ -65,6 +65,18 @@ Entre le potager et l'abri, à la taille d'un renard : la grande porte ronde fai
 - `RENARD` : ses places pour dormir et s'asseoir à chaque niveau, et le tour qu'il fait au trot. Il n'a pas de geste de saut : il contourne les haies.
 - L'arbre rouge de droite lui fait de l'ombre presque partout ; l'éclaircir ou le déplacer aiderait.
 
+## L'infirmerie
+
+L'arche de la vieille chapelle ne bouge pas : on la reconnaît à chaque niveau.
+
+1. Ruine : l'arche, trois bouts de murs, la cloche tombée dans l'herbe, des simples partout.
+2. Niveau 1 : une moitié de toit en planches, une toile sur l'autre, trois couches, la cloche à une potence.
+3. Niveau 2 : la nef fermée, un pignon et sa cloche, une vitre ronde, une galerie où sèchent les herbes, trois carrés de simples.
+4. Niveau 3 : une serre de verre, une petite maison de bains et sa cuve, une toile verte à feuille blanche. Pas de croix rouge : c'est un emblème protégé.
+
+- À retirer du décor : l'arche et ses murs, les touffes d'herbe à moins de 2,4 m de (-13,2 ; 24,8), et deux arbres, en (-17,4 ; 17,6) et (-9,8 ; 28,0). Le premier cache tout le bâtiment. Les images d'aperçu sont prises sans eux.
+- Au début du niveau 2, la toile et la potence s'en vont d'un coup.
+
 ## Brancher
 
 - Étapes : `ETAPES[n].pose[k]` est la pose après k journées. Au début des travaux du niveau 2 ou 3, remplacer la forme par la nouvelle à la pose .10 : rien ne bouge, les pièces déjà là ont le tour 0. Deux détails s'en vont à ce moment : au niveau 3 des remparts, les pieux que le mur cachait ; au niveau 3 de l'écurie, les quatre pierres posées sur les planches.
