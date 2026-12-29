@@ -35,6 +35,22 @@ export function detailBatiment(b: VillageBatiment): string {
   return b.sur > 1 && b.etape > 1 ? t("village.bati.etape", { n: b.etape, de: b.sur }) : b.niveau ? t("village.bati.niveau", { n: b.niveau }) : sert(b.id);
 }
 
+/** What the sheet of a building says, on the screen as in the game. bouton: the only one that spends, or null. */
+export function ficheDe(b: VillageBatiment) {
+  const petit = VillageMoteur.BATIMENTS[b.id]!.prix.length === 1;
+  return {
+    titre: nomDe(b.id), dit: effet(b.id, b.vers ?? b.niveau), prix: b.vers && !b.attend ? b.prix : 0,
+    ou: [petit ? "" : t("village.bati.niveau", { n: b.vers ?? b.niveau }), b.vers ? (b.sur > 1 ? t("village.bati.etape", { n: b.etape, de: b.sur }) : "") : t("village.bati.fini")].filter(Boolean).join(", "),
+    bouton: b.non === null ? construire(b.id, VillageListe.verbe(b), b.prix) : null, manque: b.non === null || !b.vers ? "" : detailBatiment(b),
+  };
+}
+/** The words of the game: the button of the moment, the sheet of each building, and what changed, said once per visit. */
+export function motsDuJeu(x: VillageEcran, nouvelles: string[]) {
+  const { titre, phrase, bouton } = geste(x), par = <T>(f: (b: VillageBatiment) => T) => Object.fromEntries(x.batiments.map((b) => [b.id, f(b)]));
+  return { titre, phrase, bouton, nouvelles, noms: par((b) => nomDe(b.id)), fiches: par(ficheDe), faits: par((b) => t("village.bati.leve", { nom: nomDe(b.id), n: Math.max(1, b.niveau) })) };
+}
+export const leur = (id: string) => t("village.bati.leur", { le: calcule(`village.le.${id}`) });
+
 export type Vers = { action: { v: string; id?: string } } | { feuille: "batir" | "defendre" | "reparer" } | { seance: true };
 /** The one thing to do now: its title, a sentence, its button. The game shows the same words. */
 export function geste({ geste: g, etapes, attaque }: VillageEcran): { titre: string; phrase: string; bouton: string; vers: Vers } {

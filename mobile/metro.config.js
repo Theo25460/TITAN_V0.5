@@ -4,6 +4,8 @@ const path = require("path");
 const { getDefaultConfig } = require("expo/metro-config");
 
 const config = getDefaultConfig(__dirname);
+// The data of the village game (assets/village/donnees.bin).
+config.resolver.assetExts = [...config.resolver.assetExts, "bin"];
 
 if (process.env.TITAN_PREVIEW === "1") {
   // The invented journals shared with the tests of the site (preview/fixtures.ts).

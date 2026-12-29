@@ -24,3 +24,13 @@
 
 # Modèle public pour tableur : fins de ligne Windows conservées, identiques au générateur.
 assets/modeles/*.csv -text
+*.bin binary
+*.glb binary
+*.ktx2 binary
+*.mp3 binary
+*.ttf binary
+*.wasm binary
+# Produits par tools/build-village-jeu.mjs : comparés octet par octet.
+village/jeu.css -text
+village/jeu.js -text
+mobile/assets/village/jeu.html -text

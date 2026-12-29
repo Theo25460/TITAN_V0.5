@@ -111,6 +111,7 @@
       finir: "Finir la réparation",
       pose: "{nom} : étape {n} sur {de} finie.",
       leve: "{nom} : niveau {n} terminé.",
+      leur: "Les habitants construisent {le}.",
       annuler: "Annuler",
       annule: "C’est annulé. Tes pièces sont rendues."
     },

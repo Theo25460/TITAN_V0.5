@@ -2,6 +2,9 @@
    Les valeurs viennent de jetons.css (tests/jetons.test.mjs). */
 [data-village] { height: 100%; }
 [data-village][hidden] { display: none; }
+/* Le jeu commence sous l'en-tête : son compteur, ses noms et ses boutons ne passent jamais dessous, quelle que soit la version. */
+[data-village]:has(> .vi-cadre) { box-sizing: border-box; padding-top: var(--vi-tete, 0px); }
+.cr-main[data-vue="carte"]:has(.vi-cadre)::before { display: none; }
 .vi-cadre { display: block; width: 100%; height: 100%; border: 0; background: var(--fond); color-scheme: dark; }
 .vi-liste { height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: calc(var(--safe-t) + var(--haut) + 7rem) var(--pad) 40px; }
 .vi-colonne { display: grid; gap: 24px; max-width: 560px; }

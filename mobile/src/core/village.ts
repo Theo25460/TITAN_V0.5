@@ -33,7 +33,7 @@ export type VillageEcran = {
 };
 export type VillageVie = { change: { id: string; texte: string; nom?: string } | null; moment: { id: string; texte: string; qui: string[] } | null; surprises: { id: string; texte: string }[] };
 export type VillageNouvelles = { arrivees: string[]; gain: number; reparees: string[] };
-export type VillageMessage = { type: "pret" } | { type: "panne" } | { type: "geste"; n: number; action: VillageAction } | { type: "ouvrir"; quoi: string } | { type: "vu"; change?: string; surprises?: string[]; dite?: string; nouvelles?: true };
+export type VillageMessage = { type: "pret" } | { type: "debout"; dessine: string[] } | { type: "parler"; id: string } | { type: "panne" } | { type: "geste"; n: number; action: VillageAction } | { type: "ouvrir"; quoi: string } | { type: "vu"; change?: string; surprises?: string[]; dite?: string; nouvelles?: true };
 
 const g = globalThis as unknown as Record<string, unknown>;
 export const VillageMoteur = g.TitanVillageMoteur as { FAIBLESSES: string[]; EXPEDITION_JOURS: number; BATIMENTS: Record<string, { prix: number[] }>; nouvelle(o: { ouvert: string; graine: number; pieces: number }): VillageEtatJeu; nouvelles(avant: unknown, etat: VillageEtatJeu): VillageNouvelles; avancer(e: VillageEtatJeu, s: VillageSeance[], jour: string): { etat: VillageEtatJeu }; agir(e: VillageEtatJeu, a: VillageAction): { etat: VillageEtatJeu; evenements: VillageEvent[] }; plus(jour: string, n: number): string; nombre(jour: string): number };

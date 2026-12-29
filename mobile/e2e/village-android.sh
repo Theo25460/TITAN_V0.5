@@ -7,14 +7,14 @@ APP=fr.titanapp.app
 open_place() { adb shell am start -W -a android.intent.action.VIEW -d "titan://demonstration/$1" "$APP" > /dev/null; }
 photo() { adb exec-out screencap -p > "$OUT/$1.png"; }
 screen_text() { for _ in 1 2 3; do adb shell uiautomator dump /sdcard/village.xml > /dev/null 2>&1 && adb shell cat /sdcard/village.xml && return; sleep 1; done; }
-# Waits for a text, up to 40 seconds; the last hierarchy stays in the evidence.
-wait_for() { for _ in $(seq 1 20); do [ -n "$(adb shell pidof "$APP")" ] || { echo "::error::village: the application stopped before « $1 »"; exit 1; }; screen_text > "$OUT/screen.xml" || true; grep -q "$1" "$OUT/screen.xml" && return 0; sleep 2; done; photo echec; echo "::error::village: « $1 » never appeared"; exit 1; }
+# Waits for a text, up to 40 seconds (or twice the number given: this machine draws the village without a graphics card); the last hierarchy stays in the evidence.
+wait_for() { for _ in $(seq 1 "${2:-20}"); do [ -n "$(adb shell pidof "$APP")" ] || { echo "::error::village: the application stopped before « $1 »"; exit 1; }; screen_text > "$OUT/screen.xml" || true; grep -q "$1" "$OUT/screen.xml" && return 0; sleep 2; done; photo echec; echo "::error::village: « $1 » never appeared"; exit 1; }
 pages() { adb shell ps -A -o NAME | tr -d '\r' | grep -c "sandboxed_process" || true; }
 memory() { adb shell dumpsys meminfo "$APP" | tr -d '\r' | grep -m1 -oE 'TOTAL( PSS:)? +[0-9]+' | grep -oE '[0-9]+$'; }
 
 adb shell am force-stop "$APP"
 open_place aventure/contenu/0; sleep 8; before="$(memory)"; pages_before="$(pages)"
-open_place aventure/village; wait_for "Le village répond"; photo village; during="$(memory)"; pages_during="$(pages)"
+open_place aventure/village; wait_for 'text="debout' 60; wait_for "Poser l’étape"; photo village; during="$(memory)"; pages_during="$(pages)"
 # A touch in the game reaches the application through the filter.
 read -r x y < <(grep -oE '"Poser l’étape"[^>]*bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' "$OUT/screen.xml" | head -1 | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]$' | tr -c '0-9' ' ' | awk '{ print int(($1 + $3) / 2), int(($2 + $4) / 2) }') || true
 [ -n "${y:-}" ] || { echo "::error::village: its button is not on the screen"; exit 1; }
@@ -26,7 +26,7 @@ dead="$(adb shell ps -A -o PID,NAME | tr -d '\r' | awk '/webview.*sandboxed_proc
 adb shell "su 0 kill -9 $(echo $dead)"
 wait_for 'text="[^"]*panne'; photo arretee
 [ "$(adb shell pidof "$APP" | tr -d '\r')" = "$app" ] || { echo "::error::village: the application did not survive its web view"; exit 1; }
-open_place aventure/contenu/0; sleep 1; open_place aventure/village; wait_for "Le village répond"
+open_place aventure/contenu/0; sleep 1; open_place aventure/village; wait_for 'text="debout' 60; wait_for "Poser l’étape"
 echo "village: its web process killed ($(echo $dead)), the application stayed ($app) and the village opened again"
 # Left ten times: a view that stayed alive would add its memory each time.
 for _ in $(seq 1 10); do open_place aventure/contenu/0; sleep 1; open_place aventure/village; sleep 1; done

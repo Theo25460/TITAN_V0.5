@@ -12,7 +12,7 @@ import { queryClient } from "../src/data/queryClient";
 import { setLocaleForTests } from "../src/i18n";
 import { ToastProvider } from "../src/components/Toast";
 
-let mockServer = serveurVillage(), mockId = 0, mockOnline = true, mockFocused = true;
+let mockServer = serveurVillage(), mockId = 0, mockOnline = true, mockFocused = true, mockFichiers = "";
 jest.mock("expo-crypto", () => ({ ...jest.requireActual("expo-crypto"), randomUUID: () => `action-${++mockId}` }));
 jest.mock("../src/lib/supabase", () => ({ supabase: {
   auth: { getSession: async () => ({ data: { session: { user: { id: "owner-a" }, access_token: "secret-token" } } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) },
@@ -26,6 +26,12 @@ jest.mock("../src/lib/network", () => ({ useOnline: () => mockOnline, isOnline: 
 jest.mock("../src/lib/motion", () => ({ useReducedMotion: () => true, reducedMotion: () => true }));
 let mockLogs: unknown[] = [];
 jest.mock("../src/data/hooks", () => { const actual = jest.requireActual("../src/data/hooks"); return { ...actual, useLogs: () => ({ data: mockLogs, logs: mockLogs, active: mockLogs, archived: [], pending: [], confirmed: mockLogs }), usePrefs: () => actual.prefsOf(null), useGoals: () => ({ data: [] }) }; });
+// The real page and the start of the real data, read from this computer instead of the phone.
+jest.mock("../src/screens/village/fichiers", () => {
+  const { readFileSync: lire } = jest.requireActual("node:fs"), { join } = jest.requireActual("node:path"), de = (f: string) => lire(join(__dirname, "../assets/village", f));
+  return { lirePage: async () => { if (mockFichiers === "page") throw new Error("absent"); return de("jeu.html").toString("utf8"); },
+    lireDonnees: async (donner: (o: string, p: number) => void) => { if (mockFichiers === "donnees") throw new Error("absent"); donner(de("donnees.bin").subarray(0, 300).toString("base64"), 0.5); donner(de("donnees.bin").subarray(300, 600).toString("base64"), 1); } };
+});
 jest.mock("../src/lib/haptics", () => ({ haptic: jest.fn() }));
 /* eslint-disable @typescript-eslint/no-require-imports */
 const { AdventureScreen } = require("../src/screens/adventure/AdventureScreen"), data = require("../src/data/village") as typeof import("../src/data/village");
@@ -51,7 +57,7 @@ const touch = (id: string) => act(async () => { fireEvent.press(screen.getByTest
 beforeEach(async () => {
   await AsyncStorage.clear();
   data.oublierVillagePourLesEssais();
-  mockOnline = true; mockFocused = true; injecte.length = 0; mockNav.navigate.mockClear(); setLocaleForTests("fr");
+  mockOnline = true; mockFocused = true; mockFichiers = ""; injecte.length = 0; mockNav.navigate.mockClear(); setLocaleForTests("fr");
   jest.spyOn(AccessibilityInfo, "isScreenReaderEnabled").mockResolvedValue(false);
 });
 afterEach(() => { jest.useRealTimers(); });
@@ -92,8 +98,38 @@ describe("the isolated view", () => {
     expect(injecte).toEqual([]);
     await dit("pret");
     const [etat] = dits();
-    expect(Object.keys(etat!).sort()).toEqual(["calme", "ecran", "etat", "evenements", "jour", "nouvelles", "textes", "titan", "type", "version", "vie"]);
+    expect(Object.keys(etat!).sort()).toEqual(["calme", "ecran", "etat", "evenements", "jour", "langue", "textes", "titan", "type", "version", "vie"]);
     expect(injecte.join()).not.toMatch(/owner-a|secret-token|running|client_event_id|email|heart|weight/);
+  });
+  test("its data comes from the application, in order, and it is asked for once", async () => {
+    await ouvrir();
+    await dit("pret"); await dit("pret");
+    expect(dits().map((d) => [d.type, d.part, d.fin])).toEqual([["etat", undefined, undefined], ["donnees", 0.5, undefined], ["donnees", 1, undefined], ["donnees", undefined, true]]);
+  });
+  test.each(["page", "donnees"])("a file of the game cannot be read (%s): the list takes its place", async (quoi) => {
+    mockFichiers = quoi;
+    await ouvrir();
+    if (quoi === "donnees") await dit("pret");
+    await liste();
+    expect(screen.getByTestId("village-rouvrir")).toBeTruthy();
+  });
+  test("a resident is touched: the application chooses the sentence, the game gets nothing else", async () => {
+    await ouvrir();
+    await dit("pret"); await dit("debout", { dessine: ["tour"] });
+    const n = injecte.length;
+    await dit("parler", { id: "isaure" });
+    const paroles = dits().slice(n).filter((d) => d.type === "parole");
+    expect(paroles).toEqual([{ titan: "titan-village", version: 1, type: "parole", id: "isaure", texte: expect.stringMatching(/\S/) }]);
+    await dit("parler", { id: "anselme" }); // not here yet
+    expect(dits().filter((d) => d.type === "parole")).toHaveLength(1);
+  });
+  test("a level the game draws: the message says who is at work, and can be undone", async () => {
+    await ouvrir();
+    await dit("pret"); await dit("debout", { dessine: ["tour"] });
+    await dit("geste", { n: 1, action: { v: "batir", id: "tour" } });
+    expect(screen.getByText("Les habitants construisent la tour.")).toBeTruthy();
+    await act(async () => { fireEvent.press(screen.getByText("Annuler")); });
+    expect((dits().at(-1)!.ecran as { pieces: number }).pieces).toBe(500);
   });
   test("a word that looks like code stays a word", async () => {
     await ouvrir(partieVillage({ fin: (e) => ({ ...e, premier: "\u2028'\"</script>`${1}\\" as never }) }));
@@ -105,8 +141,9 @@ describe("the isolated view", () => {
     await dit("pret");
     await dit("geste", { n: 1, action: { v: "batir", id: "tour" } });
     await waitFor(() => expect(mockServer.gestes()).toEqual([{ v: "batir", id: "tour" }]));
-    expect(screen.getByTestId("village-pieces")).toHaveTextContent("430 pièces");
     expect((dits().at(-1)!.ecran as { pieces: number }).pieces).toBe(430);
+    // The game counts the coins on the screen; the title counts them only above the list.
+    expect(screen.queryByTestId("village-pieces")).toBeNull();
     await dit("geste", { n: 2, action: { v: "batir", id: "forge" } });
     expect(dits().at(-1)).toMatchObject({ type: "refus", n: 2, phrase: "Ce n’est plus possible. Tes pièces sont intactes." });
     expect(mockServer.gestes()).toHaveLength(1);
@@ -156,6 +193,20 @@ describe("the isolated view", () => {
     await touch("village-basculer"); await touch("village-basculer");
     await act(async () => { jest.advanceTimersByTime(12_100); });
     expect(screen.getByTestId("village-liste")).toBeTruthy();
+  });
+  test("it answers, then never draws: the list after a minute; once it stands, nothing takes it down", async () => {
+    await ouvrir();
+    jest.useFakeTimers();
+    await touch("village-basculer"); await touch("village-basculer");
+    await dit("pret");
+    await act(async () => { jest.advanceTimersByTime(59_000); });
+    jeu();
+    await act(async () => { jest.advanceTimersByTime(1_100); });
+    expect(screen.getByTestId("village-liste")).toBeTruthy();
+    await touch("village-rouvrir");
+    await dit("pret"); await dit("debout", { dessine: [] });
+    await act(async () => { jest.advanceTimersByTime(600_000); });
+    jeu();
   });
   test("leaving the tab takes it down, coming back puts it back", async () => {
     const { encore } = await ouvrir();
@@ -242,6 +293,6 @@ describe("the list", () => {
     expect(screen.getByText("Le village n’a pas répondu.")).toBeTruthy();
     mockOnline = true;
     await touch("village-relire");
-    expect(screen.getByTestId("village-pieces")).toBeTruthy();
+    jeu();
   });
 });
