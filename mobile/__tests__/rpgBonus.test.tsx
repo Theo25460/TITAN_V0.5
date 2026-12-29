@@ -15,6 +15,10 @@ type Fake = { listeners: Record<string, (() => void)[]>; load: jest.Mock; show: 
 const mockAds: Fake[] = [];
 jest.mock("../src/data/auth", () => ({ useOwner: () => "00000000-0000-4000-8000-0000000000a1", useAuth: () => ({ owner: "00000000-0000-4000-8000-0000000000a1" }) }));
 jest.mock("../src/ads/useAds", () => ({ useAdContext: () => mockContext, useAdsStart: () => undefined, useIosRewardedRemote: () => mockRewardedOn }));
+const mockDire = jest.fn();
+let mockVillage = false;
+jest.mock("../src/data/village", () => ({ useVillageOuvert: () => mockVillage, relireVillage: async () => undefined }));
+jest.mock("../src/ui/Message", () => ({ useMessage: () => mockDire }));
 jest.mock("../src/data/api", () => ({ ownerRpc: (_o: string, name: string) => mockRpc(name) }));
 jest.mock("../src/ads/sdk", () => ({
   createIosRewarded: (unitId: string, userId: string) => {
@@ -27,6 +31,7 @@ jest.mock("../src/ads/sdk", () => ({
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const { RpgBonusCard } = require("../src/components/RpgBonusCard");
+const { queryClient } = require("../src/data/queryClient");
 const { IosAdsClock } = require("../src/ads/IosAdsClock");
 const { iosCadence, cadenceConfig, createCadence } = require("../src/ads/iosCadence");
 const { IOS_TEST_UNITS } = require("../src/ads/iosAdIds");
@@ -42,6 +47,9 @@ beforeEach(() => {
   mockRewardedOn = true;
   mockStatus = status();
   mockAds.length = 0;
+  mockVillage = false;
+  mockDire.mockReset();
+  queryClient.clear();
   mockRpc.mockReset();
   mockRpc.mockImplementation(async () => { if (mockStatus instanceof Error) throw mockStatus; return mockStatus; });
 });
@@ -136,4 +144,57 @@ test("the advertising clock only counts the foreground and starts a full window 
   render(<IosAdsClock enabled={false} cadence={cadence} />); // a build without ads never touches the clock
   expect(cadence.isEligible()).toBe(true);
   add.mockRestore();
+});
+
+/* ---------- From the Monday of the coins (migration v2-44) ---------- */
+const monday = (over: Record<string, unknown> = {}) => status({ dailyMax: 1, left: 1, bonusCredits: 12, coins: true, direct: false, ready: true, week: 25, ...over });
+
+test("from the Monday, a free account is offered one ad a day for twelve coins; taken, the card says so once, then never again that day", async () => {
+  mockVillage = true;
+  mockStatus = monday();
+  const view = show();
+  expect(await screen.findByText("Les pièces du jour")).toBeTruthy();
+  expect(screen.getByText("12 pièces une fois par jour, après une pub. C’est au choix.")).toBeTruthy();
+  expect(screen.queryByText(/restants|crédits/)).toBeNull();
+  fireEvent.press(screen.getByTestId("rpg-bonus-watch"));
+  await fire("loaded");
+  await fire("earned");
+  mockStatus = monday({ today: 1, left: 0, ready: false, lastAt: "2027-01-05T18:00:00Z", lastCredits: 12, lastOutcome: "granted" });
+  await fire("closed");
+  expect((await screen.findByTestId("rpg-bonus-note")).props.children).toBe("12 pièces de plus.");
+  expect(screen.queryByTestId("rpg-bonus-watch")).toBeNull();
+  view.unmount();
+  show();
+  await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+  expect(screen.queryByTestId("rpg-bonus-card")).toBeNull();
+  expect(screen.queryByText(/demain/i)).toBeNull();
+});
+
+test("TITAN+ takes the same twelve coins without an ad; the server decides, and a day already taken shows nothing", async () => {
+  mockVillage = true;
+  mockContext = { ...free, premium: true };
+  mockStatus = monday({ direct: true });
+  mockRpc.mockImplementation(async (name: string) => {
+    if (name !== "titan_day_coins_claim_v1") return mockStatus;
+    mockStatus = monday({ direct: true, ready: false, left: 0 });
+    return { coins: 12, balance: 112, day: "2027-01-05" };
+  });
+  show();
+  const button = await screen.findByTestId("day-coins-take");
+  expect(screen.getByText("12 pièces une fois par jour, sans pub avec TITAN+.")).toBeTruthy();
+  await act(async () => { fireEvent.press(button); fireEvent.press(button); });
+  expect(mockRpc.mock.calls.filter(([n]) => n === "titan_day_coins_claim_v1")).toHaveLength(1);
+  expect(mockDire).toHaveBeenCalledWith({ text: "12 pièces de plus." });
+  expect(mockAds).toHaveLength(0);
+  await waitFor(async () => { await queryClient.invalidateQueries(); expect(screen.queryByTestId("rpg-bonus-card")).toBeNull(); });
+});
+
+test("a refusal of the server is said, and the button stays", async () => {
+  mockVillage = true;
+  mockStatus = monday({ direct: true });
+  mockRpc.mockImplementation(async (name: string) => { if (name === "titan_day_coins_claim_v1") throw new Error("PLUS_REQUIRED"); return mockStatus; });
+  show();
+  await act(async () => { fireEvent.press(await screen.findByTestId("day-coins-take")); });
+  expect(mockDire).toHaveBeenCalledTimes(1);
+  expect(screen.getByTestId("day-coins-take")).toBeTruthy();
 });

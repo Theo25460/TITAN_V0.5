@@ -12,8 +12,8 @@ export const flagsQuery = (owner: string) => queryOptions({
   retry: false,
 });
 
-const REPLACED = ["screens.atlas", "screens.hameau"];
-/** What a flag says. The village has taken the place of the Atlas and the hamlet: while it is open, those two are closed everywhere, whatever they say. */
+const REPLACED = ["screens.atlas", "screens.hameau", "screens.trouvailles"];
+/** What a flag says. The village has taken the place of the Atlas, the hamlet and the finds: while it is open, those three are closed everywhere, whatever they say. */
 export const flagIn = (flags: Record<string, boolean> | undefined, key: string): boolean =>
   flags?.[key] === true && !(flags["screens.village"] === true && REPLACED.includes(key));
 

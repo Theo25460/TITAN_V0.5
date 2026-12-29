@@ -35,9 +35,9 @@ export type Plan = {
   /** Le magasin a rendu les autres offres, pas celle-ci : on peut les relire. */
   relire?: { id: string; onPress: () => void } | null;
 };
-export type AvantageOuvert = "comparer" | "bilans" | "routines" | "laboratoire";
+export type AvantageOuvert = "comparer" | "bilans" | "routines" | "laboratoire" | "piecesDuJour";
 type Avantage = AvantageOuvert | "pub";
-const AVANTAGES: [Avantage, IconName][] = [["comparer", "chart"], ["bilans", "journal"], ["routines", "weight"], ["laboratoire", "search"], ["pub", "close"]];
+const AVANTAGES: [Avantage, IconName][] = [["comparer", "chart"], ["bilans", "journal"], ["routines", "weight"], ["laboratoire", "search"], ["piecesDuJour", "sparkle"], ["pub", "close"]];
 /** Ce que chaque offre pour les coachs ajoute : sa capacité, puis la même suite. */
 const COACH: Record<string, MessageKey[]> = {
   coach: ["settings.plus.coachPerk1", "settings.plus.forYou", "settings.plus.coachPerk4"],
@@ -63,7 +63,7 @@ export function Offre({ surCoachs = false, changer: coachActif = false, titre, p
   useLocale();
   const [ferme, setFerme] = useState(!surCoachs), [ouvert, setOuvert] = useState(false), setCoachs = (oui: boolean) => { setFerme(true); setOuvert(oui); };
   // Le laboratoire ne se promet que s'il est ouvert.
-  const labo = useServerFlag("screens.laboratoire"), exemple = useExemple();
+  const labo = useServerFlag("screens.laboratoire"), village = useServerFlag("screens.village"), exemple = useExemple();
   // Rien à changer d'ici (offre prise ailleurs) : la feuille montre les offres coach, comme avant.
   const changer = coachActif && plans.some((p) => p.geste);
   const nomFeuille = changer ? t("settings.plus.changeOffer") : t("profil.offre.coachs");
@@ -83,7 +83,7 @@ export function Offre({ surCoachs = false, changer: coachActif = false, titre, p
         <DeuxPeriodes e={exemple} />
         <View>
           {/* Une version sans publicité ne vend pas « aucune publicité ». */}
-          {AVANTAGES.filter(([id]) => (id !== "pub" || SHOWS_ADS) && (id !== "laboratoire" || labo)).map(([id, dessin], i, l) => <ListRow key={id} dense last={i === l.length - 1} visual={<Icon name={dessin} size={24} color={colors.tx2} />} title={nom(id)} detail={detail(id)} onPress={onAvantage && id !== "pub" ? () => onAvantage(id) : undefined} testID={`plus-avantage-${id}`} />)}
+          {AVANTAGES.filter(([id]) => (id !== "pub" || SHOWS_ADS) && (id !== "laboratoire" || labo) && (id !== "piecesDuJour" || village)).map(([id, dessin], i, l) => <ListRow key={id} dense last={i === l.length - 1} visual={<Icon name={dessin} size={24} color={colors.tx2} />} title={nom(id)} detail={detail(id)} onPress={onAvantage && id !== "pub" ? () => onAvantage(id) : undefined} testID={`plus-avantage-${id}`} />)}
         </View>
         <View style={{ gap: 4 }}>
           {attente ? <Skeleton rows={1} /> : prix ? <Prix p={prix} bloque={bloque} dit={sousLePrix} /> : null}
@@ -99,7 +99,7 @@ export function Offre({ surCoachs = false, changer: coachActif = false, titre, p
           {changer ? null : autres}
           {panne || sousLePrix ? null : dit}
         </View>
-        <Txt as="secondary" testID="plus-fairplay">{t("profil.offre.equite")}</Txt>
+        <Txt as="secondary" testID="plus-fairplay">{village ? t("profil.offre.equiteVillage") : t("profil.offre.equite")}</Txt>
         {legal}
       </Screen>
       <LocalSheet visible={coachs} onClose={() => setCoachs(false)} title={nomFeuille}>
@@ -122,7 +122,7 @@ export function Offre({ surCoachs = false, changer: coachActif = false, titre, p
 /** Ce qui se compare : 4 semaines en gratuit, 12 ou 26 avec TITAN+ (F38). */
 const DITS = { libre: Offres.nombre("semaines", "gratuit"), long: Math.max(...Offres.SEMAINES), n: Offres.nombre("routines", "titan_plus"), vues: Offres.nombre("vues", "titan_plus"), gratuit: Offres.nombre("routines", "gratuit") };
 const nom = (id: Avantage) => t(`profil.offre.avantages.${id}` as MessageKey, DITS);
-const detail = (id: Avantage) => (id === "pub" || id === "bilans" ? undefined : t(`profil.offre.avantages.${id}Detail` as MessageKey, DITS));
+const detail = (id: Avantage) => (id === "pub" || id === "bilans" || id === "piecesDuJour" ? undefined : t(`profil.offre.avantages.${id}Detail` as MessageKey, DITS));
 
 function Prix({ p, bloque, dit }: { p: Plan; bloque: boolean; dit?: ReactNode }) {
   return (

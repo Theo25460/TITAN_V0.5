@@ -1,4 +1,7 @@
-/* E3 — the optional rewarded ad of the Atelier on iPhone (AdMob unit TITAN_iOS_Rewarded_RPG, reward « Bonus RPG »).
+/* From the Monday of the village (migration v2-44), the same card gives twelve coins, once a day in all: by an ad here, or without any
+   for TITAN+, on every phone. Taken, it leaves without a word: no countdown, no reminder, and a day missed is never spoken of.
+
+   E3 — the optional rewarded ad of the Atelier on iPhone (AdMob unit TITAN_iOS_Rewarded_RPG, reward « Bonus RPG »).
    Only ever shown to a free account that could see ads, behind its own server switch (ads.ios.rewarded). The athlete chooses:
    nothing is loaded before the button is pressed, nothing is relaunched after, and refusing costs nothing.
    The app grants NOTHING. Google tells our server that the ad was watched to its end (signed server-side verification,
@@ -11,23 +14,53 @@ import { iosCadence } from "../ads/iosCadence";
 import { bannerAllowed } from "../ads/policy";
 import { createIosRewarded } from "../ads/sdk";
 import { useAdContext, useAdsStart, useIosRewardedRemote } from "../ads/useAds";
-import { ownerRpc } from "../data/api";
 import { useOwner } from "../data/auth";
+import { claimDayCoins, fetchAdRewardStatus, gainsKey, montant, useGains, type AdRewardStatus } from "../data/gains";
+import { relireVillage } from "../data/village";
 import { t } from "../i18n";
+import { errorMessage } from "../lib/errors";
+import { useMessage } from "../ui/Message";
 import { Button } from "./Button";
 import { Card } from "./Card";
 import { T } from "./Text";
 
-export type AdRewardStatus = { today: number; dailyMax: number; left: number; bonusCredits: number; lastAt: string | null; lastCredits: number | null; lastOutcome: string | null };
-export const fetchAdRewardStatus = (owner: string) => ownerRpc<AdRewardStatus>(owner, "titan_ad_reward_status_v1", {});
 const LOAD_TIMEOUT_MS = 10_000;
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 type Props = { confirmTries?: number; confirmEveryMs?: number };
 
-/** A build without iPhone ads renders nothing and reads nothing from the server. */
+/** A build without iPhone ads renders nothing, except the coins of the day for TITAN+ once the village is open. */
 export function RpgBonusCard(props: Props) {
+  const gains = useGains();
+  if (gains?.direct) return gains.ready ? <DirectCard gains={gains} /> : null;
   return IOS_ADS_BUILD ? <RpgBonusCardLive {...props} /> : null;
+}
+
+/** TITAN+: the same coins, the same place, no ad. The right and the day are checked by the server. */
+function DirectCard({ gains }: { gains: AdRewardStatus }) {
+  const owner = useOwner(), qc = useQueryClient(), dire = useMessage();
+  const [busy, setBusy] = useState(false);
+  const pieces = montant(gains.bonusCredits, true);
+  async function take() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const { coins } = await claimDayCoins(owner);
+      dire({ text: coins > 0 ? t("profil.objets.duJour.recu", { pieces: montant(coins, true) }) : t("profil.objets.duJour.deja") });
+      await Promise.all([qc.invalidateQueries(), relireVillage(owner)]);
+    } catch (e) {
+      dire({ text: errorMessage(e) });
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Card style={{ gap: 8 }} testID="rpg-bonus-card">
+      <T variant="bodyStrong">{t("profil.objets.duJour.titre")}</T>
+      <T variant="small" tone="muted">{t("profil.objets.duJour.plus", { pieces })}</T>
+      <Button small kind="secondary" label={t("profil.objets.duJour.prendre", { pieces })} loading={busy} disabled={busy} onPress={take} testID="day-coins-take" />
+    </Card>
+  );
 }
 
 function RpgBonusCardLive({ confirmTries = 6, confirmEveryMs = 2000 }: Props) {
@@ -38,7 +71,7 @@ function RpgBonusCardLive({ confirmTries = 6, confirmEveryMs = 2000 }: Props) {
   useAdsStart(c);
   const allowed = remote && c.enabled && bannerAllowed({ ...c, now: Date.now() }).ok;
   const unitId = iosUnitId("rewardedRpg");
-  const status = useQuery({ queryKey: ["ad-reward", owner], queryFn: () => fetchAdRewardStatus(owner), enabled: allowed && !!unitId, retry: false, staleTime: 30_000 });
+  const status = useQuery({ queryKey: gainsKey(owner), queryFn: () => fetchAdRewardStatus(owner), enabled: allowed && !!unitId, retry: false, staleTime: 30_000 });
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const alive = useRef(true);
@@ -49,7 +82,9 @@ function RpgBonusCardLive({ confirmTries = 6, confirmEveryMs = 2000 }: Props) {
   }, []);
   // The server function does not exist (migration not applied) or cannot be read: no card rather than a button that cannot reward.
   if (!allowed || !unitId || !status.data) return null;
-  const s = status.data;
+  const s = status.data, coins = s.coins === true;
+  // Taken: the card has nothing more to say, once the athlete has read what the server gave.
+  if (coins && !s.ready && !note) return null;
 
   async function watch() {
     if (running.current) return;
@@ -88,9 +123,10 @@ function RpgBonusCardLive({ confirmTries = 6, confirmEveryMs = 2000 }: Props) {
         const now = await fetchAdRewardStatus(owner).catch(() => null);
         if (!alive.current) return;
         if (now && now.lastAt && now.lastAt !== before.lastAt) {
-          qc.setQueryData(["ad-reward", owner], now);
+          qc.setQueryData(gainsKey(owner), now);
           await qc.invalidateQueries();
           const credits = now.lastCredits ?? 0;
+          if (now.coins) return setNote(now.lastOutcome === "granted" && credits > 0 ? t("profil.objets.duJour.recu", { pieces: montant(credits, true) }) : t("profil.objets.duJour.deja"));
           return setNote(now.lastOutcome !== "granted" ? t("adventure.bonus.doneToday") : credits > 0 ? t("adventure.bonus.granted", { credits }) : t("adventure.bonus.capped"));
         }
       }
@@ -104,14 +140,14 @@ function RpgBonusCardLive({ confirmTries = 6, confirmEveryMs = 2000 }: Props) {
 
   return (
     <Card style={{ gap: 8 }} testID="rpg-bonus-card">
-      <T variant="bodyStrong">{t("adventure.bonus.title")}</T>
-      <T variant="small" tone="muted">{t("adventure.bonus.body", { credits: s.bonusCredits })}</T>
+      <T variant="bodyStrong">{t(coins ? "profil.objets.duJour.titre" : "adventure.bonus.title")}</T>
+      <T variant="small" tone="muted">{coins ? t("profil.objets.duJour.pub", { pieces: montant(s.bonusCredits, true) }) : t("adventure.bonus.body", { credits: s.bonusCredits })}</T>
       {s.left > 0 ? (
         <>
-          <T variant="small" tone="faint">{t("adventure.bonus.left", { n: s.left })}</T>
+          {coins ? null : <T variant="small" tone="faint">{t("adventure.bonus.left", { n: s.left })}</T>}
           <Button small kind="secondary" label={busy ? t("adventure.bonus.loading") : t("adventure.bonus.watch")} loading={busy} disabled={busy} onPress={watch} testID="rpg-bonus-watch" />
         </>
-      ) : (
+      ) : coins ? null : (
         <T variant="small" tone="faint" testID="rpg-bonus-done">{t("adventure.bonus.doneToday")}</T>
       )}
       {note ? <T variant="small" accessibilityRole="alert" testID="rpg-bonus-note">{note}</T> : null}

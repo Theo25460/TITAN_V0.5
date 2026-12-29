@@ -300,6 +300,7 @@
     });
   }
   function jeuHtml(logs, { seance }) {
+    if (villageOuvert()) return ""; // Le village est le jeu de l'Accueil : le personnage garde sa place dans le Profil.
     const noms = Object.keys(JEUX).filter((nom) => ouvert(`screens.${nom}`) && (seance || nom === "personnage"));
     noms.forEach(demander);
     if (noms.some((nom) => !jeux[nom] && !rates.has(nom))) return ecrits.get(partie("jeu")) || "";

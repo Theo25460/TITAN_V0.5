@@ -29,12 +29,18 @@ async function newPage(width) {
 }
 
 /** Un compte connecté devant un catalogue simulé : plus = abonné, legacy = un ancien serveur sans « permanent ». */
-async function atelierPage(width, plus = false, legacy = false) {
+async function atelierPage(width, plus = false, legacy = false, gains = null) {
   const fixture = await newPage(width);
   await fixture.page.route("**/js/app/atelier.js?*", (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
   await fixture.page.goto(BASE + "/boutique", { waitUntil: "load" });
   await fixture.page.waitForFunction(() => window.TitanAdventure?.status === "ready" && window.TitanAdventure.snapshot?.owner === window.state.user.id);
-  await fixture.page.evaluate(({ plus, legacy }) => {
+  await fixture.page.evaluate(({ plus, legacy, gains }) => {
+    // Le village ouvert : `gains` est ce que le serveur dit donner. false, le serveur ne sait pas encore répondre.
+    if (gains !== null) {
+      const lus = window.titanFlags.enabled;
+      window.titanFlags.enabled = (cle, defaut) => cle === "screens.village" || lus(cle, defaut);
+      window.atelierGains = gains;
+    }
     window.state.user.id = "00000000-0000-4000-8000-000000000123";
     const items = [
       { id: "cos_frame_standard", cosmetic: "frame-standard", slot: "frame", name: "Standard", unlock: "default", price: 0, owned: true, permanent: true },
@@ -57,6 +63,14 @@ async function atelierPage(width, plus = false, legacy = false) {
       window.atelierCalls.push({ name, params, authorization });
       const d = window.atelierFixture;
       if (name === "titan_atelier") return { data: structuredClone(d) };
+      if (name === "titan_ad_reward_status_v1") return window.atelierGains ? { data: structuredClone(window.atelierGains) } : { error: { code: "PGRST202", message: "Could not find the function" } };
+      if (name === "titan_day_coins_claim_v1") {
+        if (window.atelierRefus) return { error: { message: window.atelierRefus } };
+        const coins = window.atelierGains.ready ? window.atelierGains.bonusCredits : 0;
+        d.credits += coins;
+        window.atelierGains.ready = false;
+        return { data: { coins, balance: d.credits, day: "2027-01-05" } };
+      }
       const item = d.items.find((i) => i.id === (params.p_item_id || params.p_item));
       if (name === "titan_purchase_shop_item") {
         if (window.atelierHoldPurchase) await new Promise(resolve => { window.finishAtelierPurchase = resolve; });
@@ -77,7 +91,7 @@ async function atelierPage(width, plus = false, legacy = false) {
         setHeader: (header, value) => call(name, params, header === "Authorization" ? value : bearer()),
       }),
     };
-  }, { plus, legacy });
+  }, { plus, legacy, gains });
   await fixture.page.addScriptTag({ path: ROOT + "/js/app/atelier.js" });
   await fixture.page.locator("[data-solde]").waitFor();
   return fixture;
@@ -336,4 +350,65 @@ test("catalogue vide : chaque catégorie le dit sans erreur, et reste ouverte au
   await page.locator('[data-categories] [data-choix="frame"]').focus(); await page.keyboard.press("ArrowRight");
   await page.waitForFunction(() => document.activeElement?.dataset.choix === "map");
   assert.deepEqual(errors, []); await context.close();
+});
+
+/* ---------- Le lundi des pièces (v2-44) ---------- */
+const GAINS = { today: 0, dailyMax: 1, left: 1, bonusCredits: 12, lastAt: null, lastCredits: null, lastOutcome: null, coins: true, direct: true, ready: true, week: 25 };
+const appels = (page, nom) => page.evaluate((n) => window.atelierCalls.filter((c) => c.name === n).length, nom);
+
+test("village fermé : aucun gain n'est demandé, et l'écran dit « crédits »", async () => {
+  const { page, context, errors } = await atelierPage(360, true);
+  await pose(page);
+  assert.equal(await appels(page, "titan_ad_reward_status_v1"), 0);
+  assert.equal(await page.locator("[data-du-jour]").count(), 0);
+  assert.match(await page.locator("[data-solde]").getAttribute("aria-label"), /crédits/);
+  assert.deepEqual(errors, []); await context.close();
+});
+
+test("TITAN+, le lundi venu : douze pièces une fois par jour, sans pub ; deux appuis n'en donnent pas plus, puis la ligne s'en va sans un mot", async () => {
+  const { page, context, errors } = await atelierPage(360, true, false, GAINS);
+  const ligne = page.locator("[data-du-jour]");
+  await ligne.waitFor();
+  assert.equal((await ligne.innerText()).replace(/\s+/g, " ").trim(), "Les pièces du jour 12 pièces une fois par jour, sans pub avec TITAN+. Prendre 12 pièces");
+  await ligne.getByRole("button").evaluate((b) => { b.click(); b.click(); });
+  await page.getByText("12 pièces de plus.", { exact: true }).waitFor();
+  await ligne.waitFor({ state: "detached" });
+  assert.equal(await appels(page, "titan_day_coins_claim_v1"), 1);
+  assert.match(await page.locator("[data-solde]").getAttribute("aria-label"), /^2.012 pièces, voir d’où elles viennent$|^2.012 pièces/);
+  assert.doesNotMatch(await page.locator("#atelier").innerText(), /demain|reviens|encore \d+ h/i, "ni relance, ni compte à rebours");
+  await page.locator("[data-solde]").click();
+  const feuille = page.locator("dialog[open]");
+  assert.match(await feuille.innerText(), /Mes pièces[\s\S]*Chaque jour actif[\s\S]*Des pièces au village[\s\S]*Une semaine tenue[\s\S]*25.pièces, dans l’application/);
+  assert.doesNotMatch(await feuille.innerText(), /crédits|10 %|plafond/i);
+  assert.deepEqual(errors, []); await context.close();
+});
+
+test("le lundi venu : sans TITAN+, déjà prises, ou avec un serveur plus ancien, rien n'est proposé ni signalé", async () => {
+  for (const gains of [{ ...GAINS, direct: false }, { ...GAINS, ready: false }, { ...GAINS, coins: undefined, direct: undefined, ready: undefined }, false]) {
+    const { page, context, errors } = await atelierPage(1280, false, false, gains);
+    await page.waitForFunction(() => window.atelierCalls.some((c) => c.name === "titan_ad_reward_status_v1"));
+    await pose(page);
+    assert.equal(await page.locator("[data-du-jour]").count(), 0, JSON.stringify(gains));
+    assert.deepEqual(errors, []); await context.close();
+  }
+});
+
+test("un refus du serveur ne change rien au solde et se dit en une phrase", async () => {
+  const { page, context, errors } = await atelierPage(360, true, false, GAINS);
+  await page.evaluate(() => { window.atelierRefus = "PLUS_REQUIRED"; });
+  await page.locator("[data-prendre]").click();
+  await page.getByText("Rien n’a changé. Réessaie dans un instant.", { exact: true }).waitFor();
+  assert.equal(await credits(page), 2000);
+  assert.equal(await page.locator("[data-du-jour]").count(), 1);
+  assert.deepEqual(errors, []); await context.close();
+});
+
+test("un objet trop cher dit ce qu'il manque, sans promettre un nombre de séances", async () => {
+  const { page, context } = await atelierPage(360, false, false, GAINS);
+  await page.evaluate(() => { window.atelierFixture.credits = 1000; dispatchEvent(new Event("online")); });
+  await page.waitForFunction(() => /1.000/.test(document.querySelector("[data-solde]")?.textContent || ""));
+  await categorie(page, "frame"); await objet(page, "cos_frame_aegis").click();
+  assert.match(await page.locator('[data-zone="geste"]').innerText(), /Il manque 400 pièces\./);
+  assert.doesNotMatch(await page.locator('[data-zone="geste"]').innerText(), /séance/);
+  await context.close();
 });

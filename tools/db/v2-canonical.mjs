@@ -353,6 +353,12 @@ export const BUNDLES = [
     migrations: [{ lot: "le village", old: null, version: "20270105370100", name: "village", oldPackage: null,
       note: "Four private tables and three functions called by the applications. The state of a village, a journal written once, the published numbers, and the Monday from which active days give coins, empty here. The rules are those of js/core/village-moteur.js, played on both sides by the same games. One balance: profiles.credits, read under its lock and written back. A gesture sent twice counts once; its day is never before the last one seen nor after today. The base refuses that Monday until a later migration takes the credits of the sessions away. What has been seen is kept as names and dates. Nothing is sold, TITAN+ changes nothing. No existing row changes." }],
   },
+  {
+    name: "v2-44", title: "Les pièces de TITAN à la date du village", by: "le village de l'onglet Aventure, lot G (29/12/2026)",
+    requires: "v2-43 (le village), dont il lit la date des pièces. Les applications marchent avec et sans ce paquet : tant que cette date est vide, aucun montant ne change",
+    migrations: [{ lot: "le village, lot G", old: null, version: "20270105380100", name: "coins", oldPackage: null,
+      note: "Seven functions replaced and four added. Every amount is read in one place, private.titan_gains_v1, before and from the Monday of private.village_settings. From that Monday, a session gives its XP and no credit (the village pays the active days), a level gives half, a held week gives 25, and twelve coins can be taken once a day, by an optional ad or without any for TITAN+, once in all whatever the device. The achievements stay and give no coin. Balances already earned never move. One column and one unique index on private.titan_ad_rewards: the day of the person, so that the base itself refuses a second gain. No existing row changes." }],
+  },
 ];
 
 export const ALL = BUNDLES.flatMap((b) => b.migrations.map((m) => (m.old

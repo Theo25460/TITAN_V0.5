@@ -227,6 +227,9 @@ body:has(.pf-main[data-vue=""]) .asc-topbar { top: calc(var(--safe-t) + 6px); ga
 .titan .pf-vue { display: grid; place-items: center; width: 92px; height: 72px; padding: 0; overflow: hidden; border-radius: var(--r-moyen); }
 .titan .pf-vue > img { width: 100%; height: 100%; object-fit: cover; }
 .titan .pf-vue > b { color: var(--c-ac); font-size: var(--t-14); font-weight: 600; }
+.pf-jour { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 16px; padding: 12px; }
+.pf-jour > p { flex: 1 1 200px; display: grid; }
+.titan .pf-jour > .bt { flex: 0 1 auto; width: auto; }
 .pf-invite { display: grid; gap: 12px; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--trait); }
 .pf-gestes { position: sticky; z-index: 4; bottom: calc(var(--tabbar) + var(--safe-b) + 8px); margin-top: 12px; }
 .pf-geste { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px; border: 1px solid var(--trait-ctl); }

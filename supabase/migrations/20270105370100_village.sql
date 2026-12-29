@@ -677,6 +677,8 @@ $function$;
 
 -- Opens the village the first time, then reads the journal up to a day. Gives the state with its coins. The caller holds the lock of the profile.
 -- p_opened and p_seed: from a person who started without an account. Thirty days back at most, and only days that really were active count.
+-- From the Monday of the coins, sessions give nothing else: whoever trains before looking at the Aventure tab finds a village opened the day their first
+-- session was saved since that Monday, as far as the journal is read again. Its weeks are paid as if they had been there.
 create or replace function private.titan_village_turn(p_user uuid, p_day date, p_opened date default null, p_seed integer default null)
 returns jsonb language plpgsql security definer set search_path = '' as $function$
 declare
@@ -691,6 +693,8 @@ begin
   if not found then
     select rules into strict v_rules from private.village_rules order by version desc limit 1;
     p_opened := greatest(least(coalesce(p_opened, v_today), v_today), v_today - 30);
+    p_opened := least(p_opened, (select min((x ->> 'cree')::date) from private.village_settings s, jsonb_array_elements(private.titan_village_sessions(p_user, v_today)) x
+      where (x ->> 'cree')::date >= greatest(s.paid_from, v_today - (v_rules ->> 'relecture')::integer)));
     v_state := ((v_rules -> 'neuve') - 'pieces') || jsonb_build_object('ouvert', p_opened, 'jour', p_opened,
       'graine', case when p_seed >= 0 then p_seed else floor(random() * 2147483647)::integer end);
     insert into private.village_state (user_id, state) values (p_user, v_state);

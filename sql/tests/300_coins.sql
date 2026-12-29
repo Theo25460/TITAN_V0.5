@@ -1,0 +1,175 @@
+-- The coins of TITAN from the Monday of the village (supabase/migrations/20270105380100_coins.sql). Synthetic accounts, full rollback.
+begin;
+create or replace function pg_temp.err(q text) returns text language plpgsql as $f$ begin execute q; return 'ok'; exception when others then return sqlerrm; end $f$;
+create or replace function pg_temp.player(p_credits integer default 200, p_plus boolean default false) returns uuid language plpgsql as $f$
+declare u uuid := gen_random_uuid();
+begin
+  perform set_config('request.jwt.claims', '', true);
+  insert into auth.users(id, raw_user_meta_data) values (u, '{}');
+  update public.profiles set credits = p_credits, is_elite = p_plus where id = u;
+  return u;
+end $f$;
+create or replace function pg_temp.as_user(u uuid) returns void language sql as $f$ select set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true) $f$;
+create or replace function pg_temp.today() returns date language sql as $f$ select (now() at time zone 'Europe/Paris')::date $f$;
+create or replace function pg_temp.monday(weeks integer default 0) returns date language sql as $f$ select pg_temp.today() - (extract(isodow from pg_temp.today())::int - 1) - 7 * weeks $f$;
+create or replace function pg_temp.coins(u uuid) returns integer language sql as $f$ select credits from public.profiles where id = u $f$;
+create or replace function pg_temp.train(u uuid) returns jsonb language plpgsql as $f$
+declare r jsonb;
+begin
+  perform pg_temp.as_user(u);
+  select to_jsonb(s) into r from public.titan_submit_training_session('running', 'cardio', 6, 'km',
+    jsonb_build_object('client_event_id', gen_random_uuid(), 'duration', 36, 'timezone', 'Europe/Paris'), now()) s;
+  return r;
+end $f$;
+-- A session saved on a past day, as the server keeps it.
+create or replace function pg_temp.saved(u uuid, day date) returns void language plpgsql as $f$
+declare at timestamptz := (day::timestamp + interval '10 hours') at time zone 'Europe/Paris'; who text := current_setting('request.jwt.claims', true);
+begin
+  perform set_config('request.jwt.claims', '', true);
+  insert into public.training_logs(user_id, sport, val, unit, xp, date, details, created_at)
+  values (u, 'yoga', 30, 'min', 10, at, '{"serverReward":true,"timezone":"Europe/Paris","duration":30,"effort":{"minutes":30,"effort_minutes":30}}', at);
+  perform set_config('request.jwt.claims', coalesce(who, ''), true);
+end $f$;
+insert into private.titan_feature_flags(key, enabled, rollout, description) values ('screens.village', true, 100, 'QA') on conflict (key) do update set enabled = true, rollout = 100;
+
+-- 1. Rights: a player calls one new function, and nobody else touches the amounts.
+do $$
+begin
+  assert (select paid_from is null from private.village_settings), 'this file writes no date';
+  assert private.titan_village_replaces_credits_v1(), 'the village may be paid';
+  assert not has_function_privilege('anon', 'public.titan_day_coins_claim_v1()', 'execute') and has_function_privilege('authenticated', 'public.titan_day_coins_claim_v1()', 'execute'), 'signed in only';
+  assert not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'private' and p.proname in ('titan_gains_v1', 'titan_coins_on_v1', 'titan_village_replaces_credits_v1')
+    and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 'the amounts are closed';
+  perform set_config('request.jwt.claims', '', true);
+  assert pg_temp.err('select public.titan_day_coins_claim_v1()') = 'AUTH_REQUIRED', 'nobody without an account';
+end $$;
+
+-- 2. Without a date, nothing changes: 10 % of the XP, a whole level, a week at 50, three ads of 25, nothing for TITAN+.
+do $$
+declare u uuid := pg_temp.player(0); p uuid := pg_temp.player(0, true); r jsonb; s jsonb;
+begin
+  r := pg_temp.train(u);
+  assert (r ->> 'xp')::integer > 50 and (r ->> 'credits')::integer = floor((r ->> 'xp')::numeric * 0.1), 'ten percent: ' || r::text;
+  assert pg_temp.coins(u) = (r ->> 'credits')::integer + (r ->> 'level_bonus')::integer, 'on the account';
+  assert (select level_bonus from public.titan_apply_progression_reward(u, 500, 0)) = 250, 'level 2, whole';
+  assert public.titan_cadence_week_status_v1() #>> '{current,reward}' = '50', 'the held week';
+  s := public.titan_ad_reward_status_v1();
+  assert s @> '{"dailyMax":3,"left":3,"bonusCredits":25,"coins":false,"direct":false,"ready":false,"week":50}', 'the ads of today: ' || s::text;
+  perform pg_temp.as_user(p);
+  assert pg_temp.err('select public.titan_day_coins_claim_v1()') = 'FEATURE_DISABLED' and pg_temp.coins(p) = 0, 'closed before the Monday';
+  assert public.titan_ad_reward_status_v1() @> '{"direct":false}', 'nothing is offered';
+end $$;
+
+-- 3. From the Monday: a session gives its XP, the village gives the coins, once.
+do $$
+declare u uuid := pg_temp.player(0); r jsonb; v_before integer; v jsonb;
+begin
+  -- Saved before the Monday: it keeps what it gave, and the village, opened afterwards, does not pay it again.
+  perform pg_temp.saved(u, pg_temp.monday() - 1);
+  update public.profiles set credits = 40 where id = u;
+  perform set_config('request.jwt.claims', '', true);
+  update private.village_settings set paid_from = pg_temp.monday();
+  perform pg_temp.as_user(u);
+  v := public.titan_village_v1();
+  assert pg_temp.coins(u) = 40 and v #>> '{state,livre}' = '{}', 'the session of before is not paid twice: ' || (v #>> '{state,livre}');
+  r := pg_temp.train(u);
+  assert (r ->> 'xp')::integer > 50 and r ->> 'credits' = '0' and r ->> 'requested_credits' = '0' and r ->> 'level_bonus' = '0', 'XP, no credit: ' || r::text;
+  assert (select details ->> 'credits' = '0' and (details ->> 'creditRatio')::numeric = 0 from public.training_logs where id = (r ->> 'log_id')::uuid), 'and the journal says so';
+  assert pg_temp.coins(u) = 40, 'not from the session';
+  perform public.titan_village_v1(), public.titan_village_v1();
+  assert pg_temp.coins(u) = 200, 'the first active day of the week, from the village, once: ' || pg_temp.coins(u);
+  r := pg_temp.train(u);
+  perform public.titan_village_v1();
+  assert pg_temp.coins(u) = 200, 'a second session the same day adds nothing';
+  -- The balance earned before never moved; a level gives half.
+  assert (select level_bonus from public.titan_apply_progression_reward(u, 500, 0)) = 125 and pg_temp.coins(u) = 325, 'half a level';
+end $$;
+
+-- 4. Nobody loses the weeks before their first look at the village: it opens at their first session saved since the Monday.
+do $$
+declare u uuid := pg_temp.player(0); w uuid := pg_temp.player(0); v jsonb;
+begin
+  perform set_config('request.jwt.claims', '', true);
+  update private.village_settings set paid_from = pg_temp.monday(2);
+  perform pg_temp.saved(u, pg_temp.monday(3)), pg_temp.saved(u, pg_temp.monday(2) + 1), pg_temp.saved(u, pg_temp.monday(1)), pg_temp.saved(u, pg_temp.monday(1) + 2);
+  perform pg_temp.as_user(u);
+  v := public.titan_village_v1();
+  assert v #>> '{state,ouvert}' = (pg_temp.monday(2) + 1)::text and pg_temp.coins(u) = 360, 'one day then two, never the week before: ' || pg_temp.coins(u) || ' ' || (v #>> '{state,ouvert}');
+  perform public.titan_village_v1();
+  assert pg_temp.coins(u) = 360, 'once';
+  perform pg_temp.as_user(w);
+  assert public.titan_village_v1() #>> '{state,ouvert}' = pg_temp.today()::text and pg_temp.coins(w) = 0, 'without a session, today';
+end $$;
+
+-- 5. A held week: 25 from the Monday, 50 for the week before, even claimed afterwards.
+do $$
+declare u uuid := pg_temp.player(0); r jsonb;
+begin
+  perform set_config('request.jwt.claims', '', true);
+  update private.village_settings set paid_from = pg_temp.monday();
+  update public.profiles set game_state = '{"user":{"weeklyGoalSessions":1}}' where id = u;
+  perform pg_temp.saved(u, pg_temp.monday() - 3), pg_temp.train(u);
+  r := public.titan_cadence_week_status_v1();
+  assert r #>> '{previous,reward}' = '50' and r #>> '{current,reward}' = '25', 'the week decides: ' || r::text;
+  r := public.titan_cadence_week_claim_v1(pg_temp.monday() - 7);
+  assert r ->> 'credits' = '50' and pg_temp.coins(u) = 50, 'the week before';
+  r := public.titan_cadence_week_claim_v1(pg_temp.monday());
+  assert r ->> 'credits' = '25' and r ->> 'balance' = '75' and pg_temp.coins(u) = 75, 'this week';
+  assert (select array_agg(credits order by week_start) from private.titan_cadence_claims where user_id = u) = '{50,25}', 'written as given';
+end $$;
+
+-- 6. The coins of the day: 12, once in all, by the ad or without it for TITAN+.
+do $$
+declare u uuid := pg_temp.player(0); p uuid := pg_temp.player(0, true); x uuid := pg_temp.player(0, true); s jsonb; r jsonb;
+begin
+  -- A free account: one ad. The second gives nothing, the direct way is refused.
+  perform pg_temp.as_user(u);
+  assert public.titan_ad_reward_status_v1() @> '{"dailyMax":1,"left":1,"bonusCredits":12,"coins":true,"direct":false,"ready":true,"week":25}', 'one ad is offered';
+  assert pg_temp.err('select public.titan_day_coins_claim_v1()') = 'PLUS_REQUIRED', 'not without an ad';
+  assert public.titan_ad_reward_grant_v1(u, 'txn-coins-0001', '1712485313', 'Bonus RPG', 1) = 'granted' and pg_temp.coins(u) = 12, 'twelve';
+  assert public.titan_ad_reward_grant_v1(u, 'txn-coins-0001', '1712485313', 'Bonus RPG', 1) = 'duplicate', 'the same callback again';
+  assert public.titan_ad_reward_grant_v1(u, 'txn-coins-0002', '1712485313', 'Bonus RPG', 1) = 'daily_limit' and pg_temp.coins(u) = 12, 'one a day';
+  assert public.titan_ad_reward_status_v1() @> '{"left":0,"ready":false}', 'nothing is offered any more';
+  -- TITAN+ the same day: not a second time.
+  perform set_config('request.jwt.claims', '', true);
+  update public.profiles set is_elite = true where id = u;
+  perform pg_temp.as_user(u);
+  r := public.titan_day_coins_claim_v1();
+  assert r ->> 'coins' = '0' and r ->> 'balance' = '12' and pg_temp.coins(u) = 12, 'the ad was the gain of the day: ' || r::text;
+  -- TITAN+: the same twelve, one tap, once.
+  perform pg_temp.as_user(p);
+  assert public.titan_ad_reward_status_v1() @> '{"coins":true,"direct":true,"ready":true,"bonusCredits":12}', 'without an ad';
+  r := public.titan_day_coins_claim_v1();
+  assert r ->> 'coins' = '12' and r ->> 'balance' = '12' and pg_temp.coins(p) = 12, 'twelve too: ' || r::text;
+  r := public.titan_day_coins_claim_v1();
+  assert r ->> 'coins' = '0' and pg_temp.coins(p) = 12, 'asked twice';
+  assert public.titan_ad_reward_status_v1() @> '{"ready":false}', 'gone until tomorrow';
+  -- The plan ends the same day: the coins stay, and an ad is not a second gain.
+  perform set_config('request.jwt.claims', '', true);
+  update public.profiles set is_elite = false where id = p;
+  assert public.titan_ad_reward_grant_v1(p, 'txn-coins-0003', '1712485313', 'Bonus RPG', 1) = 'daily_limit' and pg_temp.coins(p) = 12, 'once in all';
+  -- Another day: a new one. A missed day is not caught up.
+  update private.titan_ad_rewards set day = day - 3, transaction_id = 'plus:earlier-day' where user_id = p and outcome = 'granted';
+  update public.profiles set is_elite = true where id = p;
+  perform pg_temp.as_user(p);
+  assert public.titan_day_coins_claim_v1() ->> 'coins' = '12' and pg_temp.coins(p) = 24, 'another day, twelve and not thirty-six';
+  assert (select xp from public.profiles where id = p) = 0, 'never an XP';
+  -- The base itself refuses a second gain for one day.
+  assert pg_temp.err(format('insert into private.titan_ad_rewards(transaction_id, user_id, outcome, day) values (%L, %L, %L, %L)', 'txn-coins-0004', u, 'granted', pg_temp.today())) like '%titan_ad_rewards_one_a_day_idx%', 'one line a day';
+  perform set_config('request.jwt.claims', '', true);
+  update public.profiles set is_suspended = true where id = x;
+  perform pg_temp.as_user(x);
+  assert pg_temp.err('select public.titan_day_coins_claim_v1()') = 'PROFILE_UNAVAILABLE', 'suspended';
+end $$;
+
+-- 7. An achievement is kept, without a coin.
+do $$
+declare u uuid := pg_temp.player(30); r record;
+begin
+  insert into public.achievements_config(id, title, description, target_value, reward_credits) values ('sess_1_qa', 'QA', 'QA', 1, 500) on conflict (id) do nothing;
+  perform pg_temp.train(u);
+  select * into r from public.titan_claim_achievement('sess_1_qa');
+  assert r.unlocked and r.reward_credits = 0 and pg_temp.coins(u) = 30 and exists (select 1 from public.user_achievements where user_id = u and achievement_id = 'sess_1_qa'), 'unlocked, nothing given';
+  assert not (select unlocked from public.titan_claim_achievement('sess_1_qa')), 'once only';
+end $$;
+rollback;

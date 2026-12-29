@@ -128,6 +128,7 @@ function authenticated private.titan_update_training_session(uuid, integer, json
 function authenticated public.delete_own_account()
 function authenticated public.export_own_data()
 function authenticated public.titan_ad_reward_status_v1()
+function authenticated public.titan_day_coins_claim_v1()
 function authenticated public.titan_admin_feature_flag_set_v1(text, boolean, integer, text, timestamp with time zone, boolean)
 function authenticated public.titan_admin_feature_flags_v1()
 function authenticated public.titan_adventure_branch_action_v1(text, text, integer, integer, text)

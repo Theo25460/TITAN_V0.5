@@ -3,7 +3,7 @@
 -- Lost: nothing. The coins given or spent in the village stay as they are in the credits of each account: there is no other balance.
 -- Kept: the villages, their journal, what has been seen, and the Monday of the coins, which no application can read any more. The account erased takes them away;
 --   the account export does not list them meanwhile. Applied again, everybody finds their village where they left it.
--- Undo first: nothing.
+-- Undo first: v2-44. Without the village, nothing would pay the active days any more.
 -- How: this file alone, in one call. It is one transaction: refused, it changes nothing. Afterwards the package can be applied again;
 --   supabase/release-v2-43/00-check-before.sql says ok = true once every later package is undone too.
 -- The lines that start with --ERASE also delete these villages. Only the owner decides that.
@@ -14,6 +14,7 @@ set local lock_timeout = '5s';
 
 do $titan_guard$ declare r record; mine oid[] := array[]::oid[]; begin
   if not exists (select 1 from supabase_migrations.schema_migrations where version = '20270105370100') then raise exception 'NOT_APPLIED: release-v2-43 is not in the registry'; end if;
+  if to_regprocedure('private.titan_village_replaces_credits_v1()') is not null then raise exception 'LATER_USE: release-v2-44 leaves the coins to the village: undo its package first'; end if;
   for r in select v.f, v.body, p.oid, md5(p.prosrc) as now from (values
     ('private.titan_export_extras_before_village_v1(uuid)', 'bf2c45b6b9f4a0603398910e65f7a604'),
     ('private.titan_export_extras_v1(uuid)', '43c4e9e7118b5bf68a5b41e43428a7c0'),
@@ -39,7 +40,7 @@ do $titan_guard$ declare r record; mine oid[] := array[]::oid[]; begin
     ('private.titan_village_repair(jsonb,jsonb,text)', '3e0f71ec1d0f983737b8a04d8f786531'),
     ('private.titan_village_round(double precision)', '88c9a9300184d654384fbeec20480a9d'),
     ('private.titan_village_sessions(uuid,date)', '80ea1da235c40025ababe30ed115350b'),
-    ('private.titan_village_turn(uuid,date,date,integer)', 'a927c2fdf10e12f1bf201bfbed31e47c'),
+    ('private.titan_village_turn(uuid,date,date,integer)', '5b9515787687985ba7dd3b83c33e06c6'),
     ('private.titan_village_view(uuid,jsonb)', 'f6503d317241ee3547f30b2ee42d4773'),
     ('private.titan_village_visitor(jsonb,bigint,integer)', '8fd1038d151ef860b8ad32e0253b8663'),
     ('private.titan_village_wait(jsonb,jsonb,jsonb)', 'df5d954c2a98d4e9fd4dbdacf87b4a84'),

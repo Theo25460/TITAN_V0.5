@@ -251,6 +251,11 @@ begin
     perform public.titan_village_seen_v1('{"vues": {"mouettes": "2027-01-04"}}');
     assert r #> '{state,progres,habitants}' ? 'isaure', 'v2-43: the village is open: ' || r::text;
     delete from private.titan_feature_flags where key = 'screens.village';
+  elsif p = 'v2-44' then
+    -- From the Monday: an ad for the first person, then the date is taken away, as the rollback asks.
+    update private.village_settings set paid_from = date '2027-01-04';
+    assert public.titan_ad_reward_grant_v1(rollback_test.who('1'), 'txn-rollback-44', null, 'essai', 1) in ('granted', 'not_eligible'), 'v2-44: the coins of the day';
+    update private.village_settings set paid_from = null;
   end if;
 end $f$;
 

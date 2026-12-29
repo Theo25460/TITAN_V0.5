@@ -222,16 +222,18 @@ test("quitter l'onglet enlève le jeu, revenir le repose ; la liste se choisit e
   await jeu().getByRole("button").waitFor();
 });
 
-test("village ouvert : l'Accueil y mène, sans l'ancienne mission ; l'Atlas et le hameau restent fermés, même drapeaux ouverts", async (t) => {
+test("village ouvert : l'Accueil y mène, sans l'ancienne mission ni le personnage ; l'Atlas, le hameau et les trouvailles restent fermés, même drapeaux ouverts", async (t) => {
   const { page } = await village(t, { chemin: "/aujourdhui", changerAussi: (data) => {
-    for (const nom of ["screens.atlas", "screens.hameau"]) data.flags[nom] = data.rpc.titan_feature_flags_v1.flags[nom] = true;
+    for (const nom of ["screens.atlas", "screens.hameau", "screens.trouvailles", "screens.personnage"]) data.flags[nom] = data.rpc.titan_feature_flags_v1.flags[nom] = true;
   } });
   const rangee = page.locator('#qg [data-aventure="village"]');
   await rangee.waitFor();
   assert.equal(plat(await rangee.innerText()), "Ton village Voir où il en est");
   assert.equal(await page.locator("[data-aventure]").count(), 1);
-  assert.deepEqual(await page.evaluate(() => ["screens.atlas", "screens.hameau", "screens.village"].map((nom) => window.titanFlags.enabled(nom))), [false, false, true]);
-  assert.equal(await page.evaluate(() => performance.getEntriesByType("resource").filter((r) => /hameau|atlas/.test(r.name)).length), 0);
+  assert.deepEqual(await page.evaluate(() => ["screens.atlas", "screens.hameau", "screens.trouvailles", "screens.personnage", "screens.village"].map((nom) => window.titanFlags.enabled(nom))), [false, false, false, true, true]);
+  // Le personnage garde sa place dans le Profil : l'Accueil ne lui demande rien.
+  assert.equal(await page.locator('#qg [data-partie="jeu"]').innerText(), "");
+  assert.equal(await page.evaluate(() => performance.getEntriesByType("resource").filter((r) => /hameau|atlas|trouvailles|personnage/.test(r.name)).length), 0);
   await rangee.click();
   await page.locator(".vi-cadre").waitFor();
 });

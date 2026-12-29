@@ -98,6 +98,8 @@ Atlas (N5, migration `20270105010100`, **non appliquée**) : `private.atlas_stat
 
 Village (migration `20270105370100`, **non appliquée**) : `private.village_state` et `private.village_events` suivent la même règle que l'Atlas : aucune purge, supprimées en cascade depuis `auth.users`, incluses dans l'export (clé `village`). `village_events` est un journal qu'on ne modifie pas ; chaque ligne garde la version des règles et une image courte du village (bâtiments, habitants et leur jour d'arrivée, styles), pour redessiner un jour passé ; seule la suppression du compte retire ses lignes. `village_rules` et `village_settings` ne désignent aucune personne.
 
+Pièces du jour (migration `20270105380100`, **non appliquée**) : les lignes restent dans `private.titan_ad_rewards` et suivent sa règle ; seul le jour s'y ajoute. Une personne abonnée y a une ligne par jour pris, sans publicité.
+
 Cordée, sorties et avis (N8, migration `20270105210100`, **non appliquée**) : `titan_crew_workers`, `titan_crew_invites`, `titan_outings`, `titan_outing_guests`, `titan_session_proposals`, `titan_moment_replies`, `titan_common_results`, `titan_sport_profiles`, `titan_push_devices` et `titan_notice_prefs` n'ont aucune purge : supprimées en cascade depuis `auth.users`, incluses dans l'export (clé `community`). Avant la suppression, les pierres d'une personne rejoignent trois totaux de l'ouvrage (`atlas_works.kept_stones`, `kept_share`, `kept_people`), et son inscription est effacée. `titan_notices` suit les deux règles ci-dessus.
 
 Défaut trouvé et corrigé par cette migration : le déclencheur d'audit générique copiait les lignes supprimées (messages, inventaire) dans `audit_logs`, qui les gardait après la suppression du compte.

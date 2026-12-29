@@ -51,6 +51,8 @@ begin
     and (has_function_privilege('authenticated', p.oid, 'EXECUTE') or has_function_privilege('anon', p.oid, 'EXECUTE'))), 'the inner functions are closed';
   perform set_config('request.jwt.claims', '', true);
   assert pg_temp.err('select public.titan_village_v1()') = 'AUTH_REQUIRED', 'nobody without an account';
+  -- v2-44 brings that function: without it, as here, the base refuses.
+  drop function if exists private.titan_village_replaces_credits_v1();
   assert pg_temp.err('update private.village_settings set paid_from = date ''2027-01-04''') = 'VILLAGE_CREDITS_STILL_GIVEN', 'no date as long as sessions give credits';
   assert pg_temp.err('delete from private.village_settings; insert into private.village_settings (paid_from) values (date ''2027-01-04'')') = 'VILLAGE_CREDITS_STILL_GIVEN', 'nor by another way';
   assert (select paid_from is null from private.village_settings), 'still no date';

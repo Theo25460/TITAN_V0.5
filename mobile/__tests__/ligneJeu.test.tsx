@@ -21,6 +21,7 @@ const { oublierJeuPourLesEssais } = require("../src/data/jeu");
 const { oublierPersonnagePourLesEssais } = require("../src/data/personnage");
 const { oublierTrouvaillesPourLesEssais } = require("../src/data/trouvailles");
 const { oublierHameauPourLesEssais } = require("../src/data/hameau");
+const { queryClient } = require("../src/data/queryClient");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const CLE = "titan.accueil-jeu.v1:owner-a", LIGNES = /^(accueil-personnage|ligne-trouvailles|accueil-hameau)$/, TOUS = { "screens.personnage": true, "screens.trouvailles": true, "screens.hameau": true };
@@ -76,6 +77,18 @@ test("un drapeau fermé n'est jamais choisi ; tous fermés, rien ne paraît et r
   await monter("2026-12-28", {});
   expect(montree()).toEqual([]);
   expect(await AsyncStorage.getItem(CLE)).toBeNull();
+});
+
+test("le village ouvert : aucune ligne de jeu à l'Accueil ; les trouvailles ne se montrent nulle part à côté, même drapeau ouvert", async () => {
+  mock.logs = jours(9);
+  const flags = { ...TOUS, "screens.village": true };
+  queryClient.setQueryData(flagsKey("owner-a"), { flags });
+  const v = await monter("2026-12-28", flags);
+  expect(montree()).toEqual([]);
+  v.unmount();
+  await monter("2026-12-28", flags, <LignesJeu personnage aller={() => undefined} />);
+  expect(screen.queryByTestId("ligne-trouvailles")).toBeNull();
+  queryClient.clear();
 });
 
 test("téléphone neuf : une seule ligne dit que le journal arrive", async () => {

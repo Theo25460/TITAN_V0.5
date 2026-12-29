@@ -16,6 +16,7 @@ import { EffortRules, Format, Progress as Regles, Sports } from "../../core";
 import type { AdventureSnapshot } from "../../core/types";
 import { useAuth } from "../../data/auth";
 import { useCoachMemory } from "../../data/coachMemory";
+import { montant, usePieces } from "../../data/gains";
 import { useAdventure, useLogs, useProfile } from "../../data/hooks";
 import { useMontrer, usePionnier, usePorte, usePorter, useTitres, useVitrine } from "../../data/profil";
 import { formatDate, t, useLocale } from "../../i18n";
@@ -49,6 +50,7 @@ export function ProfileScreen() {
   const { owner } = useAuth();
   const coaching = useCoachMemory(owner ?? "");
   const profile = useProfile();
+  const pieces = usePieces();
   // Sur un téléphone neuf, « Espace coach » attend de savoir si ce compte accompagne quelqu'un (F3).
   useCoachLearning(!!profile.data);
   const adventure = useAdventure();
@@ -151,7 +153,7 @@ export function ProfileScreen() {
             {/* This phone has read that there is no coach: the row invites one. Without that reading, it keeps its name (L8, COA-06). */}
             <ListRow dense visual={visuel("shield")} title={t(coaching?.coaches.length === 0 ? "coach.inviter.titre" : "coach.mien")} onPress={() => navigation.navigate("MyCoach")} testID="profile-coach" />
             {coaching?.space ? <ListRow dense visual={visuel("group")} title={t("coach.espace")} onPress={() => navigation.navigate("Coach")} testID="profile-coach-space" /> : null}
-            <ListRow dense visual={visuel("sparkle")} title={t("common.nav.atelier")} note={a ? t("profil.credits", { count: Math.round(a.credits ?? 0), n: Format.number(a.credits ?? 0) }) : undefined} onPress={() => navigation.navigate("Atelier")} testID="profile-atelier" />
+            <ListRow dense visual={visuel("sparkle")} title={t("common.nav.atelier")} note={a ? montant(a.credits ?? 0, pieces) : undefined} onPress={() => navigation.navigate("Atelier")} testID="profile-atelier" />
             <ListRow dense visual={visuel("eye")} title={t("common.nav.publicCard")} onPress={() => navigation.navigate("PublicCard")} testID="profile-card" last={!offre} />
             {offre ? <ListRow dense visual={visuel("star")} title="TITAN+" note={plus ? t("profil.plusActif") : undefined} onPress={() => navigation.navigate("TitanPlus")} testID="profile-subscription" last /> : null}
           </View>
