@@ -199,6 +199,12 @@ export function eau(uC) {
     gl_FragColor = vec4(finir(c), al * smoothstep(0., .03, pf + ec * .02)); }`, uC, {}, { transparent: true, depthWrite: false });
 }
 
+// l'eau du puits : sombre et profonde, le ciel au milieu, l'ombre de la margelle au bord, un anneau qui s'élargit de temps en temps
+export function eauDuPuits() { return matiere(/* glsl */ `varying vec2 vL; void main(){ vL = position.xz; vec4 P = modelMatrix * vec4(position, 1.); vP = P.xyz; gl_Position = projectionMatrix * viewMatrix * P; }`, /* glsl */ `varying vec2 vL; void main(){
+  float r = length(vL) / .72, o = fract(uTemps * .16), an = sin((r - o * 1.3) * 26.) * exp(-abs(r - o * 1.3) * 9.) * (1. - o); vec2 b = textureLod(uBruit, vP.xz * .55 + uTemps * vec2(.012, .008), 0.).gb - .5; vec3 n = normalize(vec3(b.x * .16 + an * vL.x * .14, 1., b.y * .16 + an * vL.y * .14)), V = normalize(cameraPosition - vP), R = reflect(-V, n);
+  float bord_ = smoothstep(1.02, .55, r), ciel_ = smoothstep(.95, .25, length(vL + R.xz * .62) / .72), fr = .10 + .90 * pow(1. - max(dot(n, V), 0.), 4.); vec3 fond = mix(vec3(.006, .014, .015), vec3(.022, .044, .036), bord_ * (.5 + b.x * 1.6)) * (uCielH + uSolC * .25);
+  vec3 c = fond + uCielH * mix(vec3(.62, .60, .56), vec3(1.0, .98, .92), ciel_) * (.02 + fr) * ciel_ * (.5 + 1.1 * smoothstep(-.12, .16, b.x + b.y + an * .8)) + uSolC * pow(max(dot(R, uSol), 0.), 60.) * .4 * bord_; c *= .35 + .65 * bord_; c += lueur(vP, n) * .05; gl_FragColor = vec4(finir(c), 1.); }`); }
+
 // ---------------------------------------------------------------- les habitants
 const GENS_V = /* glsl */ `
 uniform float uGonfle; uniform vec3 uCapuche;

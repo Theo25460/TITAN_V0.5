@@ -51,3 +51,8 @@ lecture de matière dans une branche se fait avec `lire()`, dont la finesse est 
 
 La dernière ligne ne compare que les deux versions entre elles, à 15 % près. Aucun téléphone n'a été mesuré, et les trois niveaux de qualité ne sont pas encore faits.
 Dans ce rendu lent, `essai.mjs` et `maladroit.mjs` prennent parfois un appui bref pour un appui long : `PAGE="village/index.html?points=.5"` rend l'image assez fluide.
+
+## Où reprendre
+
+Fait : herbe et arbres dans tout le village, sapins, trois niveaux (`atelier/niveaux.mjs`), pavage, potager, galets, roue, eau du puits. Mesuré avant la refonte du décor, vague de 38 et neuf bâtiments : 126 781 triangles et 67 appels en 390 x 844 ; 141 625 et 74 en 1280 x 720. À remesurer.
+Reste : fenêtres et lanternes du soir (`nuit-jeu.patch`, branche `claude/finition-visuelle`, 4f7143050, seulement `lumiere.mjs`), prés encore vides, ombre sous les pieds, notes et image avant/après à refaire, essai complet, vraie mesure sur téléphone.
