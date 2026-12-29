@@ -1,6 +1,7 @@
 /* TITAN · Les tracés que des amis ont choisi de montrer (mission F41) : demander, garder le temps de la page, dessiner, retirer. Demandé quand le drapeau
    « screens.traces_amis » est ouvert, avec js/core/trace-amis.js et css/titan/trace-amis.css.
      lire(ids)      → { partage: dessin }, pour les partages montrés. Vingt par demande, chacun une fois ; relu après cinq minutes : un tracé retiré s'en va ;
+     connu(id)      → ce qui est déjà lu, sans rien demander : un dessin, null s'il n'y en a pas, undefined si on ne sait pas encore ;
      apercu(seance) → { cache, entier, reelKm, reelMin } : le dessin exact que les amis verraient, départ caché ou non, avec les chiffres que les mots diront ; ou null ;
      retirer(id)    → par son auteur ; vrai si un tracé est parti ;
      dessin(d, { nom }) → le <svg>, toujours aux mêmes proportions : la place peut être gardée avant la réponse.
@@ -46,6 +47,7 @@
     if (pour().vus !== mien.vus) return {};
     return Object.fromEntries(voulus.map((id) => [id, mien.vus.get(id)?.d]).filter(([, d]) => d));
   }
+  const connu = (id) => pour().vus.get(id)?.d;
   async function apercu(seance) {
     if (!ouverte() || !UUID.test(String(seance || ""))) return null;
     try { return T.apercu(await rpc("titan_moment_trace_preview_v1", { p_log_id: seance })); } catch { return null; }
@@ -62,5 +64,5 @@
     if (!bon) return "";
     return `<svg class="tr-amis" viewBox="${Math.round((bon.w - LARGE) / 2)} ${Math.round((bon.h - HAUT) / 2)} ${LARGE} ${HAUT}" role="img" aria-label="${esc(nom)}"><path d="${T.chemin(bon)}"/></svg>`;
   }
-  root.TitanTracesAmis = { ouverte, lire, apercu, retirer, dessin };
+  root.TitanTracesAmis = { ouverte, lire, connu, apercu, retirer, dessin };
 })(window);

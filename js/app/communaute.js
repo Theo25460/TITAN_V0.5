@@ -561,13 +561,21 @@
     if (m) { m.cheered = valeur?.cheered === true; m.cheers = Number(valeur?.count) || 0; }
     dessiner();
   };
-  gestes["mon-partage"] = (b) => {
-    const id = b.dataset.id, trouver = () => (donnees?.moments || []).find((x) => x.id === id);
-    const m = trouver();
-    if (!m) return;
-    feuille({ titre: T("fil.sien"), html: () => { const x = trouver(); return x ? `<p class="t-ligne">${ecrire(x.title)}</p>${x.detail ? `<p class="t-secondaire">${ecrire(x.detail)}</p>` : ""}` : null; },
-      pied: () => UI.bouton({ libelle: T("fil.supprimer"), genre: "danger", attrs: { "data-geste": "supprimer-partage", "data-id": id } }) });
+  /** Son propre partage, pour les deux formes du Fil : ce qu'il montre, son tracé qui se retire d'un toucher s'il en montre un (F41), et l'effacer.
+      trouver : le partage tel qu'il est maintenant, ou rien. supprimer : le geste qui l'efface. */
+  function feuilleSien(id, trouver, supprimer) {
+    if (!trouver()) return;
+    feuille({ titre: T("fil.sien"), html: () => {
+      const x = trouver();
+      return x ? `<div><p class="t-ligne">${ecrire(x.title)}</p>${x.detail ? `<p class="t-secondaire">${ecrire(x.detail)}</p>` : ""}</div>${root.TitanTracesAmis?.connu(id) ? UI.bouton({ libelle: T("fil.retirerTrace"), genre: "second", attrs: { "data-geste": "retirer-trace", "data-id": id } }) : ""}` : null;
+    }, pied: () => UI.bouton({ libelle: T("fil.supprimer"), genre: "danger", attrs: { "data-geste": supprimer, "data-id": id } }) });
+  }
+  gestes["retirer-trace"] = async (b) => {
+    origine(b);
+    const { ok } = await faire(b, () => root.TitanTracesAmis.retirer(b.dataset.id), { dit: T("fil.traceRetire"), relire: false });
+    if (ok) { fermer(b); dessiner(); }
   };
+  gestes["mon-partage"] = (b) => feuilleSien(b.dataset.id, () => (donnees?.moments || []).find((x) => x.id === b.dataset.id), "supprimer-partage");
   gestes["supprimer-partage"] = (b) => {
     const m = (donnees?.moments || []).find((x) => x.id === b.dataset.id);
     if (m) confirmer({ titre: T("fil.supprimerTitre", { titre: m.title }), phrase: T("fil.supprimerPhrase"), oui: T("fil.supprimerOui") }, (j) => rpc("titan_moment_delete", { p_id: m.id }, j), { dit: T("fil.supprime") });
@@ -674,7 +682,7 @@
     return root.titanShellNav.pendingCount({ requestsIn: demandes(), invitation: aRepondre(), challenges: donnees.challenges || [], cordees: k?.on ? k.cordees : [], buddy: root.TitanBuddy?.state?.() || null }) + (root.TitanCommune?.attend?.() || 0);
   };
   root.TitanCommunaute = {
-    T, messages: MESSAGES, redessinerFeuilles, vues, gestes, formes, relectures, rpc, lecture, enPanne, drapeau, contexte, faire, fermer, confirmer, feuille, REFUS, dire, aller, dessiner, signalables, signalerBouton, signalerRangee, portrait, prenom, debut, connue, moiMeme, poser, courant, absente, charger, arriver, compte,
+    T, messages: MESSAGES, redessinerFeuilles, vues, gestes, formes, relectures, rpc, lecture, enPanne, drapeau, contexte, faire, fermer, confirmer, feuille, REFUS, dire, aller, dessiner, signalables, signalerBouton, signalerRangee, feuilleSien, portrait, prenom, debut, connue, moiMeme, poser, courant, absente, charger, arriver, compte,
     donnees: () => donnees, job: () => job, ici: () => ici, grand, etat: () => etat, occupe,
     invitation: (v) => { if (v !== undefined) { invitation = v; if (v?.faite) { codes = { ...codes, invitation: "" }; history.replaceState(history.state, "", adresse(ici.vue)); } } return codes.invitation || invitation?.faite ? invitation : null; },
     jeton: () => codes.invitation,

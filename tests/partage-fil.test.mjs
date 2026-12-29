@@ -41,11 +41,14 @@ test("une distance dans le nom de la séance se voit en chiffres, et le nom rest
   assert.equal(lu({ kind: "record", title: "Record sur 10 km", detail: "49 min" }).log, null);
 });
 
-test("la place d'un tracé simplifié (F41) : il passe au dessin quand il est là, rien ne change sans lui", () => {
+test("un partage avec tracé (F41) : le tracé devient le dessin, et les chiffres écrits se lisent comme dans tout partage", () => {
   const trace = { v: 1, w: 1000, h: 200, lines: [[0, 0, 500, 200, 1000, 0]] };
-  const r = lu({ title: "≈ 10 km de trail", detail: "12 km en 1 h 04, 5:20 /km", trace });
+  const r = lu({ title: "Trail", detail: "12 km en 1 h 04, 5:20 /km", trace });
   assert.deepEqual(r.log.trace, trace);
-  assert.deepEqual([r.titre, r.mesures, r.reste], ["≈ 10 km de trail", [], "12 km en 1 h 04, 5:20 /km"], "les mots de la personne, aucune mesure ajoutée");
+  assert.deepEqual([r.titre, r.mesures, r.reste], ["Trail", ["distance|12|km", "duree|1 h 04|", "allure|5:20|/km"], ""], "ce que la phrase dit déjà, rien de calculé");
+  assert.deepEqual(lu({ title: "Trail", detail: "12 km en 1 h 04" }).mesures.length, 2, "aucune allure n'est ajoutée");
+  const mots = lu({ title: "Sortie avec Lina", detail: "Un beau tour du lac", trace });
+  assert.deepEqual([mots.titre, mots.mesures, mots.reste, mots.log.trace], ["Sortie avec Lina", [], "Un beau tour du lac", trace], "sans chiffre, les mots et le tracé");
   assert.equal("trace" in lu({ title: "Trail", detail: "12 km" }).log, false);
   assert.equal(P.lire({ kind: "record", title: "Record", trace }).log, null);
 });

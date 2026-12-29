@@ -195,5 +195,5 @@
     return promise;
   }
 
-  root.TitanShare = { open, available, preparer };
+  root.TitanShare = { open, available, preparer, traces };
 })();

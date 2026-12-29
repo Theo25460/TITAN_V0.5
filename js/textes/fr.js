@@ -2082,6 +2082,8 @@ direct: {
         phrase: "Invite un ami : vous verrez vos séances partagées.",
         ouvert: "Un défi ouvert à tous",
         exemple: { mot: "Exemple, personne inventée", nom: "Camille", quand: "Hier, 18 h 40", titre: "Course du soir" },
+        retirerTrace: "Retirer le tracé",
+        traceRetire: "Tracé retiré. Ton partage reste.",
         supprimer: "Supprimer ce partage",
         supprimerTitre: "Supprimer « {titre} » ?",
         supprimerPhrase: "Il disparaît du fil de tes amis.",

@@ -59,6 +59,16 @@ test("un partage sans tracé n'est pas redemandé ; après cinq minutes, tout se
   assert.equal(p.appels.length, 2);
 });
 
+test("ce qui est déjà lu se dit sans rien demander : un dessin, aucun, ou pas encore lu ; jamais celui d'un autre compte", async () => {
+  const p = page({ repondre: { titan_moment_traces_v1: { [id(1)]: LIGNE } } });
+  assert.equal(p.A.connu(id(1)), undefined);
+  await p.A.lire([id(1), id(2)]);
+  assert.deepEqual(pas([p.A.connu(id(1)), p.A.connu(id(2)), p.A.connu(id(3)) === undefined]), [LIGNE, null, true]);
+  assert.equal(p.appels.length, 1);
+  p.w.state.user.id = AUTRE;
+  assert.equal(p.A.connu(id(1)), undefined);
+});
+
 test("serveur sans la migration : une demande, puis plus rien", async () => {
   const p = page({ repondre: { titan_moment_traces_v1: ABSENTE } });
   assert.deepEqual(pas(await p.A.lire([id(1)])), {});
