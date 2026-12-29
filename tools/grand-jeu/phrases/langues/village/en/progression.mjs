@@ -15,7 +15,7 @@ export const EFFETS = Object.freeze({
   marche: ["four styles, new ones every week", "six styles", "eight styles"],
 });
 const QUI = { tomaz: "a carpenter", thais: "a blacksmith", solene: "a healer", cyprien: "a merchant", basile: "an innkeeper", maia: "a musician" };
-const pieces = (n) => `${enChiffres(n)} coin${n === 1 ? "" : "s"}`, LETTRES = ["", "One thing", "Two things", "Three things"], liste = (L) => (L.length > 1 ? `${L.slice(0, -1).join(", ")} and ${L.at(-1)}` : L[0]);
+const pieces = (n) => `${enChiffres(n)} coin${n === 1 ? "" : "s"}`, LETTRES = ["", "One thing", "Two things", "Three things", "Four things", "Five things", "Six things", "Seven things", "Eight things", "Nine things", "Ten things", "Eleven things", "Twelve things"], liste = (L) => (L.length > 1 ? `${L.slice(0, -1).join(", ")} and ${L.at(-1)}` : L[0]);
 
 export const enMain = (s) => { const n = C.enMain(s); return n ? `You’ve been active: ${n > 1 ? `${n} steps` : "one step"} to build.` : ""; };
 export function etape(s, id) { const p = C.etape(s, id); return p && `${grand(NOMS[id])}, level ${p.niveau}: ${p.phase === null ? "today’s 2 steps, " : `${PHASES[p.phase]}, step ${p.etape} of ${p.sur}, `}${pieces(p.prix)}.`; }
@@ -32,6 +32,7 @@ export const approche = (s) => { const v = C.vague(s); return `${v.ombres} shado
 export function prevue(s) {
   const v = C.vague(s), n = v.choses.length;
   if (!v.passent) return C.avecPieges(s) ? "The light of the tower and your traps will be enough." : "The tower and the rampart will be enough, without traps.";
+  if (C.toutTombe(v)) return `The wave is too strong for the village. Everything will need repair, for ${pieces(v.cout)}.`;
   return `The wave is too strong for the village.${n ? ` ${LETTRES[n]} will need repair, for ${pieces(v.cout)}.` : ""}`;
 }
 export const piege = (id) => `${grand(NOMS_PIEGES[id])}: ${pieces(C.prixPiege(id))}. The shadows slow down, and the tower has more time.`;
@@ -42,9 +43,9 @@ export function conseiller(s) {
 export function fragile(s, id = null) { const f = C.fragile(s, id); return f && `${f === "apres" ? `After ${NOMS[id]}, an ordinary wave will get through.` : "An ordinary wave already gets through."} The tower or the rampart would stop it.`; }
 export function apres(e) {
   if (!e.passent) return `The shadows have gone back into the fog. Nothing is broken. ${grand(pieces(e.n))} for the village.`;
-  return `Everyone has left the shelter.${e.crans ? ` ${LETTRES[e.crans]} need${e.crans > 1 ? "" : "s"} repair.` : " Nothing more is broken."}`;
+  return `${e.fuient ? "The shadows have fled into the forest. " : ""}Everyone has left the shelter.${e.crans ? ` ${LETTRES[e.crans]} need${e.crans > 1 ? "" : "s"} repair.` : " Nothing more is broken."}`;
 }
-export function laisserFaire(s) { const { choses, reste } = C.laisse(s); return `Let the villagers do it: free. ${choses > 1 ? "They repair one thing for each week you’re active." : "It will be done the next week you’re active."}${reste ? ` Before the next level, ${pieces(reste)} will be left to pay.` : ""}`; }
+export function laisserFaire(s) { const { choses, equipe, reste } = C.laisse(s); return `Let the villagers do it: free. ${equipe > 1 ? `They repair ${LETTRES[equipe].toLowerCase()} the next week you’re active.` : choses > 1 ? "They repair one thing for each week you’re active." : "It will be done the next week you’re active."}${reste ? ` Before the next level, ${pieces(reste)} will be left to pay.` : ""}`; }
 export const signerPacte = () => `Sign the pact: your rampart loses one level for ${C.MALUS.pacte.jours / 7} weeks. In return, a rare page if a wave comes.`;
 export const malus = (s) => (s.malus ? `The pact holds until ${date(s.malus.fin)}. Your rampart loses one level, then you get a rare page. You can break it, without the page.` : null);
 export const RENSEIGNEMENT = "A tip: the road the next wave will take. Lanterns are already waiting for it.";
