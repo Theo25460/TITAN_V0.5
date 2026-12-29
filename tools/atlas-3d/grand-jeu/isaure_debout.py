@@ -122,7 +122,12 @@ class Debout:
         r, c = j // n, (j % n) / (n - 1) * (ns - 1)
         s.u = np.where(r <= ca, r * cs / ca, cs + (r - ca) * (rs - 1 - cs) / (ra - 1 - ca)), c
         s.k = k
-        But[k] = s.lire(Vs)
+        g = np.clip((ca - r) / (ca * .45), 0, 1)                               # la capuche est celle de la femme assise, portée par la tête ; le drapé debout ne commence qu'au cou
+        s.libre = (1 - g * g * (3 - 2 * g))[:, None]
+        y = s.lire(Vs)
+        s.Dc = s.inverse(y, L, T_, k)
+        print('capuche debout : écart avec celle du feu', np.percentile(np.linalg.norm(y - S0[k], axis=1)[r < ca * .55], (50, 90, 100)).round(3), 'm')
+        But[k] = y * s.libre + S0[k] * (1 - s.libre)
         # le pantalon a la même coupe assis et debout, point pour point
         d = np.load(travail('isaure-vive.npz'))
         for i, nom in ((3, 'pantalon'),):
@@ -299,7 +304,7 @@ class Debout:
                 L, T_ = s.etat()
                 T_ = T_ - [0, 0, v.sol]
                 Q = v.tissu(g, 'cape', i / n)
-                E.append((s.inverse(s.lire(np.asarray(Q, float)), L, T_, s.k) - s.D[s.k]).ravel())
+                E.append(((s.inverse(s.lire(np.asarray(Q, float)), L, T_, s.k) - s.Dc) * s.libre).ravel())
             E = np.array(E).reshape(n, -1, 3)                                  # un coin qui se retrousse retombe : l'écart est retenu en douceur
             q = np.linalg.norm(E, axis=2, keepdims=True) + 1e-9
             print('cape', nom, 'écart avant', np.percentile(q, (50, 90, 99, 100)).round(3), flush=True)
