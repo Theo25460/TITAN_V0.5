@@ -1,7 +1,8 @@
 /* Du journal du village à ce qui s'y est passé, jour par jour. Le journal n'est jamais réécrit : on le lit, on ne rejoue aucune règle.
    Un ancien jour se redessine donc pareil après un changement de prix ou de calendrier. Pur. */
 import { NIVEAUX_TOTAL, niveaux } from "../progression/regles.mjs";
-import { REGLES_DU_VILLAGE } from "./regles.mjs";
+import { nombre } from "../economie/regles.mjs";
+import { REGLES_DU_VILLAGE, VAGUES_ECART } from "./regles.mjs";
 
 /**
  * Les lignes de private.village_events ({ kind, told, day }), dans l'ordre où elles ont été écrites, deviennent une seule liste d'événements datés.
@@ -19,6 +20,14 @@ export function lireJournal(lignes) {
   return out;
 }
 
+/** Une vague d'ombres vient chaque semaine : on ne raconte que la première, la première grande ombre, la première casse, la première fois que tout tient ensuite,
+    puis une grande ombre de temps en temps. avant : les vagues déjà passées. */
+function marquante(avant, a) {
+  const casse = (x) => x.crans > 0 && !x.geant, derniere = avant.findLast((x) => x.marquante);
+  if (!avant.length) return true;
+  if (a.geant) return !avant.some((x) => x.geant) || nombre(a.jour) - nombre(derniere.jour) >= VAGUES_ECART;
+  return casse(a) ? !avant.some(casse) : avant.some(casse) && !avant.slice(avant.findIndex(casse)).some((x) => !x.geant && !casse(x));
+}
 /**
  * Le village à la fin d'un jour.
  * @param {{ ouvert: string, evenements: object[], changes?: Record<string, string> }} village  changes : { id: jour où on l'a vu }, gardé avec « seen ».
@@ -29,7 +38,7 @@ export function villageAu({ ouvert, evenements, changes = {} }, jour) {
     if (e.jour > jour) continue;
     if (e.type === "habitant") v.arrivees[e.id] = e.jour;
     if (e.type === "vivre") v.moments.push({ id: e.id, jour: e.jour });
-    if (e.type === "regarder") v.attaques.push({ id: e.id, geant: Boolean(e.geant), crans: e.crans, bonne: Boolean(e.bonne), jour: e.jour });
+    if (e.type === "regarder") { const a = { id: e.id, geant: Boolean(e.geant), crans: e.crans, bonne: Boolean(e.bonne), jour: e.jour }; v.attaques.push({ ...a, marquante: marquante(v.attaques, a) }); }
     if (e.type === "batir") {
       if (!e.fini) { v.poses[e.id] = e.etape; continue; }
       delete v.poses[e.id];

@@ -13,11 +13,11 @@ Ta place est du côté où la fumée ne va pas. Viens quand tu veux.`],
 Je parlais au feu. Il répondait peu. Je faisais de la soupe pour deux, par habitude, et je finissais l’autre bol le lendemain.
 
 Hier, il n’y avait plus assez de bols. J’ai mangé dans le couvercle, debout, contre le mur. Quelqu’un racontait une histoire que je connaissais déjà. Je l’ai écoutée jusqu’au bout.`],
-    ["trois-pas", "efface-casse", "inquiet", false, `Un Effacé est passé le {date}. Il a cassé des choses, et ça se répare.
+    ["trois-pas", "vague-casse", "inquiet", false, `Les ombres sont passées le {date}. Elles ont cassé des choses, et ça se répare.
 
-Ce qui m’est resté, c’est après. Il s’est arrêté devant mon feu, à trois pas. Il a regardé un bon moment. Je n’ai pas bougé, lui non plus.
+Au refuge, j’étais près de la porte. Par la fente, je voyais mon feu. Toute la vague est passée à côté, sauf une ombre, plus petite. Elle s’est arrêtée à trois pas. Elle n’a rien touché.
 
-Je crois qu’il avait froid. La prochaine fois, je mettrai une bûche de plus.`, { attendre: 2 }],
+Je crois qu’elle avait froid. La prochaine fois, je mettrai une bûche de plus avant de partir.`],
     ["chaise-route", "longue-marche", "fier", false, `{km} km à pied, le {date}. C’est ta plus longue marche.
 
 J’ai été éclaireuse. Quand on rentre de loin, on a encore le bruit des pas dans les oreilles et aucune envie de répondre aux questions. Alors je n’en pose pas.
@@ -48,9 +48,9 @@ Je n’ai rien demandé à personne. Je crois qu’ils se sont mis d’accord.`]
 Hier, à table, j’ai demandé qui s’en souvenait. Tout le monde a levé la main.
 
 La plupart n’étaient pas encore arrivés. Je leur ai tant raconté ce jour-là qu’ils croient l’avoir vu. Je n’ai rien dit. Ils le racontent mieux que moi.`],
-    ["la-louche", "geant", "tendre", false, `Le géant est passé le {date}. Après, personne n’avait envie de rentrer.
+    ["la-louche", "grande-ombre", "tendre", false, `La grande ombre est passée le {date}. Quand on a rouvert le refuge, personne n’avait envie de rentrer chez soi.
 
-On est restés autour du feu, serrés, sans beaucoup parler. Quelqu’un a repris de la soupe. Puis quelqu’un d’autre. À la fin, il ne restait que le fond de la marmite, et on se disputait la louche.
+On s’est assis autour du feu, serrés, sans beaucoup parler. Quelqu’un a repris de la soupe. Puis quelqu’un d’autre. À la fin, il ne restait que le fond de la marmite, et on se disputait la louche.
 
 C’est là que j’ai su que c’était fini.`],
     ["la-carotte", "bati-ecurie", "tendre", false, `L’écurie est finie depuis le {date}. Avant, l’âne dormait contre mon mur. Je l’entendais respirer à travers les planches.

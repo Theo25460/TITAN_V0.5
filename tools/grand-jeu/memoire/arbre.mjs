@@ -4,7 +4,7 @@ import { LANTERNES } from "./regles.mjs";
 
 const RECENTS = 3;
 /** Les grands jours dont on se souvient d'abord : les années, le village entier, une première distance, un compte rond, une arrivée. */
-const FORCE = [/^(ouverture|complet|an-)/, /^(premiere|seuil)$/, /^compte$/, /^(retour|efface)$/, /^arrive-/, /^bati-.*-1$/];
+const FORCE = [/^(ouverture|complet|an-)/, /^(premiere|seuil)$/, /^compte$/, /^(retour|vague)$/, /^arrive-/, /^bati-.*-1$/];
 const force = (s) => { const i = FORCE.findIndex((f) => f.test(s.sujet)); return i < 0 ? 0 : FORCE.length - i; };
 
 /**

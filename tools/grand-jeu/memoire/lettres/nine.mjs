@@ -32,9 +32,9 @@ C’est important, parce que Papa dit que c’était un poisson.`, { choix: [
       ["ouverts", "Ouverts", "Tu ouvres les yeux sous l’eau, tu l’as dit ! Si tu vois la botte, elle est à moi."],
       ["fermes", "Fermés", "Tu fermes les yeux sous l’eau, tu l’as dit. C’est pas grave, je te dirai ce qu’il y a."],
     ] }],
-    ["courage", "geant", "tendre", false, `C’est Nine. Le géant est parti. Moi j’ai pas eu peur.
+    ["courage", "grande-ombre", "tendre", false, `C’est Nine. La grande ombre est partie. Moi j’ai pas eu peur.
 
-Papa a sonné et tout le monde a couru. Marthe m’a prise par la main, très fort. Sa main tremblait. Alors je lui ai prêté mon caillou, celui qui s’appelle Courage.
+Dans le refuge, il fait noir et tout le monde chuchote. Marthe me tenait la main, très fort. Sa main tremblait. Alors je lui ai prêté mon caillou, celui qui s’appelle Courage.
 
 Elle l’a encore. Je vais pas lui redemander.`, { avec: ["marthe"] }],
     ["une-vache", "fois-muscu", "drole", true, `C’est Nine. Tu as fait {n} fois de la musculation.

@@ -7,6 +7,7 @@ export const VERSION = 1;
 export const PAR_MOIS = 6; // six par mois au plus
 export const ESPACE = { grand: 0, moyen: 4, petit: 9 }; // jours au moins depuis le souvenir d'avant, selon l'importance
 export const MOYENS = 3; // plus de grands souvenirs que cela dans le mois : les moyens attendent
+export const VAGUES_ECART = 120; // jours au moins avant qu'une grande ombre de plus soit racontée
 export const RECORD_ECART = 60; // jours au moins entre deux « plus longues » du même genre
 export const GARDER = [12, 22]; // un mois sans rien de marquant garde quand même un jour : à partir du 12 s’il n’y a rien, du 22 s’il n’y en a qu’un
 

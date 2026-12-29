@@ -30,11 +30,11 @@ J’en ai cent douze à faire. Je n’ai pas beaucoup avancé.`],
 Les gens vont te dire que ce n’est rien, quelques secondes. Moi, je passe ma vie à les attendre. Un clou qu’on sort du feu trop tôt se fend. Trop tard, il coule. Entre les deux, il y a juste ça.
 
 Quand quelqu’un en trouve {n} quelque part, je pose mon marteau.`],
-    ["en-mesure", "geant", "inquiet", false, `Le géant est passé le {date}, et j’ai encore les bras qui tremblent.
+    ["la-porte", "grande-ombre", "inquiet", false, `La grande ombre est passée le {date}, et j’ai encore les bras qui tremblent.
 
-J’ai tapé sur l’enclume de toutes mes forces, parce que je ne sais rien faire d’autre. Au bout d’un moment, je me suis aperçue que je tapais en mesure. Et que lui marchait en mesure aussi.
+Au refuge, c’est moi qui tiens la porte. J’ai mis l’épaule et j’ai poussé de toutes mes forces, sans savoir s’il y avait quelqu’un de l’autre côté. Personne ne parlait.
 
-Alors j’ai ralenti, petit à petit. Il a ralenti. Il est parti comme ça.`, { attendre: 1 }],
+Au bout d’un moment, j’ai senti deux petites mains contre mon dos. C’était Nine. Elle poussait aussi. On a tenu comme ça jusqu’au bout.`],
     ["marteau-prete", "compte-25", "court", false, `Vingt-cinq séances ! Je voulais t’offrir quelque chose en fer, mais tout ce que je fais pèse une tonne.
 
 Alors j’ai gravé un petit trait sur mon marteau préféré. Il le portera pour toi.`],

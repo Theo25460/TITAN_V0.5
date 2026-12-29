@@ -110,9 +110,9 @@ function changements(v, mois, k, an) {
   if (b && !v.complet?.startsWith(mois)) dire(2, b.jour, T.BATI[b.id][b.niveau - 1]);
   const [fete] = Object.entries(v.changes).filter(([id, d]) => id.startsWith("fete-") && d.startsWith(mois)).map(([id, d]) => [id.split("-")[1], d]);
   if (fete && FETES.some((f) => f.id === fete[0])) dire(3, fete[1], tour(T.FETE[fete[0]], an));
-  // Le premier passage, puis un mois sur quatre : c'est la vie du village, pas une nouvelle.
-  const visite = v.attaques.filter(ici).at(-1);
-  if (visite && (v.attaques[0].jour.startsWith(mois) || k % 4 === 2)) dire(4, visite.jour, tour(visite.crans ? T.CASSE : T.TIENT, Math.ceil(k / 4)));
+  // Une vague d'ombres vient chaque semaine : seules les marquantes se racontent.
+  const vague = v.attaques.filter((x) => ici(x) && x.marquante).at(-1), sorte = (x) => (x.geant ? "GRANDE" : x.crans ? "CASSE" : "TIENT");
+  if (vague) dire(4, vague.jour, tour(T[sorte(vague)], v.attaques.filter((x) => x.marquante && x.jour < vague.jour && sorte(x) === sorte(vague)).length));
   return out.sort((a, c) => a.poids - c.poids).slice(0, 2).sort((a, c) => nombre(a.jour) - nombre(c.jour)).map((x, i, l) => remplir(x.texte, { le: i && l[0].jour === x.jour && l[0].texte.includes("{le}") ? "ce jour-là" : le(x.jour), ...x.o }));
 }
 

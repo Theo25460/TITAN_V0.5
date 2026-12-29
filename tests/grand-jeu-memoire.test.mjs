@@ -122,7 +122,7 @@ function jugeDuVillage(l, c) {
   if (id.startsWith("bati-")) return avant.some((x) => x.type === "batir" && x.fini && x.niveau === 1 && x.id === id.slice(5) && c.a(x.jour));
   if (id === "moulin-tourne") return avant.some((x) => x.type === "batir" && x.fini && x.id === "moulin") && avant.some((x) => x.type === "habitant" && x.id === "maia");
   if (id === "rempart-pierre") return avant.some((x) => x.type === "batir" && x.fini && x.niveau === 2 && x.id === "remparts" && c.a(x.jour));
-  if (["efface-repousse", "efface-casse", "geant"].includes(id)) { const x = avant.filter((y) => y.type === "regarder").at(-1); return Boolean(x.geant) === (id === "geant") && (id === "geant" || Boolean(x.crans) === (id === "efface-casse")) && (l.qui === "nine" || c.a(x.jour)); }
+  if (["vague-tenue", "vague-casse", "grande-ombre"].includes(id)) return avant.some((x) => x.type === "regarder" && (x.geant ? "grande-ombre" : x.crans ? "vague-casse" : "vague-tenue") === id && c.n - n(x.jour) <= 12 && (l.qui === "nine" || c.a(x.jour)));
   if (id === "complet") return avant.filter((x) => x.type === "batir" && x.fini).length === 27 && c.a(avant.filter((x) => x.type === "batir" && x.fini).at(-1).jour);
   if (id === "seize") return avant.filter((x) => x.type === "habitant").length === 16;
   if (id === "an-village") return c.n - n(c.village.ouvert) >= 365;
@@ -338,6 +338,20 @@ test("le journal du village se replie sans rejouer les règles, et une annulatio
   assert.deepEqual(la.arrivees, v.etat.progres.habitants);
   const e = lireJournal([{ day: "2027-01-04", told: [{ type: "batir", id: "tour", niveau: 1, etape: 1, sur: 1, fini: true }] }, { day: "2027-01-04", told: [{ type: "annuler" }] }, { day: "2027-01-05", told: [{ type: "habitant", id: "marthe" }] }]);
   assert.deepEqual(e, [{ type: "habitant", id: "marthe", jour: "2027-01-05" }]);
+});
+
+test("une vague d'ombres par semaine : seules les marquantes se racontent", () => {
+  for (const v of VIES) {
+    const l = villageAu(v.village, v.fin).attaques, m = l.filter((x) => x.marquante), ou = `${v.profil.id} : ${m.length} sur ${l.length}`;
+    assert.ok(l.length > 40 && m.length >= 4 && m.length <= 14, ou);
+    assert.ok(l[0].marquante && l.find((x) => x.geant).marquante && (!l.some((x) => x.crans && !x.geant) || l.find((x) => x.crans && !x.geant).marquante), ou);
+    assert.ok(souvenirs(entree(v)).filter((s) => /vague|grande-ombre/.test(s.sujet)).length <= 2, ou);
+    assert.ok(v.recues.filter((r) => /^(?:vague|grande)/.test(r.situation)).length <= 7, ou);
+    let dits = 0;
+    for (let i = 0; i < 36; i++) { const mois = `${2027 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}`; if (/ombres? (?:est|sont|a mené)/.test(bilan({ ...entree(v), mois }).texte)) { dits++; assert.ok(m.some((x) => x.jour.startsWith(mois)), `${ou}, ${mois}`); } }
+    assert.ok(dits <= m.length, ou);
+  }
+  for (const [ou, t] of tous()) assert.doesNotMatch(t, /Effacé|géant/u, ou);
 });
 
 test("les souvenirs : deux à six par mois, le premier jour déjà, et une page ne disparaît pas quand le temps passe", () => {

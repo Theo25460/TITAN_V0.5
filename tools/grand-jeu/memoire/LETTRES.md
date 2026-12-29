@@ -95,21 +95,21 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > Ce matin, quand je suis passé avec mes seaux, il m’a regardé. Je crois qu’il s’en souvient aussi.
 
-**12 août 2027, Basile** *(la grande table, recette)*
+**5 août 2027, Marthe** *(une vague d’ombres n’a rien cassé, tendre)*
 
-> La grande table est rangée. On m’a demandé trois fois la salade de pommes de terre, alors voilà.
+> Une vague d’ombres est sortie du brouillard le 24 juillet. Quand on a rouvert le refuge, rien n’était cassé.
 >
-> Un kilo de pommes de terre, cuites avec la peau dans l’eau salée. Épluche-les chaudes, coupe-les, et verse tout de suite trois cuillères de vinaigre. C’est là que tout se joue : froides, elles ne le boivent plus. Ensuite de l’huile, de la moutarde, une échalote, du persil.
+> Dans mon potager, l’herbe était couchée d’un bout à l’autre. Et plus loin, toute seule, il y avait une petite trace. Elle arrivait droit sur une salade, et elle en faisait le tour.
 >
-> On la mange tiède. Le lendemain, elle est encore meilleure.
+> On m’a dit d’avoir peur des ombres. J’ai essayé toute la journée. De celle-là, je n’y arrive pas.
 
-**2 septembre 2027, Marthe** *(quelques jours sans séance, tendre)*
+**28 août 2027, Basile** *(le nombre de semaines où la personne a bougé, fier)*
 
-> Ces jours-ci, tu te reposes. Au potager aussi, c’est le moment où je ne touche à rien.
+> Sur mon ardoise, j’ai tracé trente-trois barres : une pour chaque semaine où tu as bougé depuis le début. On m’a donné le compte, je l’ai recopié.
 >
-> J’ai arrosé, la terre est noire. Si je gratte maintenant, je casse tout. Les gens croient que jardiner, c’est s’agiter. La moitié du temps, je suis assise sur un seau retourné et je regarde.
+> D’habitude, une ardoise, c’est ce que les gens me doivent. Je l’efface quand c’est réglé.
 >
-> Il y a un deuxième seau.
+> Celle-là, je ne sais pas quand je suis censé l’effacer. Je l’ai mise en haut, là où le torchon ne va pas.
 
 ### Trois séances par semaine : course, musculation, vélo
 
@@ -122,37 +122,45 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 - **Le matin** → plus tard : « Tu m’avais dit d’annoncer le matin. Je le fais. Il paraît que je remplace le coq. »
 - **Le soir** → plus tard : « Tu m’avais dit d’annoncer le soir. Tout le monde m’écoute, la bouche pleine de soupe. »
 
-**31 janvier 2027, Marthe** *(un Effacé reparti sans rien casser, tendre)*
+**31 janvier 2027, Isaure** *(l’écurie : le chantier est fini, tendre)*
 
-> L’Effacé est reparti le 23 janvier sans rien casser. Il a quand même traversé mes salades.
+> L’écurie est finie depuis le 25 janvier. Avant, l’âne dormait contre mon mur. Je l’entendais respirer à travers les planches.
 >
-> Quand je suis sortie, il y avait une trace large comme une bassine. Au milieu, une salade, debout. Il l’avait contournée.
+> Maintenant, c’est très silencieux. J’ai mis deux nuits à comprendre ce qui me manquait.
 >
-> On m’a dit d’en avoir peur. J’ai essayé toute la journée. Je n’y arrive pas, avec quelqu’un qui contourne une salade.
+> Hier soir, tard, je lui ai porté une carotte. Je suis restée un moment. Je n’en ai pas parlé à Joren.
 
-**28 février 2027, Lison** *(le concours de crêpes, recette)*
+**21 février 2027, Marthe** *(des séances dehors, tendre)*
 
-> Tu as vu le concours de crêpes ! Voici ma pâte.
+> Tes séances, c’est souvent dehors. Moi aussi, je suis dehors du matin au soir.
 >
-> 250 g de farine, quatre œufs, une pincée de sel. Mélange, puis verse un demi-litre de lait, petit à petit : c’est comme ça qu’on évite les grumeaux. Ajoute 50 g de beurre fondu et laisse reposer une heure.
+> On finit par savoir des choses sans les avoir apprises. Quand les feuilles se retournent, il va pleuvoir. Quand le merle se tait, quelqu’un arrive.
 >
-> La première est toujours ratée. Mange-la debout, sans témoin. C’est la tradition.
+> J’ai essayé de l’expliquer à ceux qui restent près du feu. Ils ont hoché la tête poliment. Avec toi, je crois que ce n’est pas la peine.
 
-**19 mars 2027, Odile** *(un cap de distance à vélo, tendre)*
+**10 mars 2027, Thaïs** *(vingt-cinq séances, court)*
 
-> Tu as fait plus de 250 km à vélo depuis janvier. C’est plus que ma tournée.
+> Vingt-cinq séances ! Je voulais t’offrir quelque chose en fer, mais tout ce que je fais pèse une tonne.
 >
-> Moi, je la fais à pied, avec le sac. Je connais chaque banc et chaque chien. Toi, tu dois passer trop vite pour qu’ils aient le temps d’aboyer.
+> Alors j’ai gravé un petit trait sur mon marteau préféré. Il le portera pour toi.
+
+**27 mars 2027, Ruben** *(une vague d’ombres a cassé quelque chose, inquiet)*
+
+> La vague du 24 mars a cassé des choses, et c’était moi le guetteur.
 >
-> Si un jour tu t’arrêtes, regarde derrière les murs, du côté du soleil. Il y a souvent un pommier. À vélo, on doit voir par-dessus.
-
-**5 avril 2027, Ruben** *(plus longue course, fier)*
-
-> J’annonce : 6,7 km, le 29 mars. C’est ta plus longue course.
+> Je l’avais vue sortir du brouillard. J’avais sonné, allumé la lumière de la tour, et compté tout le monde à la porte du refuge. J’avais tout fait, et des planches ont cassé quand même.
 >
-> Je l’ai crié au nord, au sud et à l’est. Du côté ouest, Nine dormait. Je l’ai dit tout bas.
+> La nuit d’après, je suis remonté. Il n’y avait plus de brouillard. J’ai écouté le village ronfler. Ils étaient tous là, et c’est ce que je guette.
 
-**22 avril 2027, Nine** *(le rempart passe à la pierre, tendre)*
+**17 avril 2027, Tomaz** *(des séances de musculation, fier)*
+
+> Quinze séances de musculation depuis janvier.
+>
+> La première poutre que j’ai posée ici, on s’y est mis à trois. La dernière, je l’ai montée avec Joren, en parlant d’autre chose.
+>
+> Elles font le même poids. J’ai vérifié.
+
+**4 mai 2027, Nine** *(le rempart passe à la pierre, tendre)*
 
 > C’est Nine. Le rempart est en pierre, maintenant !
 >
@@ -160,13 +168,13 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > La tienne est juste à côté. Elle est plate. Comme ça, si tu as quelque chose dans les mains, tu peux le poser.
 
-**10 mai 2027, Tomaz** *(plus longue sortie à vélo, court)*
+**25 mai 2027, Lison** *(des séances à plusieurs, drôle)*
 
-> 28 km à vélo, le 7 mai. Ta plus longue sortie.
+> Trois séances à plusieurs ces deux derniers mois ! Il paraît qu’on peut discuter en même temps.
 >
-> J’ai fait des roues, avant. On les essaie dans la cour, sur dix pas. On ne sait jamais jusqu’où elles iront.
+> Moi, quand je cours avec quelqu’un, je n’arrive à dire que « attends ». Une fois sur le banc, je raconte tout ce que je n’ai pas pu dire. Il y en a pour une heure.
 
-**27 mai 2027, Cyprien** *(le marché : le chantier est fini, tendre)*
+**11 juin 2027, Cyprien** *(le marché : le chantier est fini, tendre)*
 
 > J’ai une adresse ! Le marché est fini.
 >
@@ -176,37 +184,29 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > La charrette est garée derrière. Elle ne grince plus, forcément. Certains soirs, je vais la pousser un peu, pour l’entendre.
 
-**17 juin 2027, Thaïs** *(des charges plus lourdes qu’il y a quelques mois, drôle)*
+**1er juillet 2027, Joren** *(la première séance, six mois après, drôle)*
 
-> En musculation, tu soulevais 43 kg il y a quelques mois. Maintenant, c’est 50 !
+> Il y a six mois, le 4 janvier, tu faisais ta première séance. J’étais parti l’annoncer en courant.
 >
-> Mon plus gros marteau s’appelle Gertrude. C’est la plus lourde de la forge, et elle le sait. Je lui ai annoncé ton chiffre avec beaucoup de précautions.
+> Dans la précipitation, je me suis trompé de porte et je l’ai dite à l’âne. C’est donc lui qui l’a su en premier.
 >
-> Elle est tombée de l’étagère. Je suis presque sûre que c’est un hasard.
+> Ce matin, quand je suis passé avec mes seaux, il m’a regardé. Je crois qu’il s’en souvient aussi.
 
-**15 juillet 2027, Marthe** *(des séances dehors, tendre)*
+**30 juillet 2027, Solène** *(les séances depuis l’arrivée de celui qui écrit, tendre)*
 
-> Tes séances, c’est souvent dehors. Moi aussi, je suis dehors du matin au soir.
+> Tu as fait quarante-huit séances depuis que je suis au village. Pour chacune, j’ai mis une feuille dans un bocal.
 >
-> On finit par savoir des choses sans les avoir apprises. Quand les feuilles se retournent, il va pleuvoir. Quand le merle se tait, quelqu’un arrive.
+> J’ai pris ce que j’avais sous la main : du laurier, de la sauge, une feuille de chêne tombée dedans toute seule. Ça ne se boit pas et ça ne sert à rien.
 >
-> J’ai essayé de l’expliquer à ceux qui restent près du feu. Ils ont hoché la tête poliment. Avec toi, je crois que ce n’est pas la peine.
+> Mais quand j’ouvre, ça sent tous les jours à la fois.
 
-**1er août 2027, Lison** *(le four : le chantier est fini, drôle)*
+**16 août 2027, Basile** *(la grande table, recette)*
 
-> Ça y est, j’ai un four ! Un vrai, avec une porte !
+> La grande table est rangée. On m’a demandé trois fois la salade de pommes de terre, alors voilà.
 >
-> Tu l’as fini le 26 juillet et le soir même, j’ai mis six pains dedans. Avant, je cuisais au bord du feu et chaque pain avait un côté noir. Je tournais ce côté-là vers le mur quand quelqu’un entrait. Là, ils sont sortis dorés partout. J’en ai retourné un pour vérifier, puis les cinq autres.
+> Un kilo de pommes de terre, cuites avec la peau dans l’eau salée. Épluche-les chaudes, coupe-les, et verse tout de suite trois cuillères de vinaigre. C’est là que tout se joue : froides, elles ne le boivent plus. Ensuite de l’huile, de la moutarde, une échalote, du persil.
 >
-> Tomaz a goûté le premier. Il n’a rien dit. Il en a repris deux fois.
-
-**22 août 2027, Joren** *(le nombre de semaines où la personne a bougé, tendre)*
-
-> Trente-trois semaines. C’est le nombre de semaines où tu as bougé depuis que le puits marche.
->
-> Je les annonce le dimanche, en tirant le premier seau. Au début, personne n’écoutait. L’âne, un peu.
->
-> Maintenant, quand je suis en retard, il y a toujours quelqu’un qui m’attend au puits pour me demander : « Alors ? » Je ne savais pas que ça leur faisait plaisir. J’ai pensé que toi non plus.
+> On la mange tiède. Le lendemain, elle est encore meilleure.
 
 ### Débutant : séances courtes, deux par semaine, puis la course
 
@@ -234,11 +234,11 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > Il est solide, ce sol. Tu peux me croire, c’est mon métier.
 
-**11 mars 2027, Nine** *(un géant est passé, tendre)*
+**11 mars 2027, Nine** *(une grande ombre a mené la vague, tendre)*
 
-> C’est Nine. Le géant est parti. Moi j’ai pas eu peur.
+> C’est Nine. La grande ombre est partie. Moi j’ai pas eu peur.
 >
-> Papa a sonné et tout le monde a couru. Marthe m’a prise par la main, très fort. Sa main tremblait. Alors je lui ai prêté mon caillou, celui qui s’appelle Courage.
+> Dans le refuge, il fait noir et tout le monde chuchote. Marthe me tenait la main, très fort. Sa main tremblait. Alors je lui ai prêté mon caillou, celui qui s’appelle Courage.
 >
 > Elle l’a encore. Je vais pas lui redemander.
 
@@ -288,21 +288,21 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > Le troisième est en train de cuire. Je n’ai aucune idée de ce que ça va donner. J’adore ce moment.
 
-**24 juillet 2027, Isaure** *(un Effacé a abîmé quelque chose, inquiet)*
+**24 juillet 2027, Joren** *(cinquante séances, désaccord)*
 
-> Un Effacé est passé le 22 juillet. Il a cassé des choses, et ça se répare.
+> Cinquante séances, et c’est moi qui l’ai annoncé le premier !
 >
-> Ce qui m’est resté, c’est après. Il s’est arrêté devant mon feu, à trois pas. Il a regardé un bon moment. Je n’ai pas bougé, lui non plus.
+> Ruben dira le contraire. Il prétend qu’il a sonné du cor avant moi. Peut-être, mais un coup de cor, ça veut dire « cinquante séances » ou « il pleut », on ne sait jamais. Moi, j’ai fait toutes les portes, avec des mots.
 >
-> Je crois qu’il avait froid. La prochaine fois, je mettrai une bûche de plus.
+> Si on te demande, c’était moi.
 
-**14 août 2027, Solène** *(les séances depuis l’arrivée de celui qui écrit, tendre)*
+**10 août 2027, Ruben** *(cinquante séances, désaccord)*
 
-> Tu as fait trente-deux séances depuis que je suis au village. Pour chacune, j’ai mis une feuille dans un bocal.
+> Je tiens à rétablir les faits. Tes cinquante séances, je les ai annoncées avant Joren.
 >
-> J’ai pris ce que j’avais sous la main : du laurier, de la sauge, une feuille de chêne tombée dedans toute seule. Ça ne se boit pas et ça ne sert à rien.
+> J’étais en haut, j’ai sonné. Il a entendu mon cor et il est parti en courant. Il est arrivé aux portes avant le son, parce que le vent était contre moi.
 >
-> Mais quand j’ouvre, ça sent tous les jours à la fois.
+> Nous en avons parlé longtemps, puis nous avons partagé un fromage. La prochaine grande nouvelle, nous l’annoncerons ensemble : lui les mots, moi le cor.
 
 ## Toutes les lettres
 
@@ -328,13 +328,13 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > Hier, il n’y avait plus assez de bols. J’ai mangé dans le couvercle, debout, contre le mur. Quelqu’un racontait une histoire que je connaissais déjà. Je l’ai écoutée jusqu’au bout.
 
-**Un Effacé a abîmé quelque chose** *(inquiet)*
+**Une vague d’ombres a cassé quelque chose** *(inquiet)*
 
-> Un Effacé est passé le 12 mars. Il a cassé des choses, et ça se répare.
+> Les ombres sont passées le 12 mars. Elles ont cassé des choses, et ça se répare.
 >
-> Ce qui m’est resté, c’est après. Il s’est arrêté devant mon feu, à trois pas. Il a regardé un bon moment. Je n’ai pas bougé, lui non plus.
+> Au refuge, j’étais près de la porte. Par la fente, je voyais mon feu. Toute la vague est passée à côté, sauf une ombre, plus petite. Elle s’est arrêtée à trois pas. Elle n’a rien touché.
 >
-> Je crois qu’il avait froid. La prochaine fois, je mettrai une bûche de plus.
+> Je crois qu’elle avait froid. La prochaine fois, je mettrai une bûche de plus avant de partir.
 
 **Plus longue marche** *(fier)*
 
@@ -384,11 +384,11 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > La plupart n’étaient pas encore arrivés. Je leur ai tant raconté ce jour-là qu’ils croient l’avoir vu. Je n’ai rien dit. Ils le racontent mieux que moi.
 
-**Un géant est passé** *(tendre)*
+**Une grande ombre a mené la vague** *(tendre)*
 
-> Le géant est passé le 12 mars. Après, personne n’avait envie de rentrer.
+> La grande ombre est passée le 12 mars. Quand on a rouvert le refuge, personne n’avait envie de rentrer chez soi.
 >
-> On est restés autour du feu, serrés, sans beaucoup parler. Quelqu’un a repris de la soupe. Puis quelqu’un d’autre. À la fin, il ne restait que le fond de la marmite, et on se disputait la louche.
+> On s’est assis autour du feu, serrés, sans beaucoup parler. Quelqu’un a repris de la soupe. Puis quelqu’un d’autre. À la fin, il ne restait que le fond de la marmite, et on se disputait la louche.
 >
 > C’est là que j’ai su que c’était fini.
 
@@ -522,13 +522,13 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > J’ai pensé que toi non plus, peut-être.
 
-**Un Effacé reparti sans rien casser** *(tendre)*
+**Une vague d’ombres n’a rien cassé** *(tendre)*
 
-> L’Effacé est reparti le 12 mars sans rien casser. Il a quand même traversé mes salades.
+> Une vague d’ombres est sortie du brouillard le 12 mars. Quand on a rouvert le refuge, rien n’était cassé.
 >
-> Quand je suis sortie, il y avait une trace large comme une bassine. Au milieu, une salade, debout. Il l’avait contournée.
+> Dans mon potager, l’herbe était couchée d’un bout à l’autre. Et plus loin, toute seule, il y avait une petite trace. Elle arrivait droit sur une salade, et elle en faisait le tour.
 >
-> On m’a dit d’en avoir peur. J’ai essayé toute la journée. Je n’y arrive pas, avec quelqu’un qui contourne une salade.
+> On m’a dit d’avoir peur des ombres. J’ai essayé toute la journée. De celle-là, je n’y arrive pas.
 
 **L’été** *(court)*
 
@@ -799,13 +799,13 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > Quand quelqu’un en trouve vingt quelque part, je pose mon marteau.
 
-**Un géant est passé** *(inquiet)*
+**Une grande ombre a mené la vague** *(inquiet)*
 
-> Le géant est passé le 12 mars, et j’ai encore les bras qui tremblent.
+> La grande ombre est passée le 12 mars, et j’ai encore les bras qui tremblent.
 >
-> J’ai tapé sur l’enclume de toutes mes forces, parce que je ne sais rien faire d’autre. Au bout d’un moment, je me suis aperçue que je tapais en mesure. Et que lui marchait en mesure aussi.
+> Au refuge, c’est moi qui tiens la porte. J’ai mis l’épaule et j’ai poussé de toutes mes forces, sans savoir s’il y avait quelqu’un de l’autre côté. Personne ne parlait.
 >
-> Alors j’ai ralenti, petit à petit. Il a ralenti. Il est parti comme ça.
+> Au bout d’un moment, j’ai senti deux petites mains contre mon dos. C’était Nine. Elle poussait aussi. On a tenu comme ça jusqu’au bout.
 
 **Vingt-cinq séances** *(court)*
 
@@ -1233,13 +1233,13 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > J’ai répondu : ma longue-vue. C’était elle qui l’avait. Elle regardait une fourmi.
 
-**Un Effacé a abîmé quelque chose** *(inquiet)*
+**Une vague d’ombres a cassé quelque chose** *(inquiet)*
 
-> L’Effacé du 12 mars a cassé des choses, et c’était moi le guetteur.
+> La vague du 12 mars a cassé des choses, et c’était moi le guetteur.
 >
-> Je l’avais vu venir. J’avais sonné. J’avais fait tout ce qu’un guetteur fait, et ça n’a pas suffi. On m’a dit que ce n’était rien, que ça se répare. Nine a dormi comme une pierre.
+> Je l’avais vue sortir du brouillard. J’avais sonné, allumé la lumière de la tour, et compté tout le monde à la porte du refuge. J’avais tout fait, et des planches ont cassé quand même.
 >
-> La nuit d’après, je suis remonté quand même. Je ne guettais rien de précis. Je voulais entendre le village ronfler.
+> La nuit d’après, je suis remonté. Il n’y avait plus de brouillard. J’ai écouté le village ronfler. Ils étaient tous là, et c’est ce que je guette.
 
 **Un an depuis l’arrivée : Ruben** *(tendre)*
 
@@ -1332,11 +1332,11 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 - **Ouverts** → plus tard : « Tu ouvres les yeux sous l’eau, tu l’as dit ! Si tu vois la botte, elle est à moi. »
 - **Fermés** → plus tard : « Tu fermes les yeux sous l’eau, tu l’as dit. C’est pas grave, je te dirai ce qu’il y a. »
 
-**Un géant est passé** *(tendre, si Marthe est là)*
+**Une grande ombre a mené la vague** *(tendre, si Marthe est là)*
 
-> C’est Nine. Le géant est parti. Moi j’ai pas eu peur.
+> C’est Nine. La grande ombre est partie. Moi j’ai pas eu peur.
 >
-> Papa a sonné et tout le monde a couru. Marthe m’a prise par la main, très fort. Sa main tremblait. Alors je lui ai prêté mon caillou, celui qui s’appelle Courage.
+> Dans le refuge, il fait noir et tout le monde chuchote. Marthe me tenait la main, très fort. Sa main tremblait. Alors je lui ai prêté mon caillou, celui qui s’appelle Courage.
 >
 > Elle l’a encore. Je vais pas lui redemander.
 
@@ -1674,7 +1674,7 @@ La première année de la deuxième personne, puis deux mois où quelqu’un n�
 
 > Tu as passé un peu plus de treize heures à bouger ce mois-ci, en treize séances. Il y a eu de la course, de la musculation et du vélo. Le 29, tu as fait 7,8 km en courant, et c’était ta plus longue sortie du mois.
 >
-> Ici, Anselme est arrivé le 1er avec un grand cahier, et il y écrit tout ce qu’on lui raconte. Un Effacé a fait des dégâts le 20, et j’ai tenu la lanterne pendant qu’on réparait.
+> Ici, Anselme est arrivé le 1er avec un grand cahier, et il y écrit tout ce qu’on lui raconte. Joren a perdu sa voix pendant trois jours, et il a fallu deviner les nouvelles à ses gestes.
 
 **12/2027**
 
@@ -1706,7 +1706,7 @@ La première année de la première personne (une séance par semaine).
 - 24 janvier : **Lison arrive.** Elle a demandé si on pouvait cuire sur le feu. On pouvait.
 - 26 janvier : **Tomaz arrive.** Il a dit bonjour, puis il a posé une poutre. C’était tout son bagage.
 - 30 janvier : **Ruben et Nine arrivent.** Il a choisi le point le plus haut. Elle a choisi un caillou.
-- 1er février : **Le premier Effacé.** Il est venu jusqu’au rempart. Tout a tenu.
+- 1er février : **La première vague d’ombres.** Elle est sortie du brouillard. On a attendu au refuge, et le rempart a tenu.
 - 7 février : **Une tanière pour le renard.** Il a fait semblant de ne pas la voir. Le lendemain, il dormait dedans.
 - 14 février : **Thaïs arrive.** On l’a entendue de loin : elle traînait une enclume.
 - 4 mars : **C’est le printemps.** Le pré est jaune d’un bord à l’autre.

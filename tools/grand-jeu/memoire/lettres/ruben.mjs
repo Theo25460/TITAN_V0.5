@@ -15,11 +15,11 @@ Nous en avons parlé longtemps, puis nous avons partagé un fromage. La prochain
 Je n’ai qu’une tour. J’ai voulu la monter autant de fois qu’il faudrait, pour me rendre compte. À la quatrième, Nine m’a demandé ce que je cherchais.
 
 J’ai répondu : ma longue-vue. C’était elle qui l’avait. Elle regardait une fourmi.`, { si: "tour" }],
-    ["ronfler", "efface-casse", "inquiet", false, `L’Effacé du {date} a cassé des choses, et c’était moi le guetteur.
+    ["ronfler", "vague-casse", "inquiet", false, `La vague du {date} a cassé des choses, et c’était moi le guetteur.
 
-Je l’avais vu venir. J’avais sonné. J’avais fait tout ce qu’un guetteur fait, et ça n’a pas suffi. On m’a dit que ce n’était rien, que ça se répare. Nine a dormi comme une pierre.
+Je l’avais vue sortir du brouillard. J’avais sonné, allumé la lumière de la tour, et compté tout le monde à la porte du refuge. J’avais tout fait, et des planches ont cassé quand même.
 
-La nuit d’après, je suis remonté quand même. Je ne guettais rien de précis. Je voulais entendre le village ronfler.`, { attendre: 3 }],
+La nuit d’après, je suis remonté. Il n’y avait plus de brouillard. J’ai écouté le village ronfler. Ils étaient tous là, et c’est ce que je guette.`, { si: "tour" }],
     ["la-notre", "an-ruben", "tendre", false, `Un an que nous sommes arrivés, Nine et moi. C’était le {date}.
 
 Elle avait des cailloux plein les poches. Elle en a toujours. Pour le reste, elle a grandi : ses manches s’arrêtent avant ses mains.

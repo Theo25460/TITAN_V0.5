@@ -74,7 +74,8 @@ export function semainesPleines(c, combien) {
 /* ---------------------------------------------------------------- le village */
 const bati = (id, { niveau = 1, jours: j = 30, vu = true } = {}) => (c) => { const b = c.v.finis.find((x) => x.id === id && x.niveau === niveau); return b && recent(c, b.jour, j) && { v: { date: dateDe(b.jour) }, temoin: vu ? b.jour : null }; };
 const anniversaire = (qui) => (c) => { const le = c.v.arrivees[qui]; return le && il(c, le) >= 365 && il(c, le) <= 400 && { v: { date: dateDe(le) }, temoin: null }; };
-const attaque = (test) => (c) => { const a = c.v.attaques.at(-1); return a && il(c, a.jour) <= 8 && test(a) && { v: { date: dateDe(a.jour) }, temoin: a.jour }; };
+/** Une vague d’ombres. Il en vient une par semaine : seules les marquantes (journal.mjs) valent une lettre. */
+const vague = (test) => (c) => { const a = c.v.attaques.findLast((x) => x.marquante); return a && il(c, a.jour) <= 12 && test(a) && { v: { date: dateDe(a.jour) }, temoin: a.jour }; };
 const vu = (motif, j) => (c) => { const x = Object.entries(c.v.changes).findLast(([id, le]) => motif.test(id) && recent(c, le, j)); return x && { v: { date: dateDe(x[1]) }, temoin: x[1] }; };
 
 const SPORT = [
@@ -137,7 +138,7 @@ const VILLAGE = [
   ...Object.entries({ tour: "La tour", forge: "La forge", ecurie: "L’écurie", infirmerie: "L’infirmerie", renard: "La tanière du renard", marche: "Le marché", four: "Le four", moulin: "Le moulin", scene: "La scène" }).map(([id, nom]) => [`bati-${id}`, 1, `${nom} : le chantier est fini`, bati(id)]),
   ["moulin-tourne", 3, "Le moulin tourne, et Maïa l’entend", (c) => { const b = c.v.finis.find((x) => x.id === "moulin"), le = b && c.v.arrivees.maia && [b.jour, c.v.arrivees.maia].sort()[1]; return le && il(c, le) >= 14 && (c.relire || il(c, le) <= 120) && { v: {}, temoin: null }; }],
   ["rempart-pierre", 1, "Le rempart passe à la pierre", bati("remparts", { niveau: 2 })],
-  ["efface-repousse", 1, "Un Effacé reparti sans rien casser", attaque((a) => !a.crans)], ["efface-casse", 1, "Un Effacé a abîmé quelque chose", attaque((a) => a.crans && !a.geant)], ["geant", 1, "Un géant est passé", attaque((a) => a.geant)],
+  ["vague-tenue", 1, "Une vague d’ombres n’a rien cassé", vague((a) => !a.crans && !a.geant)], ["vague-casse", 1, "Une vague d’ombres a cassé quelque chose", vague((a) => a.crans && !a.geant)], ["grande-ombre", 1, "Une grande ombre a mené la vague", vague((a) => a.geant)],
   ["complet", 1, "Tout est bâti", (c) => c.v.complet && il(c, c.v.complet) <= 30 && { v: { date: dateDe(c.v.complet) }, temoin: c.v.complet }],
   ["seize", 1, "Les seize habitants sont là", (c) => { const l = Object.values(c.v.arrivees); return l.length === ARRIVEES.length && il(c, l.sort().at(-1)) <= 30 && { v: {}, temoin: null }; }],
   ["fete-crepes", 1, "Le concours de crêpes", vu(/^fete-crepes-/, 12)], ["fete-table", 1, "La grande table", vu(/^fete-table-/, 12)], ["fete-pommes", 1, "La fête des pommes", vu(/^fete-pommes-/, 12)], ["fete-soupe", 1, "La longue soupe", vu(/^fete-soupe-/, 12)], ["fete-lanternes", 1, "La nuit des lanternes", vu(/^fete-lanternes-/, 12)],

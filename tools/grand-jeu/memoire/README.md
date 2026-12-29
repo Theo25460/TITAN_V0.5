@@ -36,6 +36,9 @@ Les souvenirs, eux, ne se gardent pas : ils se recalculent. `regles` porte la ve
 - Un fait sur la personne ou sur le village est toujours calculé. Le reste d'une lettre est inventé, et ne contredit jamais l'état du village.
 - Un habitant ne raconte que ce qu'il a pu voir. Les gens qu'il nomme sont là aussi.
 - Une baisse, une absence, un mois vide ne sont jamais commentés. Un mois sans fait nouveau n'a pas de lettre.
+- Une vague d'ombres vient chaque semaine. Lettres, bilans et souvenirs ne parlent que des marquantes (`marquante` dans `journal.mjs`) : la première, la première casse,
+  la première fois que tout tient ensuite, la première grande ombre, puis une grande ombre tous les quatre mois au plus. Le journal les écrit `{ type: "regarder", id, geant, crans }`,
+  où `geant` veut dire « menée par une grande ombre ».
 - La première lettre est toujours un accueil, lié aux séances faites depuis l'ouverture. Aucune ne parle de repos avant la quatrième.
 - Une lettre sans choix n'attend jamais de réponse.
 - Une à deux lettres par mois, 17 jours d'écart au moins, aucune relue avant quatre ans, jamais deux chutes drôles de suite. Les nombres sont dans `regles.mjs`.

@@ -35,11 +35,11 @@ export const BATI = {
 export const HUITIEME = "C’est le {rang} bâtiment. On commence à pouvoir s’y perdre.";
 export const RANGS = { 6: "sixième", 7: "septième", 8: "huitième", 9: "neuvième", 10: "dixième", 11: "onzième" };
 export const COMPLET = ["Tout est bâti", "Quelqu’un balayait des copeaux. Quelqu’un d’autre demandait ce qu’on mangeait."];
-/** Un Effacé : la première fois, puis un géant. */
+/** Les vagues d’ombres : la première, puis la première que mène une grande ombre. */
 export const ATTAQUE = {
-  tient: ["Le premier Effacé", "Il est venu jusqu’au rempart. Tout a tenu."], tientSans: ["Le premier Effacé", "Il est venu jusqu’aux maisons. Tout a tenu."],
-  casse: ["Le premier Effacé", "Il a cassé quelque chose en passant. Tout le monde est sorti avec un marteau."],
-  geant: ["Un géant est passé", "Le sol a tremblé. Après, on a mangé tous ensemble, serrés."],
+  tient: ["La première vague d’ombres", "Elle est sortie du brouillard. On a attendu au refuge, et le rempart a tenu."], tientSans: ["La première vague d’ombres", "Elle est sortie du brouillard. On a attendu au refuge, et rien n’a cassé."],
+  casse: ["La première vague d’ombres", "Elle est sortie du brouillard. On a attendu au refuge, puis tout le monde a pris un marteau."],
+  geant: ["La grande ombre", "Toute une vague la suivait. Au refuge, on s’est comptés trois fois. On était tous là."],
 };
 /** Une année de plus. {n} : combien de personnes vivent ici. */
 export const AN = [["Un an", "Il y a un an, il n’y avait ici qu’un puits cassé. Aujourd’hui, {n} personnes viennent y boire."], ["Deux ans", "Personne ne se souvient du silence."], ["Trois ans", "Les enfants des premières graines font de l’ombre."], ["Quatre ans", "On ne dit plus « le village ». On dit « chez nous »."]];

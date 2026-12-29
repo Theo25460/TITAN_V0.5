@@ -28,11 +28,11 @@ Dis-moi franchement : avec, ou sans ?`, { attendre: 1, avec: ["lison"], choix: [
 J’ai une ficelle autour du jeune pommier, avec un nœud là où elle fermait l’an dernier. Cette semaine, elle ne fait plus le tour. Je passe devant tous les matins et je n’avais rien vu.
 
 J’ai pensé que toi non plus, peut-être.`],
-    ["salade", "efface-repousse", "tendre", false, `L’Effacé est reparti le {date} sans rien casser. Il a quand même traversé mes salades.
+    ["salade", "vague-tenue", "tendre", false, `Une vague d’ombres est sortie du brouillard le {date}. Quand on a rouvert le refuge, rien n’était cassé.
 
-Quand je suis sortie, il y avait une trace large comme une bassine. Au milieu, une salade, debout. Il l’avait contournée.
+Dans mon potager, l’herbe était couchée d’un bout à l’autre. Et plus loin, toute seule, il y avait une petite trace. Elle arrivait droit sur une salade, et elle en faisait le tour.
 
-On m’a dit d’en avoir peur. J’ai essayé toute la journée. Je n’y arrive pas, avec quelqu’un qui contourne une salade.`, { attendre: 2 }],
+On m’a dit d’avoir peur des ombres. J’ai essayé toute la journée. De celle-là, je n’y arrive pas.`],
     ["fraise", "ete", "court", true, `C’est l’été. J’ai trouvé la première fraise et je te l’ai gardée.
 
 Le rouge-gorge te dit merci.`],

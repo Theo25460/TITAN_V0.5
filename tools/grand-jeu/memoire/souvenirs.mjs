@@ -65,8 +65,8 @@ function duVillage(village, jour) {
   }
   if (v.complet) dire(v.complet, 3, "complet", COMPLET);
   const [a] = v.attaques, g = v.attaques.find((x) => x.geant);
-  if (a && !a.geant) dire(a.jour, 2, "efface", a.crans ? ATTAQUE.casse : v.finis.some((b) => b.id === "remparts" && b.jour <= a.jour) ? ATTAQUE.tient : ATTAQUE.tientSans);
-  if (g) dire(g.jour, 1, "geant", ATTAQUE.geant);
+  if (a && !a.geant) dire(a.jour, 2, "vague", a.crans ? ATTAQUE.casse : v.finis.some((b) => b.id === "remparts" && b.jour <= a.jour) ? ATTAQUE.tient : ATTAQUE.tientSans);
+  if (g) dire(g.jour, 1, "grande-ombre", ATTAQUE.geant);
   for (const m of v.moments) { const x = MOMENTS.find((k) => k.id === m.id); if (x) dire(m.jour, 0, `moment-${m.id}`, [MOMENT[x.qui[0]][x.rang], x.texte], { fort: x.reste ? 1 : 0 }); }
   for (const [id, le] of Object.entries(v.changes)) {
     const [genre, nom, an] = id.split("-"), rang = (Number(an) - premiere) % 3, fete = genre === "fete" && FETES.find((f) => f.id === nom), t = TEMPS_QUI_PASSE.find((x) => x.id === id);
@@ -90,7 +90,7 @@ const petite = (t) => t.replace(/^(Un|Une|Le|La|Les|L’|Il|On|Des|De|Quelqu’u
 /** Ce que faisait le village ce jour-là, quand le titre est pris par le sport. */
 function suite(v) {
   if (v.type.startsWith("arrive-")) return `Le même jour, ${AUSSI[v.qui]}`;
-  return `Le même jour, ${/^(bati|efface|complet)/.test(v.type) ? `${petite(v.titre)}. ${v.phrase}` : petite(v.phrase)}`;
+  return `Le même jour, ${/^(bati|vague|grande-ombre|complet)/.test(v.type) ? `${petite(v.titre)}. ${v.phrase}` : petite(v.phrase)}`;
 }
 
 /**
