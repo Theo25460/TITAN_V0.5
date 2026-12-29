@@ -32,6 +32,12 @@ Sur l'attaque du héron, où l'on choisissait une défense, mot pour mot, le 29 
 
 Le choix, les casseroles et la corde ont donc disparu. La vague d'ombres les remplace.
 
+Sur la vague d'ombres et l'arbre à souvenirs, mot pour mot, le 29 décembre :
+
+> oui l'arbre me plaît, continue comme ça, par contre pour les vagues la les ombres arrivent toutes en mêmes temps cest un bordel...
+
+Les ombres arrivent donc par petits groupes, l'un après l'autre. Les nombres, les prix et le résultat n'ont pas changé : seule la mise en scène change.
+
 Le chapitre 1 reste tel quel dans `../chapitre-1/` (commit `1ac471b1c`). Le village lui emprunte ses matières, ses personnages et leurs gestes.
 
 ## Où on en est
@@ -52,19 +58,25 @@ Jouable du début à la fin, au doigt et à la souris :
   seront arrêtées. Sans la tour, c'est le feu de la place qui les arrête, au bord de sa lumière. Ruben sonne du cor, chacun court au refuge : Nine entre la première avec un adulte, Ruben le dernier, et il ferme. Les ombres (cerf,
   chien, personne voûtée, personne qui porte une barque) sortent de l'eau, hésitent, regardent les lanternes. Le faisceau de la tour s'arrête sur
   l'une d'elles : elle retrouve ses couleurs, puis se défait en brume. Personne n'est tué, personne n'est blessé.
+- **Par petits groupes** : trois ombres viennent une par une ; douze, en quatre groupes ; trente-huit, en huit groupes de trois à six, puis la grande, seule. Entre deux groupes, un temps calme.
+  Chaque groupe a son passage au bord du lac (trois en tout) et son côté du village : ils ne se croisent pas. Une ombre touchée repart vers l'eau et s'efface en deux secondes. « Encore 14 » dit combien il en reste.
+  La caméra montre d'abord le village où l'on court au refuge, puis la rive où la tour travaille, recule quand des ombres passent, et s'approche de la grande.
 - **Les pièges** : lanternes 50 pièces, clochettes 85, braises 140. On les pose dès que Ruben sonne et jusqu'à ce que les ombres atteignent la place ;
   les boutons disparaissent alors, et le résultat est calculé une seule fois, avec les pièges posés. Le nombre d'ombres retenues est écrit dessus. Un
   piège qui ne servirait à rien ne se propose pas (décision de la session mère, 29/12).
 - **La grande ombre** mène une vague sur quatre : un héron géant et sombre. Il faut trois coups de faisceau. Il retrouve alors toutes ses couleurs et
   s'envole au-dessus du lac.
 - **Après** : ce qui est passé a éteint une lanterne ou troué un toit. Le brouillard s'en va, le jour revient, les gens sortent et rallument les
-  lanternes à la main. La vague dure moins d'une minute et peut se passer d'un appui ; on arrive alors au même résultat.
+  lanternes à la main. La vague dure 26 secondes pour 3 ombres, 49 pour 12, 73 pour 38, et peut se passer d'un appui ; on arrive alors au même résultat.
 - **Réparer** : un appui, 100 pièces pour un bâtiment de niveau 1, et trois habitants ramassent les morceaux tombés, dressent une chèvre et referment le toit botte par botte. Ou bien
   on les laisse faire : c'est gratuit et fini la semaine suivante, puis il reste le même prix à payer, une seule fois, quand on veut. La toute première fois, une seule chose est
   abîmée : 80 pièces au plus, et rien à payer ensuite si on laisse faire.
 - **Le bouton d'un piège** dit combien il retient sur ce qui passe encore (« Retient 3 sur 5 »), et se met à jour quand un autre piège est posé. Le moins cher de ceux qui suffisent seuls est un peu plus clair.
 - **Voir une vague** (bouton en haut, à côté du son, là où aucune étiquette ne passe) : le village est prêté tout construit avec 500 pièces, et 3, 12 ou 38 ombres arrivent tout de suite.
 - **Gagner** : « J'ai fait une séance » donne les pièces de la semaine : 160, 40, 40, 20, 20, puis rien.
+
+- **L'arbre à souvenirs** : au milieu du village, il grandit en quatre tailles avec les souvenirs gardés, une lanterne par souvenir. On s'assoit sur le banc qui l'entoure. On touche l'arbre
+  entier : la vue plonge vers le creux du tronc et `J.p.ouvrirSouvenirs(revenir)` ouvre un écran à part (session mémoire). Pour l'essayer : `?arbre=4&souvenirs=20`.
 
 Un arbre qui cache un bâtiment ou quelqu'un s'en va tout à fait, en un tiers de seconde. Il ne reste jamais à moitié effacé.
 
@@ -95,13 +107,13 @@ Des comptes, dans une image de 390 x 844. Ce n'est pas une vitesse : **aucun té
 | Au pire du chantier du puits | 50 | 115 686 |
 | Au pire du chantier de l'auberge | 64 | 134 231 |
 | Au pire du chantier de la tour | 70 | 114 854 |
-| Au pire d'une vague de dix ombres, réparations comprises | 67 | 141 448 |
-| Au pire d'une vague de trente-huit ombres et la grande ombre, deux faisceaux | 65 | 141 342 |
-| Au pire d'une vague de 38 ombres, la grande ombre en plus | 64 | 143 606 |
+| Au pire d'une vague de 38 ombres par petits groupes, village complet (cinq bâtiments, seize habitants, l'arbre), 880 images de suite | 62 | 115 400 |
 
 Sur un écran d'ordinateur, plus large, on voit plus de choses : 148 931 triangles et 74 appels au pire, dans la vue la plus haute.
 C'est tout près de la limite. Pour y tenir, cinq habitants au plus ont leur forme complète (quatre de loin), une pièce cachée n'est plus envoyée au
 dessin, les petits objets ne font plus d'ombre de loin, et le décor passe plus tôt à sa forme légère sur un écran large.
+
+Pendant une vague, on allège encore (`m.peu`) : une seule personne garde sa forme complète, et seules les grandes choses font une ombre au sol.
 
 Le brouillard, les ombres et le faisceau se calculent pour chaque point de l'image : c'est ce qui risque le plus de peser sur un téléphone. Si l'image
 ralentit, le jeu passe seul à un brouillard plus simple, avant de baisser sa finesse.
@@ -141,6 +153,7 @@ des noms de fonctions à ne pas changer.
 |---|---|
 | Le déroulé d'une vague, étape par étape (`e_vient`, `e_sonne`, `e_abri`, `e_defend`, `e_leve`, `e_rentre`) | `jeu/vague.mjs` |
 | Combien d'ombres, combien d'arrêtées, les prix des pièges, ce qui s'abîme | `jeu/vagues.mjs`, `jeu/nombres.mjs` (écrit par `atelier/nombres.mjs`) |
+| Qui vient avec qui, quand, et par quel passage | `jeu/groupes.mjs` |
 | Par où passent les ombres, le faisceau qui choisit | `jeu/horde.mjs` |
 | À quoi elles ressemblent | `jeu/ombres.mjs`, `atelier/ombres.py` |
 | La grande ombre | `jeu/grande.mjs`, `jeu/heron.mjs` |
@@ -156,8 +169,7 @@ image. Un habitant qui a `absent` est au refuge : tout ce qui compte les gens do
 être une case libre (`ch.ferme`), sinon il tourne autour sans fin.
 
 **Ce qui reste, dans l'ordre.** Le côté des bois quand les remparts seront posés. Les vrais nombres de la progression. Gil et Anselme avec leur vrai
-travail. L'arbre à souvenirs au milieu du village : on touche l'arbre entier, la vue plonge vers le creux du tronc et ouvre un écran à part, fait par
-la session mémoire. L'entrée commune avec TITAN : partir de l'état reçu, demander chaque geste et attendre la réponse, pause, image fixe quand les
+travail. L'entrée commune avec TITAN : partir de l'état reçu, demander chaque geste et attendre la réponse, pause, image fixe quand les
 animations sont réduites, dire clairement que le jeu ne peut pas démarrer. Puis l'auberge le soir et son voyageur, la seconde monture de l'écurie, et
 l'album : le dessin du village doit rester entièrement calculable à partir de son état et d'une date, sans rien qui dépende de ce qui a été affiché
 avant.
@@ -206,8 +218,9 @@ la souris). Elles disent ce qui ne marche pas.
 `node atelier/contacts.mjs` joue tous les ouvrages, les trois chantiers et sept vagues, et mesure la distance entre l'outil, ou la main, et sa cible au
 moment du contact. Il échoue au-delà de 3 cm, si la personne n'est pas tournée vers ce qu'elle fait, si rien ne change après, ou si elle traverse
 quelque chose. Pour une vague, il échoue aussi si le compte annoncé est faux, si Nine n'entre pas la première, si quelqu'un reste dehors, si une ombre
-s'approche à moins de 2,50 m ou traverse un mur, si une lanterne reste éteinte, ou si cela dure plus de 64 secondes. `PARLE=1` refait tout en touchant
-la personne toutes les cinq secondes. `SEUL=buche,linge` n'en joue que quelques-uns, `VAGUE=0,2` quelques vagues.
+s'approche à moins de 2,50 m ou traverse un mur, si une lanterne reste éteinte, si trop d'ombres se montrent à la fois ou se marchent dessus, si la
+grande n'est pas seule quand la tour l'éclaire, ou si cela dure trop (33 secondes pour 3 ombres, 55 pour 12, 76 pour 38). `node atelier/groupes.mjs` vérifie les groupes pour toutes les tailles de vague. `PARLE=1` refait tout en touchant
+la personne toutes les cinq secondes. Ceux qui ne jouent pas sont écartés. `SEUL=buche,linge` n'en joue que quelques-uns, `VAGUE=0,2` quelques vagues.
 
 `JEU_TRAVAIL` est le dossier des fichiers intermédiaires, `JEU_OUTILS` celui des outils : voir `../chapitre-1/README.md`.
 Les prix viennent de `regles-definitives.md` (branche `claude/grand-jeu-economie`). Les textes de l'écran sont dans `jeu/textes.mjs`.

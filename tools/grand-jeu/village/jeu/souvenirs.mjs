@@ -14,8 +14,8 @@ export class Souvenirs {
     const o = new T.Mesh(cartes(T, this.octets, false), h.feuilles.material); o.frustumCulled = false; o.layers.disableAll(); o.userData.ombre = h.feuilles.userData.ombre; m.porteurs.push(o); m.scene.add(o, h.feuilles, h.lueurs); this.octets = null; this.regler({ lueurs: e.lueurs, creux: e.creux });
     const b = h.feuilles.geometry; b.computeBoundingBox(); const q = b.boundingBox; this.houppe = { x: SITE.x + (q.min.x + q.max.x) / 2, y: SITE.base + (q.min.y + q.max.y) / 2, z: SITE.z + (q.min.z + q.max.z) / 2, r: Math.max(q.max.x - q.min.x, q.max.y - q.min.y) / 2 - 0.3 }; this.haut = q.max.y;
   }
-  // personne ne marche dans le banc ni dans les racines ; et deux places pour s'asseoir, dès que l'arbre est assez grand pour avoir un banc
-  barrer(ch) { ["arbreEst", "arbreOuest"].forEach((n, i) => { if (BANC[i].tailles.includes(this.n)) LIEUX[n] = BANC[i]; else delete LIEUX[n]; }); const d = ch.d; for (let j = 0; j < d.nz; j++) for (let i = 0; i < d.nx; i++) if (Math.hypot(ch.X(i) - SITE.x, ch.Z(j) - SITE.z) < R) ch.pris[j * d.nx + i]++; }
+  // personne ne marche dans le banc ni dans les racines, ni sous la branche basse du grand arbre ; et deux places pour s'asseoir, dès que l'arbre est assez grand pour avoir un banc
+  barrer(ch) { ["arbreEst", "arbreOuest"].forEach((n, i) => { if (BANC[i].tailles.includes(this.n)) LIEUX[n] = BANC[i]; else delete LIEUX[n]; }); const d = ch.d; for (let j = 0; j < d.nz; j++) for (let i = 0; i < d.nx; i++) if (Math.hypot(ch.X(i) - SITE.x, ch.Z(j) - SITE.z) < R || (this.n === 4 && Math.hypot(ch.X(i) - SITE.x - 1.35, ch.Z(j) - SITE.z) < 0.5)) ch.pris[j * d.nx + i]++; }
   lampe() { return lampe(this.n, etat(this.combien)); }
   // le feuillage s'en va tout à fait dès qu'il cache quelqu'un, un chantier ou des ombres, comme les autres arbres ; pendant la plongée, il reste
   effacer(cam, dt, points, vague) {

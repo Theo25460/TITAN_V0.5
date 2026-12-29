@@ -15,7 +15,7 @@ export class Partie {
     // ceux qui viennent d'arriver, dès que l'on ne lit rien d'autre
     if (this.nouveaux.length && this.libre && !this.nuit && !this.vague.enCours && this.i.annonce.hidden) this.i.annoncer(T.arrive(this.nouveaux.splice(0, 3).map((n) => NOMS[n])), "", 4200);
     // un chantier fini, on laisse regarder, puis la caméra recule et montre les ruines qui restent ; un doigt posé et elle ne bouge plus
-    if (this.recul > 0 && (this.recul -= dt) <= 0 && !this.chantier && !this.i.ouverte && !this.i.qui) { this.v.aller(CHOIX, 2.8); if (!this.dit && Object.keys(this.l.sites).some((n) => !this.l.sites[n].bati && this.ouvert(n))) { this.dit = 1; this.i.annoncer(T.ensuite, "", 6500); } }
+    if (this.recul > 0 && (this.recul -= dt) <= 0 && !this.chantier && !this.i.ouverte && !this.i.qui) { this.v.aller(CHOIX, 2.8); if (!this.dit && Object.keys(this.l.sites).some((n) => !this.l.sites[n].bati && this.permis(n))) { this.dit = 1; this.i.annoncer(T.ensuite, "", 6500); } }
     // la première vague vient après quatre jours où l'on a bougé, puis une par semaine, quel que soit le nombre de bâtiments. Elle attend que l'on ne lise rien
     if (this.vague.etape === "loin" && this.libre && !this.nuit && this.jours > 0 && this.actifs >= JOURS_AVANT) { this.vague.charger(); if (this.vague.pret && (this.patience -= dt) < 0) this.vague.commencer(); } this.vague.avance(dt); this.l.arbre.avance(dt);
     if (this.finDans > 0 && !this.occupe && (this.finDans -= dt) <= 0) this.i.annoncer(...ABIME.fin, 7000);
@@ -44,7 +44,7 @@ export class Partie {
   // ------------------------------------------------------------------ bâtir : ce que disent les règles (regles.mjs)
   get niveaux() { return Object.fromEntries(Object.entries(this.l.sites).map(([n, s]) => [n, s.niveau])); }
   ferme(n) { return ferme(n, this.niveaux, (q) => !!this.h.par[q] || this.venus?.has(q)); }
-  ouvert(n) { return !this.ferme(n); }
+  permis(n) { return !this.ferme(n); }
   // les étapes gagnées les jours où l'on a bougé, et pas encore posées : elles ne se perdent jamais
   get enMain() { return Math.max(0, this.comptes * PAR_JOUR - this.posees); }
   // le prochain travail d'un bâtiment : son niveau, l'étape k sur etapes, son prix, et ce qui l'empêche aujourd'hui
@@ -53,7 +53,7 @@ export class Partie {
     return { niveau, k, etapes: etapesDe(n, niveau), phase: phase(n, niveau, k), prix: prixEtape(n, niveau, k), empeche };
   }
   // ce qui attend devant : posé quand le bâtiment peut monter, et seulement quand personne ne regarde
-  preparer(n, vite) { const s = this.l.sites[n], f = FICHES[n]; if (this.reserves[n] || s.niveau >= f.max || (s.niveau && !s.etape) || !this.ouvert(n)) return; if (vite) return this.poser(n); const d = this.devant(n); this.metiers.perdus.push({ x: d.x, z: d.z, r: 5, f: () => this.preparer(n, true) }); }
+  preparer(n, vite) { const s = this.l.sites[n], f = FICHES[n]; if (this.reserves[n] || s.niveau >= f.max || (s.niveau && !s.etape) || !this.permis(n)) return; if (vite) return this.poser(n); const d = this.devant(n); this.metiers.perdus.push({ x: d.x, z: d.z, r: 5, f: () => this.preparer(n, true) }); }
   // autant de choses à porter que de bras : à deux, un chantier ne doit pas durer deux fois plus
   poser(n) { const f = FICHES[n], s = this.l.sites[n], p = f.reserve, eq = this.h.tous.filter((q) => q.nom !== "nine").length, peu = eq < 4, plan = s.niveau ? { ...p, pierres: null, etabli: { ...p.etabli, n: 2 }, chevre: p.chevre && !peu ? { ...p.chevre, n: 1 } : null } : { ...p, etabli: { ...p.etabli, n: eq < 3 ? 2 : p.etabli.n }, pierres: p.pierres && { ...p.pierres, n: Math.min(p.pierres.n, eq < 3 ? 2 : 4) }, chevre: p.chevre && { ...p.chevre, n: Math.min(p.chevre.n, 2) } }; return (this.reserves[n] = new Reserve(this.m, this.l.im, this.ch, n, s, 17 + Object.keys(FICHES).indexOf(n) * 6, plan)); }
   montrer(n) { if (this.occupe) return; this.sons.ouvrir(); const s = this.l.sites[n]; this.v.suivi = null; this.v.aller(this.devant(n), 1.0); if (s.abime || s.bord) return this.i.ouvrirAbime(n, s.bord); this.i.ouvrir(n); const w = this.travail(n); if (w && !w.empeche) this.l.forme(n, w.niveau).catch(() => 0); if (this.i.doigt.but && n === "puits") this.i.montrerDoigt("construire"); }
