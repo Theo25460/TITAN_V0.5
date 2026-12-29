@@ -47,7 +47,7 @@
   const RUINE = null;
   const departHtml = ({ large = false } = {}) => {
     if (RUINE && ouvert("screens.village")) return `<div class="im" data-image="ruine" style="aspect-ratio:${RUINE.L}/${RUINE.H}"><img src="${large ? RUINE.large : RUINE.petit}" alt="${esc(T("ruine"))}" width="${RUINE.L}" height="${RUINE.H}"></div>`;
-    const r = I().depart(large ? { L: 1104, H: 180 } : { L: 390, H: 120 });
+    const r = I().depart(large ? { L: 1104, H: 300 } : { L: 390, H: 120 });
     return `<div class="im" data-image="depart" style="background:${ton(r.fond)};aspect-ratio:${r.L}/${r.H}">${svg(r, T("depart"))}</div>`;
   };
 
