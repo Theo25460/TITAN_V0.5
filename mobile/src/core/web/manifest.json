@@ -1,6 +1,6 @@
 {
   "source": "Theo25460/TITAN_V0.5",
-  "sha": "72f045ee1f2b9a2a03836872477d828bd3087362",
+  "sha": "a6b2e731c9e555d695615ef41a1256a74e199929",
   "files": {
     "format.js": "f3866c5c37e231de361679f68cdf84dbd503c8be6609df27e89dd1d733e7fcd3",
     "cime.js": "09fabad938a5a9f8a1b4a68cc1975513b0e4bd1cc625b7ad5dd852a33b29ef4b",
@@ -114,6 +114,9 @@
     "atlas-aube.js": "34d79b4568e0bc730d46089c9fdca5e3664b9e57e3f4dd542fde1a7ab21805c3",
     "atlas-passage.js": "0260f9b02eea79dd61d3fe335df1b363234bdac19e33cc30eb8dc5837482896b",
     "atlas-partie.js": "86a502f3e3b2c52e42a7a414d49473008600f7e6e63e180f17093351a1a588c0",
+    "village-moteur.js": "095eb7a832ad32573bbc9b6a571982fae4b346eaac6ccb9937e9f372c9c68b7a",
+    "village-vie.js": "0954ac29721c23bba1384ffb1feb50d4bbb84296ed3d588d44f5e528d30c4458",
+    "village-phrases.js": "82a7d9a00edd19a38adbe8a1de6f09d81c97af2b58d14ac4c269c4b55bed8949",
     "hameau.js": "df8b6067f60bb78158f55dd564058c3da84a9b8c61bd88976e080f644c80eed5",
     "hameau-calques.js": "c08bb010d36ac3600448b9b705bcc98169c31086dc72aaa23678cd203f57b515",
     "trouvailles.js": "124977257d159a7fe33f5afce9dd58a17f909ace014852555d1dc26a423c1fef",

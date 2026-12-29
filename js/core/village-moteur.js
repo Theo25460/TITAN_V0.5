@@ -1,0 +1,1187 @@
+/* TITAN · Le village : les règles et le calcul d'une partie. PRODUIT par tools/build-village.mjs depuis tools/grand-jeu/ : ne pas modifier ici.
+   Pur : ni page, ni réseau, ni horloge, ni hasard. Sert au site et à l'application (copie dans mobile/src/core/web/). */
+(function (root) {
+  "use strict";
+  const M = {};
+  M["economie/regles.mjs"] = (() => {
+/* LE GRAND JEU, l'économie : tous les nombres, et les calculs qui en dépendent. Proposition du 28/12/2026, branchée nulle part.
+   Pur : ni page, ni réseau, ni horloge, ni hasard. Les explications sont dans docs/human-design-iii/grand-jeu/economie.md.
+   Une pièce vient d'un jour actif, selon la règle de l'Élan (js/core/atlas-moteur.js) : mêmes jours, même plafond, même traitement d'une séance retirée. */
+const Atlas = root.TitanAtlas;
+
+/* ---------------------------------------------------------------- les gains */
+/** Un Élan gagné vaut vingt pièces, sauf que le premier jour de la semaine prend 40 pièces au deuxième : 160, 40, 40, 20, 20, puis rien.
+    Une semaine à deux jours ou plus rapporte autant qu'avec 120 et 80 ; une semaine à un seul jour rapporte un tiers de plus. */
+const PIECES_PAR_ELAN = 20;
+const PREMIER = 160;
+const SANS_CORRECTIF = Atlas.SEMAINE[0] * PIECES_PAR_ELAN; // 120 : gardé pour comparer
+const BAREME = Object.freeze([PREMIER, (Atlas.SEMAINE[0] + Atlas.SEMAINE[1]) * PIECES_PAR_ELAN - PREMIER, ...Atlas.SEMAINE.slice(2).map((n) => n * PIECES_PAR_ELAN)]);
+const JOURS_MAX = BAREME.length;
+/** Les pièces d'une semaine, d'après son Élan. */
+const piecesDe = (elan, premier = PREMIER) => (elan === Atlas.SEMAINE[0] ? premier : elan * PIECES_PAR_ELAN);
+const semaineDe = (jours) => piecesDe(Atlas.elanDe(jours));
+/** Ce qu'un compte neuf a déjà aujourd'hui (profiles.credits, 200 par défaut) : gardé. */
+const BIENVENUE = 200;
+/** Les petits compléments. Aucun ne dépend de la durée, du sport, de l'intensité, ni d'un sixième jour. */
+const PRIME_DEFENSE = 20;
+const PRIME_QUETE = 60;
+const PRIME_PAGE = 40;
+
+/** Ce qu'Isaure donne à la toute première ouverture, une fois par compte : de quoi relever le puits (3) et ouvrir le premier chemin (1) avant toute
+    séance. De l'Élan, jamais des pièces. À garder hors du livre des semaines : Atlas.solder y reprendrait une ligne sans jour actif. */
+const CADEAU_ISAURE = 4;
+
+/* ---------------------------------------------------------------- les bâtiments */
+/** prix : niveaux 1, 2 et 3. effets : ce que chaque niveau ouvre. Aucun bâtiment ne rapporte de pièces : rien ne s'emballe. */
+const BATIMENTS = Object.freeze({
+  tour: { prix: [70, 580, 1100], effets: ["dit quel Effacé approche et d'où il vient", "montre son point faible, sauf celui d'un géant", "le montre pour tous, quatre jours avant au lieu de deux"] },
+  remparts: { prix: [110, 650, 1270], effets: ["bois : 60 points de vie", "pierre : 90 points de vie", "pierre et fer : 120 points de vie"] },
+  auberge: { prix: [130, 620, 1060], effets: ["l'aventurier passe, une semaine sur deux", "il laisse le choix entre deux quêtes", "ses quêtes mènent à un lieu caché"] },
+  forge: { prix: [160, 740, 1300], effets: ["la bonne défense arrête 60 % du coup au lieu de 50 %", "deux défenses posées au lieu d'une", "la bonne défense arrête 70 % du coup"] },
+  ecurie: { prix: [180, 700, 1150], effets: ["un habitant part en expédition", "on choisit où il va", "deux habitants partent à la fois"] },
+  infirmerie: { prix: [200, 670, 1080], effets: ["réparer coûte 20 % de moins", "35 % de moins", "50 % de moins"] },
+  renard: { prix: [230, 620, 1030], effets: ["un premier tour", "il suit une piste vers un lieu oublié", "un tour à deux avec un habitant"] },
+  marche: { prix: [250, 720, 1130], effets: ["quatre styles, qui changent chaque semaine", "six styles", "huit styles"] },
+});
+const NIVEAU_MAX = 3;
+/** Le nombre de travaux déjà finis au village avant d'ouvrir un niveau 1, 2 ou 3. */
+const TRAVAUX_AVANT = [0, 5, 14];
+const TRAVAUX_TOTAL = Object.keys(BATIMENTS).length * NIVEAU_MAX;
+const PRIX_VILLAGE = Object.values(BATIMENTS).flatMap((b) => b.prix).reduce((a, b) => a + b, 0);
+/** Tous les niveaux finis. */
+const travaux = (batiments) => Object.keys(BATIMENTS).reduce((t, id) => t + (batiments[id] || 0), 0);
+/** Le prochain niveau d'un bâtiment : { niveau, prix, avant }, ou null s'il est fini. */
+function prochain(batiments, id) {
+  const n = batiments[id] || 0;
+  return n < NIVEAU_MAX ? { niveau: n + 1, prix: BATIMENTS[id].prix[n], avant: TRAVAUX_AVANT[n] } : null;
+}
+
+/* ---------------------------------------------------------------- les attaques */
+const FAIBLESSES = Object.freeze(["lumiere", "bruit", "eau", "corde"]);
+/** Trois Effacés par région, chacun avec son point faible. Les noms viendront de la mission « histoire ». */
+const EFFACES = Object.freeze([{ id: "aube-1", faible: "bruit" }, { id: "aube-2", faible: "lumiere" }, { id: "aube-3", faible: "corde" }]);
+const PREMIERE_ATTAQUE = 4; // jours actifs avant la première
+const JOURS_ENTRE = 2; // jours actifs entre deux attaques
+const ECART_ATTAQUES = 7; // jours du calendrier entre deux attaques : une par semaine au plus
+const PREAVIS = [2, 2, 2, 4]; // jours d'annonce, selon le niveau de la tour
+const GEANT_TOUTES = 4; // une attaque sur quatre est un géant : une fois par mois au plus
+const VIE = [30, 60, 90, 120]; // points de vie, selon les remparts
+const VIE_PAR_HABITANT = 4; // devant un géant seulement : chacun aide
+const COUP_DEBUT = 40, COUP_PAR_TRAVAIL = 5, COUP_GEANT = 1.5;
+const TRACE_GEANT = 1; // un géant abîme toujours une chose, même bien reçu
+const ARRETE = [0.5, 0.6, 0.6, 0.7]; // la part du coup qu'arrête la bonne défense, selon la forge
+const POSES = [1, 1, 2, 2]; // le nombre de défenses posées, selon la forge
+
+/** La force du coup. Elle suit le village, jamais le sport ni le calendrier : qui n'avance pas n'est jamais dépassé. */
+const coup = (fait, geant = false) => Math.round((COUP_DEBUT + COUP_PAR_TRAVAIL * fait) * (geant ? COUP_GEANT : 1));
+/** colere : un Effacé qui a de la rancune frappe plus fort.
+    Le résultat d'une attaque, sans hasard : { bonne, coup, vie, reste, crans }. crans : 0 repoussée, sinon 1 à 3 choses à réparer. */
+function resoudre({ batiments = {}, faible, defenses = [], geant = false, habitants = 0, colere = 1 }) {
+  const bonne = defenses.slice(0, POSES[batiments.forge || 0]).includes(faible);
+  const force = Math.round(coup(travaux(batiments), geant) * colere), recu = force * (bonne ? 1 - ARRETE[batiments.forge || 0] : 1);
+  const vie = VIE[batiments.remparts || 0] + (geant ? VIE_PAR_HABITANT * habitants : 0), manque = Math.max(0, recu - vie) / force;
+  return { bonne, coup: Math.round(recu), vie, reste: Math.max(0, Math.round(vie - recu)), crans: manque <= 0 ? (geant ? TRACE_GEANT : 0) : manque <= 0.2 ? 1 : manque <= 0.45 ? 2 : 3 };
+}
+/** Un tirage rejouable entre 0 et 1, d'après une graine et un rang. */
+function tirage(graine, rang) {
+  let s = Math.imul((graine | 0) ^ Math.imul(rang + 1, 0x9e3779b1), 0x85ebca6b);
+  s = Math.imul(s ^ (s >>> 13), 0xc2b2ae35);
+  return ((s ^ (s >>> 16)) >>> 0) / 4294967296;
+}
+/** Qui vient à la n-ième attaque (à partir de 1). Décidé d'avance : une pause, un rechargement ou une réparation n'y changent rien. Jamais deux fois de suite le même. */
+function quiVient(graine, n) {
+  const geant = n % GEANT_TOUTES === 0;
+  if (geant) return { id: "geant", faible: FAIBLESSES[Math.floor(tirage(graine, n) * FAIBLESSES.length)], geant };
+  let i = 0;
+  for (let k = 1; k <= n; k++) if (k % GEANT_TOUTES) i = k === 1 ? Math.floor(tirage(graine, 1) * EFFACES.length) : (i + 1 + Math.floor(tirage(graine, k) * (EFFACES.length - 1))) % EFFACES.length;
+  return { ...EFFACES[i], geant };
+}
+/** Les points faibles encore possibles pour la personne, d'après sa tour et son carnet (« connus » : les Effacés déjà rencontrés). */
+function indices({ batiments = {}, connus = [], caravane = null }, qui) {
+  const tour = batiments.tour || 0;
+  if (caravane?.renseigne || tour >= 3 || (!qui.geant && (tour === 2 || (tour === 1 && connus.includes(qui.id))))) return [qui.faible];
+  if (tour >= 1) return FAIBLESSES.filter((f, i) => f === qui.faible || i === (FAIBLESSES.indexOf(qui.faible) + 2) % FAIBLESSES.length);
+  return [...FAIBLESSES];
+}
+
+/* ---------------------------------------------------------------- la réparation */
+const CRANS_MAX = 3;
+/** Le prix pour réparer une chose, selon le niveau du bâtiment touché. Le premier nombre : la clôture, quand il y a moins de bâtiments que de dégâts. */
+const REPARER = [40, 50, 90, 120];
+const CLOTURE = "cloture";
+/** Sans payer, les habitants réparent une chose à la fois, la plus abîmée d'abord : en semaines actives, selon le niveau (la clôture en prend une). */
+const ENTRAIDE = [1, 1, 2, 3];
+/** Ce qu'ils réparent ne coûte rien ce jour-là, mais le double plus tard, à payer avant le niveau suivant du bâtiment. Les fois s'ajoutent, trois au plus. */
+const PLUS_TARD = 2;
+const PLUS_TARD_MAX = 3;
+const prixPlusTard = (id, batiments, fois = 1, tarif = REPARER) => prixReparation(id, batiments, tarif) * PLUS_TARD * fois;
+const REMISE = [0, 0.2, 0.35, 0.5];
+/** tarif : une autre table de prix, pour ../progression. */
+const prixReparation = (id, batiments, tarif = REPARER) => Math.round(tarif[batiments[id] || 0] * (1 - REMISE[batiments.infirmerie || 0]));
+/** Ce que le n-ième Effacé abîme : des bâtiments déjà bâtis, décidés d'avance. Le niveau n'est jamais perdu. */
+function touches(graine, n, crans, batiments) {
+  const la = Object.keys(BATIMENTS).filter((id) => batiments[id]).map((id, i) => [tirage(graine ^ 0x2f6e2b1, n * 16 + i), id]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+  return Array.from({ length: crans }, (_, i) => la[i] || CLOTURE);
+}
+
+/* ---------------------------------------------------------------- l'aventurier et les expéditions */
+const QUETE_ECART = 14; // jours entre deux passages
+const QUETE_MAX = 3; // jours actifs demandés, au plus
+const HABITUDE_SEMAINES = 6;
+/** Ce que demande une quête : le nombre habituel de jours actifs par semaine, entre 1 et 3. « comptes » : { lundi: jours comptés }. */
+function demande(comptes, semaine) {
+  const n = Object.keys(comptes).filter((k) => k < semaine && comptes[k] > 0).sort().slice(-HABITUDE_SEMAINES).map((k) => comptes[k]).sort((a, b) => a - b);
+  return n.length ? Math.max(1, Math.min(QUETE_MAX, n[Math.floor((n.length - 1) / 2)])) : 1;
+}
+const EXPEDITION_JOURS = 3; // jours actifs avant le retour
+const PARTIS = [0, 1, 1, 2]; // habitants dehors à la fois, selon l'écurie
+const TROUVAILLES_PAR_PAGE = 4;
+const PAGES_MAX = 6; // pages payées au total ; ensuite, un retour rapporte un récit
+const TROUVAILLES_MAX = TROUVAILLES_PAR_PAGE * PAGES_MAX;
+
+/* ---------------------------------------------------------------- les styles : aucun effet sur le jeu */
+/** Les douze objets déjà vendus dans l'Atelier, au prix d'aujourd'hui. Aucun prix ne change ; ce qui est acquis le reste. */
+const ATELIER = Object.freeze({
+  cos_card_chalk: 400, cos_frame_neon: 450, cos_map_mist: 600, cos_frame_crimson: 700, cos_card_ember: 800, cos_card_obsidian: 800,
+  cos_frame_tide: 900, cos_map_night: 1000, cos_map_aurora: 1000, cos_frame_summit: 1400, cos_frame_aegis: 1400, cos_frame_frost: 1400,
+});
+/** Les styles nouveaux, par genre : [prix, nombre]. Les couleurs sont toujours là ; le reste passe au marché. */
+const GENRES = Object.freeze({ couleur: [100, 12], renard: [140, 8], sac: [220, 6], pose: [290, 8], cape: [430, 8], tenue: [720, 6] });
+const STYLES = Object.freeze({
+  ...ATELIER,
+  ...Object.fromEntries(Object.entries(GENRES).flatMap(([g, [prix, n]]) => Array.from({ length: n }, (_, i) => [`${g}-${i + 1}`, prix]))),
+});
+const PRIX_STYLES = Object.values(STYLES).reduce((a, b) => a + b, 0);
+const ETAL = [0, 4, 6, 8];
+const RENDRE_JOURS = 7;
+/** Les genres mélangés, pour que chaque étal montre plusieurs prix. */
+const TOURNANTS = (() => {
+  const files = Object.keys(GENRES).filter((g) => g !== "couleur").map((g) => Array.from({ length: GENRES[g][1] }, (_, i) => `${g}-${i + 1}`)), out = [];
+  for (let i = 0; files.some((f) => i < f.length); i++) for (const f of files) if (i < f.length) out.push(f[i]);
+  return out;
+})();
+const TOUR_COMPLET = ETAL.map((n) => (n ? Math.ceil(TOURNANTS.length / n) : null));
+/** Ce que vend le marché la semaine d'un lundi. Le même étal pour tous ; tout revient au bout de TOUR_COMPLET semaines. */
+function etal(semaine, niveau) {
+  const n = ETAL[niveau] || 0, tours = TOUR_COMPLET[niveau];
+  return n ? TOURNANTS.slice((numero(semaine) % tours) * n, (numero(semaine) % tours) * n + n) : [];
+}
+const enVente = (style, semaine, niveau) => Object.hasOwn(ATELIER, style) || style.startsWith("couleur-") || etal(semaine, niveau).includes(style);
+
+/* ---------------------------------------------------------------- le calendrier */
+const NOMBRES = new Map();
+const nombre = (cle) => {
+  if (!NOMBRES.has(cle)) NOMBRES.set(cle, Math.floor(Date.parse(`${cle}T00:00:00Z`) / 864e5));
+  return NOMBRES.get(cle);
+};
+const cle = (n) => new Date(n * 864e5).toISOString().slice(0, 10);
+const plus = (jour, n) => cle(nombre(jour) + n);
+const lundi = Atlas.lundi;
+const numero = (semaine) => Math.floor((nombre(semaine) + 3) / 7);
+return { Atlas, PIECES_PAR_ELAN, PREMIER, SANS_CORRECTIF, BAREME, JOURS_MAX, piecesDe, semaineDe, BIENVENUE, PRIME_DEFENSE, PRIME_QUETE, PRIME_PAGE, CADEAU_ISAURE, BATIMENTS, NIVEAU_MAX, TRAVAUX_AVANT, TRAVAUX_TOTAL, PRIX_VILLAGE, travaux, prochain, FAIBLESSES, EFFACES, PREMIERE_ATTAQUE, JOURS_ENTRE, ECART_ATTAQUES, PREAVIS, GEANT_TOUTES, VIE, VIE_PAR_HABITANT, COUP_DEBUT, COUP_PAR_TRAVAIL, COUP_GEANT, TRACE_GEANT, ARRETE, POSES, coup, resoudre, tirage, quiVient, indices, CRANS_MAX, REPARER, CLOTURE, ENTRAIDE, PLUS_TARD, PLUS_TARD_MAX, prixPlusTard, REMISE, prixReparation, touches, QUETE_ECART, QUETE_MAX, HABITUDE_SEMAINES, demande, EXPEDITION_JOURS, PARTIS, TROUVAILLES_PAR_PAGE, PAGES_MAX, TROUVAILLES_MAX, ATELIER, GENRES, STYLES, PRIX_STYLES, ETAL, RENDRE_JOURS, TOUR_COMPLET, etal, enVente, nombre, cle, plus, lundi };
+  })();
+  M["economie/caravane.mjs"] = (() => {
+/* LE GRAND JEU, la caravane : ce que les pas font avancer. Proposition du 28/12/2026, branchée nulle part.
+   Pur : ni page, ni capteur, ni réseau, ni horloge. Le nombre de pas est toujours donné, jamais lu ici.
+   Les pas ne donnent ni pièce, ni Élan, ni XP. Rien ne se perd, rien ne recule : la caravane s'arrête et attend. */
+const { nombre } = M["economie/regles.mjs"];
+
+const PLAFOND_JOUR = 8000; // au-delà, la caravane est arrivée pour aujourd'hui
+const ETAPE = 35000; // une arrivée par semaine environ, à 4 000 ou 5 000 pas par jour
+/** Une minute d'activité vaut deux cents pas : 175 minutes font une étape, sans aucun capteur. */
+const PAS_PAR_MINUTE = 200;
+const RELECTURE = 30; // jours relus. Les sources gardent moins : une semaine pour l'iPhone et Santé Connect
+const PAS_MAX = 100000; // au-delà, le nombre est une erreur de capteur
+
+/** Les routes, dans l'ordre, et leur nombre d'étapes. Une route parcourue garde ses couleurs. Noms provisoires. */
+const ROUTES = Object.freeze([["aube-1", 3], ["aube-2", 4], ["marees-1", 5], ["marees-2", 6], ["forge-1", 7], ["forge-2", 8], ["aurores-1", 9], ["aurores-2", 10]].map(([id, etapes]) => ({ id, etapes })));
+const ETAPES_TOTAL = ROUTES.reduce((t, r) => t + r.etapes, 0);
+const TROUVAILLES_PAR_ROUTE = 3;
+const VOYAGEURS = 20;
+const RUMEUR_TOUS = 3; // un voyageur sur trois indique un lieu caché
+const HABITANT_TOUS = 5; // un voyageur sur cinq reste au village
+/** Des planches paient une partie d'une réparation, en pièces. Une réparation entière, à chaque fois, finirait le village quatre à six semaines plus tôt : essayé. */
+const PLANCHES = 25;
+const AIDE_TOUS = 2; // une arrivée sur deux propose une aide au village
+const AIDES = Object.freeze(["planches", "renseignement"]); // ce qui touche au village : une seule des deux par arrivée, chacune son tour
+
+/** Ce que vaut une journée : le plus grand des deux, pas ou minutes, jamais la somme. Les pas d'une séance ne comptent donc pas deux fois.
+    pas : un nombre, ou un par source (téléphone, montre) : le plus grand. minutes : les séances du jour, et ce que la personne déclare en plus. */
+function journee({ pas = 0, minutes = 0 }) {
+  const bon = (n, max) => (Number.isFinite(n) && n > 0 && n <= max ? Math.floor(n) : 0);
+  const marche = Math.max(0, ...[].concat(pas).map((n) => bon(n, PAS_MAX)));
+  return Math.min(PLAFOND_JOUR, Math.max(marche, bon(minutes, 1440) * PAS_PAR_MINUTE));
+}
+
+/** Une caravane neuve. mondes : ceux où les « Sentiers du Titan » avaient déjà fait découvrir un lieu ; leur première route est en couleurs dès le départ.
+    La caravane y passera quand même : ses rencontres et ses trouvailles restent à vivre. */
+const neuve = (mondes = []) => ({ acquises: ROUTES.map((r) => r.id).filter((id) => mondes.some((m) => id === `${m}-1`)), livre: {}, total: 0, choisies: 0, planches: 0, renseigne: false, voyageurs: 0, trouvailles: {} });
+
+/** Compte les jours donnés, [{ jour, pas, minutes }]. Relire le même jour n'ajoute que la différence ; un nombre plus petit ne reprend rien. */
+function marcher(caravane, jours, { ouvert, aujourdhui }) {
+  const c = { ...caravane, livre: {} }, garde = (j) => j >= ouvert && j <= aujourdhui && nombre(aujourdhui) - nombre(j) < RELECTURE;
+  for (const [j, n] of Object.entries(caravane.livre)) if (garde(j)) c.livre[j] = n;
+  for (const x of jours) {
+    if (!garde(x.jour)) continue;
+    const plus = journee(x) - (c.livre[x.jour] || 0);
+    if (plus > 0) { c.livre[x.jour] = (c.livre[x.jour] || 0) + plus; c.total += plus; }
+  }
+  return c;
+}
+
+const arrivees = (c) => Math.floor(c.total / ETAPE);
+const enAttente = (c) => arrivees(c) - c.choisies;
+/** Où mène la n-ième arrivée (à partir de 1) : { route, etape, fin }. Toutes les routes finies, la caravane les refait dans le même ordre. */
+function lieu(n) {
+  let e = (n - 1) % ETAPES_TOTAL;
+  for (const r of ROUTES) { if (e < r.etapes) return { route: r.id, etape: e + 1, fin: e + 1 === r.etapes }; e -= r.etapes; }
+}
+/** Les routes qui ont repris leurs couleurs, pour toujours. */
+function couleurs(c) {
+  let reste = arrivees(c);
+  return ROUTES.filter((r) => (reste -= r.etapes) >= 0 || c.acquises.includes(r.id)).map((r) => r.id);
+}
+/** Les trois choses proposées à la prochaine arrivée à ouvrir. Sans hasard. Rien d'inutile : ni planches en double, ni renseignement déjà connu. Un récit prend la place de ce qui est épuisé. */
+function offre(c, { devine = false } = {}) {
+  if (enAttente(c) <= 0) return [];
+  const n = c.choisies + 1, { route } = lieu(n), utile = { planches: !c.planches, renseignement: !c.renseigne && !devine };
+  const tour = Math.floor(n / AIDE_TOUS), aides = n % AIDE_TOUS ? [] : [AIDES[tour % 2], AIDES[(tour + 1) % 2]].filter((x) => utile[x]), sort = aides.slice(0, 1);
+  if (c.voyageurs < VOYAGEURS) sort.push("voyageur");
+  if ((c.trouvailles[route] || 0) < TROUVAILLES_PAR_ROUTE) sort.push("trouvaille");
+  if (sort.length < 3) sort.push(...aides.slice(1), "recit");
+  return sort.slice(0, 3);
+}
+/** Prend une des choses proposées. Rend { caravane, evenement }. */
+function choisir(c, quoi, o) {
+  if (!offre(c, o).includes(quoi)) return null;
+  const n = c.choisies + 1, { route, fin } = lieu(n), s = { ...c, choisies: n, trouvailles: { ...c.trouvailles } }, evenement = { type: "arrivee", quoi, route, fin };
+  if (quoi === "planches") s.planches = 1;
+  if (quoi === "renseignement") s.renseigne = true;
+  if (quoi === "trouvaille") s.trouvailles[route] = (s.trouvailles[route] || 0) + 1;
+  if (quoi === "voyageur") { s.voyageurs++; evenement.rumeur = s.voyageurs % RUMEUR_TOUS === 0; evenement.habitant = s.voyageurs % HABITANT_TOUS === 0; }
+  return { caravane: s, evenement };
+}
+/** Les habitants venus par la route, et les lieux cachés qu'ils ont indiqués. */
+const venus = (c) => Math.floor(c.voyageurs / HABITANT_TOUS);
+const rumeurs = (c) => Math.floor(c.voyageurs / RUMEUR_TOUS);
+return { PLAFOND_JOUR, ETAPE, PAS_PAR_MINUTE, RELECTURE, PAS_MAX, ROUTES, ETAPES_TOTAL, TROUVAILLES_PAR_ROUTE, VOYAGEURS, RUMEUR_TOUS, HABITANT_TOUS, PLANCHES, AIDE_TOUS, AIDES, journee, neuve, marcher, arrivees, enAttente, lieu, couleurs, offre, choisir, venus, rumeurs };
+  })();
+  M["economie/malus.mjs"] = (() => {
+/* LE GRAND JEU, les malus. Proposition du 28/12/2026, branchée nulle part. Pur : le jour est toujours donné.
+   Un malus vient du jeu, jamais du corps ni d'une absence. Un seul à la fois, chacun avec un geste pour le lever, aucun pendant les quatre premières semaines actives.
+   Sa fin est une date du calendrier, jamais un nombre de jours actifs : il ne pousse à aucune séance, et une absence le laisse finir seul. */
+const { plus } = M["economie/regles.mjs"];
+
+const SEMAINES_SANS = 4;
+/** jours : la durée la plus longue. */
+const MALUS = Object.freeze({
+  arret: { jours: 14 }, // un bâtiment que les habitants font tenir perd l'avantage de son dernier niveau. Lever : le réparer pour de bon
+  brume: { jours: 14, balise: 2 }, // un géant a passé une mauvaise défense : chaque chemin coûte un Élan de plus. Lever : rallumer la balise, deux Élan
+  rancune: { jours: 28, force: 1.25 }, // un Effacé mal reçu revient une fois, plus fort. Éviter ou lever : rallumer son lieu
+  pacte: { jours: 21, ecart: 56 }, // choisi : un rempart de moins pendant trois semaines, contre une page rare. Lever : le rompre, sans page
+});
+const TOUS = Object.freeze(Object.keys(MALUS));
+
+const semainesActives = (s) => Object.values(s.comptes).filter((n) => n > 0).length;
+const peut = (s, quoi) => !s.malus && s.permis.includes(quoi) && semainesActives(s) > SEMAINES_SANS;
+/** Pose un malus si la place est libre. Modifie l'état donné : à n'appeler que sur une copie. */
+function poser(s, quoi, jour, o = {}) {
+  if (!peut(s, quoi)) return false;
+  s.malus = { quoi, fin: plus(jour, MALUS[quoi].jours), ...o };
+  return true;
+}
+const actif = (s, quoi) => (s.malus?.quoi === quoi ? s.malus : null);
+/** Les niveaux qui comptent aujourd'hui. Aucun niveau n'est perdu : l'avantage revient à la fin. */
+function effectifs(s) {
+  const id = actif(s, "arret")?.id || (actif(s, "pacte") ? "remparts" : null);
+  return id && s.batiments[id] ? { ...s.batiments, [id]: s.batiments[id] - 1 } : s.batiments;
+}
+return { SEMAINES_SANS, MALUS, TOUS, peut, poser, actif, effectifs };
+  })();
+  M["economie/partie.mjs"] = (() => {
+/* LE GRAND JEU, l'économie : une partie. Deux fonctions pures, branchées nulle part.
+     avancer(etat, seances, jour, pas)  relit le journal : paie les jours actifs, fait revenir l'expédition, annonce un Effacé.
+     agir(etat, action, o)         un geste du joueur ; lève une erreur avec un code si la règle le refuse.
+   Toutes deux rendent { etat, evenements } sans toucher à l'état reçu. Le temps est toujours donné, jamais lu. */
+const {
+  Atlas, BATIMENTS, BIENVENUE, CADEAU_ISAURE, CLOTURE, ECART_ATTAQUES, ENTRAIDE, EXPEDITION_JOURS, JOURS_ENTRE, JOURS_MAX, PAGES_MAX, PARTIS, PLUS_TARD_MAX, PREAVIS, PREMIER, PREMIERE_ATTAQUE, PRIME_DEFENSE,
+  PRIME_PAGE, PRIME_QUETE, QUETE_ECART, RENDRE_JOURS, STYLES, TRAVAUX_TOTAL, TROUVAILLES_MAX, TROUVAILLES_PAR_PAGE, demande, enVente, lundi, piecesDe, plus, prixPlusTard, prixReparation, prochain, quiVient, resoudre, touches, travaux,
+} = M["economie/regles.mjs"];
+const { PLANCHES, choisir, marcher, neuve, venus } = M["economie/caravane.mjs"];
+const { MALUS, TOUS, actif, effectifs, peut, poser } = M["economie/malus.mjs"];
+
+const VERSION = 1;
+const copie = (x) => JSON.parse(JSON.stringify(x));
+const refus = (code, plusDe = {}) => Object.assign(new Error(code), { code, ...plusDe });
+
+/** Une partie neuve. pieces : le solde de crédits du compte, repris tel quel. ouvert : le jour de la bascule, ou de l'inscription. */
+function nouvelle({ ouvert, graine = 1, pieces = BIENVENUE, premier = PREMIER, permis = TOUS, mondes = [], tarif }) {
+  return {
+    v: VERSION, graine, ouvert, pieces, premier, ...(tarif && { tarif: [...tarif] }), // tarif : une autre table de réparations que celle de regles.mjs
+    isaure: null, // le jour où Isaure a donné ses quatre Élan : au compte, pas à la région ni à l'appareil
+    livre: {}, // { lundi: pièces payées }, tenu par la même fonction que le livre d'Élan
+    acquis: {}, // { lundi: pièces déjà dépensées d'une séance retirée } : on ne les redemande jamais
+    comptes: {}, // { lundi: jours comptés }, cinq au plus, jamais en baisse
+    avance: 0, // jours comptés hors pause et village ouvert : ce qui fait marcher quêtes et expéditions
+    batiments: {}, chantier: null, dernier: null,
+    degats: null, // { choses, semaine, reste, ferme } : ce qui est à réparer, la dernière semaine comptée, les semaines d'entraide qui restent, le village fermé ou non
+    attaque: { faites: 0, depuis: 0, arrive: null, finie: null }, connus: [],
+    quete: null, visite: null, // quete : { etat: "offerte" | "prise", but, depuis }
+    expeditions: [], trouvailles: 0,
+    styles: {}, rendus: [], pause: null,
+    rafistoles: {}, // { bâtiment: combien de fois } : réparé par les habitants, à finir pour de bon avant le niveau suivant
+    caravane: neuve(mondes),
+    permis: [...permis], malus: null, // { quoi, fin, id } : un seul à la fois, voir malus.mjs
+    pacte: null, pages: 0, // le jour du dernier pacte, et les pages rares gagnées
+  };
+}
+
+/** Relit le journal jusqu'à « jour » compris. Une séance : { jour, minutes, cree }, comme pour l'Élan. « pas » : [{ jour, pas, minutes }], voir caravane.mjs. */
+function avancer(etat, seances, jour, pas = []) {
+  const s = copie(etat), evenements = [], dire = (type, o = {}) => evenements.push({ type, ...o });
+  // Une séance enregistrée avant l'ouverture a déjà été payée en crédits : elle ne l'est pas deux fois.
+  const neuves = seances.filter((x) => String(x.cree || x.jour).slice(0, 10) >= s.ouvert);
+  const actifs = Atlas.semaines(neuves, { ouvert: s.ouvert, aujourdhui: jour });
+  const valeurs = Object.fromEntries(Object.entries(Atlas.cibles(actifs, s.ouvert)).map(([k, n]) => [k, piecesDe(n, s.premier)]));
+  // Une séance retirée reprend ce qui n'est pas dépensé, une seule fois. Atlas.solder seul le redemanderait à la relecture suivante : « acquis » l'en empêche.
+  const compte = Atlas.solder(s.livre, { ...s.acquis, ...Object.fromEntries(Object.entries(valeurs).map(([k, n]) => [k, Math.max(n, s.acquis[k] || 0)])) }, s.pieces, jour);
+  s.livre = compte.livre;
+  for (const [k, n] of Object.entries(s.livre)) if (n > (valeurs[k] || 0)) s.acquis[k] = n;
+  s.pieces = compte.elan;
+  for (const m of compte.mouvements) dire("gain", { semaine: m.semaine, n: m.n });
+
+  if (s.malus && jour >= s.malus.fin) {
+    // Une absence ne tient pas un pacte : il finit, sans page.
+    if (s.malus.quoi === "pacte" && s.malus.vues) { s.pages++; dire("page rare"); }
+    dire("fin", { quoi: s.malus.quoi });
+    s.malus = null;
+  }
+  s.caravane = marcher(s.caravane, pas, { ouvert: s.ouvert, aujourdhui: jour });
+
+  // Sans paiement, les habitants réparent une chose à la fois, la plus abîmée d'abord. Le village rouvre dès la première finie : trois semaines actives au plus.
+  const semaine = lundi(jour), enPlus = Object.keys(actifs).filter((k) => s.degats && k > s.degats.semaine && actifs[k].some((j) => j >= s.ouvert)).sort();
+  for (const k of enPlus) {
+    if (!s.degats) break;
+    s.degats.semaine = k;
+    if (s.pause || --s.degats.reste > 0) continue;
+    const id = parPrix(s).at(-1);
+    // Ce qu'ils réparent tient debout. Il faudra le réparer pour de bon avant de monter ce bâtiment d'un niveau.
+    // sansSuite : la première attaque de ../progression, que les habitants remettent à neuf sans rien laisser à payer.
+    if (id !== CLOTURE && !s.degats.sansSuite) { s.rafistoles[id] = Math.min(PLUS_TARD_MAX, (s.rafistoles[id] || 0) + 1); poser(s, "arret", jour, { id }); }
+    retirer(s, [id]);
+    dire("entraide", { id, reste: s.degats?.choses.length || 0 });
+  }
+  for (const [semaine, jours] of Object.entries(actifs)) {
+    const n = Math.min(JOURS_MAX, jours.filter((j) => j >= s.ouvert).length), avant = s.comptes[semaine] || 0;
+    if (n <= avant) continue;
+    s.comptes[semaine] = n;
+    if (s.pause) continue;
+    // Un village fermé a tout le monde au travail : quêtes et expéditions attendent. L'Effacé suivant, lui, approche encore : ne pas payer n'est pas une trêve.
+    if (s.degats?.ferme) s.attaque.depuis -= n - avant;
+    else s.avance += n - avant;
+  }
+  if (s.pause) return { etat: s, evenements };
+  if (s.degats?.ferme) return { etat: s, evenements };
+
+  if (s.quete?.etat === "prise" && s.avance - s.quete.depuis >= s.quete.but) {
+    s.pieces += PRIME_QUETE;
+    s.quete = null;
+    dire("quete", { n: PRIME_QUETE });
+  }
+  if (!s.quete && s.batiments.auberge && (!s.visite || jour >= s.visite)) {
+    s.quete = { etat: "offerte", but: demande(s.comptes, semaine), depuis: s.avance };
+    s.visite = plus(jour, QUETE_ECART);
+    dire("aventurier", { but: s.quete.but });
+  }
+  for (const depart of s.expeditions.filter((d) => s.avance - d >= EXPEDITION_JOURS)) {
+    s.expeditions.splice(s.expeditions.indexOf(depart), 1);
+    const trouve = s.trouvailles < TROUVAILLES_MAX;
+    if (trouve) s.trouvailles++;
+    dire("retour", { trouve });
+    if (trouve && s.trouvailles % TROUVAILLES_PAR_PAGE === 0 && s.trouvailles / TROUVAILLES_PAR_PAGE <= PAGES_MAX) { s.pieces += PRIME_PAGE; dire("page", { n: PRIME_PAGE }); }
+  }
+  // Un Effacé approche : jamais dans un village fermé, jamais plus d'un à la fois, jamais sans que la personne ait bougé depuis le dernier.
+  const a = s.attaque;
+  if (!a.arrive && s.avance - a.depuis >= (a.faites ? JOURS_ENTRE : PREMIERE_ATTAQUE)) {
+    const tot = plus(jour, PREAVIS[effectifs(s).tour || 0]), ecart = a.finie ? plus(a.finie, ECART_ATTAQUES) : tot;
+    a.arrive = tot > ecart ? tot : ecart;
+    dire("annonce", { arrive: a.arrive });
+  }
+  return { etat: s, evenements };
+}
+
+/** Les choses à réparer, de la moins chère à la plus chère. */
+const parPrix = (s) => [...s.degats.choses].sort((a, b) => prixReparation(a, s.batiments, s.tarif) - prixReparation(b, s.batiments, s.tarif));
+const attente = (s, choses) => Math.max(...choses.map((id) => ENTRAIDE[s.batiments[id] || 0]));
+/** Enlève des choses réparées, payées ou non : le village rouvre, et les habitants passent à la suivante. Modifie l'état donné. */
+function retirer(s, ids) {
+  const enCours = parPrix(s).at(-1), choses = s.degats.choses.filter((id, i, tous) => !ids.includes(id) || (id === CLOTURE && tous.indexOf(id) !== i));
+  s.degats = choses.length ? { ...s.degats, choses, ferme: false, reste: ids.includes(enCours) ? attente(s, choses) : s.degats.reste } : null;
+}
+/** Le village complet : tous les niveaux, et rien qui ne tienne que par les habitants. Une attaque ensuite n'y change rien : l'écran garde la date. */
+const complet = (s) => travaux(s.batiments) >= TRAVAUX_TOTAL && !Object.keys(s.rafistoles).length;
+/** Tout ce que coûterait la réparation d'aujourd'hui. */
+const note = (s) => (s.degats ? s.degats.choses.reduce((t, id) => t + prixReparation(id, s.batiments, s.tarif), 0) : 0);
+
+/** L'Effacé annoncé, ou null. */
+const approche = (etat) => (etat.attaque.arrive ? quiVient(etat.graine, etat.attaque.faites + 1) : null);
+
+/** Le prix du prochain niveau, avec la réparation que les habitants ont laissée à finir. */
+const prixTravail = (s, id) => prochain(s.batiments, id).prix + prixPlusTard(id, s.batiments, s.rafistoles[id] || 0, s.tarif) + (s.degats?.choses.includes(id) ? prixReparation(id, s.batiments, s.tarif) : 0);
+
+/** Pourquoi un bâtiment ne peut pas monter aujourd'hui : un code, ou null. L'écran le dit avant l'appui. */
+function empeche(s, id, jour) {
+  const p = Object.hasOwn(BATIMENTS, id) ? prochain(s.batiments, id) : null;
+  if (!p) return Object.hasOwn(BATIMENTS, id) ? "FINI" : "INCONNU";
+  if (s.pause) return "PAUSE";
+  if (s.degats?.ferme) return "ABIME";
+  if (s.attaque.arrive && s.attaque.arrive <= jour) return "ATTAQUE";
+  if (travaux(s.batiments) < p.avant) return "TROP_TOT";
+  if (s.chantier === lundi(jour)) return "UN_PAR_SEMAINE";
+  if (!s.comptes[lundi(jour)]) return "BOUGER";
+  return s.pieces < prixTravail(s, id) ? "PIECES" : null;
+}
+
+/** Un geste. o : { jour, habitants, rallumes }. rallumes : les Effacés dont le lieu a repris ses couleurs dans l'Atlas. */
+function agir(etat, action, { jour, habitants = 0, rallumes = [] }) {
+  const s = copie(etat), semaine = lundi(jour), dernier = s.dernier;
+  let evenement = { type: action.v };
+  s.dernier = null; // seul le tout dernier geste s'annule
+  switch (action.v) {
+    case "accueillir":
+      // Revoir la scène, changer de région ou relire une région ne donne rien de plus.
+      if (s.isaure) throw refus("DEJA_RECU");
+      s.isaure = jour;
+      evenement = { ...evenement, elan: CADEAU_ISAURE };
+      break;
+    case "batir": {
+      const non = empeche(s, action.id, jour);
+      if (non) throw refus(non);
+      const prix = prixTravail(s, action.id), { niveau } = prochain(s.batiments, action.id), rafistole = s.rafistoles[action.id] || 0, degats = copie(s.degats);
+      if (degats?.choses.includes(action.id)) retirer(s, [action.id]);
+      delete s.rafistoles[action.id];
+      if (actif(s, "arret")?.id === action.id) s.malus = null;
+      s.pieces -= prix;
+      s.batiments[action.id] = niveau;
+      s.dernier = { id: action.id, prix, jour, chantier: s.chantier, rafistole, degats };
+      s.chantier = semaine;
+      evenement = { ...evenement, id: action.id, niveau, prix };
+      break;
+    }
+    case "annuler": {
+      if (!dernier || dernier.jour !== jour) throw refus("TROP_TARD");
+      s.pieces += dernier.prix;
+      s.batiments[dernier.id] -= 1;
+      s.chantier = dernier.chantier;
+      s.degats = dernier.degats;
+      if (dernier.rafistole) s.rafistoles[dernier.id] = dernier.rafistole;
+      if (!s.batiments.auberge) s.quete = null;
+      break;
+    }
+    case "regarder": {
+      if (s.pause) throw refus("PAUSE");
+      if (!s.attaque.arrive || s.attaque.arrive > jour) throw refus("PAS_ENCORE");
+      const qui = approche(s), defenses = action.defenses || [], colere = actif(s, "rancune")?.id === qui.id;
+      const r = resoudre({ batiments: effectifs(s), faible: qui.faible, defenses, geant: qui.geant, habitants: habitants + venus(s.caravane), colere: colere ? MALUS.rancune.force : 1 });
+      s.attaque = { faites: s.attaque.faites + 1, depuis: s.avance, arrive: null, finie: jour };
+      if (!s.connus.includes(qui.id)) s.connus.push(qui.id);
+      s.caravane.renseigne = false;
+      if (r.crans) {
+        // Ce qui attendait encore attend toujours : les dégâts s'ajoutent, une fois par bâtiment.
+        const la = s.degats?.choses || [], choses = [...la, ...touches(s.graine, s.attaque.faites, r.crans, s.batiments).filter((id) => !la.includes(id))];
+        s.degats = { choses, semaine, reste: attente(s, choses), ferme: true };
+      }
+      if (r.bonne || !r.crans) s.pieces += PRIME_DEFENSE;
+      if (colere) s.malus = null; // une fois, pas davantage
+      if (actif(s, "pacte")) s.malus.vues = (s.malus.vues || 0) + 1;
+      // Une mauvaise défense laisse une suite : la brume d'un géant, ou la rancune d'un Effacé dont le lieu est encore dans la nuit.
+      if (!r.bonne && qui.geant) poser(s, "brume", jour);
+      if (!r.bonne && !qui.geant && !colere && !rallumes.includes(qui.id)) poser(s, "rancune", jour, { id: qui.id });
+      evenement = { ...evenement, colere };
+      evenement = { ...evenement, ...r, id: qui.id, geant: qui.geant, note: note(s) };
+      break;
+    }
+    case "reparer": {
+      if (!s.degats) throw refus("RIEN_A_REPARER");
+      // Une chose choisie, ou toutes, de la moins chère à la plus chère, aussi loin que va la bourse. Les planches de la caravane paient leur part d'abord.
+      if (action.planches && !s.caravane.planches) throw refus("PAS_DE_PLANCHES");
+      if (action.id && !s.degats.choses.includes(action.id)) throw refus("RIEN_A_REPARER");
+      const choses = action.id ? [action.id] : parPrix(s), aide = action.planches ? PLANCHES : 0;
+      let total = 0, faits = 0;
+      while (choses.length && total + prixReparation(choses[0], s.batiments, s.tarif) <= s.pieces + aide) { const id = choses.shift(); total += prixReparation(id, s.batiments, s.tarif); retirer(s, [id]); faits++; }
+      if (!faits) throw refus("PIECES");
+      if (action.planches) s.caravane.planches = 0;
+      const prix = Math.max(0, total - aide);
+      s.pieces -= prix;
+      evenement = { ...evenement, crans: faits, prix };
+      break;
+    }
+    case "finir": {
+      // Réparer pour de bon ce que les habitants ont fait tenir.
+      if (!s.rafistoles[action.id]) throw refus("RIEN_A_REPARER");
+      const prix = prixPlusTard(action.id, s.batiments, s.rafistoles[action.id], s.tarif);
+      if (s.pieces < prix) throw refus("PIECES");
+      s.pieces -= prix;
+      delete s.rafistoles[action.id];
+      if (actif(s, "arret")?.id === action.id) s.malus = null;
+      evenement = { ...evenement, id: action.id, prix };
+      break;
+    }
+    case "lever": {
+      // Le geste qui lève un malus. L'Élan de la balise, et le lieu rallumé d'un Effacé, se jouent dans l'Atlas : c'est lui qui appelle.
+      const m = s.malus;
+      if (!m || !["brume", "rancune", "pacte"].includes(m.quoi)) throw refus("RIEN_A_LEVER");
+      evenement = { ...evenement, quoi: m.quoi, elan: m.quoi === "brume" ? -MALUS.brume.balise : 0 };
+      s.malus = null;
+      break;
+    }
+    case "pactiser":
+      if (s.pause) throw refus("PAUSE");
+      if (!s.batiments.auberge || !s.batiments.remparts || !peut(s, "pacte") || (s.pacte && jour < plus(s.pacte, MALUS.pacte.ecart))) throw refus("PAS_DE_PACTE");
+      poser(s, "pacte", jour);
+      s.pacte = jour;
+      break;
+    case "choisir": {
+      const r = choisir(s.caravane, action.quoi, { devine: s.batiments.tour >= 3 });
+      if (!r) throw refus("PAS_PROPOSE");
+      s.caravane = r.caravane;
+      evenement = r.evenement;
+      break;
+    }
+    case "pause":
+      if (s.pause) throw refus("PAUSE");
+      s.pause = jour;
+      break;
+    case "reprendre":
+      if (!s.pause) throw refus("PAS_EN_PAUSE");
+      s.pause = null;
+      // Le même Effacé attend, et laisse deux jours pour se préparer.
+      if (s.attaque.arrive && s.attaque.arrive < plus(jour, PREAVIS[0])) s.attaque.arrive = plus(jour, PREAVIS[0]);
+      break;
+    case "accepter":
+      if (s.pause) throw refus("PAUSE");
+      if (s.quete?.etat !== "offerte") throw refus("PAS_DE_QUETE");
+      s.quete = { ...s.quete, etat: "prise", depuis: s.avance };
+      break;
+    case "refuser":
+      if (!s.quete) throw refus("PAS_DE_QUETE");
+      s.quete = null;
+      break;
+    case "partir":
+      if (s.pause) throw refus("PAUSE");
+      if (s.expeditions.length >= PARTIS[s.batiments.ecurie || 0]) throw refus("PERSONNE_DE_LIBRE");
+      s.expeditions.push(s.avance);
+      break;
+    case "acheter": {
+      const prix = Object.hasOwn(STYLES, action.style) ? STYLES[action.style] : null;
+      if (!prix || !enVente(action.style, semaine, s.batiments.marche || 0)) throw refus("PAS_EN_VENTE");
+      if (s.styles[action.style]) throw refus("DEJA_A_TOI");
+      if (s.pieces < prix) throw refus("PIECES");
+      s.pieces -= prix;
+      s.styles[action.style] = { jour, prix };
+      evenement = { ...evenement, style: action.style, prix };
+      break;
+    }
+    case "rendre": {
+      const x = s.styles[action.style];
+      if (!x) throw refus("PAS_A_TOI");
+      if (jour > plus(x.jour, RENDRE_JOURS) || s.rendus.includes(action.style)) throw refus("TROP_TARD");
+      s.pieces += x.prix;
+      delete s.styles[action.style];
+      s.rendus.push(action.style);
+      break;
+    }
+    default:
+      throw refus("INCONNU");
+  }
+  return { etat: s, evenements: [evenement] };
+}
+return { VERSION, nouvelle, avancer, complet, note, approche, prixTravail, empeche, agir };
+  })();
+  M["progression/regles.mjs"] = (() => {
+/* LE GRAND JEU, la progression : ce qui change par rapport à ../economie/regles.mjs, et rien d'autre. Branchée nulle part.
+   Pur : ni page, ni réseau, ni horloge, ni hasard. Le pourquoi de chaque nombre est dans docs/human-design-iii/grand-jeu/progression.md. */
+const { BATIMENTS: HUIT } = M["economie/regles.mjs"];
+
+/* ---------------------------------------------------------------- bâtir */
+/** Un jour où l'on a bougé donne une étape de chantier : cinq par semaine au plus, comme les pièces. Elle ne se perd jamais. */
+const ETAPES = [1, 4, 7]; // en combien d'étapes se paie un niveau 1, 2 ou 3
+const ETAPES_PETIT = 2;
+
+/** Les trois petits bâtiments : un seul niveau. Ils font vivre le village ; ils ne changent ni les pièces, ni les attaques. */
+const PETITS = Object.freeze({ four: { prix: [320] }, moulin: { prix: [420] }, scene: { prix: [520] } });
+/** Les prix des huit grands ne bougent pas. */
+const BATIMENTS = Object.freeze({ ...Object.fromEntries(Object.entries(HUIT).map(([id, b]) => [id, { prix: b.prix }])), ...PETITS });
+const NIVEAUX_TOTAL = Object.values(BATIMENTS).reduce((t, b) => t + b.prix.length, 0);
+const PRIX_TOTAL = Object.values(BATIMENTS).flatMap((b) => b.prix).reduce((a, b) => a + b, 0);
+
+/** Ce qui ouvre le premier niveau d'un bâtiment : rien (il attend depuis le début), un habitant qui arrive, ou un autre bâtiment. */
+const OUVRE = Object.freeze({
+  tour: null, remparts: null, auberge: null,
+  ecurie: { habitant: "tomaz" }, renard: { batiment: "ecurie" }, forge: { habitant: "thais" }, infirmerie: { habitant: "solene" }, marche: { habitant: "cyprien" },
+  four: { habitant: "basile" }, moulin: { batiment: "four" }, scene: { habitant: "maia" },
+});
+/** Le nombre de niveaux finis avant d'ouvrir un niveau 1, 2 ou 3. */
+const NIVEAUX_AVANT = [0, 2, 8];
+
+const niveaux = (batiments) => Object.keys(BATIMENTS).reduce((t, id) => t + (batiments[id] || 0), 0);
+const etapesDe = (id, niveau) => (Object.hasOwn(PETITS, id) ? ETAPES_PETIT : ETAPES[niveau - 1]);
+/** Le prix de la k-ième étape (à partir de 1). Les parts sont rondes ; la dernière prend le reste. */
+function prixEtape(id, niveau, k) {
+  const prix = BATIMENTS[id].prix[niveau - 1], n = etapesDe(id, niveau), part = Math.round(prix / n / 10) * 10;
+  return k < n ? part : prix - part * (n - 1);
+}
+
+/* ---------------------------------------------------------------- les Effacés */
+const BOUGER = 3; // jours où l'on a bougé, au moins, entre deux (deux dans l'économie) : qui bouge moins en voit moins
+const ECART = 10; // jours au moins entre deux
+const FENETRE = 30, PAR_FENETRE = 2; // deux au plus en trente jours
+const ABSENCE = 7; // au-delà de ce nombre de jours sans bouger, l'Effacé annoncé attend
+const REPIT = 2; // jours laissés au retour
+/** Réparer une clôture, un niveau 1, 2 ou 3. Deux fois moins d'attaques qu'avant : chacune compte davantage, et la part des gains reste la même. */
+const REPARER = [80, 110, 190, 250];
+/** La première attaque qui abîme : une seule chose, à ce prix au plus, quel que soit le bâtiment. Laissée aux habitants, elle est remise à neuf sans rien à payer plus tard. */
+const PREMIERE = 80;
+
+/* ---------------------------------------------------------------- les habitants */
+/** Quand chacun arrive. jours : jours où l'on a bougé. semaine : la énième semaine où l'on a bougé. Les deux : la première des deux conditions remplie. avec : arrive le même jour. */
+const ARRIVEES = Object.freeze([
+  ["isaure", { jours: 0 }], ["joren", { jours: 0, avec: "isaure" }], ["marthe", { jours: 2 }], ["lison", { jours: 3 }], ["tomaz", { jours: 6, semaine: 3 }],
+  ["ruben", { semaine: 4 }], ["nine", { semaine: 4, avec: "ruben" }], ["thais", { semaine: 6 }], ["odile", { semaine: 11 }], ["solene", { semaine: 15 }], ["cyprien", { semaine: 19 }],
+  ["sacha", { semaine: 24 }], ["basile", { semaine: 29 }], ["gil", { semaine: 34 }], ["maia", { semaine: 39 }], ["anselme", { semaine: 44 }],
+].map(([id, quand]) => ({ id, ...quand })));
+
+/* ---------------------------------------------------------------- les moments de vie */
+const MOMENTS_PAR_HABITANT = 6;
+const MOMENT_DEBUT = 9; // jours après l'ouverture : la première semaine a déjà ses arrivées
+const MOMENT_ECART = [7, 8]; // jours au moins entre deux, la première année puis ensuite : les 96 tiennent ainsi deux ans entiers
+const MOMENT_REPOS = 21; // jours au moins entre deux moments de la même personne, tant que quelqu'un d'autre peut passer
+return { ETAPES, ETAPES_PETIT, PETITS, BATIMENTS, NIVEAUX_TOTAL, PRIX_TOTAL, OUVRE, NIVEAUX_AVANT, niveaux, etapesDe, prixEtape, BOUGER, ECART, FENETRE, PAR_FENETRE, ABSENCE, REPIT, REPARER, PREMIERE, ARRIVEES, MOMENTS_PAR_HABITANT, MOMENT_DEBUT, MOMENT_ECART, MOMENT_REPOS };
+  })();
+  M["progression/partie.mjs"] = (() => {
+/* LE GRAND JEU, la progression : une partie. Les deux mêmes fonctions pures que ../economie/partie.mjs, avec les règles de regles.mjs.
+     avancer(etat, seances, jour, pas)   agir(etat, action, o)
+   L'état est celui de l'économie, plus « progres ». Le temps est toujours donné, jamais lu. */
+const Eco = M["economie/partie.mjs"];
+const { Atlas, ENTRAIDE, JOURS_ENTRE, plus, nombre, prixPlusTard, prixReparation } = M["economie/regles.mjs"];
+const { actif } = M["economie/malus.mjs"];
+const { ABSENCE, ARRIVEES, BATIMENTS, BOUGER, ECART, FENETRE, NIVEAUX_AVANT, NIVEAUX_TOTAL, OUVRE, PAR_FENETRE, PREMIERE, REPARER, REPIT, etapesDe, niveaux, prixEtape } = M["progression/regles.mjs"];
+
+const refus = (code) => Object.assign(new Error(code), { code });
+const copie = (x) => JSON.parse(JSON.stringify(x));
+
+function nouvelle(o) {
+  return { ...Eco.nouvelle({ tarif: REPARER, ...o }), progres: {
+    poses: {}, // { bâtiment: étapes déjà posées du niveau en cours }
+    etapes: 0, // toutes les étapes posées depuis le début
+    habitants: {}, // { habitant: jour d'arrivée }
+    attaques: [], // les jours des deux derniers passages
+    dit: null, // le jour où l'Effacé qui approche a été annoncé
+    abime: false, // un Effacé a-t-il déjà abîmé quelque chose ?
+    moments: {}, moment: null, // { habitant: moments vus }, et le jour du dernier vu : voir habitants.mjs
+  } };
+}
+
+/** Les jours où l'on a bougé, cinq par semaine au plus. */
+const joursComptes = (s) => Object.values(s.comptes).reduce((a, b) => a + b, 0);
+const semainesActives = (s) => Object.values(s.comptes).filter((n) => n > 0).length;
+/** Les étapes gagnées et pas encore posées. */
+const etapesEnMain = (s) => Math.max(0, joursComptes(s) - s.progres.etapes);
+
+/** Le prix doux de la première attaque ne vaut que pour elle. Modifie l'état donné. */
+const tarif = (s) => { if (!s.degats?.sansSuite) s.tarif = [...REPARER]; return s; };
+
+/** Relit le journal, comme l'économie, puis fait venir les habitants et place l'Effacé suivant. */
+function avancer(etat, seances, jour, pas = []) {
+  const { etat: s, evenements } = Eco.avancer(etat, seances, jour, pas), p = tarif(s).progres;
+  for (const a of ARRIVEES) {
+    if (p.habitants[a.id]) continue;
+    if (joursComptes(s) < (a.jours ?? Infinity) && semainesActives(s) < (a.semaine ?? Infinity)) break; // toujours dans l'ordre
+    if (p.habitants[a.avec] !== jour && Object.values(p.habitants).includes(jour)) break; // un seul par jour, sauf ceux qui viennent ensemble
+    p.habitants[a.id] = jour;
+    evenements.push({ type: "habitant", id: a.id });
+  }
+  const i = evenements.findIndex((e) => e.type === "annonce");
+  if (i >= 0) {
+    // Dix jours au moins depuis le dernier, et jamais plus de deux en trente jours.
+    evenements.splice(i, 1);
+    const [avant, dernier] = p.attaques.length > 1 ? p.attaques : [null, p.attaques[0]];
+    for (const d of [dernier && plus(dernier, ECART), avant && plus(avant, FENETRE)]) if (d && d > s.attaque.arrive) s.attaque.arrive = d;
+  }
+  if (s.attaque.arrive && !s.pause) {
+    // Une absence n'attire personne : l'Effacé attend, puis laisse deux jours au retour. Le jour même ne compte pas : on regarde la dernière fois d'avant.
+    const avant = Object.values(Atlas.semaines(seances, { ouvert: s.ouvert, aujourdhui: jour })).flat().filter((j) => j < jour).sort().at(-1);
+    if (avant && nombre(jour) - nombre(avant) > ABSENCE && s.attaque.arrive < plus(jour, REPIT)) { s.attaque.arrive = plus(jour, REPIT); p.dit = null; }
+    const preavis = (s.batiments.tour || 0) >= 3 ? 4 : 2;
+    if (!p.dit && jour >= plus(s.attaque.arrive, -preavis)) { p.dit = jour; evenements.push({ type: "annonce", arrive: s.attaque.arrive }); }
+  }
+  return { etat: s, evenements };
+}
+
+/** Le prochain niveau d'un bâtiment, et l'étape où l'on en est ; null s'il est fini. */
+function prochain(s, id) {
+  const n = s.batiments[id] || 0;
+  if (n >= BATIMENTS[id].prix.length) return null;
+  const niveau = n + 1, sur = etapesDe(id, niveau), etape = (s.progres.poses[id] || 0) + 1;
+  // Une réparation laissée à finir se paie avec la première étape.
+  const reste = (etape === 1 ? prixPlusTard(id, s.batiments, s.rafistoles[id] || 0, s.tarif) : 0) + (s.degats?.choses.includes(id) ? prixReparation(id, s.batiments, s.tarif) : 0);
+  return { niveau, etape, sur, prix: prixEtape(id, niveau, etape) + reste, total: BATIMENTS[id].prix[n] };
+}
+/** Ouvert : la personne peut le choisir, même sans avoir encore les pièces. */
+function ouvert(s, id) {
+  const n = s.batiments[id] || 0, o = OUVRE[id];
+  if (n >= BATIMENTS[id].prix.length) return false;
+  if (n === 0) return !o || (o.habitant ? Boolean(s.progres.habitants[o.habitant]) : Boolean(s.batiments[o.batiment]));
+  return niveaux(s.batiments) >= NIVEAUX_AVANT[n];
+}
+const choix = (s) => Object.keys(BATIMENTS).filter((id) => ouvert(s, id));
+
+/** Pourquoi une étape ne peut pas être posée aujourd'hui : un code, ou null. */
+function empeche(s, id, jour) {
+  if (!Object.hasOwn(BATIMENTS, id)) return "INCONNU";
+  const p = prochain(s, id);
+  if (!p) return "FINI";
+  if (s.pause) return "PAUSE";
+  if (s.degats?.ferme) return "ABIME";
+  if (s.attaque.arrive && s.attaque.arrive <= jour) return "ATTAQUE";
+  if (!ouvert(s, id)) return "TROP_TOT";
+  if (!etapesEnMain(s)) return "BOUGER";
+  return s.pieces < p.prix ? "PIECES" : null;
+}
+const complet = (s) => niveaux(s.batiments) >= NIVEAUX_TOTAL && !Object.keys(s.rafistoles).length;
+
+function agir(etat, action, o) {
+  const { jour } = o;
+  if (action.v === "batir") {
+    const non = empeche(etat, action.id, jour);
+    if (non) throw refus(non);
+    const s = copie(etat), { id } = action, p = prochain(s, id), avant = copie({ poses: s.progres.poses, batiments: s.batiments, rafistoles: s.rafistoles, degats: s.degats, malus: s.malus });
+    s.dernier = null;
+    s.pieces -= p.prix;
+    if (p.etape === 1) { delete s.rafistoles[id]; if (actif(s, "arret")?.id === id) s.malus = null; }
+    if (s.degats?.choses.includes(id)) { const choses = s.degats.choses.filter((x) => x !== id); s.degats = choses.length ? { ...s.degats, choses } : null; }
+    s.progres.etapes++;
+    const fini = p.etape === p.sur;
+    if (fini) { s.batiments[id] = p.niveau; delete s.progres.poses[id]; } else s.progres.poses[id] = p.etape;
+    s.dernier = { jour, prix: p.prix, avant };
+    return { etat: s, evenements: [{ type: "batir", id, niveau: p.niveau, etape: p.etape, sur: p.sur, prix: p.prix, fini }] };
+  }
+  if (action.v === "annuler") {
+    if (!etat.dernier || etat.dernier.jour !== jour) throw refus("TROP_TARD");
+    const s = copie(etat), { avant, prix } = s.dernier;
+    Object.assign(s, { batiments: avant.batiments, rafistoles: avant.rafistoles, degats: avant.degats, malus: avant.malus, dernier: null });
+    s.progres.poses = avant.poses;
+    s.progres.etapes--;
+    s.pieces += prix;
+    if (!s.batiments.auberge) s.quete = null;
+    return { etat: s, evenements: [{ type: "annuler" }] };
+  }
+  const habitants = Object.keys(etat.progres.habitants).length, r = Eco.agir(etat, action, { habitants, ...o });
+  if (action.v === "regarder") { r.etat.progres.attaques = [...r.etat.progres.attaques, jour].slice(-2); r.etat.progres.dit = null; r.etat.attaque.depuis += BOUGER - JOURS_ENTRE; }
+  if (action.v === "regarder" && r.evenements[0].crans && !r.etat.progres.abime) {
+    const s = r.etat;
+    s.progres.abime = true;
+    s.tarif = REPARER.map(() => PREMIERE);
+    s.degats = { ...s.degats, choses: s.degats.choses.slice(0, 1), sansSuite: true };
+    s.degats.reste = ENTRAIDE[s.batiments[s.degats.choses[0]] || 0];
+    Object.assign(r.evenements[0], { crans: 1, note: Eco.note(s), premiere: true });
+  }
+  tarif(r.etat);
+  if (action.v === "reprendre") r.etat.progres.dit = null;
+  return r;
+}
+return { nouvelle, joursComptes, semainesActives, etapesEnMain, avancer, prochain, ouvert, choix, empeche, complet, agir };
+  })();
+  M["progression/habitants.mjs"] = (() => {
+/* Les seize habitants : qui ils sont, comment ils arrivent, à qui ils tiennent, et leurs six moments de vie.
+   Un moment se vit une fois, dans l'ordre, et attend la personne : rien ne se perd si elle ne vient pas. Il ne donne aucune pièce.
+   reste : ce qui se voit ensuite pour toujours. dessin : ce que le prototype ne sait pas encore montrer. Pur. */
+const { nombre } = M["economie/regles.mjs"];
+const { MOMENT_DEBUT, MOMENT_ECART, MOMENT_REPOS } = M["progression/regles.mjs"];
+
+/** m("texte", ["avec"], "gestes", "objets", { reste, dessin }) */
+const m = (texte, avec = [], gestes = "", objets = "", o = {}) => ({ texte, avec, gestes: gestes.split(" ").filter(Boolean), objets: objets.split(" ").filter(Boolean), ...o });
+
+const HABITANTS = Object.freeze({
+  isaure: { nom: "Isaure", metier: "éclaireuse, garde le feu", manie: "remet une bûche dès qu’on la regarde", manque: "son frère, parti par la route", arrive: "Elle est là depuis toujours. Elle garde le feu, seule.",
+    liens: { joren: "il remplit son bol sans rien demander", nine: "elle lui confie le feu" }, fil: ["seule près du feu", "laisse sa porte ouverte le jour", "partage la garde du feu avec Nine"],
+    moments: [
+      m("Isaure pose deux bols près du feu. Personne ne prend le deuxième.", [], "pencher assis", "", { reste: "un deuxième bol près du feu", dessin: "bol" }),
+      m("Isaure regarde la route, longtemps. Elle dit qu’elle surveille le temps.", [], "guette debout", "baton"),
+      m("Joren remplit le deuxième bol d’Isaure. Il ne pose pas de question.", ["joren"], "seau pencher assis", "seau"),
+      m("Isaure confie une lettre à Odile. Elle ne dit pas pour qui.", ["odile"], "parler debout", "", { dessin: "lettre" }),
+      m("Tomaz répare la porte d’Isaure. Pour une fois, elle reste ouverte.", ["tomaz"], "marteau debout", "marteau", { reste: "sa porte ouverte le jour", dessin: "porte ouverte" }),
+      m("Isaure apprend à Nine à garder le feu.", ["nine"], "parler pencher", "", { reste: "Nine garde parfois le feu" }),
+    ] },
+  joren: { nom: "Joren", metier: "porteur d’eau et de nouvelles", manie: "arrive toujours un peu en retard", manque: "un seau, perdu il y a longtemps", arrive: "Le puits marche. Il pose ses seaux et ne repart plus.",
+    liens: { isaure: "il s’inquiète pour elle en silence", gil: "ils parlent d’eau pendant des heures" }, fil: ["compte ses seaux", "ses nouvelles arrivent un peu plus tôt", "ses nouvelles sont écrites, avec la date"],
+    moments: [
+      m("Joren compte ses seaux. Il en manque un, comme toujours.", [], "pencher debout", "seau"),
+      m("Joren arrose un rang pour Marthe. C’était le mauvais rang.", ["marthe"], "seau pencher parler", "seau"),
+      m("Joren annonce à Lison que son pain est cuit. Elle le mange déjà.", ["lison"], "parler outil", "pain"),
+      m("Odile donne une nouvelle à Joren. Pour une fois, elle est toute fraîche.", ["odile"], "parler saluer", "baton"),
+      m("Sacha retrouve le seau perdu de Joren. Il servait de tambour.", ["sacha"], "ouvrage joie", "seau", { reste: "un tambour près du feu", dessin: "tambour posé" }),
+      m("Anselme écrit les nouvelles de Joren, avec la bonne date.", ["anselme"], "parler ouvrage", "cahier", { reste: "un panneau de nouvelles au puits", dessin: "panneau" }),
+    ] },
+  marthe: { nom: "Marthe", metier: "jardinière", manie: "fait la leçon aux mauvaises herbes", manque: "quelqu’un à qui apprendre", arrive: "Elle a vu de l’eau. Elle a sorti ses graines.",
+    liens: { lison: "des pommes contre du pain", nine: "elle lui donne un rang" }, fil: ["jardine seule, tôt le matin", "échange ses récoltes", "apprend à Nine"],
+    moments: [
+      m("Un rouge-gorge suit Marthe partout. Elle fait semblant de ne rien voir.", [], "outil_marche pencher", "beche", { reste: "le rouge-gorge de Marthe", dessin: "rouge-gorge" }),
+      m("Marthe apporte des pommes à Lison. Elle repart avec du pain.", ["lison"], "seau parler", "pommes pain"),
+      m("Marthe sème une rangée de plus. Elle ne dit pas pour qui.", [], "pencher outil", "beche", { reste: "une rangée de plus au potager", dessin: "rangée de semis" }),
+      m("Marthe et Solène veulent la même menthe. Elles coupent le pied en deux.", ["solene"], "pencher parler", ""),
+      m("Nine marche sur les semis. Marthe lui donne un rang à elle.", ["nine"], "pencher parler", "beche", { reste: "le rang de Nine", dessin: "petit rang" }),
+      m("Marthe pose un banc au bord du potager. Le rouge-gorge arrive avant elle.", [], "tirer assis", "", { reste: "un banc au potager", dessin: "banc, rouge-gorge" }),
+    ] },
+  lison: { nom: "Lison", metier: "boulangère", manie: "fait goûter tout le monde", manque: "un vrai four", arrive: "Elle sent le feu et demande si on peut y cuire.",
+    liens: { marthe: "du pain contre des pommes", basile: "il commande, elle rit" }, fil: ["cuit au bord du feu", "nourrit tout le village", "apprend le pain à Nine"],
+    moments: [
+      m("Lison fait goûter son premier pain. Il est noir d’un côté.", [], "outil parler", "pain"),
+      m("Lison garde un pain chaud pour Joren. Il arrive quand il est froid.", ["joren"], "outil parler debout", "pain"),
+      m("Lison demande un vrai four à Tomaz. Il mesure la place sans répondre.", ["tomaz"], "parler ouvrage", "poutre"),
+      m("Lison cuit un pain en forme de village. Personne n’ose le couper.", [], "outil joie", "pain", { dessin: "pain en forme de village" }),
+      m("Basile commande vingt pains. Lison recompte trois fois, puis elle rit.", ["basile"], "parler joie", "pain"),
+      m("Nine pétrit son premier pain. Lison le pose au milieu des autres.", ["nine"], "ouvrage outil", "pain", { reste: "le pain de Nine, plus petit, dans la corbeille" }),
+    ] },
+  tomaz: { nom: "Tomaz", metier: "charpentier", manie: "tape le bois pour l’écouter", manque: "le dire, quand il est content", arrive: "Il descend de la forêt, une poutre sur l’épaule.",
+    liens: { thais: "son bois, son fer", nine: "elle lit ses marques" }, fil: ["parle à ses poutres", "travaille avec Thaïs", "explique enfin ses marques"],
+    moments: [
+      m("Tomaz tape sur une poutre et l’écoute. Celle-là lui plaît.", [], "marteau debout", "marteau poutre"),
+      m("Marthe trouve une marque sous une poutre. Tomaz regarde ailleurs.", ["marthe"], "guette debout", "", { reste: "une marque sous chaque toit", dessin: "marque gravée" }),
+      m("Tomaz apporte un clou tordu à Thaïs. Elle le redresse d’un coup.", ["thais"], "parler marteau", "marteau"),
+      m("Sacha grimpe sur un toit neuf. Tomaz reste dessous, les bras ouverts.", ["sacha"], "guette debout", "", { dessin: "quelqu’un sur un toit" }),
+      m("Nine demande ce que veut dire la marque. Tomaz répond : « Merci. »", ["nine"], "parler debout", ""),
+      m("Tomaz et Thaïs finissent un banc : son bois, son fer.", ["thais"], "marteau assis", "marteau poutre", { reste: "leur banc sur la place", dessin: "banc de bois et de fer" }),
+    ] },
+  thais: { nom: "Thaïs", metier: "forgeronne", manie: "donne un prénom à ses marteaux", manque: "un air à suivre en travaillant", arrive: "On l’entend avant de la voir : elle traîne une enclume.",
+    liens: { tomaz: "ils travaillent sans un mot", maia: "elles battent la mesure ensemble" }, fil: ["parle fort, travaille seule", "forge pour les autres", "ses coups de marteau suivent la musique"],
+    moments: [
+      m("Thaïs pose son enclume avant son sac. Le sol tremble un peu.", [], "tirer debout", "", { dessin: "enclume" }),
+      m("Thaïs refait l’anse d’un seau de Joren. Elle y grave un poisson.", ["joren"], "marteau parler", "marteau seau"),
+      m("Tomaz et Thaïs travaillent côte à côte. Ils n’ont pas dit un mot.", ["tomaz"], "marteau ouvrage", "marteau"),
+      m("Thaïs forge une louche pour Solène. Elle voulait une petite cuillère.", ["solene"], "marteau parler", "marteau louche"),
+      m("Cyprien veut vendre une clé de Thaïs. Elle n’ouvre rien, dit-elle.", ["cyprien"], "parler debout", "", { dessin: "clé" }),
+      m("Maïa joue près de la forge. Les coups de marteau tombent en mesure.", ["maia"], "marteau joie", "marteau", { reste: "le marteau suit la musique", dessin: "flûte" }),
+    ] },
+  odile: { nom: "Odile", metier: "messagère", manie: "une pomme dans chaque poche", manque: "un endroit où poser son sac", arrive: "Elle passait. Elle a demandé s’il restait de la soupe.",
+    liens: { basile: "il lui garde une chambre", gil: "ils attendent bien ensemble" }, fil: ["repart chaque matin", "laisse des choses derrière elle", "pose son sac pour de bon"],
+    moments: [
+      m("Odile vide ses poches : trois pommes, deux lettres, un caillou.", [], "pencher debout", "pommes", { dessin: "lettre" }),
+      m("Odile rapporte des graines d’un autre hameau. Marthe ne les connaît pas.", ["marthe"], "parler pencher", "panier", { reste: "des fleurs inconnues au potager", dessin: "fleurs bleues" }),
+      m("Odile part à l’aube. Joren lui souhaite bon voyage à midi.", ["joren"], "outil_marche saluer", "baton"),
+      m("Basile garde une chambre pour Odile. Elle y laisse son bâton.", ["basile"], "parler debout", "baton", { reste: "son bâton contre le mur" }),
+      m("Odile et Gil attendent la fin de la pluie. Il fait beau depuis longtemps.", ["gil"], "assis parler", ""),
+      m("Odile pose son sac pour de bon. Elle garde une pomme en poche.", [], "pencher assis", "pommes", { reste: "son sac pendu à un clou", dessin: "sac pendu" }),
+    ] },
+  solene: { nom: "Solène", metier: "guérisseuse", manie: "sent tout avant d’y toucher", manque: "une tisane que quelqu’un finirait", arrive: "Elle suit une odeur de menthe jusqu’au potager.",
+    liens: { marthe: "la moitié d’un pied de menthe", isaure: "elles se taisent bien ensemble" }, fil: ["fait boire tout le monde", "connaît le goût de chacun", "laisse Nine soigner les branches"],
+    moments: [
+      m("Solène étend ses herbes au soleil. Tout le village sent la menthe.", [], "etendre", "gerbe", { reste: "des herbes qui sèchent" }),
+      m("Solène fait boire une tisane à Tomaz. Il finit le bol par politesse.", ["tomaz"], "parler assis", "", { dessin: "bol" }),
+      m("Solène s’assoit près d’Isaure. Elles se taisent, et c’est très bien.", ["isaure"], "assis", ""),
+      m("Sacha goûte toutes les tisanes. Solène note chaque grimace.", ["sacha"], "ouvrage joie", "cahier", { dessin: "bol" }),
+      m("Solène sert de l’eau chaude à Basile. Il la trouve très réussie.", ["basile"], "parler assis", "", { dessin: "bol" }),
+      m("Nine soigne une branche cassée. Solène lui prête son fil.", ["nine"], "ouvrage pencher", "", { reste: "une branche avec un fil rouge", dessin: "branche et fil" }),
+    ] },
+  cyprien: { nom: "Cyprien", metier: "marchand", manie: "marchande même quand c’est offert", manque: "des gens qui le connaissent par son nom", arrive: "Sa charrette grince. Il dit que c’est un modèle rare.",
+    liens: { lison: "il paie toujours le double", nine: "elle vend mieux que lui" }, fil: ["vend des choses inutiles", "perd ses paris et reste", "laisse son étal à Nine"],
+    moments: [
+      m("Cyprien déballe son étal. Il garde le plus beau pour lui.", [], "pencher ouvrage", "panier", { dessin: "étal" }),
+      m("Cyprien marchande un pain avec Lison. Il finit par payer le double.", ["lison"], "parler outil", "pain"),
+      m("Cyprien perd un pari contre Sacha. Il balaie la place jusqu’à midi.", ["sacha"], "balayer joie", "balai"),
+      m("Odile regarde la carte de Cyprien. Elle est fausse, et il le savait.", ["odile"], "parler guette", "", { dessin: "carte" }),
+      m("Cyprien offre à Thaïs une enclume de poche. Elle la porte en collier.", ["thais"], "parler joie", "", { reste: "l’enclume en collier de Thaïs", dessin: "collier" }),
+      m("Nine tient l’étal de Cyprien. Elle vend tout contre des cailloux.", ["nine"], "parler joie", "panier", { reste: "un tas de cailloux sur l’étal", dessin: "étal" }),
+    ] },
+  sacha: { nom: "Sacha", metier: "invente des jeux, pend les lanternes", manie: "tout de travers, exprès", manque: "un jeu où l’on gagne tous ensemble", arrive: "Une lanterne avance toute seule dans le noir. C’est Sacha.",
+    liens: { isaure: "elle redresse ses lanternes", gil: "une minute de silence" }, fil: ["joue à tout, tout le temps", "invente des jeux pour les autres", "laisse Nine gagner"],
+    moments: [
+      m("Sacha pend une lanterne de travers. Exprès.", [], "outil etendre", "lanterne", { reste: "une lanterne penchée sur la place", dessin: "lanterne pendue" }),
+      m("Isaure redresse la lanterne de Sacha. Le lendemain, elle penche encore.", ["isaure"], "etendre debout", "lanterne"),
+      m("Sacha invente un jeu. Personne ne connaît les règles, et Joren gagne.", ["joren"], "joie parler", "pierre"),
+      m("Sacha imite la cloche de Ruben. Tout le monde sort pour rien.", ["ruben"], "course saluer joie", "casserole"),
+      m("Gil apprend à Sacha à se taire. Cela dure presque une minute.", ["gil"], "assis debout", "canne"),
+      m("Sacha laisse Nine gagner. Nine l’a vu, et ne dit rien.", ["nine"], "joie parler", "pierre", { reste: "un jeu tracé sur la place", dessin: "tracé au sol" }),
+    ] },
+  basile: { nom: "Basile", metier: "aubergiste", manie: "ajoute une chaise, au cas où", manque: "une salle pleine", arrive: "Il demande combien on est, et sort une marmite de plus.",
+    liens: { ruben: "un bol chaud, chaque soir", odile: "une chambre toujours prête" }, fil: ["compte les chaises vides", "connaît le plat préféré de chacun", "n’a plus de chaise libre"],
+    moments: [
+      m("Basile compte les chaises. Il en ajoute une, au cas où.", [], "tirer debout", "", { reste: "une chaise de plus devant l’auberge", dessin: "chaise" }),
+      m("Basile et Lison comparent leurs soupes. Isaure gagne sans avoir joué.", ["lison", "isaure"], "ouvrage parler", "louche casserole"),
+      m("Basile reconnaît une assiette sur l’étal de Cyprien. C’était la sienne.", ["cyprien"], "parler guette", "", { dessin: "assiette" }),
+      m("Basile porte un bol à Ruben. Il redescend avec une histoire d’étoiles.", ["ruben"], "porte raconte", "", { dessin: "bol" }),
+      m("Basile demande un air à Maïa. Il s’essuie les yeux avec son torchon.", ["maia"], "assis debout", "linge", { dessin: "flûte" }),
+      m("Anselme lit à Basile ses premiers menus. Il se souvient de chaque plat.", ["anselme"], "raconte assis", "cahier"),
+    ] },
+  ruben: { nom: "Ruben", metier: "guetteur", manie: "voit très loin, trébuche de près", manque: "une nuit entière de sommeil", arrive: "Il choisit le point le plus haut. Sa fille choisit un caillou.",
+    liens: { nine: "c’est sa fille", basile: "un bol chaud contre une histoire" }, fil: ["reste là-haut", "descend quand on l’appelle", "descend tout seul pour la soupe"],
+    moments: [
+      m("Ruben voit une barque à l’autre bout du lac. Il rate la marche.", [], "guette pencher", ""),
+      m("Isaure et Ruben guettent ensemble. Elle voit le nuage avant lui.", ["isaure"], "guette parler", "baton"),
+      m("Ruben s’endort debout. Solène pose un drap sur ses épaules.", ["solene"], "debout etendre", "linge"),
+      m("Nine prête un caillou à son père. Il le garde avec lui là-haut.", ["nine"], "parler saluer", "", { reste: "un caillou sur le rebord de la tour", dessin: "caillou" }),
+      m("Ruben annonce la pluie. Gil l’avait entendue une heure plus tôt.", ["gil"], "saluer guette", ""),
+      m("Ruben descend pour la soupe. Personne ne l’avait appelé.", [], "marche assis", "", { reste: "sa place au coin du feu" }),
+    ] },
+  nine: { nom: "Nine", metier: "sept ans", manie: "donne un nom à ses cailloux", manque: "savoir écrire le sien", arrive: "Elle descend des épaules de son père. Elle compte les gens.",
+    liens: { ruben: "c’est son père", tomaz: "il grave sa taille" }, fil: ["cache ses cailloux partout", "aide à tout, surtout à goûter", "a grandi, et sait écrire son nom"],
+    moments: [
+      m("Nine trie ses cailloux. « Ruben m’a trouvée en guettant. C’est sa meilleure trouvaille, il dit. »", ["ruben"], "pencher parler", "", { dessin: "cailloux" }),
+      m("Nine a planté un caillou. Marthe l’arrose sans rien dire.", ["marthe"], "seau pencher", "seau", { reste: "un caillou planté au potager", dessin: "caillou planté" }),
+      m("Tomaz grave la taille de Nine sur un poteau.", ["tomaz"], "ouvrage debout", "", { reste: "une première marque sur le poteau", dessin: "poteau marqué" }),
+      m("Thaïs forge un marteau à la taille de Nine. Il tient dans une poche.", ["thais"], "marteau joie", "marteau"),
+      m("Anselme apprend à Nine à écrire son nom. Elle l’écrit partout.", ["anselme"], "assis ouvrage", "cahier", { reste: "« Nine » écrit un peu partout", dessin: "lettres à la craie" }),
+      m("Tomaz fait une marque plus haute. Nine vérifie deux fois.", ["tomaz"], "ouvrage joie", "", { reste: "une deuxième marque, plus haute", dessin: "poteau marqué" }),
+    ] },
+  gil: { nom: "Gil", metier: "pêcheur", manie: "relâche presque tout", manque: "quelqu’un qui écoute le lac avec lui", arrive: "Un matin, une barque est là. Il dort dedans.",
+    liens: { joren: "l’eau du puits contre l’eau du lac", isaure: "une seule sortie en barque" }, fil: ["pêche seul au ponton", "emmène Nine écouter", "emmène Isaure sur le lac"],
+    moments: [
+      m("Gil relâche un poisson. Il lui dit à demain.", [], "pecher pencher", "canne", { dessin: "poisson" }),
+      m("Gil et Joren parlent d’eau pendant une heure. Pas de la même.", ["joren"], "assis parler", "seau"),
+      m("Gil apprend à Nine à écouter le lac. Elle entend surtout son ventre.", ["nine"], "assis guette", ""),
+      m("Cyprien achète un poisson que Gil n’a pas encore pêché.", ["cyprien"], "parler pecher", "canne"),
+      m("Gil apporte des algues au potager. Marthe les renifle, puis dit oui.", ["marthe"], "seau pencher", "panier"),
+      m("Gil emmène Isaure sur le lac. Elle rame, il écoute.", ["isaure"], "assis outil", "rame", { reste: "deux places dans la barque", dessin: "barque sur l’eau" }),
+    ] },
+  maia: { nom: "Maïa", metier: "musicienne", manie: "cherche une note dans chaque objet", manque: "un air qui parle d’ici", arrive: "On entend un air sur la route, puis on la voit.",
+    liens: { thais: "le marteau donne la mesure", ruben: "il siffle, elle répond" }, fil: ["joue les airs des autres", "joue avec chacun", "a écrit l’air du village"],
+    moments: [
+      m("Maïa cherche une note. Elle la trouve dans un seau de Joren.", ["joren"], "pencher joie", "seau"),
+      m("Maïa joue vite. Sacha danse lentement, exprès.", ["sacha"], "joie debout", "", { dessin: "flûte" }),
+      m("Maïa joue pour le lac. Gil affirme que les poissons ont aimé.", ["gil"], "debout assis", "", { dessin: "flûte" }),
+      m("Ruben siffle un air de là-haut. Maïa le reprend d’en bas.", ["ruben"], "guette saluer", "", { dessin: "flûte" }),
+      m("Maïa joue un air ancien. Isaure connaît les paroles, et se tait.", ["isaure"], "assis debout", "", { dessin: "flûte" }),
+      m("Maïa a écrit l’air du village. Chacun y reconnaît son bruit.", [], "debout joie", "", { reste: "l’air du village, certains soirs", dessin: "flûte, et une musique" }),
+    ] },
+  anselme: { nom: "Anselme", metier: "écrit ce que le village oublierait", manie: "cherche ses lunettes, sur son front", manque: "une histoire qui finit bien", arrive: "Il s’arrête devant le puits et demande qui l’a réparé.",
+    liens: { isaure: "il lui lit un nom", nine: "il lui apprend à écrire" }, fil: ["pose des questions à tous", "connaît les secrets, n’en dit aucun", "lit l’histoire du village à voix haute"],
+    moments: [
+      m("Anselme cherche ses lunettes. Elles sont sur son front.", [], "guette ouvrage", "cahier"),
+      m("Anselme demande à Joren son premier souvenir d’ici. Il en a deux.", ["joren"], "parler ouvrage", "cahier"),
+      m("Lison trouve les lunettes d’Anselme dans la farine.", ["lison"], "parler joie", ""),
+      m("Anselme lit à Isaure un nom gravé sur le vieux mur. Elle écoute.", ["isaure"], "raconte debout", "cahier"),
+      m("Anselme a trouvé toutes les marques de Tomaz. Il garde le secret.", ["tomaz"], "guette ouvrage", "cahier"),
+      m("Anselme lit l’histoire du village, depuis le puits. Tout le monde est là.", [], "raconte assis joie", "cahier", { reste: "un livre sur la table de l’auberge", dessin: "livre", dernier: true }),
+    ] },
+});
+const MOMENTS = Object.freeze(Object.entries(HABITANTS).flatMap(([qui, h]) => h.moments.map((x, i) => ({ id: `${qui}-${i + 1}`, rang: i, ...x, qui: [qui, ...x.avec] }))));
+
+/** Le moment de vie qui attend aujourd'hui, ou null. Il reste là jusqu'à ce qu'on le voie. s : l'état d'une partie, voir partie.mjs. */
+function momentPret(s, jour) {
+  const p = s.progres, la = Object.keys(p.habitants), n = nombre(jour);
+  const age = n - nombre(s.ouvert);
+  if (age < MOMENT_DEBUT || (p.moment && n - nombre(p.moment) < MOMENT_ECART[age < 365 ? 0 : 1])) return null;
+  const restants = MOMENTS.length - Object.values(p.moments).reduce((t, x) => t + x.vus, 0);
+  const prets = la.map((id) => ({ id, vus: p.moments[id]?.vus || 0, dernier: p.moments[id]?.jour || null })).filter((h) => h.vus < HABITANTS[h.id].moments.length)
+    .map((h) => ({ ...h, m: MOMENTS.find((x) => x.id === `${h.id}-${h.vus + 1}`) })).filter((h) => h.m.avec.every((a) => p.habitants[a]) && (!h.m.dernier || restants === 1));
+  const reposes = prets.filter((h) => !h.dernier || n - nombre(h.dernier) >= MOMENT_REPOS), liste = reposes.length ? reposes : prets;
+  // La personne à qui il reste le plus à vivre d'abord ; à égalité, celle qu'on n'a pas vue depuis longtemps, puis la première arrivée.
+  liste.sort((a, b) => a.vus - b.vus || (a.dernier || "").localeCompare(b.dernier || "") || la.indexOf(a.id) - la.indexOf(b.id));
+  return liste[0]?.m || null;
+}
+/** On l'a regardé : il est vécu. Rend un nouvel état. */
+function vivre(etat, moment, jour) {
+  const s = JSON.parse(JSON.stringify(etat)), [qui] = moment.qui, vus = s.progres.moments[qui]?.vus || 0;
+  if (moment.rang !== vus) throw Object.assign(new Error("DANS_L_ORDRE"), { code: "DANS_L_ORDRE" });
+  s.progres.moments[qui] = { vus: vus + 1, jour };
+  s.progres.moment = jour;
+  return s;
+}
+return { HABITANTS, MOMENTS, momentPret, vivre };
+  })();
+  M["partage/partie.mjs"] = (() => {
+/* LE VILLAGE, branché : les règles de ../progression telles que TITAN les joue, avec un compte, deux appareils et du hors ligne.
+   Aucun nombre ici. Trois choses seulement :
+     - les gestes permis et leur forme exacte : tout le reste est refusé, ici comme sur le serveur ;
+     - deux gestes de plus : « laisser » (laisser faire les habitants, gratuit) et « vivre » (un moment de vie, à son tour) ;
+     - « paye » : le lundi où les jours actifs commencent à donner des pièces. Tant qu'il est null, une séance donne une étape et des crédits, comme avant.
+   Source de js/core/village-moteur.js (node tools/build-village.mjs). Le serveur en est le jumeau : supabase/migrations/20270105370100_village.sql. */
+const { nouvelle: neuve, avancer: relire, agir: faire } = M["progression/partie.mjs"];
+const { ARRIVEES, BATIMENTS } = M["progression/regles.mjs"];
+const { MOMENTS, momentPret, vivre } = M["progression/habitants.mjs"];
+const { ATELIER, Atlas, CLOTURE, FAIBLESSES, STYLES, lundi, piecesDe } = M["economie/regles.mjs"];
+
+const REGLES = 1; // le numéro de ces règles, gardé dans chaque partie : une règle nouvelle saura relire une partie ancienne
+/** La brume se compte en Élan, que le village n'a pas : elle attend. */
+const PERMIS = Object.freeze(["arret", "rancune", "pacte"]);
+/** Les gestes, et ce que chacun porte. */
+const GESTES = Object.freeze({
+  visite: [], batir: ["id"], annuler: [], regarder: ["defenses"], reparer: ["id"], laisser: [], finir: ["id"], vivre: ["id"],
+  accepter: [], refuser: [], acheter: ["style"], rendre: ["style"], lever: [], pactiser: [], pause: [], reprendre: [],
+});
+/** Écrits dans les règles, pas encore ouverts : la caravane, les expéditions, et le cadeau d'Isaure, qui se compte en Élan. */
+const FERMES = Object.freeze(["choisir", "partir", "accueillir"]);
+
+const copie = (x) => JSON.parse(JSON.stringify(x));
+const refus = (code) => Object.assign(new Error(code), { code });
+
+/** ouvert : le jour de la première ouverture. graine : un nombre fixe par personne. pieces : le solde du compte. paye : un lundi, ou null. */
+const nouvelle = ({ ouvert, graine, pieces, paye = null }) => ({ ...neuve({ ouvert, graine, pieces, permis: PERMIS }), regles: REGLES, paye, jour: ouvert });
+
+/** Une partie lue du serveur a perdu l'ordre de ses clés. Celui des arrivées compte : c'est lui qui départage deux moments de vie. */
+function ranger(etat) {
+  const la = etat.progres.habitants;
+  return { ...etat, progres: { ...etat.progres, habitants: Object.fromEntries(ARRIVEES.filter((a) => la[a.id]).map((a) => [a.id, la[a.id]])) } };
+}
+
+const payee = (s, semaine) => Boolean(s.paye) && (s.ouvert >= s.paye || semaine >= s.paye);
+/** Relit le journal jusqu'à « jour ». Un jour plus ancien que le dernier vu est lu comme ce dernier : le temps du village ne recule pas. */
+function avancer(etat, seances, jour) {
+  const s = copie(etat), le = jour > s.jour ? jour : s.jour, hors = [];
+  // Une semaine d'avant le passage aux pièces est tenue pour déjà réglée : elle n'est jamais payée, ni reprise. Une semaine payée le reste, même si la date change.
+  const neuves = seances.filter((x) => String(x.cree || x.jour).slice(0, 10) >= s.ouvert);
+  for (const [k, n] of Object.entries(Atlas.cibles(Atlas.semaines(neuves, { ouvert: s.ouvert, aujourdhui: le }), s.ouvert))) if (!payee(s, k) && !Object.hasOwn(s.livre, k)) { s.livre[k] = piecesDe(n, s.premier); hors.push(k); }
+  const r = relire(s, seances, le);
+  for (const k of hors) { delete r.etat.livre[k]; delete r.etat.acquis[k]; }
+  r.etat.jour = le;
+  return r;
+}
+
+/** La forme exacte d'un geste, ou une erreur : ni clé de trop, ni nom inconnu. */
+function forme(action) {
+  const cles = action && typeof action === "object" && !Array.isArray(action) && typeof action.v === "string" ? Object.keys(action).filter((k) => k !== "v") : null;
+  if (cles && FERMES.includes(action.v)) throw refus("FERME");
+  if (!cles || !Object.hasOwn(GESTES, action.v) || cles.some((k) => !GESTES[action.v].includes(k))) throw refus("INCONNU");
+  const { v, id, defenses, style } = action;
+  if (["batir", "finir"].includes(v) && !(typeof id === "string" && Object.hasOwn(BATIMENTS, id))) throw refus("INCONNU");
+  if (v === "reparer" && "id" in action && !(typeof id === "string" && (id === CLOTURE || Object.hasOwn(BATIMENTS, id)))) throw refus("INCONNU");
+  if (v === "vivre" && !MOMENTS.some((m) => m.id === id)) throw refus("INCONNU");
+  if (v === "regarder" && !(Array.isArray(defenses) && defenses.length <= 2 && defenses.every((d) => FAIBLESSES.includes(d)))) throw refus("INCONNU");
+  // Les objets de l'Atelier s'y achètent toujours, avec la même bourse.
+  if (["acheter", "rendre"].includes(v) && !(typeof style === "string" && Object.hasOwn(STYLES, style) && !Object.hasOwn(ATELIER, style))) throw refus("INCONNU");
+  return action;
+}
+
+/** Un geste, le jour du dernier passage. À appeler après avancer(). */
+function agir(etat, action) {
+  forme(action);
+  const { jour } = etat;
+  switch (action.v) {
+    case "visite": return { etat: copie(etat), evenements: [] };
+    case "laisser": {
+      const s = copie(etat);
+      if (!s.degats) throw refus("RIEN_A_REPARER");
+      s.degats.laisse = true; // rien à payer : l'écran ne repose plus la question
+      return { etat: s, evenements: [{ type: "laisser" }] };
+    }
+    case "vivre": {
+      const m = momentPret(etat, jour);
+      if (m?.id !== action.id) throw refus("PAS_ENCORE");
+      return { etat: vivre(etat, m, jour), evenements: [{ type: "vivre", id: m.id }] };
+    }
+    case "lever":
+      // Le pacte se rompt. La rancune attend qu'on puisse rallumer un lieu.
+      if (etat.malus?.quoi !== "pacte") throw refus("RIEN_A_LEVER");
+      break;
+    default:
+  }
+  return faire(etat, action, { jour });
+}
+
+/** Ce qui a changé entre deux états, à raconter : { arrivees, gain, annonce, quete, reparees }. */
+function nouvelles(avant, apres) {
+  const somme = (l) => Object.values(l).reduce((a, b) => a + b, 0);
+  return {
+    arrivees: Object.keys(apres.progres.habitants).filter((id) => !avant.progres.habitants[id]),
+    gain: Math.max(0, somme(apres.livre) - somme(avant.livre)),
+    annonce: apres.progres.dit && apres.progres.dit !== avant.progres.dit ? apres.attaque.arrive : null,
+    quete: Boolean(apres.quete?.etat === "offerte" && avant.quete?.etat !== "offerte"),
+    reparees: (avant.degats?.choses || []).filter((id) => !(apres.degats?.choses || []).includes(id)),
+  };
+}
+
+/** Le lundi de la semaine d'un jour. */
+return { lundi, REGLES, PERMIS, GESTES, FERMES, nouvelle, ranger, avancer, forme, agir, nouvelles };
+  })();
+  M["economie/phrases.mjs"] = (() => {
+/* LE GRAND JEU : ce que coûte chaque choix, dit en une phrase. Proposition du 28/12/2026, branchée nulle part.
+   Pur. Chaque nombre vient des règles : une phrase ne peut pas mentir après un réglage. Les noms des bâtiments sont provisoires. */
+const { ARRETE, BATIMENTS, CLOTURE, PLUS_TARD_MAX, TRAVAUX_AVANT, VIE, coup, prixPlusTard, prixReparation, prochain, travaux } = M["economie/regles.mjs"];
+const { PLANCHES } = M["economie/caravane.mjs"];
+const { MALUS } = M["economie/malus.mjs"];
+const { note, prixTravail } = M["economie/partie.mjs"];
+
+const NOMS = Object.freeze({ tour: "la tour de guet", remparts: "le rempart", auberge: "l'auberge", forge: "la forge", ecurie: "l'écurie", infirmerie: "l'infirmerie", renard: "la tanière du renard", marche: "le marché", [CLOTURE]: "la clôture" });
+const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+const fr = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, " "), date = (j) => `${j.endsWith("-01") ? "1er" : Number(j.slice(8))} ${MOIS[Number(j.slice(5, 7)) - 1]}`;
+const pieces = (n) => `${fr(n)} pièce${n > 1 ? "s" : ""}`, semaines = (n) => `${n} semaine${n > 1 ? "s" : ""} où tu bouges`, grand = (t) => t[0].toUpperCase() + t.slice(1);
+
+/** Ce que coûtera plus tard ce que les habitants répareraient aujourd'hui. */
+const plusTard = (s) => (s.degats?.sansSuite ? [] : s.degats?.choses || []).filter((id) => id !== CLOTURE && (s.rafistoles[id] || 0) < PLUS_TARD_MAX).reduce((t, id) => t + prixPlusTard(id, s.batiments, 1, s.tarif), 0);
+
+/* ---------------------------------------------------------------- réparer */
+/* Les trois choix se montrent ensemble dès que le village est abîmé, avant tout appui : le délai et le prix à venir ne surprennent jamais. */
+const reparerTout = (s) => `Tout réparer : ${pieces(Math.max(0, note(s) - (s.caravane.planches ? PLANCHES : 0)))}${s.caravane.planches ? ", planches comprises" : ""}${s.degats.ferme ? ", et le village rouvre tout de suite" : ""}.`;
+const reparerUne = (s, id) => `Réparer ${NOMS[id]} seulement : ${pieces(prixReparation(id, s.batiments, s.tarif))}${s.degats.ferme ? ", et le village rouvre tout de suite" : ""}${s.degats.choses.length > 1 ? " ; les habitants s'occupent du reste" : ""}.`;
+function laisserFaire(s) {
+  const n = plusTard(s), debut = s.degats.ferme ? `rien à payer aujourd'hui, mais le village reste fermé ${semaines(s.degats.reste)}` : "rien à payer aujourd'hui, le village reste ouvert";
+  return `Laisser faire les habitants : ${debut}${n ? `, et ${s.degats.choses.length > 1 ? "les" : "le"} remettre à neuf coûtera ensuite ${pieces(n)} au lieu de ${fr(note(s))}, quand tu voudras` : ""}.`;
+}
+/* ---------------------------------------------------------------- bâtir */
+function batir(s, id) {
+  const p = prochain(s.batiments, id), total = prixTravail(s, id), enPlus = total - p.prix;
+  return `${grand(NOMS[id])}, niveau ${p.niveau} : ${pieces(total)}${enPlus ? `, dont ${fr(enPlus)} pour finir ses réparations` : ""}.`;
+}
+/** Même la bonne défense laisserait-elle passer un Effacé ordinaire ? id : le bâtiment que la personne s'apprête à monter. */
+function rempartFaible(s, id = null) {
+  const b = id ? { ...s.batiments, [id]: (s.batiments[id] || 0) + 1 } : s.batiments;
+  return coup(travaux(b)) * (1 - ARRETE[b.forge || 0]) > VIE[b.remparts || 0];
+}
+/** L'avertissement, à montrer sur la page du village et avant de bâtir autre chose. null : rien à dire. */
+function rempart(s, id = null) {
+  if (!rempartFaible(s, id)) return null;
+  const p = prochain(s.batiments, "remparts"), quoi = id && !rempartFaible(s) ? `Si tu bâtis ${NOMS[id]} d'abord, ton rempart deviendra trop faible` : "Ton rempart est trop faible";
+  const suite = !p ? "" : travaux(s.batiments) < TRAVAUX_AVANT[p.niveau - 1] ? ` ; il pourra monter après ${TRAVAUX_AVANT[p.niveau - 1] - travaux(s.batiments)} travaux de plus` : ` ; le monter au niveau ${p.niveau} coûte ${pieces(prixTravail(s, "remparts"))}`;
+  return `${quoi} : même la bonne défense laissera passer un dégât${suite}.`;
+}
+/* ---------------------------------------------------------------- les malus */
+const signerPacte = () => `Signer le pacte : un niveau de rempart en moins pendant ${MALUS.pacte.jours / 7} semaines. En échange, une page rare si tu reçois un Effacé.`;
+function malus(s) {
+  const m = s.malus, fin = m && date(m.fin);
+  if (!m) return null;
+  if (m.quoi === "arret") return `${grand(NOMS[m.id])} perd l'avantage de son dernier niveau jusqu'au ${fin}. Finir ses réparations le rend tout de suite : ${pieces(prixPlusTard(m.id, s.batiments, s.rafistoles[m.id], s.tarif))}.`;
+  if (m.quoi === "brume") return `La brume tient jusqu'au ${fin}. Chaque chemin coûte plus cher. Rallumer la balise la chasse.`;
+  if (m.quoi === "rancune") return `Cet Effacé t'en veut jusqu'au ${fin} : il frappera plus fort, une fois. Rallumer son lieu le calme.`;
+  return `Le pacte tient jusqu'au ${fin} : un niveau de rempart en moins, puis une page rare. Tu peux le rompre, sans la page.`;
+}
+/* ---------------------------------------------------------------- la caravane */
+const CARAVANE = Object.freeze({
+  planches: `Des planches : ${PLANCHES} pièces de moins sur ta prochaine réparation.`,
+  renseignement: "Un renseignement : le point faible du prochain Effacé.",
+  voyageur: "Un voyageur : une rencontre, parfois un lieu caché ou un nouvel habitant.",
+  trouvaille: "Une trouvaille de cette route, à garder dans ton carnet.",
+  recit: "Un récit de la route.",
+});
+return { NOMS, plusTard, reparerTout, reparerUne, laisserFaire, batir, rempartFaible, rempart, signerPacte, malus, CARAVANE };
+  })();
+  M["progression/phrases.mjs"] = (() => {
+/* Les phrases des étapes, avec les vrais nombres. Les autres (réparer, malus, caravane) restent dans ../economie/phrases.mjs. */
+const { NOMS: HUIT } = M["economie/phrases.mjs"];
+const { empeche, etapesEnMain, ouvert, prochain } = M["progression/partie.mjs"];
+const { NIVEAUX_AVANT, OUVRE, niveaux } = M["progression/regles.mjs"];
+const { HABITANTS } = M["progression/habitants.mjs"];
+
+const NOMS = Object.freeze({ ...HUIT, four: "le four", moulin: "le moulin", scene: "la petite scène" });
+const fr = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, " "), grand = (t) => t[0].toUpperCase() + t.slice(1), pieces = (n) => `${fr(n)} pièce${n > 1 ? "s" : ""}`;
+
+/** « Tu as bougé : une étape à poser. » Rien à dire quand il n'y en a pas. */
+const enMain = (s) => { const n = etapesEnMain(s); return n ? `Tu as bougé : ${n > 1 ? `${n} étapes` : "une étape"} à poser.` : ""; };
+/** Le prix de la prochaine étape, avant l'appui. */
+function etape(s, id) {
+  const p = prochain(s, id);
+  return p && `${grand(NOMS[id])}, niveau ${p.niveau} : ${p.sur > 1 ? `étape ${p.etape} sur ${p.sur}, ` : ""}${pieces(p.prix)}.`;
+}
+/** Pourquoi l'étape attend, ou "" si elle peut se poser. Jamais un reproche. */
+function attend(s, id, jour) {
+  const non = empeche(s, id, jour), o = OUVRE[id];
+  if (non === "PIECES") return `Il manque ${pieces(prochain(s, id).prix - s.pieces)}. Ça attendra.`;
+  if (non === "TROP_TOT" && !(s.batiments[id] || ouvert(s, id))) return o.habitant ? `${grand(NOMS[id])} attend l’arrivée de quelqu’un : ${HABITANTS[o.habitant].metier}.` : `${grand(NOMS[id])} viendra après ${NOMS[o.batiment]}.`;
+  if (non === "TROP_TOT") { const n = NIVEAUX_AVANT[s.batiments[id]] - niveaux(s.batiments); return `Encore ${n} niveau${n > 1 ? "x" : ""} à finir ailleurs, et ce sera possible.`; }
+  return { FINI: "C’est fini, et c’est beau.", PAUSE: "Le village est en pause.", ABIME: "On répare d’abord.", ATTAQUE: "Un Effacé est là. On regarde d’abord.", BOUGER: "La prochaine étape viendra un jour où tu bouges." }[non] || "";
+}
+return { NOMS, enMain, etape, attend };
+  })();
+  const api = Object.assign({ M }, M["economie/partie.mjs"], M["economie/phrases.mjs"], M["economie/regles.mjs"], M["progression/phrases.mjs"], M["progression/regles.mjs"], M["progression/partie.mjs"], M["partage/partie.mjs"]);
+  root.TitanVillageMoteur = api;
+  if (typeof module !== "undefined") module.exports = api;
+})(typeof window !== "undefined" ? window : globalThis);

@@ -5,7 +5,7 @@
 --   session, the route or the account erased takes them away. The account export does not list them meanwhile, and a share written meanwhile keeps its own
 --   figures. A private zone added in that time takes back what it should when the package is applied again, before anybody can read it. Kept too: the secret
 --   each account cuts with (titan_place_keys). Meanwhile it is read from the first way of signing in, as before; applied again, everybody has their own back.
--- Undo first: nothing.
+-- Undo first: v2-43. Refused as long as it is applied.
 -- How: this file alone, in one call. It is one transaction: refused, it changes nothing. Afterwards the package can be applied again;
 --   supabase/release-v2-42/00-check-before.sql says ok = true once every later package is undone too.
 -- The lines that start with --ERASE also delete these drawings and these secrets. Only the owner decides that.

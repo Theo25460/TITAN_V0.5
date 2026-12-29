@@ -1,0 +1,844 @@
+-- The village (package release-v2-43). PREPARED, NOT APPLIED: owner's approval required.
+--
+-- What it brings: the server side of the new top-down village of the Aventure tab. The client shows an action at once, the server decides.
+--   * four private tables: village_rules (the published numbers), village_settings (one line: the Monday from which active days give coins),
+--     village_state (the village of a player, and what they have already seen) and village_events (the journal, never rewritten). No client reads
+--     or writes them directly;
+--   * public.titan_village_v1(opened, seed): the village today, after counting the active days since the last visit. The two values serve once, to a
+--     person who opened the village without an account first;
+--   * public.titan_village_act_v1(action_id, action, day): one gesture. The rules are those of js/core/village-moteur.js; the same games are played on
+--     both sides by sql/tests/300_village_parity.sql. The day is the one of the phone when the gesture waited offline: never before the last day the
+--     village has seen, never after today;
+--   * public.titan_village_seen_v1(seen): what has been seen (names and dates only), so that a second device does not show it again.
+--
+-- Money: one balance, profiles.credits, shown as coins. The state never keeps a copy of it. Nothing is sold, TITAN+ changes nothing, and an absence costs
+-- nothing. While village_settings.paid_from is null, an active day gives a building step and no coin: sessions keep giving credits as they do today.
+-- Closed in this version, their columns already in the state: the caravan (steps), the expeditions, and what needs the Élan of the Atlas.
+--
+-- Everything is behind the server flag « screens.village », not created here: absent means closed, and the functions answer FEATURE_DISABLED. The
+-- applications work with and without this file. No existing row changes. Needs 20261226040100 (active days), 20270105310100 (the clock of a player) and
+-- 20270105360100 (export chain). Idempotent. The caller owns the transaction: never BEGIN/COMMIT here.
+-- Rollback: tools/db/rollback/v2-43.sql. The villages are kept there.
+
+-- 1. The four tables.
+create table if not exists private.village_rules (
+  version integer primary key check (version > 0),
+  rules jsonb not null check (jsonb_typeof(rules) = 'object'),
+  published_at timestamptz not null default now()
+);
+create table if not exists private.village_settings (
+  only_line boolean primary key default true check (only_line),
+  -- A Monday: a week is paid whole, or not at all.
+  paid_from date check (extract(isodow from paid_from) = 1)
+);
+insert into private.village_settings (only_line) values (true) on conflict (only_line) do nothing;
+create table if not exists private.village_state (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  state jsonb not null check (jsonb_typeof(state) = 'object' and not state ? 'pieces' and octet_length(state::text) <= 65536),
+  seen jsonb not null default '{}' check (jsonb_typeof(seen) = 'object' and octet_length(seen::text) <= 32768),
+  started_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create table if not exists private.village_events (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  action_id uuid,
+  kind text not null check (kind in ('start', 'day', 'act')),
+  action jsonb not null default '{}' check (octet_length(action::text) <= 1000),
+  -- What happened, as the engine says it.
+  told jsonb not null default '[]' check (jsonb_typeof(told) = 'array'),
+  delta integer not null,
+  balance integer not null,
+  day date not null,
+  at timestamptz not null default clock_timestamp(),
+  unique (user_id, action_id),
+  check ((kind = 'act') = (action_id is not null))
+);
+create index if not exists village_events_user_idx on private.village_events (user_id, id);
+alter table private.village_rules enable row level security;
+alter table private.village_settings enable row level security;
+alter table private.village_state enable row level security;
+alter table private.village_events enable row level security;
+revoke all on private.village_rules, private.village_settings, private.village_state, private.village_events from public, anon, authenticated, service_role;
+
+-- The journal is written once. Only the deletion of the account removes its lines.
+create or replace function private.titan_village_event_guard()
+returns trigger language plpgsql set search_path = '' as $function$
+begin
+  raise exception 'VILLAGE_JOURNAL_IS_FINAL' using errcode = '55000';
+end;
+$function$;
+drop trigger if exists village_events_final on private.village_events;
+create trigger village_events_final before update on private.village_events for each row execute function private.titan_village_event_guard();
+
+-- 2. Small calculations, the same as in the shared module. Halves round up and the products are double precision, as in JavaScript.
+create or replace function private.titan_village_monday(p_day date)
+returns date language sql immutable set search_path = '' as $function$ select p_day - (extract(isodow from p_day)::integer - 1); $function$;
+create or replace function private.titan_village_round(p double precision)
+returns integer language sql immutable set search_path = '' as $function$ select floor(p + 0.5)::integer; $function$;
+-- Math.imul, on 32 bits without a sign.
+create or replace function private.titan_village_mul(a bigint, b bigint)
+returns bigint language sql immutable set search_path = '' as $function$
+  select ((a & 4294967295) * (b & 65535) + ((((a & 4294967295) * ((b & 4294967295) >> 16)) & 65535) << 16)) & 4294967295;
+$function$;
+create or replace function private.titan_village_draw(p_seed bigint, p_rank integer)
+returns double precision language plpgsql immutable set search_path = '' as $function$
+declare s bigint;
+begin
+  s := private.titan_village_mul((p_seed & 4294967295) # private.titan_village_mul(p_rank + 1, 2654435761), 2246822507);
+  s := private.titan_village_mul(s # (s >> 13), 3266489909);
+  return (s # (s >> 16))::double precision / 4294967296;
+end;
+$function$;
+create or replace function private.titan_village_level(s jsonb, p_id text)
+returns integer language sql immutable set search_path = '' as $function$ select coalesce((s #>> array['batiments', p_id])::integer, 0); $function$;
+-- The levels that count today: a building the villagers hold up, or a pact, takes one away for a while.
+create or replace function private.titan_village_levels(s jsonb)
+returns jsonb language sql immutable set search_path = '' as $function$
+  select case when m.id is not null and private.titan_village_level(s, m.id) > 0
+    then (s -> 'batiments') || jsonb_build_object(m.id, private.titan_village_level(s, m.id) - 1) else s -> 'batiments' end
+    from (select case s #>> '{malus,quoi}' when 'arret' then s #>> '{malus,id}' when 'pacte' then 'remparts' end as id) m;
+$function$;
+create or replace function private.titan_village_repair(r jsonb, s jsonb, p_id text)
+returns integer language sql immutable set search_path = '' as $function$
+  select private.titan_village_round((s -> 'tarif' ->> private.titan_village_level(s, p_id))::double precision
+    * (1 - (r -> 'remise' ->> private.titan_village_level(s, 'infirmerie'))::double precision));
+$function$;
+-- What the villagers held up costs more to finish later.
+create or replace function private.titan_village_later(r jsonb, s jsonb, p_id text)
+returns integer language sql immutable set search_path = '' as $function$
+  select private.titan_village_repair(r, s, p_id) * (r ->> 'plusTard')::integer * coalesce((s #>> array['rafistoles', p_id])::integer, 0);
+$function$;
+-- What is to be repaired, the cheapest first.
+create or replace function private.titan_village_damage(r jsonb, s jsonb)
+returns text[] language sql immutable set search_path = '' as $function$
+  select coalesce(array_agg(t.id order by private.titan_village_repair(r, s, t.id), t.n), '{}')
+    from jsonb_array_elements_text(case when jsonb_typeof(s -> 'degats') = 'object' then s #> '{degats,choses}' else '[]' end) with ordinality t(id, n);
+$function$;
+create or replace function private.titan_village_wait(r jsonb, s jsonb, p_things jsonb)
+returns integer language sql immutable set search_path = '' as $function$
+  select max((r -> 'entraide' ->> private.titan_village_level(s, t.id))::integer) from jsonb_array_elements_text(p_things) t(id);
+$function$;
+-- One thing is repaired, paid or not: the village opens again and the villagers go on with the next one.
+create or replace function private.titan_village_mend(r jsonb, s jsonb, p_id text)
+returns jsonb language plpgsql immutable set search_path = '' as $function$
+declare
+  v_order text[] := private.titan_village_damage(r, s);
+  v_left jsonb;
+begin
+  select coalesce(jsonb_agg(t.id order by t.n), '[]') into v_left from jsonb_array_elements_text(s #> '{degats,choses}') with ordinality t(id, n)
+    where t.n <> (select min(f.n) from jsonb_array_elements_text(s #> '{degats,choses}') with ordinality f(id, n) where f.id = p_id);
+  if jsonb_array_length(v_left) = 0 then return s || '{"degats":null}'; end if;
+  return s || jsonb_build_object('degats', (s -> 'degats') || jsonb_build_object('choses', v_left, 'ferme', false,
+    'reste', case when v_order[cardinality(v_order)] = p_id then private.titan_village_wait(r, s, v_left) else (s #>> '{degats,reste}')::integer end));
+end;
+$function$;
+create or replace function private.titan_village_weeks(s jsonb)
+returns integer language sql immutable set search_path = '' as $function$ select count(*)::integer from jsonb_each_text(s -> 'comptes') c where c.value::integer > 0; $function$;
+create or replace function private.titan_village_days(s jsonb)
+returns integer language sql immutable set search_path = '' as $function$ select coalesce(sum(c.value::integer), 0)::integer from jsonb_each_text(s -> 'comptes') c; $function$;
+-- A hindrance comes from the game, never from the body nor from an absence: one at a time, with a date for its end, none during the first weeks.
+create or replace function private.titan_village_may(r jsonb, s jsonb, p_what text)
+returns boolean language sql immutable set search_path = '' as $function$
+  select jsonb_typeof(s -> 'malus') = 'null' and (s -> 'permis') ? p_what and private.titan_village_weeks(s) > (r ->> 'semainesSans')::integer;
+$function$;
+create or replace function private.titan_village_hinder(r jsonb, s jsonb, p_what text, p_day date, p_more jsonb default '{}')
+returns jsonb language sql immutable set search_path = '' as $function$
+  select case when private.titan_village_may(r, s, p_what)
+    then s || jsonb_build_object('malus', jsonb_build_object('quoi', p_what, 'fin', p_day + (r #>> array['malus', p_what, 'jours'])::integer) || p_more) else s end;
+$function$;
+-- Who comes the n-th time. Decided beforehand: a pause, a reload or a repair changes nothing. Never the same twice in a row.
+create or replace function private.titan_village_visitor(r jsonb, p_seed bigint, n integer)
+returns jsonb language plpgsql immutable set search_path = '' as $function$
+declare
+  v_giant integer := (r ->> 'geantToutes')::integer;
+  v_count integer := jsonb_array_length(r -> 'effaces');
+  i integer := 0;
+begin
+  if n % v_giant = 0 then
+    return jsonb_build_object('id', 'geant', 'faible', r -> 'faiblesses' -> floor(private.titan_village_draw(p_seed, n) * jsonb_array_length(r -> 'faiblesses'))::integer, 'geant', true);
+  end if;
+  for k in 1 .. n loop
+    if k % v_giant = 0 then continue; end if;
+    i := case when k = 1 then floor(private.titan_village_draw(p_seed, 1) * v_count)::integer
+      else (i + 1 + floor(private.titan_village_draw(p_seed, k) * (v_count - 1))::integer) % v_count end;
+  end loop;
+  return (r -> 'effaces' -> i) || '{"geant":false}';
+end;
+$function$;
+-- The moment of life that waits today, or null. The one with the most left to live first; then the one not seen for the longest; then the first arrived.
+create or replace function private.titan_village_moment(r jsonb, s jsonb, p_day date)
+returns text language sql immutable set search_path = '' as $function$
+  with t as (select p_day - (s ->> 'ouvert')::date as age, (s #>> '{progres,moment}')::date as seen,
+      (select sum(jsonb_array_length(m.value)) from jsonb_each(r -> 'moments') m) - coalesce((select sum((x.value ->> 'vus')::integer) from jsonb_each(s #> '{progres,moments}') x), 0) as remaining),
+  h as (select a.value ->> 'id' as id, a.n, coalesce((s #>> array['progres', 'moments', a.value ->> 'id', 'vus'])::integer, 0) as seen,
+      (s #>> array['progres', 'moments', a.value ->> 'id', 'jour'])::date as at
+      from jsonb_array_elements(r -> 'arrivees') with ordinality a(value, n) where (s #> '{progres,habitants}') ? (a.value ->> 'id')),
+  ready as (select h.*, h.at is null or p_day - h.at >= (r ->> 'momentRepos')::integer as rested from h cross join t
+      where h.seen < jsonb_array_length(r #> array['moments', h.id])
+        and not exists (select 1 from jsonb_array_elements_text(r #> array['moments', h.id, h.seen::text, 'avec']) w(id) where not (s #> '{progres,habitants}') ? w.id)
+        and (not (r #> array['moments', h.id, h.seen::text]) ? 'dernier' or t.remaining = 1))
+  select ready.id || '-' || (ready.seen + 1) from ready cross join t
+    where t.age >= (r ->> 'momentDebut')::integer and (t.seen is null or p_day - t.seen >= (r -> 'momentEcart' ->> (case when t.age < 365 then 0 else 1 end))::integer)
+    order by ready.rested desc, ready.seen, ready.at nulls first, ready.n limit 1;
+$function$;
+
+-- 3. The journal read again up to a day: coins of the active days, repairs, the traveller, the villagers, the next Effacé. Pure. Mirror of avancer().
+-- p_sessions: [{ jour, minutes, cree }], the counted sessions of the player. Gives { etat, evenements }.
+create or replace function private.titan_village_advance(r jsonb, p_state jsonb, p_sessions jsonb, p_day date)
+returns jsonb language plpgsql immutable set search_path = '' as $function$
+declare
+  s jsonb := p_state;
+  p jsonb;
+  a jsonb;
+  v_events jsonb := '[]';
+  v_opened date := (p_state ->> 'ouvert')::date;
+  v_day date := greatest(p_day, (p_state ->> 'jour')::date);
+  v_today_week date := private.titan_village_monday(v_day);
+  v_low date := private.titan_village_monday(v_day - (r ->> 'relecture')::integer);
+  v_paid date := (p_state ->> 'paye')::date;
+  v_days date[];
+  v_every date[];
+  v_coins integer := (p_state ->> 'pieces')::integer;
+  v_book jsonb := p_state -> 'livre';
+  v_kept jsonb := p_state -> 'acquis';
+  v_counts jsonb;
+  w record;
+  v_delta integer;
+  v_order text[];
+  v_id text;
+  v_n integer;
+  v_steps integer := (p_state ->> 'avance')::integer;
+  v_from integer;
+  v_soon date;
+  v_gap date;
+  v_last date;
+  v_one jsonb;
+begin
+  with x as (select (t.value ->> 'jour')::date as day, (t.value ->> 'minutes')::numeric as minutes, coalesce(t.value ->> 'cree', t.value ->> 'jour')::date as made
+               from jsonb_array_elements(p_sessions) t),
+  good as (select * from x where day <= v_day and private.titan_village_monday(day) >= v_low and day >= v_opened - (r ->> 'retard')::integer and day >= made - (r ->> 'retard')::integer)
+  select coalesce((select array_agg(d.day order by d.day) from (select day from good where made >= v_opened group by day having floor(sum(minutes) * 10 + 0.5) / 10 >= (r ->> 'actif')::numeric) d), '{}'),
+         coalesce((select array_agg(d.day order by d.day) from (select day from good group by day having floor(sum(minutes) * 10 + 0.5) / 10 >= (r ->> 'actif')::numeric) d), '{}')
+    into v_days, v_every;
+
+  -- The coins. A session taken back takes back what is not spent, once: « acquis » keeps the rest from being asked for again. A week older than the days
+  -- read again is settled. A week before the Monday of paid_from is neither paid nor taken back.
+  for w in
+    with weeks as (select private.titan_village_monday(d) as week, count(*)::integer as n, (count(*) filter (where d < v_opened))::integer as early from unnest(v_days) d group by 1),
+    worth as (
+      select week, (r -> 'elan' ->> least(n, 5))::integer - (r -> 'elan' ->> least(early, 5))::integer as elan from weeks
+      union all
+      select private.titan_village_monday(v_opened - (r ->> 'retard')::integer), least((r ->> 'accueil')::integer, sum((r -> 'elan' ->> least(early, 5))::integer))::integer from weeks where early > 0 having count(*) > 0),
+    coins as (select week, case when elan = (r -> 'elan' ->> 1)::integer then (s ->> 'premier')::integer else elan * (r ->> 'parElan')::integer end as n from worth
+      where elan > 0 and (v_paid is not null and (v_opened >= v_paid or week >= v_paid) or v_book ? week::text))
+    select k.week, coalesce(coins.n, 0) as worth, coalesce((v_book ->> k.week::text)::integer, 0) as before, coalesce((v_kept ->> k.week::text)::integer, 0) as kept
+      from (select week from coins union select key::date from jsonb_object_keys(v_book) key) k left join coins on coins.week = k.week order by k.week
+  loop
+    if w.week >= v_low then
+      v_delta := greatest(w.worth, w.kept) - w.before;
+      if v_delta < 0 then v_delta := -least(v_coins, -v_delta); end if;
+      if v_delta <> 0 then
+        v_coins := v_coins + v_delta;
+        v_book := v_book || jsonb_build_object(w.week::text, w.before + v_delta);
+        v_events := v_events || jsonb_build_object('type', 'gain', 'semaine', w.week, 'n', v_delta);
+      end if;
+    end if;
+    if coalesce((v_book ->> w.week::text)::integer, 0) > w.worth then v_kept := v_kept || jsonb_build_object(w.week::text, (v_book ->> w.week::text)::integer); end if;
+  end loop;
+  s := s || jsonb_build_object('livre', v_book, 'acquis', v_kept);
+
+  -- A hindrance ends by its date.
+  if v_day >= (s #>> '{malus,fin}')::date then
+    if s #>> '{malus,quoi}' = 'pacte' and coalesce((s #>> '{malus,vues}')::integer, 0) > 0 then
+      s := s || jsonb_build_object('pages', (s ->> 'pages')::integer + 1);
+      v_events := v_events || '{"type":"page rare"}'::jsonb;
+    end if;
+    v_events := v_events || jsonb_build_object('type', 'fin', 'quoi', s #> '{malus,quoi}');
+    s := s || '{"malus":null}';
+  end if;
+
+  -- Without a payment, the villagers repair one thing at a time, the most damaged first, as the active weeks go by.
+  if jsonb_typeof(s -> 'degats') = 'object' then
+    for w in select private.titan_village_monday(d) as week from unnest(v_days) d group by 1 having bool_or(d >= v_opened) and private.titan_village_monday(min(d)) > (s #>> '{degats,semaine}')::date order by 1 loop
+      exit when jsonb_typeof(s -> 'degats') <> 'object';
+      s := jsonb_set(s, '{degats,semaine}', to_jsonb(w.week));
+      if s ->> 'pause' is not null then continue; end if;
+      v_n := (s #>> '{degats,reste}')::integer - 1;
+      s := jsonb_set(s, '{degats,reste}', to_jsonb(v_n));
+      if v_n > 0 then continue; end if;
+      v_order := private.titan_village_damage(r, s);
+      v_id := v_order[cardinality(v_order)];
+      if v_id <> 'cloture' and not coalesce((s #>> '{degats,sansSuite}')::boolean, false) then
+        s := jsonb_set(s, array['rafistoles', v_id], to_jsonb(least((r ->> 'plusTardMax')::integer, coalesce((s #>> array['rafistoles', v_id])::integer, 0) + 1)));
+        s := private.titan_village_hinder(r, s, 'arret', v_day, jsonb_build_object('id', v_id));
+      end if;
+      s := private.titan_village_mend(r, s, v_id);
+      v_events := v_events || jsonb_build_object('type', 'entraide', 'id', v_id, 'reste', case when jsonb_typeof(s -> 'degats') = 'object' then jsonb_array_length(s #> '{degats,choses}') else 0 end);
+    end loop;
+  end if;
+
+  -- The days that count: five a week at most, never fewer than before.
+  a := s -> 'attaque';
+  v_counts := s -> 'comptes';
+  for w in select private.titan_village_monday(d)::text as week, least((r ->> 'joursMax')::integer, count(*))::integer as n from unnest(v_days) d where d >= v_opened group by 1 loop
+    v_delta := w.n - coalesce((v_counts ->> w.week)::integer, 0);
+    if v_delta <= 0 then continue; end if;
+    v_counts := v_counts || jsonb_build_object(w.week, w.n);
+    if s ->> 'pause' is not null then continue; end if;
+    if coalesce((s #>> '{degats,ferme}')::boolean, false) then a := a || jsonb_build_object('depuis', (a ->> 'depuis')::integer - v_delta);
+    else v_steps := v_steps + v_delta;
+    end if;
+  end loop;
+  s := s || jsonb_build_object('comptes', v_counts, 'avance', v_steps);
+  p := s -> 'progres';
+
+  if s ->> 'pause' is null and not coalesce((s #>> '{degats,ferme}')::boolean, false) then
+    if s #>> '{quete,etat}' = 'prise' and v_steps - (s #>> '{quete,depuis}')::integer >= (s #>> '{quete,but}')::integer then
+      v_coins := v_coins + (r #>> '{primes,quete}')::integer;
+      s := s || '{"quete":null}';
+      v_events := v_events || jsonb_build_object('type', 'quete', 'n', r #> '{primes,quete}');
+    end if;
+    if jsonb_typeof(s -> 'quete') = 'null' and private.titan_village_level(s, 'auberge') > 0 and coalesce(v_day >= (s ->> 'visite')::date, true) then
+      -- The usual number of active days of the player, one to three.
+      select greatest(1, least((r ->> 'queteMax')::integer, coalesce((array_agg(l.n order by l.n))[(count(*)::integer - 1) / 2 + 1], 1))) into v_n
+        from (select c.value::integer as n from jsonb_each_text(v_counts) c where c.key < v_today_week::text and c.value::integer > 0 order by c.key desc limit (r ->> 'habitude')::integer) l;
+      s := s || jsonb_build_object('quete', jsonb_build_object('etat', 'offerte', 'but', v_n, 'depuis', v_steps), 'visite', v_day + (r ->> 'queteEcart')::integer);
+      v_events := v_events || jsonb_build_object('type', 'aventurier', 'but', v_n);
+    end if;
+    -- The next Effacé: never in a closed village, one at a time, never without a move of the player since the last one, twice in thirty days at most.
+    if a ->> 'arrive' is null and v_steps - (a ->> 'depuis')::integer >= (case when (a ->> 'faites')::integer > 0 then r ->> 'entre' else r ->> 'premiere' end)::integer then
+      v_soon := v_day + (r -> 'preavis' ->> coalesce((private.titan_village_levels(s) ->> 'tour')::integer, 0))::integer;
+      v_n := jsonb_array_length(p -> 'attaques');
+      v_soon := greatest(v_soon, (a ->> 'finie')::date + (r ->> 'ecartAttaques')::integer, (p -> 'attaques' ->> (v_n - 1))::date + (r ->> 'ecart')::integer,
+        case when v_n > 1 then (p -> 'attaques' ->> 0)::date + (r ->> 'fenetre')::integer end);
+      a := a || jsonb_build_object('arrive', v_soon);
+    end if;
+  end if;
+
+  -- The gentle price of the first damage is for that one only.
+  if not coalesce((s #>> '{degats,sansSuite}')::boolean, false) then s := s || jsonb_build_object('tarif', r -> 'reparer'); end if;
+
+  -- The villagers, always in the same order: one a day, except those who come together.
+  v_n := private.titan_village_days(s);
+  v_from := private.titan_village_weeks(s);
+  for v_one in select t.value from jsonb_array_elements(r -> 'arrivees') with ordinality t(value, n) order by t.n loop
+    if (p -> 'habitants') ? (v_one ->> 'id') then continue; end if;
+    exit when not coalesce(v_n >= (v_one ->> 'jours')::integer, false) and not coalesce(v_from >= (v_one ->> 'semaine')::integer, false);
+    exit when (p #>> array['habitants', v_one ->> 'avec']) is distinct from v_day::text and exists (select 1 from jsonb_each_text(p -> 'habitants') h where h.value = v_day::text);
+    p := jsonb_set(p, array['habitants', v_one ->> 'id'], to_jsonb(v_day));
+    v_events := v_events || jsonb_build_object('type', 'habitant', 'id', v_one -> 'id');
+  end loop;
+
+  -- An absence draws nobody: the Effacé waits, then leaves two days to the return.
+  if a ->> 'arrive' is not null and s ->> 'pause' is null then
+    select max(d) into v_last from unnest(v_every) d where d < v_day;
+    v_gap := v_day + (r ->> 'repit')::integer;
+    if v_day - v_last > (r ->> 'absence')::integer and (a ->> 'arrive')::date < v_gap then
+      a := a || jsonb_build_object('arrive', v_gap);
+      p := p || '{"dit":null}';
+    end if;
+    if p ->> 'dit' is null and v_day >= (a ->> 'arrive')::date - (r -> 'preavis' ->> private.titan_village_level(s, 'tour'))::integer then
+      p := p || jsonb_build_object('dit', v_day);
+      v_events := v_events || jsonb_build_object('type', 'annonce', 'arrive', a -> 'arrive');
+    end if;
+  end if;
+  return jsonb_build_object('etat', s || jsonb_build_object('pieces', v_coins, 'attaque', a, 'progres', p, 'jour', v_day), 'evenements', v_events);
+end;
+$function$;
+
+-- 4. One gesture, the day of the last passage. Pure: the new state and what happened, or a refusal. Mirror of agir().
+create or replace function private.titan_village_refuse(p_code text)
+returns void language plpgsql immutable set search_path = '' as $function$
+begin
+  raise exception '%', 'VILLAGE_' || p_code using errcode = '22023';
+end;
+$function$;
+create or replace function private.titan_village_apply(r jsonb, p_state jsonb, p_action jsonb)
+returns jsonb language plpgsql immutable set search_path = '' as $function$
+declare
+  s jsonb := p_state;
+  v_verb text := case when jsonb_typeof(p_action) = 'object' and jsonb_typeof(p_action -> 'v') = 'string' then p_action ->> 'v' end;
+  v_id text;
+  v_day date := (p_state ->> 'jour')::date;
+  v_week date := private.titan_village_monday(v_day);
+  v_coins integer := (p_state ->> 'pieces')::integer;
+  v_paused boolean := p_state ->> 'pause' is not null;
+  v_event jsonb;
+  v_building jsonb;
+  v_level integer;
+  v_rank integer;
+  v_steps integer;
+  v_price integer;
+  v_done integer := 0;
+  v_ok boolean;
+  v_who jsonb;
+  v_levels jsonb;
+  v_forge integer;
+  v_good boolean;
+  v_angry boolean;
+  v_force double precision;
+  v_hit double precision;
+  v_life integer;
+  v_part double precision;
+  v_notches integer;
+  v_new jsonb;
+  v_things jsonb;
+  v_name text;
+  v_order text[];
+begin
+  -- The exact shape: no unknown name, no key too many.
+  if v_verb is not null and (r -> 'fermes') ? v_verb then perform private.titan_village_refuse('FERME'); end if;
+  if v_verb is null or not (r -> 'gestes') ? v_verb
+     or exists (select 1 from jsonb_object_keys(p_action) k where k <> 'v' and not (r #> array['gestes', v_verb]) ? k) then perform private.titan_village_refuse('INCONNU'); end if;
+  if jsonb_typeof(p_action -> 'id') = 'string' then v_id := p_action ->> 'id'; end if;
+  select b.value into v_building from jsonb_array_elements(r -> 'batiments') b where b.value ->> 'id' = v_id;
+  if v_verb in ('batir', 'finir') and v_building is null
+     or v_verb = 'reparer' and p_action ? 'id' and v_building is null and v_id is distinct from 'cloture'
+     or v_verb = 'vivre' and (v_id is null or not exists (select 1 from jsonb_each(r -> 'moments') m, generate_series(1, jsonb_array_length(m.value)) k where v_id = m.key || '-' || k)) then
+    perform private.titan_village_refuse('INCONNU');
+  end if;
+  if v_verb = 'regarder' then
+    if jsonb_typeof(p_action -> 'defenses') is distinct from 'array' then perform private.titan_village_refuse('INCONNU'); end if;
+    if jsonb_array_length(p_action -> 'defenses') > 2 or exists (select 1 from jsonb_array_elements(p_action -> 'defenses') d where not (r -> 'faiblesses') @> jsonb_build_array(d.value)) then
+      perform private.titan_village_refuse('INCONNU');
+    end if;
+  end if;
+  if v_verb in ('acheter', 'rendre') then
+    v_id := case when jsonb_typeof(p_action -> 'style') = 'string' then p_action ->> 'style' end;
+    if v_id is null or not (r -> 'styles') ? v_id then perform private.titan_village_refuse('INCONNU'); end if;
+  end if;
+
+  if v_verb = 'visite' then return jsonb_build_object('etat', s, 'evenements', '[]'::jsonb); end if;
+  if v_verb = 'laisser' then
+    if jsonb_typeof(s -> 'degats') <> 'object' then perform private.titan_village_refuse('RIEN_A_REPARER'); end if;
+    return jsonb_build_object('etat', jsonb_set(s, '{degats,laisse}', 'true'), 'evenements', '[{"type":"laisser"}]'::jsonb);
+  end if;
+  if v_verb = 'vivre' then
+    if private.titan_village_moment(r, s, v_day) is distinct from v_id then perform private.titan_village_refuse('PAS_ENCORE'); end if;
+    v_name := split_part(v_id, '-', 1);
+    s := jsonb_set(s, array['progres', 'moments', v_name], jsonb_build_object('vus', coalesce((s #>> array['progres', 'moments', v_name, 'vus'])::integer, 0) + 1, 'jour', v_day));
+    return jsonb_build_object('etat', jsonb_set(s, '{progres,moment}', to_jsonb(v_day)), 'evenements', jsonb_build_array(jsonb_build_object('type', 'vivre', 'id', v_id)));
+  end if;
+
+  if v_verb = 'batir' then
+    v_level := private.titan_village_level(s, v_id);
+    if v_level >= jsonb_array_length(v_building -> 'etapes') then perform private.titan_village_refuse('FINI'); end if;
+    if v_paused then perform private.titan_village_refuse('PAUSE'); end if;
+    if coalesce((s #>> '{degats,ferme}')::boolean, false) then perform private.titan_village_refuse('ABIME'); end if;
+    if (s #>> '{attaque,arrive}')::date <= v_day then perform private.titan_village_refuse('ATTAQUE'); end if;
+    if v_level = 0 then
+      v_ok := case when jsonb_typeof(v_building -> 'ouvre') = 'null' then true
+        when (v_building -> 'ouvre') ? 'habitant' then (s #> '{progres,habitants}') ? (v_building #>> '{ouvre,habitant}')
+        else private.titan_village_level(s, v_building #>> '{ouvre,batiment}') > 0 end;
+    else
+      v_ok := (select coalesce(sum(b.value::integer), 0) from jsonb_each_text(s -> 'batiments') b) >= (r -> 'niveauxAvant' ->> v_level)::integer;
+    end if;
+    if not v_ok then perform private.titan_village_refuse('TROP_TOT'); end if;
+    if private.titan_village_days(s) <= (s #>> '{progres,etapes}')::integer then perform private.titan_village_refuse('BOUGER'); end if;
+    v_rank := coalesce((s #>> array['progres', 'poses', v_id])::integer, 0) + 1;
+    v_steps := jsonb_array_length(v_building -> 'etapes' -> v_level);
+    -- A repair left to finish is paid with the first step.
+    v_price := (v_building -> 'etapes' -> v_level ->> (v_rank - 1))::integer + case when v_rank = 1 then private.titan_village_later(r, s, v_id) else 0 end
+      + case when (s #> '{degats,choses}') ? v_id then private.titan_village_repair(r, s, v_id) else 0 end;
+    if v_coins < v_price then perform private.titan_village_refuse('PIECES'); end if;
+    v_new := jsonb_build_object('jour', v_day, 'prix', v_price, 'avant', jsonb_build_object('poses', s #> '{progres,poses}', 'batiments', s -> 'batiments', 'rafistoles', s -> 'rafistoles', 'degats', s -> 'degats', 'malus', s -> 'malus'));
+    if v_rank = 1 then
+      s := s #- array['rafistoles', v_id];
+      if s #>> '{malus,quoi}' = 'arret' and s #>> '{malus,id}' = v_id then s := s || '{"malus":null}'; end if;
+    end if;
+    if (s #> '{degats,choses}') ? v_id then
+      v_things := (s #> '{degats,choses}') - v_id;
+      s := case when jsonb_array_length(v_things) > 0 then jsonb_set(s, '{degats,choses}', v_things) else s || '{"degats":null}' end;
+    end if;
+    s := jsonb_set(s, '{progres,etapes}', to_jsonb((s #>> '{progres,etapes}')::integer + 1));
+    if v_rank = v_steps then s := jsonb_set(s, array['batiments', v_id], to_jsonb(v_level + 1)) #- array['progres', 'poses', v_id];
+    else s := jsonb_set(s, array['progres', 'poses', v_id], to_jsonb(v_rank));
+    end if;
+    return jsonb_build_object('etat', s || jsonb_build_object('pieces', v_coins - v_price, 'dernier', v_new), 'evenements',
+      jsonb_build_array(jsonb_build_object('type', 'batir', 'id', v_id, 'niveau', v_level + 1, 'etape', v_rank, 'sur', v_steps, 'prix', v_price, 'fini', v_rank = v_steps)));
+  end if;
+  if v_verb = 'annuler' then
+    if (s #>> '{dernier,jour}')::date is distinct from v_day then perform private.titan_village_refuse('TROP_TARD'); end if;
+    v_new := s #> '{dernier,avant}';
+    s := jsonb_set(s, '{progres}', (s -> 'progres') || jsonb_build_object('poses', v_new -> 'poses', 'etapes', (s #>> '{progres,etapes}')::integer - 1))
+      || (v_new - 'poses') || jsonb_build_object('dernier', null, 'pieces', v_coins + (s #>> '{dernier,prix}')::integer);
+    if private.titan_village_level(s, 'auberge') = 0 then s := s || '{"quete":null}'; end if;
+    return jsonb_build_object('etat', s, 'evenements', '[{"type":"annuler"}]'::jsonb);
+  end if;
+
+  s := s || '{"dernier":null}';
+  v_event := jsonb_build_object('type', v_verb);
+  if v_verb = 'regarder' then
+    if v_paused then perform private.titan_village_refuse('PAUSE'); end if;
+    if not coalesce((s #>> '{attaque,arrive}')::date <= v_day, false) then perform private.titan_village_refuse('PAS_ENCORE'); end if;
+    v_rank := (s #>> '{attaque,faites}')::integer + 1;
+    v_who := private.titan_village_visitor(r, (s ->> 'graine')::bigint, v_rank);
+    v_levels := private.titan_village_levels(s);
+    v_forge := coalesce((v_levels ->> 'forge')::integer, 0);
+    v_angry := coalesce(s #>> '{malus,quoi}' = 'rancune' and s #>> '{malus,id}' = v_who ->> 'id', false);
+    v_good := exists (select 1 from jsonb_array_elements(p_action -> 'defenses') with ordinality d(value, n) where d.n <= (r -> 'poses' ->> v_forge)::integer and d.value = v_who -> 'faible');
+    v_steps := (select coalesce(sum(coalesce((v_levels ->> g.id)::integer, 0)), 0) from jsonb_array_elements_text(r -> 'grands') g(id));
+    v_force := private.titan_village_round(((r #>> '{coup,0}')::integer + (r #>> '{coup,1}')::integer * v_steps) * case when (v_who ->> 'geant')::boolean then (r #>> '{coup,2}')::double precision else 1 end);
+    v_force := private.titan_village_round(v_force * case when v_angry then (r #>> '{malus,rancune,force}')::double precision else 1 end);
+    v_hit := v_force * case when v_good then 1 - (r -> 'arrete' ->> v_forge)::double precision else 1 end;
+    v_life := (r -> 'vie' ->> coalesce((v_levels ->> 'remparts')::integer, 0))::integer
+      + case when (v_who ->> 'geant')::boolean then (r ->> 'vieHabitant')::integer * (select count(*)::integer from jsonb_object_keys(s #> '{progres,habitants}')) else 0 end;
+    v_part := greatest(0, v_hit - v_life) / v_force;
+    v_notches := case when v_part <= 0 then case when (v_who ->> 'geant')::boolean then (r ->> 'traceGeant')::integer else 0 end when v_part <= 0.2::double precision then 1 when v_part <= 0.45::double precision then 2 else 3 end;
+    s := s || jsonb_build_object('attaque', jsonb_build_object('faites', v_rank, 'depuis', (s ->> 'avance')::integer + (r ->> 'bouger')::integer - (r ->> 'entre')::integer, 'arrive', null, 'finie', v_day));
+    if not (s -> 'connus') ? (v_who ->> 'id') then s := s || jsonb_build_object('connus', (s -> 'connus') || (v_who -> 'id')); end if;
+    if v_notches > 0 then
+      -- What waited still waits: the damage adds up, once for each building.
+      v_things := case when jsonb_typeof(s -> 'degats') = 'object' then s #> '{degats,choses}' else '[]' end;
+      select coalesce(array_agg(b.id order by private.titan_village_draw((s ->> 'graine')::bigint # 49734321, v_rank * 16 + b.i::integer), b.i), '{}') into v_order
+        from (select g.id, row_number() over (order by g.n) - 1 as i from jsonb_array_elements_text(r -> 'grands') with ordinality g(id, n) where private.titan_village_level(s, g.id) > 0) b;
+      select v_things || coalesce(jsonb_agg(coalesce(v_order[k], 'cloture') order by k) filter (where not v_things ? coalesce(v_order[k], 'cloture')), '[]') into v_new from generate_series(1, v_notches) k;
+      s := s || jsonb_build_object('degats', jsonb_build_object('choses', v_new, 'semaine', v_week, 'reste', private.titan_village_wait(r, s, v_new), 'ferme', true));
+    end if;
+    if v_good or v_notches = 0 then v_coins := v_coins + (r #>> '{primes,defense}')::integer; end if;
+    if v_angry then s := s || '{"malus":null}'; end if;
+    if s #>> '{malus,quoi}' = 'pacte' then s := jsonb_set(s, '{malus,vues}', to_jsonb(coalesce((s #>> '{malus,vues}')::integer, 0) + 1)); end if;
+    if not v_good and (v_who ->> 'geant')::boolean then s := private.titan_village_hinder(r, s, 'brume', v_day); end if;
+    if not v_good and not (v_who ->> 'geant')::boolean and not v_angry then s := private.titan_village_hinder(r, s, 'rancune', v_day, jsonb_build_object('id', v_who -> 'id')); end if;
+    v_event := v_event || jsonb_build_object('colere', v_angry, 'bonne', v_good, 'coup', private.titan_village_round(v_hit), 'vie', v_life, 'reste', greatest(0, private.titan_village_round(v_life - v_hit)),
+      'crans', v_notches, 'id', v_who -> 'id', 'geant', v_who -> 'geant');
+    s := jsonb_set(s, '{progres}', (s -> 'progres') || jsonb_build_object('dit', null, 'attaques',
+      (select jsonb_agg(x.value order by x.n) from (select t.value, t.n from jsonb_array_elements((s #> '{progres,attaques}') || to_jsonb(v_day)) with ordinality t(value, n) order by t.n desc limit 2) x)));
+    if v_notches > 0 and not (s #>> '{progres,abime}')::boolean then
+      -- The very first damage: one thing, at a gentle price, made new by the villagers if it is left to them.
+      v_new := jsonb_build_array(s #> '{degats,choses,0}');
+      s := jsonb_set(s, '{progres,abime}', 'true') || jsonb_build_object('tarif', (select jsonb_agg(r -> 'reparerPremiere') from jsonb_array_elements(r -> 'reparer')));
+      s := jsonb_set(s, '{degats}', (s -> 'degats') || jsonb_build_object('choses', v_new, 'sansSuite', true, 'reste', private.titan_village_wait(r, s, v_new)));
+      v_event := v_event || '{"crans":1,"premiere":true}';
+    end if;
+    v_event := v_event || jsonb_build_object('note', (select coalesce(sum(private.titan_village_repair(r, s, d.id)), 0)::integer from unnest(private.titan_village_damage(r, s)) d(id)));
+
+  elsif v_verb = 'reparer' then
+    v_order := private.titan_village_damage(r, s);
+    if cardinality(v_order) = 0 or v_id is not null and not v_id = any (v_order) then perform private.titan_village_refuse('RIEN_A_REPARER'); end if;
+    if v_id is not null then v_order := array[v_id]; end if;
+    v_price := 0;
+    foreach v_name in array v_order loop
+      v_level := private.titan_village_repair(r, s, v_name);
+      exit when v_price + v_level > v_coins;
+      v_price := v_price + v_level;
+      s := private.titan_village_mend(r, s, v_name);
+      v_done := v_done + 1;
+    end loop;
+    if v_done = 0 then perform private.titan_village_refuse('PIECES'); end if;
+    v_coins := v_coins - v_price;
+    v_event := v_event || jsonb_build_object('crans', v_done, 'prix', v_price);
+
+  elsif v_verb = 'finir' then
+    if not (s -> 'rafistoles') ? v_id then perform private.titan_village_refuse('RIEN_A_REPARER'); end if;
+    v_price := private.titan_village_later(r, s, v_id);
+    if v_coins < v_price then perform private.titan_village_refuse('PIECES'); end if;
+    v_coins := v_coins - v_price;
+    s := s #- array['rafistoles', v_id];
+    if s #>> '{malus,quoi}' = 'arret' and s #>> '{malus,id}' = v_id then s := s || '{"malus":null}'; end if;
+    v_event := v_event || jsonb_build_object('id', v_id, 'prix', v_price);
+
+  elsif v_verb = 'lever' then
+    -- A pact can be broken. A grudge waits until a place can be lit again.
+    if s #>> '{malus,quoi}' is distinct from 'pacte' then perform private.titan_village_refuse('RIEN_A_LEVER'); end if;
+    s := s || '{"malus":null}';
+    v_event := v_event || '{"quoi":"pacte","elan":0}';
+
+  elsif v_verb = 'pactiser' then
+    if v_paused then perform private.titan_village_refuse('PAUSE'); end if;
+    if private.titan_village_level(s, 'auberge') = 0 or private.titan_village_level(s, 'remparts') = 0 or not private.titan_village_may(r, s, 'pacte')
+       or v_day < (s ->> 'pacte')::date + (r #>> '{malus,pacte,ecart}')::integer then perform private.titan_village_refuse('PAS_DE_PACTE'); end if;
+    s := private.titan_village_hinder(r, s, 'pacte', v_day) || jsonb_build_object('pacte', v_day);
+
+  elsif v_verb = 'pause' then
+    if v_paused then perform private.titan_village_refuse('PAUSE'); end if;
+    s := s || jsonb_build_object('pause', v_day);
+  elsif v_verb = 'reprendre' then
+    if not v_paused then perform private.titan_village_refuse('PAS_EN_PAUSE'); end if;
+    s := jsonb_set(s || '{"pause":null}', '{progres,dit}', 'null');
+    if (s #>> '{attaque,arrive}')::date < v_day + (r #>> '{preavis,0}')::integer then s := jsonb_set(s, '{attaque,arrive}', to_jsonb(v_day + (r #>> '{preavis,0}')::integer)); end if;
+
+  elsif v_verb = 'accepter' then
+    if v_paused then perform private.titan_village_refuse('PAUSE'); end if;
+    if s #>> '{quete,etat}' is distinct from 'offerte' then perform private.titan_village_refuse('PAS_DE_QUETE'); end if;
+    s := jsonb_set(s, '{quete}', (s -> 'quete') || jsonb_build_object('etat', 'prise', 'depuis', s -> 'avance'));
+  elsif v_verb = 'refuser' then
+    if jsonb_typeof(s -> 'quete') <> 'object' then perform private.titan_village_refuse('PAS_DE_QUETE'); end if;
+    s := s || '{"quete":null}';
+
+  elsif v_verb = 'acheter' then
+    v_price := (r #>> array['styles', v_id])::integer;
+    v_level := (r -> 'etal' ->> private.titan_village_level(s, 'marche'))::integer;
+    -- The same stall for everybody, a new one each week; the colours are always there.
+    if v_id not like 'couleur-%' then
+      v_rank := (v_week - date '1970-01-01' + 3) / 7;
+      v_ok := v_level > 0 and exists (select 1 from jsonb_array_elements_text(r -> 'tournants') with ordinality t(id, n)
+        where t.id = v_id and (t.n - 1) / v_level = v_rank % ceil(jsonb_array_length(r -> 'tournants')::numeric / v_level)::integer);
+      if not v_ok then perform private.titan_village_refuse('PAS_EN_VENTE'); end if;
+    end if;
+    if (s -> 'styles') ? v_id then perform private.titan_village_refuse('DEJA_A_TOI'); end if;
+    if v_coins < v_price then perform private.titan_village_refuse('PIECES'); end if;
+    v_coins := v_coins - v_price;
+    s := jsonb_set(s, array['styles', v_id], jsonb_build_object('jour', v_day, 'prix', v_price));
+    v_event := v_event || jsonb_build_object('style', v_id, 'prix', v_price);
+  elsif v_verb = 'rendre' then
+    if not (s -> 'styles') ? v_id then perform private.titan_village_refuse('PAS_A_TOI'); end if;
+    if v_day > (s #>> array['styles', v_id, 'jour'])::date + (r ->> 'rendre')::integer or (s -> 'rendus') ? v_id then perform private.titan_village_refuse('TROP_TARD'); end if;
+    v_coins := v_coins + (s #>> array['styles', v_id, 'prix'])::integer;
+    s := (s #- array['styles', v_id]) || jsonb_build_object('rendus', (s -> 'rendus') || to_jsonb(v_id));
+  else
+    perform private.titan_village_refuse('INCONNU');
+  end if;
+  if not coalesce((s #>> '{degats,sansSuite}')::boolean, false) then s := s || jsonb_build_object('tarif', r -> 'reparer'); end if;
+  return jsonb_build_object('etat', s || jsonb_build_object('pieces', v_coins), 'evenements', jsonb_build_array(v_event));
+end;
+$function$;
+
+-- 5. The village of an account. The coins are read from the profile under its lock, given to the rules, and written back: there is no second balance.
+create or replace function private.titan_village_sessions(p_user uuid, p_today date)
+returns jsonb language sql stable security definer set search_path = '' as $function$
+  -- « cree » is the day the session was added, on the clock of the player: the village only counts what was added since it opened.
+  select coalesce(jsonb_agg(jsonb_build_object('jour', c.day, 'minutes', c.minutes, 'cree', (l.created_at at time zone z.zone)::date)), '[]')
+    from (select private.titan_user_zone(p_user) as zone) z
+    cross join private.titan_counted_sessions(p_user, (private.titan_village_monday(p_today - 120) - 1)::timestamp at time zone 'UTC', now() + interval '1 day', '-infinity') c
+    join public.training_logs l on l.id = c.log_id;
+$function$;
+
+create or replace function private.titan_village_write(p_user uuid, p_kind text, p_action_id uuid, p_action jsonb, p_told jsonb, p_state jsonb, p_before integer)
+returns void language plpgsql security definer set search_path = '' as $function$
+declare
+  v_after integer := (p_state ->> 'pieces')::integer;
+  v_kept integer;
+begin
+  update private.village_state set state = p_state - 'pieces', updated_at = now() where user_id = p_user;
+  if v_after <> p_before then
+    update public.profiles set credits = v_after where id = p_user returning credits into v_kept;
+    -- The guard of the profiles may keep the former balance without a word: then nothing of this happened.
+    if v_kept is distinct from v_after then raise exception 'VILLAGE_BALANCE' using errcode = '55000'; end if;
+  end if;
+  if p_kind = 'act' or v_after <> p_before or p_told <> '[]'::jsonb then
+    insert into private.village_events (user_id, action_id, kind, action, told, delta, balance, day)
+      values (p_user, p_action_id, p_kind, p_action, p_told, v_after - p_before, v_after, (p_state ->> 'jour')::date);
+  end if;
+end;
+$function$;
+
+-- Opens the village the first time, then reads the journal up to a day. Gives the state with its coins. The caller holds the lock of the profile.
+-- p_opened and p_seed: from a person who started without an account. Thirty days back at most, and only days that really were active count.
+create or replace function private.titan_village_turn(p_user uuid, p_day date, p_opened date default null, p_seed integer default null)
+returns jsonb language plpgsql security definer set search_path = '' as $function$
+declare
+  v_today date := private.titan_user_today(p_user);
+  v_coins integer := (select coalesce(credits, 0) from public.profiles where id = p_user);
+  v_rules jsonb;
+  v_state jsonb;
+  v_before jsonb;
+  v_turn jsonb;
+begin
+  select state into v_state from private.village_state where user_id = p_user for update;
+  if not found then
+    select rules into strict v_rules from private.village_rules order by version desc limit 1;
+    p_opened := greatest(least(coalesce(p_opened, v_today), v_today), v_today - 30);
+    v_state := ((v_rules -> 'neuve') - 'pieces') || jsonb_build_object('ouvert', p_opened, 'jour', p_opened,
+      'graine', case when p_seed >= 0 then p_seed else floor(random() * 2147483647)::integer end);
+    insert into private.village_state (user_id, state) values (p_user, v_state);
+    insert into private.village_events (user_id, kind, delta, balance, day) values (p_user, 'start', 0, v_coins, p_opened);
+  else
+    select rules into strict v_rules from private.village_rules where version = (v_state ->> 'regles')::integer;
+  end if;
+  v_before := v_state;
+  v_state := v_state || jsonb_build_object('pieces', v_coins, 'paye', (select paid_from from private.village_settings));
+  v_turn := private.titan_village_advance(v_rules, v_state, private.titan_village_sessions(p_user, v_today), least(coalesce(p_day, v_today), v_today));
+  v_state := v_turn -> 'etat';
+  if v_state - 'pieces' <> v_before or (v_state ->> 'pieces')::integer <> v_coins then
+    perform private.titan_village_write(p_user, 'day', null, '{}', v_turn -> 'evenements', v_state, v_coins);
+  end if;
+  return v_state;
+end;
+$function$;
+
+create or replace function private.titan_village_view(p_user uuid, p_state jsonb)
+returns jsonb language sql stable security definer set search_path = '' as $function$
+  select jsonb_build_object('version', 1, 'today', private.titan_user_today(p_user), 'state', p_state, 'seen', v.seen) from private.village_state v where v.user_id = p_user;
+$function$;
+
+create or replace function private.titan_village_enter()
+returns uuid language plpgsql security definer set search_path = '' as $function$
+declare u uuid := auth.uid();
+begin
+  if u is null then raise exception 'AUTH_REQUIRED' using errcode = '42501'; end if;
+  if not private.titan_flag_on('screens.village') then raise exception 'FEATURE_DISABLED' using errcode = '42501'; end if;
+  perform 1 from public.profiles where id = u and is_suspended is not true for update;
+  if not found then raise exception 'AUTH_REQUIRED' using errcode = '42501'; end if;
+  return u;
+end;
+$function$;
+
+-- 6. The three functions a player calls.
+create or replace function public.titan_village_v1(p_opened date default null, p_seed integer default null)
+returns jsonb language plpgsql security definer set search_path = '' as $function$
+declare
+  u uuid := private.titan_village_enter();
+  v_state jsonb;
+begin
+  -- Somebody who comes with gestures made without an account is not taken to today yet: the gestures, sent next, each say their day.
+  v_state := private.titan_village_turn(u, case when not exists (select 1 from private.village_state where user_id = u) then p_opened end, p_opened, p_seed);
+  return private.titan_village_view(u, v_state);
+end;
+$function$;
+
+create or replace function public.titan_village_act_v1(p_action_id uuid, p_action jsonb, p_day date default null)
+returns jsonb language plpgsql security definer set search_path = '' as $function$
+declare
+  u uuid := private.titan_village_enter();
+  v_known private.village_events;
+  v_state jsonb;
+  v_result jsonb;
+begin
+  if p_action_id is null or jsonb_typeof(p_action) is distinct from 'object' or octet_length(p_action::text) > 400 then
+    raise exception 'VILLAGE_INCONNU' using errcode = '22023';
+  end if;
+  -- The same gesture sent twice (a lost answer, an old tab) gives the same result once.
+  select * into v_known from private.village_events where user_id = u and action_id = p_action_id;
+  if found then
+    if v_known.action <> p_action then raise exception 'EVENT_CONTENT_CONFLICT' using errcode = '22023'; end if;
+    select state into strict v_state from private.village_state where user_id = u;
+    return private.titan_village_view(u, v_state || jsonb_build_object('pieces', (select coalesce(credits, 0) from public.profiles where id = u))) || jsonb_build_object('replayed', true, 'told', v_known.told);
+  end if;
+  perform private.titan_rate_limit(u, 'village_act', 600);
+  v_state := private.titan_village_turn(u, p_day);
+  v_result := private.titan_village_apply((select rules from private.village_rules where version = (v_state ->> 'regles')::integer), v_state, p_action);
+  perform private.titan_village_write(u, 'act', p_action_id, p_action, v_result -> 'evenements', v_result -> 'etat', (v_state ->> 'pieces')::integer);
+  return private.titan_village_view(u, v_result -> 'etat') || jsonb_build_object('replayed', false, 'told', v_result -> 'evenements');
+end;
+$function$;
+
+-- What has been seen on one device, joined to what the others have seen: the latest day of each small thing, the feasts, the last forty sentences. Names
+-- and dates only: a sentence is kept by its name, never by its words.
+create or replace function public.titan_village_seen_v1(p_seen jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $function$
+declare
+  u uuid := private.titan_village_enter();
+  v_old jsonb;
+  v_new jsonb := '{}';
+  v_key text;
+begin
+  if jsonb_typeof(p_seen) is distinct from 'object' or octet_length(p_seen::text) > 32768 then raise exception 'VILLAGE_INCONNU' using errcode = '22023'; end if;
+  if exists (select 1 from jsonb_object_keys(p_seen) k where k not in ('vues', 'changes', 'inedit', 'dites'))
+     or coalesce(jsonb_typeof(p_seen -> 'vues'), 'object') <> 'object' or coalesce(jsonb_typeof(p_seen -> 'changes'), 'object') <> 'object' or coalesce(jsonb_typeof(p_seen -> 'dites'), 'array') <> 'array' then
+    raise exception 'VILLAGE_INCONNU' using errcode = '22023';
+  end if;
+  select seen into v_old from private.village_state where user_id = u for update;
+  if not found then raise exception 'VILLAGE_INCONNU' using errcode = '22023'; end if;
+  perform private.titan_rate_limit(u, 'village_seen', 300);
+  foreach v_key in array array['vues', 'changes'] loop
+    if exists (select 1 from jsonb_each(coalesce(p_seen -> v_key, '{}')) x where x.key !~ '^[a-z0-9-]{1,40}$' or jsonb_typeof(x.value) <> 'string' or x.value #>> '{}' !~ '^20[0-9]{2}-[01][0-9]-[0-3][0-9]$') then
+      raise exception 'VILLAGE_INCONNU' using errcode = '22023';
+    end if;
+    v_new := v_new || jsonb_build_object(v_key, (select coalesce(jsonb_object_agg(m.key, m.day), '{}') from (
+      select x.key, max(x.day) as day from (select key, value as day from jsonb_each_text(coalesce(v_old -> v_key, '{}')) union all select key, value from jsonb_each_text(coalesce(p_seen -> v_key, '{}'))) x
+        group by x.key order by max(x.day) desc, x.key limit 400) m));
+  end loop;
+  if p_seen ->> 'inedit' !~ '^20[0-9]{2}-[01][0-9]-[0-3][0-9]$'
+     or exists (select 1 from jsonb_array_elements(coalesce(p_seen -> 'dites', '[]')) d where jsonb_typeof(d.value) <> 'string' or d.value #>> '{}' !~ '^[a-z]{1,20}/[a-z-]{1,40}/[a-z0-9]{1,10}$') then
+    raise exception 'VILLAGE_INCONNU' using errcode = '22023';
+  end if;
+  v_new := v_new || jsonb_build_object('inedit', greatest(p_seen ->> 'inedit', v_old ->> 'inedit'),
+    'dites', case when jsonb_array_length(coalesce(p_seen -> 'dites', '[]')) = 0 then coalesce(v_old -> 'dites', '[]')
+      else (select jsonb_agg(x.value order by x.n) from (select value, n from jsonb_array_elements(p_seen -> 'dites') with ordinality d(value, n) order by n desc limit 40) x) end);
+  update private.village_state set seen = v_new where user_id = u and seen <> v_new;
+  return v_new;
+end;
+$function$;
+
+-- 7. The account export keeps every previous section and adds the village.
+do $$ begin
+  if to_regprocedure('private.titan_export_extras_before_village_v1(uuid)') is null then
+    alter function private.titan_export_extras_v1(uuid) rename to titan_export_extras_before_village_v1;
+  end if;
+end $$;
+create or replace function private.titan_export_extras_v1(p_uid uuid)
+returns jsonb language sql stable security definer set search_path = '' as $function$
+  select private.titan_export_extras_before_village_v1(p_uid) || jsonb_build_object('village', jsonb_build_object(
+    'village', (select to_jsonb(s) - 'user_id' from private.village_state s where s.user_id = p_uid),
+    'events', coalesce((select jsonb_agg(to_jsonb(e) - 'user_id' - 'id' order by e.id) from private.village_events e where e.user_id = p_uid), '[]'::jsonb)));
+$function$;
+
+revoke all on function private.titan_village_event_guard(), private.titan_village_monday(date), private.titan_village_round(double precision), private.titan_village_mul(bigint, bigint), private.titan_village_draw(bigint, integer),
+  private.titan_village_level(jsonb, text), private.titan_village_levels(jsonb), private.titan_village_repair(jsonb, jsonb, text), private.titan_village_later(jsonb, jsonb, text), private.titan_village_damage(jsonb, jsonb),
+  private.titan_village_wait(jsonb, jsonb, jsonb), private.titan_village_mend(jsonb, jsonb, text), private.titan_village_weeks(jsonb), private.titan_village_days(jsonb), private.titan_village_may(jsonb, jsonb, text),
+  private.titan_village_hinder(jsonb, jsonb, text, date, jsonb), private.titan_village_visitor(jsonb, bigint, integer), private.titan_village_moment(jsonb, jsonb, date), private.titan_village_advance(jsonb, jsonb, jsonb, date),
+  private.titan_village_refuse(text), private.titan_village_apply(jsonb, jsonb, jsonb), private.titan_village_sessions(uuid, date), private.titan_village_write(uuid, text, uuid, jsonb, jsonb, jsonb, integer),
+  private.titan_village_turn(uuid, date, date, integer), private.titan_village_view(uuid, jsonb), private.titan_village_enter(), private.titan_export_extras_before_village_v1(uuid), private.titan_export_extras_v1(uuid) from public, anon, authenticated;
+revoke all on function public.titan_village_v1(date, integer), public.titan_village_act_v1(uuid, jsonb, date), public.titan_village_seen_v1(jsonb) from public, anon, authenticated;
+grant execute on function public.titan_village_v1(date, integer), public.titan_village_act_v1(uuid, jsonb, date), public.titan_village_seen_v1(jsonb) to authenticated;
+
+-- 8. The numbers, written by tools/build-village.mjs from tools/grand-jeu/. A published version never changes: a village keeps the one it began with.
+-- BEGIN GENERATED SEED (tools/build-village.mjs)
+insert into private.village_rules (version, rules) values (1, $village${"version":1,
+"neuve":{"v":1,"graine":0,"ouvert":null,"pieces":0,"premier":160,"tarif":[80,110,190,250],"isaure":null,"livre":{},"acquis":{},"comptes":{},"avance":0,"batiments":{},"chantier":null,"dernier":null,"degats":null,"attaque":{"faites":0,"depuis":0,"arrive":null,"finie":null},"connus":[],"quete":null,"visite":null,"expeditions":[],"trouvailles":0,"styles":{},"rendus":[],"pause":null,"rafistoles":{},"caravane":{"acquises":[],"livre":{},"total":0,"choisies":0,"planches":0,"renseigne":false,"voyageurs":0,"trouvailles":{}},"permis":["arret","rancune","pacte"],"malus":null,"pacte":null,"pages":0,"progres":{"poses":{},"etapes":0,"habitants":{},"attaques":[],"dit":null,"abime":false,"moments":{},"moment":null},"regles":1,"paye":null,"jour":null},
+"gestes":{"visite":[],"batir":["id"],"annuler":[],"regarder":["defenses"],"reparer":["id"],"laisser":[],"finir":["id"],"vivre":["id"],"accepter":[],"refuser":[],"acheter":["style"],"rendre":["style"],"lever":[],"pactiser":[],"pause":[],"reprendre":[]},
+"fermes":["choisir","partir","accueillir"],
+"elan":[0,6,10,12,13,14],
+"parElan":20,
+"accueil":14,
+"retard":30,
+"relecture":120,
+"actif":10,
+"joursMax":5,
+"primes":{"defense":20,"quete":60},
+"grands":["tour","remparts","auberge","forge","ecurie","infirmerie","renard","marche"],
+"batiments":[{"id":"tour","ouvre":null,"etapes":[[70],[150,150,150,130],[160,160,160,160,160,160,140]]},{"id":"remparts","ouvre":null,"etapes":[[110],[160,160,160,170],[180,180,180,180,180,180,190]]},{"id":"auberge","ouvre":null,"etapes":[[130],[160,160,160,140],[150,150,150,150,150,150,160]]},{"id":"forge","ouvre":{"habitant":"thais"},"etapes":[[160],[190,190,190,170],[190,190,190,190,190,190,160]]},{"id":"ecurie","ouvre":{"habitant":"tomaz"},"etapes":[[180],[180,180,180,160],[160,160,160,160,160,160,190]]},{"id":"infirmerie","ouvre":{"habitant":"solene"},"etapes":[[200],[170,170,170,160],[150,150,150,150,150,150,180]]},{"id":"renard","ouvre":{"batiment":"ecurie"},"etapes":[[230],[160,160,160,140],[150,150,150,150,150,150,130]]},{"id":"marche","ouvre":{"habitant":"cyprien"},"etapes":[[250],[180,180,180,180],[160,160,160,160,160,160,170]]},{"id":"four","ouvre":{"habitant":"basile"},"etapes":[[160,160]]},{"id":"moulin","ouvre":{"batiment":"four"},"etapes":[[210,210]]},{"id":"scene","ouvre":{"habitant":"maia"},"etapes":[[260,260]]}],
+"niveauxAvant":[0,2,8],
+"faiblesses":["lumiere","bruit","eau","corde"],
+"effaces":[{"id":"aube-1","faible":"bruit"},{"id":"aube-2","faible":"lumiere"},{"id":"aube-3","faible":"corde"}],
+"geantToutes":4,
+"premiere":4,
+"entre":2,
+"bouger":3,
+"ecartAttaques":7,
+"ecart":10,
+"fenetre":30,
+"preavis":[2,2,2,4],
+"absence":7,
+"repit":2,
+"vie":[30,60,90,120],
+"vieHabitant":4,
+"coup":[40,5,1.5],
+"traceGeant":1,
+"arrete":[0.5,0.6,0.6,0.7],
+"poses":[1,1,2,2],
+"reparer":[80,110,190,250],
+"reparerPremiere":80,
+"remise":[0,0.2,0.35,0.5],
+"entraide":[1,1,2,3],
+"plusTard":2,
+"plusTardMax":3,
+"queteEcart":14,
+"queteMax":3,
+"habitude":6,
+"malus":{"arret":{"jours":14},"brume":{"jours":14,"balise":2},"rancune":{"jours":28,"force":1.25},"pacte":{"jours":21,"ecart":56}},
+"semainesSans":4,
+"styles":{"couleur-1":100,"couleur-2":100,"couleur-3":100,"couleur-4":100,"couleur-5":100,"couleur-6":100,"couleur-7":100,"couleur-8":100,"couleur-9":100,"couleur-10":100,"couleur-11":100,"couleur-12":100,"renard-1":140,"renard-2":140,"renard-3":140,"renard-4":140,"renard-5":140,"renard-6":140,"renard-7":140,"renard-8":140,"sac-1":220,"sac-2":220,"sac-3":220,"sac-4":220,"sac-5":220,"sac-6":220,"pose-1":290,"pose-2":290,"pose-3":290,"pose-4":290,"pose-5":290,"pose-6":290,"pose-7":290,"pose-8":290,"cape-1":430,"cape-2":430,"cape-3":430,"cape-4":430,"cape-5":430,"cape-6":430,"cape-7":430,"cape-8":430,"tenue-1":720,"tenue-2":720,"tenue-3":720,"tenue-4":720,"tenue-5":720,"tenue-6":720},
+"etal":[0,4,6,8],
+"tournants":["renard-1","sac-1","pose-1","cape-1","tenue-1","renard-2","sac-2","pose-2","cape-2","tenue-2","renard-3","sac-3","pose-3","cape-3","tenue-3","renard-4","sac-4","pose-4","cape-4","tenue-4","renard-5","sac-5","pose-5","cape-5","tenue-5","renard-6","sac-6","pose-6","cape-6","tenue-6","renard-7","pose-7","cape-7","renard-8","pose-8","cape-8"],
+"rendre":7,
+"arrivees":[{"id":"isaure","jours":0},{"id":"joren","jours":0,"avec":"isaure"},{"id":"marthe","jours":2},{"id":"lison","jours":3},{"id":"tomaz","jours":6,"semaine":3},{"id":"ruben","semaine":4},{"id":"nine","semaine":4,"avec":"ruben"},{"id":"thais","semaine":6},{"id":"odile","semaine":11},{"id":"solene","semaine":15},{"id":"cyprien","semaine":19},{"id":"sacha","semaine":24},{"id":"basile","semaine":29},{"id":"gil","semaine":34},{"id":"maia","semaine":39},{"id":"anselme","semaine":44}],
+"moments":{"isaure":[{"avec":[]},{"avec":[]},{"avec":["joren"]},{"avec":["odile"]},{"avec":["tomaz"]},{"avec":["nine"]}],"joren":[{"avec":[]},{"avec":["marthe"]},{"avec":["lison"]},{"avec":["odile"]},{"avec":["sacha"]},{"avec":["anselme"]}],"marthe":[{"avec":[]},{"avec":["lison"]},{"avec":[]},{"avec":["solene"]},{"avec":["nine"]},{"avec":[]}],"lison":[{"avec":[]},{"avec":["joren"]},{"avec":["tomaz"]},{"avec":[]},{"avec":["basile"]},{"avec":["nine"]}],"tomaz":[{"avec":[]},{"avec":["marthe"]},{"avec":["thais"]},{"avec":["sacha"]},{"avec":["nine"]},{"avec":["thais"]}],"ruben":[{"avec":[]},{"avec":["isaure"]},{"avec":["solene"]},{"avec":["nine"]},{"avec":["gil"]},{"avec":[]}],"nine":[{"avec":["ruben"]},{"avec":["marthe"]},{"avec":["tomaz"]},{"avec":["thais"]},{"avec":["anselme"]},{"avec":["tomaz"]}],"thais":[{"avec":[]},{"avec":["joren"]},{"avec":["tomaz"]},{"avec":["solene"]},{"avec":["cyprien"]},{"avec":["maia"]}],"odile":[{"avec":[]},{"avec":["marthe"]},{"avec":["joren"]},{"avec":["basile"]},{"avec":["gil"]},{"avec":[]}],"solene":[{"avec":[]},{"avec":["tomaz"]},{"avec":["isaure"]},{"avec":["sacha"]},{"avec":["basile"]},{"avec":["nine"]}],"cyprien":[{"avec":[]},{"avec":["lison"]},{"avec":["sacha"]},{"avec":["odile"]},{"avec":["thais"]},{"avec":["nine"]}],"sacha":[{"avec":[]},{"avec":["isaure"]},{"avec":["joren"]},{"avec":["ruben"]},{"avec":["gil"]},{"avec":["nine"]}],"basile":[{"avec":[]},{"avec":["lison","isaure"]},{"avec":["cyprien"]},{"avec":["ruben"]},{"avec":["maia"]},{"avec":["anselme"]}],"gil":[{"avec":[]},{"avec":["joren"]},{"avec":["nine"]},{"avec":["cyprien"]},{"avec":["marthe"]},{"avec":["isaure"]}],"maia":[{"avec":["joren"]},{"avec":["sacha"]},{"avec":["gil"]},{"avec":["ruben"]},{"avec":["isaure"]},{"avec":[]}],"anselme":[{"avec":[]},{"avec":["joren"]},{"avec":["lison"]},{"avec":["isaure"]},{"avec":["tomaz"]},{"avec":[],"dernier":true}]},
+"momentDebut":9,
+"momentEcart":[7,8],
+"momentRepos":21}$village$::jsonb)
+  on conflict (version) do nothing;
+-- END GENERATED SEED
+
+do $titan_village_guard$
+begin
+  if has_table_privilege('authenticated', 'private.village_state', 'SELECT') or has_table_privilege('service_role', 'private.village_events', 'INSERT')
+     or has_function_privilege('anon', 'public.titan_village_v1(date, integer)', 'EXECUTE') or has_function_privilege('anon', 'public.titan_village_act_v1(uuid, jsonb, date)', 'EXECUTE')
+     or has_function_privilege('anon', 'public.titan_village_seen_v1(jsonb)', 'EXECUTE') or has_function_privilege('authenticated', 'private.titan_village_apply(jsonb, jsonb, jsonb)', 'EXECUTE') then
+    raise exception 'village privileges are not as expected';
+  end if;
+end $titan_village_guard$;
+
+notify pgrst, 'reload schema';

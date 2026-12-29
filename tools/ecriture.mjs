@@ -26,8 +26,8 @@ export const PERMIS = { Élan: ["js/textes/atlas.js", "mobile/src/i18n/messages/
 export const MOTS_PAR_PHRASE = 12;
 
 const LETTRE = /\p{L}/u;
-/** Un texte affiché, pas un identifiant : « sport-running », « data-guilde » ou « /journal?id= » n'en sont pas. */
-const affiche = (t) => LETTRE.test(t) && (/\s/.test(t.trim()) || /^[\p{Lu}\d«]/u.test(t.trim()) || /[à-ÿœ’]/i.test(t));
+/** Un texte affiché, pas un identifiant : « sport-running », « data-guilde » ou « /journal?id= » n'en sont pas, ni une liste de sports (« judo krav_maga »). */
+const affiche = (t) => LETTRE.test(t) && !/^(?=.*\w_\w)[a-z0-9_ ]+$/.test(t) && (/\s/.test(t.trim()) || /^[\p{Lu}\d«]/u.test(t.trim()) || /[à-ÿœ’]/i.test(t));
 /** Le HTML écrit dans une chaîne : on garde ce qui se voit ou se lit (texte, aria-label, placeholder, title, alt). */
 const sansBalises = (t) => {
   const dits = [...t.matchAll(/\s(?:aria-label|placeholder|title|alt)="([^"]*)"/g)].map((m) => m[1]);

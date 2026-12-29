@@ -242,6 +242,15 @@ begin
     assert r -> 'outings' = '1' and (select line is null and distance_m = 20000 from private.titan_outings where area = 'Ecrit1' and place = 'Ecrit1' and distance_m = 20000), 'v2-42: the zone takes the route back: ' || r::text;
     perform public.titan_private_zone_delete_v1((r ->> 'id')::uuid);
     delete from private.titan_feature_flags where key = 'screens.traces_amis';
+  elsif p = 'v2-43' then
+    -- The first person builds with the credits of the account, on a day they moved.
+    insert into private.titan_feature_flags(key, enabled, rollout, description) values ('screens.village', true, 100, 'essai') on conflict (key) do update set enabled = true;
+    perform rollback_test.be('1');
+    r := public.titan_village_v1();
+    r := public.titan_village_act_v1(rollback_test.who('f'), '{"v": "visite"}');
+    perform public.titan_village_seen_v1('{"vues": {"mouettes": "2027-01-04"}}');
+    assert r #> '{state,progres,habitants}' ? 'isaure', 'v2-43: the village is open: ' || r::text;
+    delete from private.titan_feature_flags where key = 'screens.village';
   end if;
 end $f$;
 
@@ -254,7 +263,7 @@ declare l record; r jsonb; n integer; t text; u text;
     "v2-28": ["titan_coach_series", "titan_coach_series_items", "titan_coach_replies", "titan_coach_board_seen"],
     "v2-31": ["atlas_state", "atlas_events", "atlas_elan"], "v2-34": ["titan_week_cheers"], "v2-35": ["atlas_state", "atlas_events", "atlas_elan"],
     "v2-38": ["titan_cairns", "titan_cairn_members", "titan_cairn_stones", "titan_cairn_shares"], "v2-39": ["titan_carnet_accounts"],
-    "v2-42": ["titan_moment_traces", "titan_place_keys"]}';
+    "v2-42": ["titan_moment_traces", "titan_place_keys"], "v2-43": ["village_state", "village_events"]}';
 begin
   for t in select jsonb_array_elements_text(kept -> p) loop
     execute format('select count(*) from private.%I', t) into n;

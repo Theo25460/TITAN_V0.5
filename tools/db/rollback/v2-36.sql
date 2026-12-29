@@ -3,7 +3,7 @@
 -- Lost: the shapes sent to friends and their answers, thirty-three days of them at most, which the constraints of before cannot hold and no screen shows
 --   any more. Every session done with one stays in the journal of its owner, with its XP.
 -- Kept: everything else. The other challenges are not touched.
--- Undo first: v2-42, v2-38. Refused as long as one of them is applied.
+-- Undo first: v2-43, v2-42, v2-38. Refused as long as one of them is applied.
 -- How: this file alone, in one call. It is one transaction: refused, it changes nothing. Afterwards the package can be applied again;
 --   supabase/release-v2-36/00-check-before.sql says ok = true once every later package is undone too.
 -- Replayed by tools/db/rollback/run.sh.

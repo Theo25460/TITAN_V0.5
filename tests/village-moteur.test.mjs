@@ -1,0 +1,101 @@
+// Le village : les modules communs au site et à l'application sont produits depuis tools/grand-jeu/. Ici, on refuse une copie en retard, une règle oubliée
+// par l'outil, et on éprouve la mince couche ajoutée aux règles : la forme des gestes, « laisser faire », les moments de vie et le lundi des pièces.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
+import { MIGRATION, MODULES, avecRegles, tout } from "../tools/build-village.mjs";
+const require = createRequire(import.meta.url), lire = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+globalThis.TitanAtlas = require("../js/core/atlas-moteur.js");
+const V = require("../js/core/village-moteur.js"), W = require("../js/core/village-vie.js"), P = require("../js/core/village-phrases.js");
+const { cle, nombre } = V, jourN = (j, n) => cle(nombre(j) + n);
+/** Une valeur, ses fonctions comprises, en texte. */
+const plat = (v) => JSON.stringify(v instanceof Function ? String(v) : v, (_, x) => (x instanceof Function ? String(x) : x));
+const code = (faire) => { try { faire(); return "ok"; } catch (e) { return e.code || e.message; } };
+/** Une partie avec une séance chaque jour donné, relue jour après jour. */
+function vivreJusqua(s, jours, bouge = () => true, geste = () => null) {
+  const seances = [];
+  for (let d = 0; d < jours; d++) {
+    const jour = jourN(s.ouvert, d);
+    if (bouge(d)) seances.push({ jour, minutes: 30, cree: jour });
+    s = V.avancer(s, seances, jour).etat;
+    for (let x = geste(s); x; x = geste(s)) s = V.agir(s, x).etat;
+  }
+  return { s, seances };
+}
+const neuf = (o = {}) => V.nouvelle({ ouvert: "2027-01-04", graine: 7, pieces: 200, ...o });
+
+test("les modules et les règles du serveur sont à jour", () => {
+  for (const [f, js] of Object.entries(tout())) assert.equal(lire(f), js, `${f} : node tools/build-village.mjs`);
+  assert.equal(avecRegles(lire(MIGRATION)), lire(MIGRATION), "node tools/build-village.mjs");
+});
+
+test("rien n'est perdu en route : chaque export des sources est dans le module, avec la même valeur", async () => {
+  const M = { ...W.M, ...P.M };
+  assert.ok(Object.keys(M).length >= 18);
+  for (const [chemin, exports] of Object.entries(M)) {
+    const source = await import(`../tools/grand-jeu/${chemin}`);
+    assert.deepEqual(Object.keys(exports).sort(), Object.keys(source).sort(), chemin);
+    for (const [nom, v] of Object.entries(source)) if (nom !== "Atlas") assert.equal(plat(exports[nom]), plat(v), `${chemin} : ${nom}`);
+  }
+  assert.ok(MODULES.every((m) => !/\b(document|window\.|fetch|localStorage|Date\.now|Math\.random)\b/.test(lire(m.fichier).replace(/typeof window[^\n]*/g, ""))), "ni page, ni réseau, ni horloge, ni hasard");
+});
+
+test("un geste a une forme exacte ; le reste est refusé, et ce qui n'est pas ouvert le dit", () => {
+  const { s } = vivreJusqua(neuf(), 1);
+  for (const x of [null, undefined, [], "batir", {}, { v: 3 }, { v: "constructor" }, { v: "batir" }, { v: "batir", id: "chateau" }, { v: "batir", id: "constructor" }, { v: "batir", id: "tour", prix: 0 }, { v: "visite", jour: "2030-01-01" }, { v: "regarder" },
+    { v: "regarder", defenses: ["feu"] }, { v: "regarder", defenses: ["eau", "eau", "eau"] }, { v: "acheter", style: "cos_card_chalk" }, { v: "vivre", id: "joren-99" }]) assert.equal(code(() => V.agir(s, x)), "INCONNU", JSON.stringify(x));
+  for (const v of V.FERMES) assert.equal(code(() => V.agir(s, { v })), "FERME", v);
+  assert.equal(code(() => V.agir(s, { v: "batir", id: "tour" })), "ok");
+});
+
+test("les pièces : rien avant leur lundi, une fois après, et jamais deux fois la même semaine", () => {
+  const quatre = (d) => d % 7 < 2; // deux jours par semaine
+  assert.equal(vivreJusqua(neuf(), 28, quatre).s.pieces, 200, "sans date, une séance donne une étape et pas de pièce");
+  assert.equal(V.M["progression/partie.mjs"].joursComptes(vivreJusqua(neuf(), 28, quatre).s), 8);
+  assert.equal(vivreJusqua(neuf({ paye: "2027-01-04" }), 28, quatre).s.pieces, 200 + 4 * 200);
+  const { s, seances } = vivreJusqua(neuf({ paye: "2027-01-18" }), 28, quatre);
+  assert.equal(s.pieces, 200 + 2 * 200, "les deux semaines d'avant ne sont pas payées");
+  // La date change après coup : ce qui est payé le reste, sans deuxième fois.
+  let t = V.avancer({ ...s, paye: "2027-01-25" }, seances, s.jour).etat;
+  assert.equal(t.pieces, s.pieces);
+  t = V.avancer({ ...t, paye: "2027-01-18" }, seances, s.jour).etat;
+  assert.equal(t.pieces, s.pieces);
+  t = V.avancer({ ...t, paye: null }, seances, s.jour).etat;
+  assert.equal(t.pieces, s.pieces);
+});
+
+test("laisser faire les habitants ne coûte rien, et l'écran ne repose plus la question", () => {
+  const faire = (s) => (s.attaque.arrive && s.attaque.arrive <= s.jour ? { v: "regarder", defenses: [] } : null);
+  let { s } = vivreJusqua(neuf(), 60, (d) => d % 2 === 0, (x) => (x.degats ? null : faire(x)));
+  for (let g = 8; !s.degats && g < 60; g++) s = vivreJusqua(neuf({ graine: g }), 40, (d) => d % 2 === 0, (x) => (x.degats ? null : faire(x))).s;
+  assert.ok(s.degats, "il faut des dégâts pour l'essai");
+  const avant = s.pieces, r = V.agir(s, { v: "laisser" }).etat;
+  assert.equal(r.pieces, avant);
+  assert.equal(r.degats.laisse, true);
+  assert.deepEqual(V.agir(r, { v: "laisser" }).etat, r, "le redire ne change rien");
+  assert.equal(code(() => V.agir(neuf(), { v: "laisser" })), "RIEN_A_REPARER");
+});
+
+test("un moment de vie se vit à son tour, une fois", () => {
+  let { s } = vivreJusqua(neuf(), 12);
+  const m = W.momentPret(s, s.jour);
+  assert.ok(m);
+  assert.equal(code(() => V.agir(s, { v: "vivre", id: "anselme-1" })), "PAS_ENCORE");
+  s = V.agir(s, { v: "vivre", id: m.id }).etat;
+  assert.equal(code(() => V.agir(s, { v: "vivre", id: m.id })), "PAS_ENCORE");
+});
+
+test("le temps du village ne recule pas, et l'ordre des habitants survit à un aller-retour par le serveur", () => {
+  const { s, seances } = vivreJusqua(neuf(), 50);
+  assert.equal(V.avancer(s, seances, "2027-01-10").etat.jour, s.jour);
+  const melange = { ...s, progres: { ...s.progres, habitants: Object.fromEntries(Object.entries(s.progres.habitants).sort()) } };
+  assert.notDeepEqual(Object.keys(melange.progres.habitants), Object.keys(s.progres.habitants));
+  assert.deepEqual(Object.keys(V.ranger(melange).progres.habitants), Object.keys(s.progres.habitants));
+});
+
+test("ce qu'on raconte au retour : une arrivée, des pièces, un Effacé annoncé, jamais un reproche", () => {
+  const a = neuf({ paye: "2027-01-04" }), b = V.avancer(a, [{ jour: "2027-01-04", minutes: 30, cree: "2027-01-04" }], "2027-01-04").etat;
+  assert.deepEqual(V.nouvelles(a, b), { arrivees: ["isaure", "joren"], gain: 160, annonce: null, quete: false, reparees: [] });
+  assert.deepEqual(V.nouvelles(b, b), { arrivees: [], gain: 0, annonce: null, quete: false, reparees: [] });
+});

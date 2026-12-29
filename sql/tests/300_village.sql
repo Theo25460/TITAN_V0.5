@@ -1,0 +1,171 @@
+-- The village on the server: closed flag, rights, one balance, the Monday of the coins, a gesture once, the day of a phone, what has been seen, the export and
+-- the deletion. The rules themselves are compared move by move with the shared module in sql/tests/300_village_parity.sql. Full rollback.
+begin;
+create or replace function pg_temp.player(p_credits integer default 200) returns uuid language plpgsql as $f$
+declare u uuid := gen_random_uuid();
+begin
+  -- The fixture writes as the server does.
+  perform set_config('request.jwt.claims', '', true);
+  insert into auth.users(id, raw_user_meta_data) values (u, '{}');
+  update public.profiles set credits = p_credits where id = u;
+  return u;
+end $f$;
+create or replace function pg_temp.session(u uuid, day date, minutes numeric, saved timestamptz default null) returns uuid language plpgsql as $f$
+declare v uuid := gen_random_uuid(); at timestamptz := least((day::timestamp + interval '10 hours') at time zone 'Europe/Paris', now()); who text := current_setting('request.jwt.claims', true);
+begin
+  perform set_config('request.jwt.claims', '', true);
+  insert into public.training_logs(id, user_id, sport, val, unit, xp, date, details, created_at)
+  values (v, u, 'yoga', minutes, 'min', 10, at, jsonb_build_object('serverReward', true, 'timezone', 'Europe/Paris', 'duration', minutes, 'effort', jsonb_build_object('minutes', minutes, 'effort_minutes', minutes)), coalesce(saved, at));
+  perform set_config('request.jwt.claims', coalesce(who, ''), true);
+  return v;
+end $f$;
+create or replace function pg_temp.as_user(u uuid) returns void language sql as $f$ select set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true) $f$;
+create or replace function pg_temp.err(q text) returns text language plpgsql as $f$ begin execute q; return 'ok'; exception when others then return sqlerrm; end $f$;
+create or replace function pg_temp.today() returns date language sql as $f$ select (now() at time zone 'Europe/Paris')::date $f$;
+create or replace function pg_temp.monday(weeks integer default 0) returns date language sql as $f$ select pg_temp.today() - (extract(isodow from pg_temp.today())::int - 1) - 7 * weeks $f$;
+create or replace function pg_temp.coins(u uuid) returns integer language sql as $f$ select credits from public.profiles where id = u $f$;
+create or replace function pg_temp.act(a jsonb, d date default null) returns jsonb language sql as $f$ select public.titan_village_act_v1(gen_random_uuid(), a, d) $f$;
+
+-- 1. Without the flag, nothing answers and nothing is written.
+do $$
+declare u uuid := pg_temp.player();
+begin
+  perform pg_temp.as_user(u);
+  assert not private.titan_flag_on('screens.village'), 'the migration opens nothing';
+  assert (select paid_from is null from private.village_settings), 'and pays nothing';
+  assert pg_temp.err('select public.titan_village_v1()') = 'FEATURE_DISABLED' and pg_temp.err('select pg_temp.act(''{"v":"visite"}'')') = 'FEATURE_DISABLED'
+    and pg_temp.err('select public.titan_village_seen_v1(''{}'')') = 'FEATURE_DISABLED', 'closed';
+  assert not exists (select 1 from private.village_state), 'no village is made';
+end $$;
+insert into private.titan_feature_flags(key, enabled, rollout, description) values ('screens.village', true, 100, 'QA') on conflict (key) do update set enabled = true, rollout = 100;
+
+-- 2. Rights: a signed-in player calls three functions and touches no table.
+do $$
+declare t text;
+begin
+  foreach t in array array['village_rules', 'village_settings', 'village_state', 'village_events'] loop
+    assert (select relrowsecurity from pg_class where oid = ('private.' || t)::regclass), 'row security on ' || t;
+    assert not has_table_privilege('authenticated', 'private.' || t, 'SELECT, INSERT, UPDATE, DELETE') and not has_table_privilege('anon', 'private.' || t, 'SELECT'), t || ' is closed';
+  end loop;
+  assert not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'private' and p.proname like 'titan_village%'
+    and (has_function_privilege('authenticated', p.oid, 'EXECUTE') or has_function_privilege('anon', p.oid, 'EXECUTE'))), 'the inner functions are closed';
+  perform set_config('request.jwt.claims', '', true);
+  assert pg_temp.err('select public.titan_village_v1()') = 'AUTH_REQUIRED', 'nobody without an account';
+  assert pg_temp.err('update private.village_settings set paid_from = date ''2027-01-05''') like '%check%', 'the coins start on a Monday';
+end $$;
+
+-- 3. Before the Monday of the coins: a day gives a step, no coin. The coins are those of the account, spent and given back there.
+do $$
+declare u uuid := pg_temp.player(); v jsonb; k uuid := gen_random_uuid(); n integer;
+begin
+  perform pg_temp.session(u, pg_temp.today(), 30);
+  perform pg_temp.as_user(u);
+  v := public.titan_village_v1();
+  assert v #>> '{state,pieces}' = '200' and pg_temp.coins(u) = 200 and v #>> '{state,paye}' is null, 'no coin for the day: ' || v::text;
+  assert (select sum(x.value::integer) from jsonb_each_text(v #> '{state,comptes}') x) = 1 and v #> '{state,progres,habitants}' ? 'joren', 'a step, and two people at the gate';
+  assert not exists (select 1 from private.village_state where user_id = u and state ? 'pieces'), 'no second balance';
+  v := public.titan_village_act_v1(k, '{"v":"batir","id":"tour"}');
+  assert v #>> '{state,batiments,tour}' = '1' and v #>> '{state,pieces}' = '130' and pg_temp.coins(u) = 130 and v #>> '{told,0,fini}' = 'true' and not (v ->> 'replayed')::boolean, 'the tower: ' || v::text;
+  -- The same gesture sent again gives the same answer once; another gesture under the same name is refused.
+  v := public.titan_village_act_v1(k, '{"v":"batir","id":"tour"}');
+  assert (v ->> 'replayed')::boolean and pg_temp.coins(u) = 130 and v #>> '{told,0,type}' = 'batir', 'sent twice, paid once';
+  assert pg_temp.err(format('select public.titan_village_act_v1(%L, %L)', k, '{"v":"annuler"}')) = 'EVENT_CONTENT_CONFLICT', 'one name, one gesture';
+  -- A refusal writes nothing.
+  n := (select count(*) from private.village_events where user_id = u);
+  assert pg_temp.err('select pg_temp.act(''{"v":"batir","id":"remparts"}'')') = 'VILLAGE_BOUGER' and pg_temp.err('select pg_temp.act(''{"v":"voler"}'')') = 'VILLAGE_INCONNU'
+    and pg_temp.err('select pg_temp.act(''{"v":"partir"}'')') = 'VILLAGE_FERME' and pg_temp.err('select pg_temp.act(''[]'')') = 'VILLAGE_INCONNU'
+    and pg_temp.err(format('select pg_temp.act(%L)', jsonb_build_object('v', 'visite', 'x', repeat('a', 500)))) = 'VILLAGE_INCONNU', 'refused';
+  assert (select count(*) from private.village_events where user_id = u) = n and pg_temp.coins(u) = 130, 'and nothing moves';
+  perform pg_temp.act('{"v":"annuler"}');
+  assert pg_temp.coins(u) = 200, 'given back';
+  assert (select sum(delta) from private.village_events where user_id = u) = 0 and (select balance from private.village_events where user_id = u order by id desc limit 1) = 200, 'the journal holds the same accounts';
+  assert pg_temp.err(format('update private.village_events set delta = 100 where user_id = %L', u)) = 'VILLAGE_JOURNAL_IS_FINAL', 'a line of the journal is never rewritten';
+end $$;
+
+-- 4. The Monday of the coins: 160, 40, 40, 20, 20. The weeks before are never paid, and a session taken back takes back what is not spent.
+do $$
+declare u uuid := pg_temp.player(0); d integer; log uuid; v jsonb;
+begin
+  perform pg_temp.session(u, pg_temp.monday(2), 30), pg_temp.session(u, pg_temp.monday(1), 30);
+  log := pg_temp.session(u, pg_temp.monday(1) + 1, 30);
+  perform pg_temp.as_user(u);
+  perform public.titan_village_v1(pg_temp.monday(2));
+  perform public.titan_village_v1();
+  assert pg_temp.coins(u) = 0, 'nothing before the date';
+  update private.village_settings set paid_from = pg_temp.monday(1);
+  v := public.titan_village_v1();
+  assert pg_temp.coins(u) = 200 and v #> '{state,livre}' = jsonb_build_object(pg_temp.monday(1), 200), 'one week of two days, the one before is not paid: ' || (v #>> '{state,livre}');
+  perform public.titan_village_v1();
+  assert pg_temp.coins(u) = 200, 'read again, paid once';
+  perform pg_temp.act('{"v":"batir","id":"auberge"}'), pg_temp.act('{"v":"batir","id":"tour"}');
+  assert pg_temp.coins(u) = 0, 'spent';
+  update public.training_logs set archived_at = now() where id = log;
+  perform public.titan_village_v1();
+  perform set_config('request.jwt.claims', '', true);
+  update public.profiles set credits = 100 where id = u;
+  perform pg_temp.as_user(u);
+  perform public.titan_village_v1();
+  assert pg_temp.coins(u) = 100 and (select state #>> '{batiments,auberge}' from private.village_state where user_id = u) = '1', 'no debt, and what is built stays';
+  -- The coins given elsewhere (a quest of the site) are the same ones.
+  assert public.titan_village_v1() #>> '{state,pieces}' = '100', 'one balance';
+  update private.village_settings set paid_from = null;
+  perform public.titan_village_v1();
+  assert pg_temp.coins(u) = 100, 'the date taken away takes nothing back';
+end $$;
+
+-- 5. Without an account first: the day it began, thirty days back at most; each gesture says its day, never before the last one seen nor after today.
+do $$
+declare u uuid := pg_temp.player(); w uuid := pg_temp.player(); v jsonb; b date := pg_temp.today() - 12;
+begin
+  perform pg_temp.session(u, b, 30, now()), pg_temp.session(u, b + 2, 30, now()), pg_temp.session(u, b + 4, 30, now());
+  perform pg_temp.as_user(u);
+  v := public.titan_village_v1(b, 4321);
+  assert v #>> '{state,ouvert}' = b::text and v #>> '{state,jour}' = b::text and v #>> '{state,graine}' = '4321', 'the village as it was: ' || v::text;
+  v := pg_temp.act('{"v":"batir","id":"tour"}', b);
+  assert v #>> '{state,jour}' = b::text, 'on the first day';
+  v := pg_temp.act('{"v":"visite"}', b + 2);
+  assert v #> '{state,progres,habitants}' ? 'marthe', 'the visit of the third day';
+  v := pg_temp.act('{"v":"visite"}', b);
+  assert v #>> '{state,jour}' = (b + 2)::text, 'the village does not go back';
+  v := pg_temp.act('{"v":"visite"}', pg_temp.today() + 300);
+  assert v #>> '{state,jour}' = pg_temp.today()::text, 'nor beyond today';
+  assert public.titan_village_v1(b - 5, 9) #>> '{state,graine}' = '4321', 'the beginning is said once';
+  perform pg_temp.as_user(w);
+  assert public.titan_village_v1(pg_temp.today() - 400) #>> '{state,ouvert}' = (pg_temp.today() - 30)::text, 'thirty days at most';
+end $$;
+
+-- 6. What has been seen: two devices join what they know, names and dates only, forty sentences at most.
+do $$
+declare u uuid := pg_temp.player(); v jsonb;
+begin
+  perform pg_temp.as_user(u);
+  assert pg_temp.err('select public.titan_village_seen_v1(''{}'')') = 'VILLAGE_INCONNU', 'no village, nothing seen';
+  perform public.titan_village_v1();
+  perform public.titan_village_seen_v1('{"vues":{"mouettes":"2027-01-04","neige":"2027-01-02"},"inedit":"2027-01-04","dites":["joren/calme/1pgjdyu"]}');
+  v := public.titan_village_seen_v1('{"vues":{"mouettes":"2027-01-03","chat":"2027-01-05"},"changes":{"fete-des-neiges":"2027-01-05"}}');
+  assert v = '{"vues":{"mouettes":"2027-01-04","neige":"2027-01-02","chat":"2027-01-05"},"changes":{"fete-des-neiges":"2027-01-05"},"inedit":"2027-01-04","dites":["joren/calme/1pgjdyu"]}', 'joined: ' || v::text;
+  assert public.titan_village_v1() -> 'seen' = v, 'and read with the village';
+  v := public.titan_village_seen_v1(jsonb_build_object('dites', (select jsonb_agg('lison/repos/a' || k) from generate_series(1, 60) k)));
+  assert jsonb_array_length(v -> 'dites') = 40 and v #>> '{dites,39}' = 'lison/repos/a60', 'the last forty';
+  assert (select bool_and(pg_temp.err(format('select public.titan_village_seen_v1(%L)', x)) = 'VILLAGE_INCONNU') from unnest(array['[]', '{"note":"moi"}', '{"vues":{"a b":"2027-01-01"}}', '{"vues":{"a":"hier"}}', '{"vues":{"a":{}}}',
+    '{"vues":[]}', '{"dites":["Bonjour tout le monde"]}', '{"dites":[3]}', '{"inedit":"demain"}', '{"changes":3}']) x), 'no free words';
+end $$;
+
+-- 7. A suspended account does nothing; the balance never goes wrong without a word; the export and the deletion.
+do $$
+declare u uuid := pg_temp.player(); x jsonb;
+begin
+  perform pg_temp.session(u, pg_temp.today(), 30);
+  perform pg_temp.as_user(u);
+  perform pg_temp.act('{"v":"batir","id":"tour"}');
+  x := private.titan_export_extras_v1(u) -> 'village';
+  assert x #>> '{village,state,batiments,tour}' = '1' and jsonb_array_length(x -> 'events') = (select count(*) from private.village_events where user_id = u) and x::text not like '%' || u || '%', 'the export: ' || left(x::text, 300);
+  perform set_config('request.jwt.claims', '', true);
+  update public.profiles set is_suspended = true where id = u;
+  perform pg_temp.as_user(u);
+  assert pg_temp.err('select public.titan_village_v1()') = 'AUTH_REQUIRED', 'suspended';
+  perform set_config('request.jwt.claims', '', true);
+  delete from auth.users where id = u;
+  assert not exists (select 1 from private.village_state where user_id = u) and not exists (select 1 from private.village_events where user_id = u), 'nothing stays after the account';
+end $$;
+rollback;
