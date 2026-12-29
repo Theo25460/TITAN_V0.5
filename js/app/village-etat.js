@@ -5,8 +5,8 @@
    Tant que le serveur ne connaît pas ces fonctions, ouvert() rend faux et l'Aventure garde son écran. */
 (function (root) {
   "use strict";
-  const CLE = "titan_village_v1", DRAPEAU = "screens.village", PAUSE = 30000, PAUSE_VU = 4000;
-  const P = () => root.TitanVillagePartie, V = () => root.TitanVillageMoteur, W = () => root.TitanVillageVie, AR = () => root.TitanVillageArbre;
+  const CLE = "titan_village_v1", DRAPEAU = "screens.village", PAUSE = 30000, PAUSE_VU = 4000, UNE_HEURE = 3600000;
+  const P = () => root.TitanVillagePartie, V = () => root.TitanVillageMoteur, W = () => root.TitanVillageVie, AR = () => root.TitanVillageArbre, C = () => root.TitanVillageCourrier;
   const compte = () => root.state?.user?.id || "", invite = (id) => String(id).startsWith("guest_");
   const encore = (c) => c.id === compte() && c.epoch === root.titanAccountTransition?.epoch && !root.titanAccountTransition?.active;
   const annoncer = (detail = {}) => root.dispatchEvent(new CustomEvent("titan:village-updated", { detail }));
@@ -126,7 +126,7 @@
     else {
       // Un village qui vient de naître se raconte depuis le début ; celui qu'un autre appareil connaît déjà, depuis aujourd'hui.
       const neuf = base.etat.ouvert === base.le && !base.etat.progres.etapes ? V().nouvelle({ ouvert: base.etat.ouvert, graine: 0, pieces: base.etat.pieces }) : base.etat;
-      garder(id, { base, file: suite?.file || [], actes: [], vu: suite ? P().joindre(suite.vu, vu) : vu, montre: suite?.montre || P().trace(neuf), ...(suite && { vuAttend: true }), arbre: AR().suivre(visiteur?.arbre) });
+      garder(id, { base, file: suite?.file || [], actes: [], vu: suite ? P().joindre(suite.vu, vu) : vu, montre: suite?.montre || P().trace(neuf), ...(suite && { vuAttend: true }), arbre: AR().suivre(visiteur?.arbre), memoire: C().suivre(visiteur?.memoire) });
     }
     bourse(id);
   }
@@ -173,6 +173,14 @@
           garder(c.id, { ...frais, arbre: AR().recu(frais.arbre, reponse, caches) });
           continue;
         }
+        const recu = C().envoi(p?.memoire);
+        if (recu) {
+          let reponse = null;
+          try { reponse = await appeler(c, "titan_village_memory_v1", { p_add: recu }); } catch (e) { if (P().verdict(e) !== "jeter") throw e; }
+          const frais = partieDe(c.id);
+          garder(c.id, { ...frais, memoire: C().recu(frais.memoire, reponse, recu) });
+          continue;
+        }
         if (lu || (p && !demandee)) break;
         // Un village neuf peut ramener ce qui a été joué sans compte : on repasse alors par la file.
         lu = true;
@@ -206,16 +214,16 @@
     return ce.promesse;
   }
 
-  /* ---------- L'arbre à souvenirs ---------- */
-  /** Avant d'ouvrir l'arbre : ce que le compte cache, et la suite de son journal du village. Le journal ne reste qu'en mémoire. Lève si rien n'a jamais été
+  /* ---------- La mémoire du village : l'arbre, le courrier, l'album ---------- */
+  /** Ce que le compte cache et ce qu'il a reçu, puis la suite de son journal du village. Le journal ne reste qu'en mémoire. Lève si rien n'a jamais été
       lu ici : un souvenir caché ailleurs ne doit pas réapparaître. */
-  async function lireArbre() {
+  async function lireMemoire() {
     const c = { id: compte(), epoch: root.titanAccountTransition?.epoch };
     if (invite(c.id)) return;
     await pousser();
     try {
       const reponse = await appeler(c, "titan_village_memory_v1", {}), p = partieDe(c.id);
-      garder(c.id, { ...p, arbre: AR().recu(p.arbre, reponse) });
+      garder(c.id, { ...p, arbre: AR().recu(p.arbre, reponse), memoire: C().recu(p.memoire, reponse) });
       let suite = { lignes: journal?.id === c.id ? journal.lignes : [], fini: false };
       while (!suite.fini) suite = AR().page(suite.lignes, await appeler(c, "titan_village_journal_v1", { p_after: suite.lignes.length, p_limit: 200 }));
       journal = { id: c.id, lignes: suite.lignes };
@@ -227,7 +235,7 @@
     if (!p) return null;
     return AR().entree({
       lignes: journal?.id === id ? journal.lignes : null, etat: v.etat, changes: p.vu.changes, seances: root.TitanData?.logs?.() || [], jour: v.jour, masques: p.arbre?.masques || [],
-      complet: invite(id) || root.titanHistoryCoverageOf?.(id)?.complete === true, nomDuSport: (s) => root.TitanSports.label(s),
+      complet: complet(id), pages: album().filter((x) => x.ouverte).map((x) => x.jour), nomDuSport: (s) => root.TitanSports.label(s),
     });
   }
   /** Cacher un souvenir, ou en remettre : cela suit le compte. */
@@ -238,12 +246,75 @@
     if (!invite(id)) pousser();
   }
 
+  const complet = (id) => invite(id) || root.titanHistoryCoverageOf?.(id)?.complete === true;
+  /** Ce que lisent les règles du courrier et de l'album, ou null. Une séance n'y donne ni note, ni ressenti, ni cœur, ni lieu.
+      Sans le journal du village, une lettre paraîtrait fausse : « complet » est alors faux, et elle attend. */
+  function dossier() {
+    const id = compte(), v = vue(), p = v && partieDe(id);
+    if (!p || !root.TitanVillageLettres) return null;
+    return {
+      jour: v.jour, memoire: p.memoire, complet: complet(id) && (invite(id) || journal?.id === id), seances: (root.TitanData?.logs?.() || []).map(root.TitanVillagePhrases.seanceDeTitan).filter(Boolean),
+      v: C().village({ etat: v.etat, lignes: journal?.id === id ? journal.lignes : null, changes: p.vu.changes }), annonces: annonces(),
+    };
+  }
+  /** Les annonces déjà lues sur cet appareil, celles qui sont en cours maintenant. */
+  function annonces() {
+    const la = partieDe(compte())?.annonces;
+    return C().annonces(la?.lignes, { maintenant: Date.now(), decale: new Date().getTimezoneOffset() });
+  }
+  /** Relues une fois par heure au plus. Une panne garde les dernières connues. */
+  async function lireAnnonces() {
+    const c = { id: compte(), epoch: root.titanAccountTransition?.epoch }, le = partieDe(c.id)?.annonces?.le;
+    if (!root.titanClient?.from || (le <= Date.now() && Date.now() - le < UNE_HEURE)) return;
+    const { data, error } = await root.titanClient.from("announcements").select("*").eq("is_active", true).order("starts_at", { ascending: false }).limit(40);
+    if (error || !Array.isArray(data) || !encore(c) || !partieDe(c.id)) return;
+    garder(c.id, { ...partieDe(c.id), annonces: { le: Date.now(), lignes: data } });
+  }
+  /** Ce que la boîte annonce sans rien relire : combien de courriers pas encore ouverts. */
+  const courriersNeufs = () => { const p = partieDe(compte()); return (p?.neufs?.n || 0) + annonces().filter((a) => a.boite && !p?.memoire?.vus.includes(a.id)).length; };
+  /** Fait arriver le courrier du jour : la lettre, le bilan du mois fini. Une fois par jour, ou quand un habitant arrive ; « tout » : la personne ouvre sa boîte.
+      textes : charge les règles et les mots, à la demande. Ne lève que si « tout » est demandé et que rien n'est lisible. */
+  async function relever(textes, { tout = false } = {}) {
+    const c = { id: compte(), epoch: root.titanAccountTransition?.epoch }, v = vue(), cle = v && `${v.jour} ${Object.keys(v.etat.progres.habitants).length} ${complet(c.id)}`;
+    if (!v) return;
+    await lireAnnonces().catch(() => {});
+    const p = encore(c) && partieDe(c.id);
+    if (!p) return;
+    if (!tout && p.neufs?.cle === cle) { annoncer(); return; }
+    try {
+      await Promise.all([textes(), journal?.id === c.id && p.neufs?.cle === cle ? null : lireMemoire(), root.titanConvalescence?.()]);
+    } catch (e) { if (tout) throw e; return; }
+    const d = encore(c) && dossier();
+    if (!d) return;
+    const neufs = invite(c.id) ? {} : C().duJour({ ...d, sansRepos: Boolean(root.TitanConvalescence?.depuis()) });
+    garder(c.id, { ...partieDe(c.id), memoire: C().ajouter(d.memoire, neufs, { compte: !invite(c.id) }) });
+    garder(c.id, { ...partieDe(c.id), neufs: { cle, n: courrier().filter((x) => x.neuf && x.genre !== "annonce").length } });
+    annoncer();
+    if (neufs.lettres || neufs.bilans) pousser();
+  }
+  const courrier = () => { const d = dossier(); return d ? C().courrier(d) : []; };
+  const album = () => { const d = dossier(); return d && !invite(compte()) ? C().album(d) : []; };
+  /** Range dans la mémoire du village, puis l'envoie : une réponse à une lettre, une page ouverte, une phrase longue entendue. */
+  function retenir(neufs) {
+    const id = compte(), p = partieDe(id);
+    if (!p) return;
+    try { garder(id, { ...p, memoire: C().ajouter(p.memoire, neufs, { compte: !invite(id) }) }); } catch { return; }
+    if (!invite(id)) pousser();
+  }
+  /** Un courrier ouvert. */
+  function courrierVu(nom) {
+    const id = compte(), p = partieDe(id);
+    if (!p || p.memoire?.vus.includes(nom)) return;
+    try { garder(id, { ...p, memoire: C().voir(p.memoire, [nom]), ...(p.neufs && !nom.startsWith("annonce/") && { neufs: { ...p.neufs, n: Math.max(0, p.neufs.n - 1) } }) }); } catch { return; }
+    annoncer();
+  }
+
   root.addEventListener?.("online", () => { if (ouvert()) relire(); });
   root.addEventListener?.("titan:history-updated", () => { memo = null; if (ouvert() && demande) relire(); });
   root.addEventListener?.("titan:account-changing", () => { memo = null; memoire = null; journal = null; statut = "attente"; demande = false; clearTimeout(minuterie); clearTimeout(minuterieVu); });
   root.addEventListener?.("titan:account-changed", () => { memo = null; absente = false; });
   root.addEventListener?.("storage", (e) => { if (e.key === `${CLE}:${compte()}`) { memo = null; annoncer(); } });
 
-  root.TitanVillageEtat = { DRAPEAU, ouvert, vue, raconte, aVoir, aVu, agir, relire, lireArbre, entreeArbre, cacher, seances, aujourdhui, statut: () => statut };
+  root.TitanVillageEtat = { DRAPEAU, ouvert, vue, raconte, aVoir, aVu, agir, relire, lireMemoire, entreeArbre, relever, courrier, courriersNeufs, courrierVu, album, retenir, annonces, dossier, cacher, seances, aujourdhui, statut: () => statut };
   if (typeof module !== "undefined") module.exports = root.TitanVillageEtat;
 })(typeof window === "undefined" ? globalThis : window);

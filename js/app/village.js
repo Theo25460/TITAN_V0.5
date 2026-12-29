@@ -275,7 +275,7 @@
     const moi = (arbre = { dernier: "", la: false, minuterie: 0, sortir: () => {} }), encore = () => arbre === moi && hote;
     try {
       mots ||= new Promise((ok, non) => { const s = document.createElement("script"); s.src = SOUVENIRS; s.onload = ok; s.onerror = () => { mots = null; s.remove(); non(new Error("reseau")); }; document.head.append(s); });
-      await Promise.all([mots, E().lireArbre()]);
+      await Promise.all([mots, E().lireMemoire()]);
     } catch { if (encore()) { arbre = null; UI.message({ texte: T("arbre.non") }); } return; }
     if (!encore()) return;
     moi.sortir = UI.empiler({ fermer: () => finArbre(), vivante: () => arbre === moi });
