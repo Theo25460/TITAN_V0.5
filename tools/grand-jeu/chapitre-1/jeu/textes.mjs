@@ -7,7 +7,7 @@ export const T = {
   efface: ["Personne n’est revenu. Alors plus personne n’a marché.", "Un chemin vide s’efface. Les couleurs partent en premier."],
   bete: ["Ne bouge pas. Celui‑là ne fait que passer.", "On l’a oublié. Il cherche qui s’en souvient."],
   atlas: ["Tu as l’Atlas. Alors il en reste un.", "Pose ton sac. On va commencer petit."],
-  feu: ["Le feu, d’abord. On souffle, mais pas trop fort."],
+  feu: ["Le feu, d’abord. On souffle."],
   feuApres: ["Voilà. On nous verra de loin.", "J’espère que c’est une bonne nouvelle."],
   puits: ["Le puits, maintenant. Pour bâtir, il faut de l’Élan.", "Tiens, quatre. C’est tout ce qui me restait."],
   puitsApres: ["De l’eau. J’avais oublié le bruit que ça fait."],
