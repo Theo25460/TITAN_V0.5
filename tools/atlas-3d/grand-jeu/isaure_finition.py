@@ -148,7 +148,7 @@ def affiner_capuche(d):
     tete = W[:, i_('head')] > .45
     hood = cape & (tete[F].sum(1) >= 2)
     long = np.max([np.linalg.norm(V[F[:, i]] - V[F[:, j]], axis=1) for i, j in ((0, 1), (1, 2), (2, 0))], 0)
-    hood &= long > .034                                                        # les petits triangles sont déjà assez fins
+    hood &= (long > .034) & (V[F][..., 1].min(1) < np.quantile(V[np.flatnonzero(P == CAPE)[tete[P == CAPE]], 1], .60))                                                        # les petits triangles sont déjà assez fins
     m, neufs = {}, []
 
     def milieu(a, b):
@@ -205,6 +205,27 @@ def affiner_capuche(d):
         X = X + (.5 if t % 2 == 0 else -.52) * w[:, None] * (M @ X - X)
     d['corps_V'][k] = X[inv]
     print('capuche :', int(hood.sum()), 'triangles recoupés,', len(Fn) - len(F), 'de plus, drap à', round(float(np.median(e)) * 1000, 1), 'mm')
+
+
+def sous_les_cheveux(d, H, Fh):
+    """Le cuir chevelu que les cheveux couvrent de toutes parts ne se voit jamais : on le retire."""
+    from mathutils.bvhtree import BVHTree
+    V, F = d['tete_V'], d['tete_F']
+    B = BVHTree.FromPolygons(H.tolist(), Fh.tolist())
+    c = np.median(H, 0)
+    couvert = np.zeros(len(V), bool)
+    for i in np.flatnonzero((d['tete_W'][:, i_('head')] > .95) & (np.linalg.norm(V - c, axis=1) < .16)):
+        u = V[i] - c
+        l = np.linalg.norm(u)
+        u /= l
+        a = np.cross(u, [1, 0, 0]) if abs(u[0]) < .8 else np.cross(u, [0, 1, 0])
+        a /= np.linalg.norm(a)
+        b = np.cross(u, a)
+        # visible de nulle part : on regarde tout autour, jusqu'à 60 degrés
+        couvert[i] = l > .05 and all(B.ray_cast((V[i] - u * .004).tolist(), (u + t * (a * math.cos(q) + b * math.sin(q))).tolist(), .06)[0] is not None for t, q in [(0, 0)] + [(1.7, k * TAU / 8) for k in range(8)] + [(.7, k * TAU / 8) for k in range(8)])
+    oter = couvert[F].all(1)
+    d['tete_F'] = F[~oter]
+    print('crâne caché par les cheveux :', int(oter.sum()), 'triangles', flush=True)
 
 
 def loger(d, V, H):
@@ -749,6 +770,11 @@ def coudre(d, LB, TB):
     couvert |= ft & (ce[..., 0].min(1) > x0_ + .012) & (ce[..., 0].max(1) < x1_ - .012) & (ce[..., 2].min(1) > .660) & (ce[..., 1].max(1) < .0) & (ce[..., 1].min(1) > -.24) & (W[F].sum(1)[:, [i_(f'{q_}_{k}') for q_ in ('upper_arm', 'forearm', 'forearm_twist', 'hand') for k in 'LR']].sum(1) < .3)
     print('chemise sous le gilet :', int(couvert.sum()), 'triangles')
     oter |= couvert
+    # le dos du gilet et de la chemise : la cape le couvre toujours
+    ce = V[F]
+    dos = np.isin(P[F[:, 0]], (GILET, TEE)) & (ce[..., 1].min(1) > .045) & (np.abs(ce[..., 0]).max(1) < .125) & (ce[..., 2].max(1) < 1.02) & (ce[..., 2].min(1) > V[P == CEINTURE][:, 2].mean() + .012)
+    print('dos caché par la cape :', int(dos.sum()), 'triangles')
+    oter |= dos
     # plus de chemise sous la ceinture
     zc_ = V[P == CEINTURE][:, 2].mean()
     c = V[F].mean(1)

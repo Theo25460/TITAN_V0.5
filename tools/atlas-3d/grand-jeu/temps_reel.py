@@ -673,8 +673,10 @@ def assembler(G, c, petit='', debout=None):
     Fi.affiner_capuche(d)
     Lh, Th = LB[ih], TB[ih] - LB[ih] @ c.tete['head']
     q = lambda x: (x - Th) @ Lh
-    d['cheveux_V'] = Fi.nappes(q(d['h_cheveux'][:, :3]).reshape(int(d['n_cheveux']), -1, 3), q(d['tete_V']), d['tete_F'])[0] @ Lh.T + Th
+    Hn = Fi.nappes(q(d['h_cheveux'][:, :3]).reshape(int(d['n_cheveux']), -1, 3), q(d['tete_V']), d['tete_F'])
+    d['cheveux_V'] = Hn[0] @ Lh.T + Th
     Fi.loger(d, d['corps_V'], d['cheveux_V'])
+    Fi.sous_les_cheveux(d, d['cheveux_V'], Hn[3])
     Fi.reboucher(d)
     Fi.assouplir(d)
     Fi.ourler(d)
@@ -868,7 +870,7 @@ def assembler(G, c, petit='', debout=None):
 
     A2 = cartes(d['h_echappees'], int(d['n_echappees']), 16, 9, .0050, 7, ctr, lambda S: np.ones(len(S), bool), 2, 12)
     np.save(dossier('pieces.npy'), Fi.pieces(d))
-    Vn, Nn, Un, Fn = Fi.nappes(He, tetes(V), F)
+    Vn, Nn, Un, Fn = Hn
     demi = lambda u_: u_ * [.5, 1]
     Vh, Nh, Uh = np.concatenate([A2[0], Vn @ Lh.T + Th]), np.concatenate([A2[1], Nn @ Lh.T]), np.concatenate([demi(A2[2]), Un])
     Fh = np.concatenate([A2[3], Fn + len(A2[0])])
