@@ -15,7 +15,8 @@ export class Toits {
   abimer(n, vite) { const s = this.jeu.l.sites[n], t = this.trous[n]; if (s.abime) return false; s.abime = true; s.bord = s.laisse = false; t.uRefait.value.set(0, 0); this.peindre(n, t.perce); this.reps[n].tomber(vite); return true; }
   peindre(n, mat) { const o = this.jeu.l.sites[n].la; o.material = mat; for (const q of o.children) if (q.isMesh) q.material = mat; }
   vue(n) { const { x, z, zoom } = this.reps[n].plan.vue; return [x, z, zoom]; }
-  reparer(n, fin) { this.reps[n].commencer(this.jeu.l.sites[n].bord, fin); }
+  // large : plusieurs toits à la fois, la vue ne va pas sur celui-ci
+  reparer(n, fin, large) { this.reps[n].commencer(this.jeu.l.sites[n].bord, fin, large); }
   // le toit est refait ; « bord » : par les habitants, avec ce qu'ils avaient, en attendant mieux
   guerir(n, bord) { const s = this.jeu.l.sites[n], t = this.trous[n]; s.abime = false; s.bord = !!bord; t.uRefait.value.set(1, bord); this.peindre(n, bord ? t.perce : t.sain); if (bord) this.reps[n].attendreNeuf(); }
   // dresser : le mât de levage se met en place quand personne ne regarde

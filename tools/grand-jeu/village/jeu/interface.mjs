@@ -1,6 +1,6 @@
 // Ce que l'on lit : le compteur de pièces, le bouton d'essai de la séance, les étiquettes posées sur les ruines, la fiche d'un bâtiment.
 import { Vector3 } from "../../chapitre-1/lib/three.mjs"; import { appuis } from "./doigts.mjs";
-import { NOMS, VIE, T, ABIME as A, VAGUE as D, vignette } from "./textes.mjs"; import { FICHES } from "./batiments.mjs"; import { PIEGES as PRIX } from "./vagues.mjs";
+import { NOMS, VIE, T, ABIME as A, VAGUE as D, vignette } from "./textes.mjs"; import { FICHES } from "./batiments.mjs"; import { PIEGES as PRIX, EQUIPE } from "./vagues.mjs";
 const el = (h) => { const d = document.createElement("div"); d.innerHTML = h.trim(); return d.firstElementChild; };
 export const PIECE = `<svg class="piece" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#B97A1E"/><circle cx="12" cy="11.2" r="10.3" fill="#F4BB54"/><circle cx="12" cy="11.2" r="7.6" fill="none" stroke="#C98B2C" stroke-width="1.3"/><path d="M12 5.6l4.6 8.8h-2.7L12 10.6l-1.9 3.8H7.4z" fill="#8A5510"/></svg>`;
 // le doigt qui montre le premier geste, dessiné ici : il touche, une onde part
@@ -33,8 +33,8 @@ export class Interface {
   // qui arrive, ce que l'on risque, et les pièges que l'on peut poser avant de lancer. Chaque piège dit ce qu'il change et ce qu'il coûte ; la ligne du risque suit le choix
   ouvrirAttaque() {
     const v = this.partie.vague, w = v.prevu, garde = !v.garde ? "feu" : v.vil.batiments.remparts ? "deux" : "tour", f = this.fiche, la = this.ouverte === "attaque"; this.ouverte = "attaque"; this.qui = null; this.annonce.hidden = true; this.cacherDoigt(); this.r.classList.add("fiche-ouverte"); f.className = "fiche petite attaque" + (la ? " la" : "");
-    const boutons = Object.keys(PRIX).map((n) => { const mis = v.poses.includes(n), k = v.sert(n); return `<button class="piege${mis ? " pris" : ""}" type="button" data-n="${n}" aria-pressed="${mis}"${v.pose(n) ? "" : " disabled"}>${PIEGE[n]}<b>${D.pieges[n]}</b><span class="cout">${PIECE}<i>${PRIX[n].prix}</i></span><span class="mis">${D.choisi}</span><small>${mis ? D.bat(v.retient(n)) : k ? D.bat(k) : D.inutile}</small></button>`; }).join("");
-    f.innerHTML = `<div class="dit"><h2>${D.arrive(w.ombres, w.grande)}</h2><p>${D.risque(w.ombres, w.vus, v.casses, garde, v.poses.length > 0)}</p></div>${v.poses.length || Object.keys(PRIX).some((n) => v.sert(n) > 0) ? `<div class="pieges">${boutons}</div>` : ""}<button class="bouton lancer" type="button">${D.lancer}</button><button class="fermer" type="button" aria-label="${T.fermer}">${CROIX}</button>`;
+    const boutons = Object.keys(PRIX).map((n) => { const mis = v.poses.includes(n), k = v.sert(n); return `<button class="piege${mis ? " pris" : ""}" type="button" data-n="${n}" aria-pressed="${mis}"${v.pose(n) ? "" : " disabled"}>${PIEGE[n]}<b>${D.pieges[n]}</b><span class="cout">${PIECE}<i>${PRIX[n].prix}</i></span><span class="mis">${D.choisi}</span><small>${D.sauve(k)}</small></button>`; }).join("");
+    f.innerHTML = `<div class="dit"><h2>${D.arrive(w.ombres, w.grande)}</h2><p>${D.risque(w, w.choses.length, garde, v.poses.length > 0)}</p></div>${v.poses.length || Object.keys(PRIX).some((n) => v.sert(n).affaiblit) ? `<div class="pieges">${boutons}</div>` : ""}<button class="bouton lancer" type="button">${D.lancer}</button><button class="fermer" type="button" aria-label="${T.fermer}">${CROIX}</button>`;
     f.hidden = false; f.querySelector(".fermer").onclick = () => this.fermer(); f.querySelector(".lancer").onclick = () => v.lancer(); for (const b of f.querySelectorAll(".piege")) b.onclick = () => v.piege(b.dataset.n);
   }
   // pour l'essai seulement : voir une vague tout de suite, à trois tailles
@@ -44,11 +44,17 @@ export class Interface {
     f.hidden = false; f.querySelector(".fermer").onclick = () => this.fermer(); for (const b of f.querySelectorAll("[data-k]")) b.onclick = () => this.partie.essayer(+b.dataset.k);
   }
   // un bâtiment abîmé : payer pour le réparer, ou laisser faire. Les deux choix et leur prix se montrent ensemble, avant tout appui
-  // bilan : après une attaque, la même fiche commence par ce qui s'est passé
-  ouvrirAbime(n, bord, bilan) {
-    const prix = this.partie.vague.prix(n), plus = this.l.sites[n].neuf, reste = this.partie.pieces - prix, [titre, dit] = bilan || (bord ? A.bord : A.abime)[n], laisse = this.l.sites[n].laisse; this.ouverte = n; this.qui = null; this.annonce.hidden = true; this.r.classList.add("fiche-ouverte"); const f = this.fiche; f.className = bilan ? "fiche petite bilan" : "fiche";
-    f.innerHTML = `${bilan ? "" : `<img src="${vignette(n, this.l.sites[n].niveau, bord ? "bord" : "abime")}" alt="${bord ? FICHES[n].nom : A.image[n]}" width="132" height="132">`}<div class="dit"><h2>${titre}</h2><p>${dit}</p></div><p class="compte"><span class="prix">${PIECE}<b>${prix}</b> ${T.pieces}</span><span class="reste">${reste < 0 ? (this.partie.plein ? T.manquePlein : T.manque)(-reste) : T.reste(reste)}</span></p><button class="bouton construire" type="button"${reste < 0 ? " disabled" : ""}>${bilan ? D.reparer(n) : bord ? A.neuf : A.reparer}</button>${bord || laisse ? "" : `<button class="laisser" type="button"><b>${A.laisser}</b>${A.laisserDit(plus)}</button>`}<button class="fermer" type="button" aria-label="${T.fermer}">${CROIX}</button>`;
-    f.hidden = false; f.querySelector(".fermer").onclick = () => this.fermer(); f.querySelector(".construire").onclick = () => this.partie.reparer(n); const q = f.querySelector(".laisser"); if (q) q.onclick = () => (bilan ? this.partie.laisserTout() : this.partie.laisser(n));
+  ouvrirAbime(n, bord) {
+    const { partie: p } = this, s = this.l.sites[n], [titre, dit] = (bord ? A.bord : A.abime)[n]; this.reparation({ n, titre, dit, prix: p.vague.prix(n), bouton: bord ? A.neuf : A.reparer, laisser: bord || s.laisse ? null : A.laisserDit(s.neuf), image: `<img src="${vignette(n, s.niveau, bord ? "bord" : "abime")}" alt="${bord ? FICHES[n].nom : A.image[n]}" width="132" height="132">`, payer: () => p.reparer(n), laisse: () => p.laisser(n) });
+  }
+  // après une attaque : ce qui s'est passé, et un seul bouton pour réparer tout ce que les pièces permettent
+  ouvrirBilan(titre, dit) {
+    const { partie: p } = this, tous = p.abimes, { L, prix } = p.payables, Q = L.length ? L : tous.slice(0, 1), plus = tous.reduce((a, n) => a + this.l.sites[n].neuf, 0); this.reparation({ n: tous[0], titre, dit, prix: L.length ? prix : p.vague.prix(Q[0]), bouton: D.reparer(Q, tous.length), laisser: tous.length > 1 ? A.laisserTous(Math.ceil(tous.length / EQUIPE), plus) : A.laisserDit(plus), payer: () => p.reparerTout(), laisse: () => p.laisserTout() });
+  }
+  reparation({ n, titre, dit, prix, bouton, laisser, image, payer, laisse }) {
+    const reste = this.partie.pieces - prix, f = this.fiche; this.ouverte = n; this.qui = null; this.annonce.hidden = true; this.r.classList.add("fiche-ouverte"); f.className = image ? "fiche" : "fiche petite bilan";
+    f.innerHTML = `${image || ""}<div class="dit"><h2>${titre}</h2><p>${dit}</p></div><p class="compte"><span class="prix">${PIECE}<b>${prix}</b> ${T.pieces}</span><span class="reste">${reste < 0 ? (this.partie.plein ? T.manquePlein : T.manque)(-reste) : T.reste(reste)}</span></p><button class="bouton construire" type="button"${reste < 0 ? " disabled" : ""}>${bouton}</button>${laisser ? `<button class="laisser" type="button"><b>${A.laisser}</b>${laisser}</button>` : ""}<button class="fermer" type="button" aria-label="${T.fermer}">${CROIX}</button>`;
+    f.hidden = false; f.querySelector(".fermer").onclick = () => this.fermer(); f.querySelector(".construire").onclick = payer; const q = f.querySelector(".laisser"); if (q) q.onclick = laisse;
   }
   // un bâtiment : ce que la prochaine étape apporte et coûte ; ou, quand rien n'est possible aujourd'hui, une phrase qui dit pourquoi
   ouvrir(n) {

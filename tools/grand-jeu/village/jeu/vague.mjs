@@ -24,12 +24,12 @@ export class Vague {
   get occupe() { return this.enCours || !!this.toits.enCours; }
   aller(e) { this.etape = e; this.t = 0; }
   // le village tel que le calcul le voit. Un bâtiment en travaux ne s'abîme pas. Pour l'essai, un village prêté (3, 12 ou 38 monstres)
-  get village() { const b = {}; const S = this.jeu.l.sites, D_ = Object.keys(FICHES).filter((n) => FICHES[n].trou && S[n].bati && !S[n].etape); for (const n in S) if (n !== "puits" && S[n].bati) b[n] = S[n].niveau; return { graine: 7, n: this.n, premiere: !this.dejaAbime, batiments: b, ...ESSAIS[this.essai], dessines: D_ }; }
+  get village() { const b = {}; const S = this.jeu.l.sites, D_ = Object.keys(FICHES).filter((n) => FICHES[n].trou && S[n].bati && !S[n].etape); for (const n in S) if (n !== "puits" && S[n].bati) b[n] = S[n].niveau; return { graine: 7, n: this.n, premiere: !this.dejaAbime, batiments: b, ...ESSAIS[this.essai], dessines: D_, deja: Object.keys(S).filter((n) => S[n].abime) }; }
   preter(k) { this.essai = k; if (["loin", "reste"].includes(this.etape)) { this.etape = "loin"; this.touches = []; this.pieges.ranger(); this.fracas?.ranger(); } return this.charger(); }
   // une semaine plus tard, une autre attaque
   suivante() { if (this.etape !== "reste") return; if (!this.essai) this.n++; this.essai = null; this.etape = "loin"; this.touches = []; this.pieges.ranger(); this.fracas?.ranger(); }
-  // EXEMPLE, seulement pour l'essai : la session de progression prépare les vrais nombres. En attendant, chaque monstre qui n'est pas battu casse un bâtiment, tant qu'il en reste ; la tour ne casse pas, elle éclaire
-  calculer(poses) { const pr = prevision(this.vil, poses); if (!this.essai || this.vil.premiere) return pr; const L = [...new Set([...pr.choses, ...this.vil.dessines])].filter((n) => n !== "tour" && n !== "cloture"); return { ...pr, choses: L.slice(0, pr.vus) }; }
+  // ce qui arrivera avec ces pièges. La clôture n'a pas encore d'image abîmée : on ne la compte pas
+  calculer(poses) { const pr = prevision(this.vil, poses), coups = pr.coups.filter((c) => this.vil.dessines.includes(c.chose)); return { ...pr, coups, choses: coups.map((c) => c.chose) }; }
   // ------------------------------------------------------------------ la fiche : qui arrive, ce que l'on risque, ses pièges
   commencer() {
     const { i, h } = this.jeu; this.vil = this.village; this.poses = []; this.prevu = this.calculer([]); this.garde = !!this.jeu.l.sites.tour.bati; if (!this.pieges.la) this.pieges.poser(); this.bruits.charger(); this.monde = h.tous.filter((p) => !p.absent); this.aller("fiche"); this.rassembler(); i.ouvrirAttaque();
@@ -37,11 +37,10 @@ export class Vague {
   // on ferme la fiche sans lancer : chacun retourne à ce qu'il faisait, et la fiche reviendra
   remettre() { if (this.etape !== "fiche") return; this.etape = "loin"; this.refuge.ouvrir(false); this.jeu.vie.liberer(this.monde.map((p) => p.nom)); this.jeu.patience = 25; }
   // un piège : on le choisit ou on le retire, et la fiche dit tout de suite ce que cela change
-  sert(n) { return this.poses.includes(n) ? 0 : this.prevu.vus - this.calculer([...this.poses, n]).vus; }
-  retient(n) { return this.calculer(this.poses.filter((q) => q !== n)).vus - this.prevu.vus; }
-  get casses() { return this.prevu.choses.filter((n) => this.vil.dessines.includes(n)).length; }
+  // sauve : combien de bâtiments ne casseront pas grâce à lui ; affaiblit : il arrête des monstres, mais il en reste assez pour tout casser
+  sert(n) { const mis = this.poses.includes(n), autre = this.calculer(mis ? this.poses.filter((q) => q !== n) : [...this.poses, n]), [sans, avec] = mis ? [autre, this.prevu] : [this.prevu, autre]; return { sauve: sans.choses.length - avec.choses.length, affaiblit: avec.passent < sans.passent && sans.passent > 0 }; }
   get cout() { return this.poses.reduce((a, n) => a + PRIX[n].prix, 0); }
-  pose(n) { return this.poses.includes(n) || (this.jeu.pieces >= this.cout + PRIX[n].prix && this.sert(n) > 0); }
+  pose(n) { return this.poses.includes(n) || (this.jeu.pieces >= this.cout + PRIX[n].prix && this.sert(n).affaiblit); }
   piege(n) { if (this.etape !== "fiche" || !this.pose(n)) return; this.poses = this.poses.includes(n) ? this.poses.filter((q) => q !== n) : [...this.poses, n]; this.prevu = this.calculer(this.poses); this.jeu.sons.jouer("ramasse", { g: 0.7 }); this.jeu.i.ouvrirAttaque(); }
   // ce qu'une réparation coûte, et ce qu'il reste à payer plus tard quand les habitants l'ont faite
   prix(n) { const s = this.jeu.l.sites[n]; return s.bord ? s.neuf : s.tarif; }
@@ -62,14 +61,14 @@ export class Vague {
   cacher(p) { p.absent = true; p.etage = null; p.x = DEDANS[0]; p.z = DEDANS[1]; this.dedans++; }
   // ------------------------------------------------------------------ on lance
   lancer() {
-    if (this.etape !== "fiche") return; const j = this.jeu, { i, vie, h } = j, pr = this.prevu; j.pieces -= this.cout; i.compter(j.pieces); const casse = pr.choses.filter((n) => this.vil.dessines.includes(n)); this.toits.preparer(casse); this.touches = []; this.dedans = 0; this.claque = this.sorti = false; for (const n of this.poses) this.pieges.allumer(n); this.sale = true;
+    if (this.etape !== "fiche") return; const j = this.jeu, { i, vie, h } = j, pr = this.prevu, casse = pr.choses; j.pieces -= this.cout; i.compter(j.pieces); this.toits.preparer(casse); this.touches = []; this.dedans = 0; this.claque = this.sorti = false; for (const n of this.poses) this.pieges.allumer(n); this.sale = true;
     // ceux qui n'étaient pas encore arrivés sont à leur place : derrière la caméra, personne ne les voit
     for (const n of this.ordre) this.mettre(h.par[n], this.places[n], 0); const r = h.par.ruben; if (r && !r.absent) this.mettre(r, SONNE, 0.12); const s = j.l.sites.tour; this.feux = this.garde ? FICHES.tour.faisceau[s.niveau] : [{ x: 0, y: 1.1, z: 0 }];
     // ce qu'ils visent : les bâtiments qui casseront ; si la tour les bat tous, ils courent quand même vers un bâtiment, ou vers la place
     const vises = casse.length ? casse : this.vil.dessines.filter((n) => n !== "tour"), T = Object.fromEntries(vises.map((n) => [n, trouDe(n, j.l.sites[n].niveau)])), lieux = Object.fromEntries(vises.map((n) => [n, T[n].monte || [T[n].ou[0], T[n].ou[2]]])), S = Object.fromEntries(vises.map((n) => [n, { fichier: FICHES[n].fichier, trou: T[n].ou, z: j.l.sites[n].z }]));
-    // les pièges : combien chacun en bat, dans l'ordre où on les a posés
-    let av = this.calculer([]).vus; const pieges = this.poses.map((n, q) => { const v = this.calculer(this.poses.slice(0, q + 1)).vus, k = av - v; av = v; return { n, k, ou: [PIEGES[n].x, PIEGES[n].z] }; });
-    this.plan = plan({ ombres: pr.ombres, passent: pr.vus, choses: casse, lieux, pieges, tentes: casse.length ? [] : vises, grand: pr.grande, n: this.vil.n }); this.horde.lancer(this.plan, S); this.aller("attaque");
+    // les pièges : combien chacun en arrête, dans l'ordre où on les a posés
+    let av = this.calculer([]).entrent; const pieges = this.poses.map((n, q) => { const v = this.calculer(this.poses.slice(0, q + 1)).entrent, k = av - v; av = v; return { n, k, ou: [PIEGES[n].x, PIEGES[n].z] }; });
+    this.plan = plan({ ombres: pr.ombres, entrent: pr.entrent, fuient: pr.fuient, coups: pr.coups, lieux, pieges, tentes: casse.length ? [] : vises, grand: pr.grande, n: this.vil.n }); this.horde.lancer(this.plan, S); this.aller("attaque");
     i.fermer(); i.regarder(true); j.m.peu = true; this.vue = null; if (r && !r.absent) j.v.filmer(COR, 0.3); this.bruits.jouer("cor"); this.bruits.fond(true); this.cote = 1; this.cris = this.foulee = 0; this.tirs = []; i.vague(true);
   }
   // ------------------------------------------------------------------ ce qui répond aux monstres
@@ -103,13 +102,13 @@ export class Vague {
   cadrer() {
     const t = this.t, C = this.plan.casses, L = this.horde.L.filter((o) => o.q.presence > 0.3 && !["fini", "battu"].includes(o.etat) && !o.ecarte); if (t < 0.85 && this.jeu.h.par.ruben && !this.jeu.h.par.ruben.absent) return; const moy = (M) => [M.reduce((a, o) => a + o.q.x, 0) / M.length, M.reduce((a, o) => a + o.q.z, 0) / M.length];
     // le bâtiment frappé : on y est avant le coup qui casse, et l'on reste le temps de voir ce qui tombe
-    const j = C.findIndex((c) => !c.fait || t < c.la + 0.55), c = C[j], pres = c && L.filter((o) => o.n === c.n), la = c && (c.fait || pres.some((o) => o.etat === "frappe" || o.R.length < 3) || t > c.t - 1.5);
+    const j = C.findIndex((c) => !c.fait || t < c.la + 0.55), c = C[j], pres = c && L.filter((o) => o.n === c.n), la = c && (c.fait || pres.some((o) => o.etat === "frappe" || o.R.length < 3) || t > c.t - 1.1);
     if (la) { const T = this.toits.trous[c.n].ou, [mx, mz] = pres.length ? moy(pres) : [T[0], T[2]]; return this.viser(T[0] * 0.62 + mx * 0.38, 1.2, T[2] * 0.62 + mz * 0.38, 11.5, 4.2); }
     if (j < 0 && C.length) { const [mx, mz] = L.length ? moy(L) : this.fin || [0, 0]; this.fin = [mx, mz]; const s = this.jeu.l.sites[C.at(-1).n]; const cote = Math.sign(mx - 1) || 1; return this.viser(borne(mx + cote * 5.5, -19, 19), 0.8, mz * 0.7 + s.z * 0.3 + 1.5, 16.5, 4.2); }
     // le piège : on le voit de près quand ils arrivent dessus, et le temps qu'il agisse
     const p = this.plan.pieges.find((p, i) => (p.fait ? this.horde.t - p.quand < 1.1 : p.t0 !== undefined || L.some((o) => o.m.piege === i && entre2([o.q.x, o.q.z], p.ou) < 5))); if (p) return this.viser(p.ou[0], 1, p.ou[1] + 1, 8.5, 6);
     // sinon la meute : ceux qui courent devant
-    const M = L.filter((o) => o.etat !== "fuit" && (!c || o.m.e === C[j].e)), [mx, mz] = M.length ? moy(M) : [-0.6, 27]; this.viser(borne(mx * 0.7 + 1.2, -12, 12), 0.8, borne(mz - 2.5, -30, 24), 13.5, 4);
+    let M = L.filter((o) => o.etat !== "fuit" && (!c || o.n === c.n)); if (!M.length) M = L.filter((o) => o.etat !== "fuit"); const [mx, mz] = M.length ? moy(M) : [-0.6, 27]; this.viser(borne(mx * 0.7 + 1.2, -12, 12), 0.8, borne(mz - 2.5, -30, 24), 13.5, 4);
   }
   // ------------------------------------------------------------------ le temps qui passe
   avance(dt) {
