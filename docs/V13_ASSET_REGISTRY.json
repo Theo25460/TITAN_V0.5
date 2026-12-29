@@ -59083,6 +59083,13 @@
       "visualOwner": "not established",
       "usage": [
         {
+          "source": "js/core/village-lettres.js",
+          "lines": [
+            1443
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "js/core/village-phrases.js",
           "lines": [
             1795
@@ -59093,6 +59100,13 @@
           "source": "js/core/village-souvenirs.js",
           "lines": [
             249
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/core/web/village-lettres.js",
+          "lines": [
+            1443
           ],
           "evidence": "literal"
         },
@@ -59127,8 +59141,10 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "js/core/village-lettres.js",
           "js/core/village-phrases.js",
           "js/core/village-souvenirs.js",
+          "mobile/src/core/web/village-lettres.js",
           "mobile/src/core/web/village-phrases.js",
           "mobile/src/core/web/village-souvenirs.js"
         ]
@@ -120880,9 +120896,9 @@
     {
       "path": "mobile/assets/village/jeu.html",
       "family": "brand",
-      "bytes": 1684475,
-      "sha256": "cb4de054a339cff6eda1aef02951a691d0eb87032f26e9c68c967829a352f0eb",
-      "version": "sha256:cb4de054a339cff6eda1aef02951a691d0eb87032f26e9c68c967829a352f0eb",
+      "bytes": 1684671,
+      "sha256": "9b248b2910727be0f1e2a05118f79071654d3cd8e701e11fac75afb6bbf1a18d",
+      "version": "sha256:9b248b2910727be0f1e2a05118f79071654d3cd8e701e11fac75afb6bbf1a18d",
       "format": "html",
       "width": null,
       "height": null,
@@ -120900,7 +120916,7 @@
       ],
       "platform": "native",
       "distribution": "native-bundle-candidate",
-      "expectedDeliveredBytes": 1684475,
+      "expectedDeliveredBytes": 1684671,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -120938,6 +120954,13 @@
       "visualOwner": "not established",
       "usage": [
         {
+          "source": "js/core/village-lettres.js",
+          "lines": [
+            1443
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "js/core/village-phrases.js",
           "lines": [
             1795
@@ -120948,6 +120971,13 @@
           "source": "js/core/village-souvenirs.js",
           "lines": [
             249
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/core/web/village-lettres.js",
+          "lines": [
+            1443
           ],
           "evidence": "literal"
         },
@@ -120982,8 +121012,10 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "js/core/village-lettres.js",
           "js/core/village-phrases.js",
           "js/core/village-souvenirs.js",
+          "mobile/src/core/web/village-lettres.js",
           "mobile/src/core/web/village-phrases.js",
           "mobile/src/core/web/village-souvenirs.js"
         ]
@@ -121291,7 +121323,7 @@
       "source": "mobile/src/core/icons.generated.ts",
       "description": "Native vector icon catalogue",
       "bytes": 98184,
-      "version": "sha256:18dfc2729d5a85aa0b838ba28f9226e732b7443c0a4ee574e4cda3943f9684c5",
+      "version": "sha256:9f9f5737c553f5c4e41c41c13d4a80aeb2a292e1fc44d53f5f282a484c733727",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -121416,8 +121448,8 @@
       ],
       "source": "js/app/aventure.js",
       "description": "Landscapes, guardian and chapters",
-      "bytes": 45830,
-      "version": "sha256:b0cb29e9585551aeaa7b9dc82c1e87b155a90afb0be7275632b9dee5bdb10899",
+      "bytes": 46137,
+      "version": "sha256:adbfa488f47e2207f837c5eef65b6430bebf2bc8dff0f849186a6589b2273d8b",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -126216,6 +126248,11 @@
     },
     {
       "source": "js/app/analytics.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/annonces.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },

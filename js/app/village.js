@@ -5,7 +5,7 @@
 (function (root) {
   "use strict";
   const UI = root.TitanUI, { ecrire, bouton, boutonIcone, rangee } = UI;
-  const T = (cle, v) => UI.texte(`village.${cle}`, v), E = () => root.TitanVillageEtat, L = () => root.TitanVillageListe, M = () => root.TitanVillageMessages, W = () => root.TitanVillageVie;
+  const T = (cle, v) => { const dit = UI.texte(`village.${cle}`, v); return v?.n >= 1000 ? dit.replace(String(v.n), root.TitanFormat.number(v.n)) : dit; }, E = () => root.TitanVillageEtat, L = () => root.TitanVillageListe, M = () => root.TitanVillageMessages, W = () => root.TitanVillageVie;
   const ADRESSE = "/village/", DONNEES = "/village/donnees.bin", TAILLE = 7e6, ATTENTE = 12000, SILENCE = 4000, LENT = 25000, DEBOUT = 45000, CLE_LISTE = "titan_village_liste", TEXTES = ["/js/core/village-souvenirs.js?v=1", "/js/core/village-lettres.js?v=1"];
   const nom = (id) => T(`nom.${id}`), piege = (id) => T(`piege.${id}`), gens = (id) => W().HABITANTS[id].nom, liste = (ids) => ids.map((id) => nom(id).toLocaleLowerCase("fr-FR")).join(", ");
   /** Une phrase commence par une majuscule, un métier aussi. */
@@ -87,9 +87,10 @@
     const b = x.batiments.find((y) => y.id === id), petit = root.TitanVillageMoteur.BATIMENTS[id].prix.length === 1;
     return {
       titre: nom(id), dit: T(L().effet(id, b.vers || b.niveau)), prix: b.vers && !b.attend ? b.prix : 0,
-      ou: [petit ? "" : T("bati.niveau", { n: b.vers || b.niveau }), b.vers ? (b.sur > 1 ? etape(b) : "") : T("bati.fini")].filter(Boolean).join(". "),
+      // Construit ou non se lit d'abord ; un bâtiment debout dit de quel niveau parle la phrase du dessus.
+      ou: (b.vers ? [b.niveau ? T("bati.debout", { n: b.niveau, vers: b.vers }) : T("bati.aConstruire"), b.sur > 1 ? etape(b) : ""] : [petit ? "" : T("bati.niveau", { n: b.niveau }), T("bati.fini")]).filter(Boolean).join(". "),
       bouton: b.non === null ? T(L().verbe(b), { le: T(`le.${id}`), n: b.prix }) : null,
-      manque: b.non === null || !b.vers ? "" : b.non === "PIECES" ? T("bati.manque", { n: b.manque }) : b.non === "BOUGER" ? T("bati.bouger") : batimentDetail(b),
+      manque: b.non === null || !b.vers ? "" : b.non === "PIECES" ? T("bati.manque", { n: b.manque }) : b.non === "BOUGER" ? T("bati.bouger") : b.attend ? batimentDetail(b) : T(b.non === "ABIME" ? "bati.apresReparer" : "bati.vague"),
       alerte: b.fragile ? T("bati.fragile") : "", temps: b.vers && !b.attend ? tempsDe(id) : "",
     };
   }
@@ -105,7 +106,7 @@
     /** Un bâtiment : ce qu'apporte le niveau qui vient, où il en est, et le seul bouton qui dépense. Toucher une ligne par erreur ne coûte rien. */
     fiche: (id) => ouvrir("fiche", nom(id), () => {
       const f = ficheDe(id, lire().ecran);
-      return `<p class="t-titre">${ecrire(f.dit)}</p><p class="t-secondaire">${ecrire(f.ou)}</p>${f.temps ? `<p class="t-secondaire" data-temps>${ecrire(f.temps)}</p>` : ""}${f.alerte ? `<p class="t-secondaire" data-alerte>${ecrire(f.alerte)}</p>` : ""}${f.bouton ? `<div class="vi-gestes">${bouton({ libelle: f.bouton, attrs: { "data-vi": "batir", "data-id": id } })}</div>` : f.manque ? `<p class="t-secondaire">${ecrire(f.manque)}</p>` : ""}${id === "renard" && lire().etat.batiments.renard ? `<div class="vi-gestes">${bouton({ libelle: T("bati.trouvailles"), genre: "second", attrs: { "data-vi": "ouvrir", "data-id": "taniere" } })}</div>` : ""}`;
+      return `<p class="t-titre">${ecrire(f.dit)}</p><p class="t-secondaire">${ecrire(f.ou)}</p>${f.alerte ? `<p class="t-secondaire" data-alerte>${ecrire(f.alerte)}</p>` : ""}${f.manque ? `<p class="t-secondaire" data-manque>${ecrire([f.prix && T("pieces", { n: f.prix }), f.manque].filter(Boolean).join(". "))}</p>` : ""}${f.temps ? `<p class="t-secondaire" data-delai>${ecrire(f.temps)}</p>` : ""}${f.bouton ? `<div class="vi-gestes">${bouton({ libelle: f.bouton, attrs: { "data-vi": "batir", "data-id": id } })}</div>` : ""}${id === "renard" && lire().etat.batiments.renard ? `<div class="vi-gestes">${bouton({ libelle: T("bati.trouvailles"), genre: "second", attrs: { "data-vi": "ouvrir", "data-id": "taniere" } })}</div>` : ""}`;
     }),
     /** Une réparation se paie en deux touches : la ligne, puis ce bouton qui redit le prix. quoi : « finir.tour », « reparer.tour », « reparer. » pour tout, ou « poser.lanternes ». */
     payer: (quoi) => {
@@ -172,15 +173,25 @@
 
   /* ---------- La boîte aux lettres ---------- */
   const titreCourrier = (c) => { if (c.titre) return c.titre; const n = { nom: gens(c.qui) }; return c.genre === "mot" ? T("courrier.mot", n) : c.genre === "lettre" ? T("courrier.lettre", n) : T("courrier.bilan", n); };
-  /** Un seul toucher, une seule feuille : tout le courrier, du plus récent au plus ancien. */
+  let anciens = false;
+  /** Un seul toucher, une seule feuille : le courrier des deux dernières semaines ; le reste derrière « Plus anciens ». */
   async function ouvrirBoite() {
     const moi = hote;
+    anciens &&= feuille?.d.dataset.feuille === "village-courrier"; // revenir d'un vieux courrier les retrouve ; sinon, ils restent rangés
     try { await E().relever(lesTextes, { tout: true }); } catch { if (hote === moi && !E().courrier().length) { UI.message({ texte: T("courrier.non") }); return; } }
     if (!hote || hote !== moi) return;
     ouvrir("boite", T("rang.boite"), () => {
-      const { jour } = lire(), la = E().courrier();
-      return la.length ? `<div>${la.map((c) => rangee({ titre: titreCourrier(c), detail: c.neuf ? "" : dateDe(c.jour, jour), alerte: c.neuf ? T("courrier.neuf") : "", complement: c.neuf ? dateDe(c.jour, jour) : "", action: true, attrs: { "data-vi": "courrier", "data-id": c.id } })).join("")}</div>` : `<p class="t-texte">${ecrire(T("courrier.vide"))}</p>`;
+      const { jour } = lire(), la = E().courrier(), vieux = la.filter((c) => !c.recent);
+      const lignes = (xs) => `<div>${xs.map((c) => rangee({ titre: titreCourrier(c), detail: c.neuf ? "" : dateDe(c.jour, jour), alerte: c.neuf ? T("courrier.neuf") : "", complement: c.neuf ? dateDe(c.jour, jour) : "", action: true, attrs: { "data-vi": "courrier", "data-id": c.id } })).join("")}</div>`;
+      if (anciens || !vieux.length) return la.length ? lignes(la) : `<p class="t-texte">${ecrire(T("courrier.vide"))}</p>`;
+      return `${la.length > vieux.length ? lignes(la.filter((c) => c.recent)) : `<p class="t-texte">${ecrire(T("rang.boiteRien"))}</p>`}<div class="vi-gestes">${bouton({ libelle: T("courrier.anciens"), genre: "texte", attrs: { "data-vi": "anciens" } })}</div>`;
     });
+  }
+  function montrerAnciens() {
+    const n = feuille.d.querySelectorAll('[data-vi="courrier"]').length;
+    anciens = true;
+    feuille.d.querySelector(".feuille-corps").innerHTML = feuille.contenu();
+    feuille.d.querySelectorAll('[data-vi="courrier"]')[n]?.focus();
   }
   function lireCourrier(nom) {
     const c = E().courrier().find((x) => x.id === nom);
@@ -440,6 +451,7 @@
     else if (vi === "fiche" || vi === "payer") FEUILLES[vi](id);
     else if (vi === "parler") parler(id);
     else if (vi === "courrier") lireCourrier(id);
+    else if (vi === "anciens") montrerAnciens();
     else if (vi === "repondre") repondre(id);
     else if (vi === "page") ouvrirPage(id);
     else if (vi === "seance") ouvrirSeance(id);

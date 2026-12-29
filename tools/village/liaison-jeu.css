@@ -4,3 +4,5 @@
 .fermer { font-size: 26px !important; line-height: 1; }
 [data-calme] #jeu *, [data-calme] #jeu *::after { animation: none !important; transition: none !important; }
 #arbre { position: fixed; inset: 0; z-index: 9; }
+/* La durée d'un chantier, sous le prix. */
+.temps { grid-column: 1 / -1; margin: 0; color: #AEB7BD; font-size: 16px; line-height: 1.3; }

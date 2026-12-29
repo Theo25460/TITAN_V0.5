@@ -11,13 +11,16 @@ import { Tap } from "./Pressable";
 import { T } from "./Text";
 
 export function AnnonceBanner() {
-  const a = useAnnonces().find((x) => x.bandeau), navigation = useContext(NavigationContext) as unknown as { navigate(name: string): void } | undefined, ici = useContext(NavigationRouteContext)?.name === "Inbox";
-  if (!a) return null;
-  const mots = <><Icon name="info" size={16} color={colors.warn} /><T variant="label" color={colors.warn} style={styles.titre}>{a.titre}</T></>;
+  const a = useAnnonces().find((x) => x.bandeau);
+  return a ? <Ligne titre={a.titre} /> : null;
+}
+function Ligne({ titre }: { titre: string }) {
+  const navigation = useContext(NavigationContext) as unknown as { navigate(name: string): void } | undefined, ici = useContext(NavigationRouteContext)?.name === "Inbox";
+  const mots = <><Icon name="info" size={16} color={colors.cy} /><T variant="label" color={colors.tx} style={styles.titre}>{titre}</T></>;
   if (ici || !navigation) return <View style={styles.bar} testID="annonce-bandeau">{mots}</View>;
-  return <Tap onPress={() => navigation.navigate("Inbox")} accessibilityLabel={`${a.titre}. ${t("common.inbox.see")}`} style={styles.bar} testID="annonce-bandeau">{mots}<T variant="label" color={colors.warn}>{t("common.inbox.see")}</T></Tap>;
+  return <Tap onPress={() => navigation.navigate("Inbox")} accessibilityLabel={`${titre}. ${t("common.inbox.see")}`} style={styles.bar} testID="annonce-bandeau">{mots}<T variant="label" color={colors.cy}>{t("common.inbox.see")}</T></Tap>;
 }
 const styles = StyleSheet.create({
-  bar: { flexDirection: "row", gap: 8, alignItems: "center", minHeight: TARGET, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: colors.warnSoft },
+  bar: { flexDirection: "row", gap: 8, alignItems: "center", minHeight: TARGET, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: colors.bg2 },
   titre: { flex: 1 },
 });

@@ -55,14 +55,23 @@ test("caché ici, caché partout : le compte garde la liste, et ce qui l'était 
 });
 
 test("sans réponse du compte, l'arbre ne s'ouvre pas et l'écran le dit", async (t) => {
-  const f = await pret(t), { page, rang } = f;
-  await rang.waitFor();
-  await page.evaluate(() => { window.villageSrv.mode = "echec"; });
+  const f = await pret(t, { mode: "muette", masques: ["village ouverture"] }), { page, rang } = f;
   await rang.click();
   await page.locator(".toast").getByText("L’arbre ne s’ouvre pas. Réessaie dans un moment.").waitFor();
   assert.equal(await page.locator(".vi-cadre").count(), 0);
   await page.evaluate(() => { window.villageSrv.mode = ""; });
   await entrer(f);
+});
+
+test("une panne après la première lecture : l'arbre s'ouvre avec ce que l'on sait, et ce qui est caché le reste", async (t) => {
+  const f = await pret(t, { masques: ["village ouverture"] }), { page, rang, arbre } = f;
+  await rang.waitFor();
+  await page.waitForFunction(() => window.TitanVillageLettres && window.TitanVillageEtat.dossier()?.complet);
+  await page.evaluate(() => { window.villageSrv.mode = "echec"; });
+  await entrer(f);
+  await arbre.getByRole("button", { name: "Village", exact: true }).click();
+  await arbre.locator('[data-r="liste"] ol button').first().waitFor();
+  assert.equal(await arbre.getByRole("button", { name: /Le premier jour/ }).count(), 0);
 });
 
 test("un cadre hostile n'ouvre aucune séance inconnue et ne cache rien d'illisible", async (t) => {

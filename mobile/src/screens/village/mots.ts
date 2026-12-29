@@ -60,8 +60,9 @@ export function ficheDe(b: VillageBatiment, temps: (id: string) => string) {
   const petit = VillageMoteur.BATIMENTS[b.id]!.prix.length === 1;
   return {
     titre: nomDe(b.id), dit: effet(b.id, b.vers ?? b.niveau), prix: b.vers && !b.attend ? b.prix : 0,
-    ou: [petit ? "" : t("village.bati.niveau", { n: b.vers ?? b.niveau }), b.vers ? (b.sur > 1 ? etape(b) : "") : t("village.bati.fini")].filter(Boolean).join(". "),
-    bouton: b.non === null ? construire(b.id, VillageListe.verbe(b), b.prix) : null, manque: b.non === null || !b.vers ? "" : detailBatiment(b),
+    // Built or not comes first; a building that stands says which level the sentence above is about.
+    ou: (b.vers ? [b.niveau ? t("village.bati.debout", { n: b.niveau, vers: b.vers }) : t("village.bati.aConstruire"), b.sur > 1 ? etape(b) : ""] : [petit ? "" : t("village.bati.niveau", { n: b.niveau }), t("village.bati.fini")]).filter(Boolean).join(". "),
+    bouton: b.non === null ? construire(b.id, VillageListe.verbe(b), b.prix) : null, manque: b.non === null || !b.vers ? "" : b.attend || ["PIECES", "BOUGER"].includes(b.non) ? detailBatiment(b) : t(b.non === "ABIME" ? "village.bati.apresReparer" : "village.bati.vague"),
     alerte: b.fragile ? t("village.bati.fragile") : "", temps: b.vers && !b.attend ? temps(b.id) : "",
   };
 }

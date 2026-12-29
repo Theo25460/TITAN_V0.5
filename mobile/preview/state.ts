@@ -32,4 +32,6 @@ export const TRACE_AMIS = ["amis", "groupe"].includes(previewState.params.trace 
   ? { km: [8.2], min: [42], elsewhere: previewState.params.trace === "groupe", whole: { v: 1, km: null, s: null, w: 1000, h: 640, lines: [[60, 640, 30, 560, 90, 470, 160, 455, 240, 380, 300, 402, 372, 300, 430, 312, 520, 190, 610, 170, 660, 80, 742, 0, 830, 42, 900, 28, 980, 120, 1000, 210, 930, 300, 860, 330, 800, 420, 690, 440, 640, 520, 540, 548, 470, 612, 380, 590, 250, 600, 180, 585, 100, 602, 60, 640]] }, cut: { v: 1, km: 7.4, s: 2280, w: 1000, h: 612, lines: [[30, 560, 90, 470, 160, 455, 240, 380, 300, 402, 372, 300, 430, 312, 520, 190, 610, 170, 660, 80, 742, 0, 830, 42, 900, 28, 980, 120, 1000, 210, 930, 300, 860, 330, 800, 420, 690, 440, 640, 520, 540, 548, 470, 612, 380, 590], [250, 600, 180, 585, 100, 602, 0, 590]] } }
   : null;
 /** #Profile&soin=9 : le village ouvert, une convalescence commencée il y a neuf jours ; soin=non : ouvert, sans convalescence (« Une blessure ? », lot K). */
-export const SOIN = (hash.match(/[?&]soin=(\d+|non)/) || [])[1];
+/** #Adventure?courrier=plus&journal=entier&jours=60 : le village de deux mois, son courrier et son album ; courrier=gratuit : sans TITAN+ ; page=2 : l'arbre ouvre cette page. */
+export const COURRIER = previewState.params.courrier as "plus" | "gratuit" | undefined;
+export const SOIN = (hash.match(/[?&]soin=(\d+|non)/) || [])[1] ?? (COURRIER ? "non" : undefined);

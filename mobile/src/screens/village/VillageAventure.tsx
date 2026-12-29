@@ -224,7 +224,7 @@ function Liste({ village, vue, vers, ouvrir, boite, arbre, taniere, faire, rouvr
         <Txt as="section">{g.titre}</Txt><Txt as="secondary">{g.phrase}</Txt>
         <Button label={g.bouton} session={"seance" in g.vers} onPress={() => vers(g.vers)} style={{ marginTop: 8 }} testID="village-geste" />
       </View>
-      <View>{rangs.map(({ id, ...r }, i) => <ListRow key={id} {...r} last={i === rangs.length - 1} testID={`village-rang-${id}`} />)}</View>
+      <View>{rangs.map(({ id, ...r }, i) => <ListRow key={id} {...r} alertTone="default" last={i === rangs.length - 1} testID={`village-rang-${id}`} />)}</View>
       {vue.attend ? <View accessibilityLiveRegion="polite"><Txt as="secondary" testID="village-attend">{t("village.attend", { count: vue.attend })}</Txt></View> : null}
     </ScrollView>
   );
@@ -241,8 +241,8 @@ function Feuilles({ feuille: { nom, id, dit }, village, vue, fermer, faire, parl
   // A building: what the next level brings, where it stands, and the only button that spends. A row touched by mistake costs nothing.
   if (nom === "fiche") {
     const f = ficheDe(x.batiments.find((y) => y.id === id)!, village.temps);
-    return cadre(f.titre, <View style={{ gap: 8 }}><Txt as="section" testID="village-effet">{f.dit}</Txt><Txt as="secondary">{f.ou}</Txt>{f.temps ? <Txt as="secondary" testID="village-temps">{f.temps}</Txt> : null}{f.alerte ? <Txt as="secondary" testID="village-fragile">{f.alerte}</Txt> : null}
-      {f.bouton ? <Button label={f.bouton} onPress={() => faire({ v: "batir", id: id! })} style={{ marginTop: 8 }} testID="village-construire" /> : f.manque ? <Txt as="secondary">{f.manque}</Txt> : null}
+    return cadre(f.titre, <View style={{ gap: 8 }}><Txt as="section" testID="village-effet">{f.dit}</Txt><Txt as="secondary">{f.ou}</Txt>{f.manque ? <Txt as="secondary" testID="village-manque">{[f.prix && pieces(f.prix), f.manque].filter(Boolean).join(". ")}</Txt> : null}{f.temps ? <Txt as="secondary" testID="village-temps">{f.temps}</Txt> : null}{f.alerte ? <Txt as="secondary" testID="village-fragile">{f.alerte}</Txt> : null}
+      {f.bouton ? <Button label={f.bouton} onPress={() => faire({ v: "batir", id: id! })} style={{ marginTop: 8 }} testID="village-construire" /> : null}
       {id === "renard" && x.batiments.some((b) => b.id === id && b.niveau) ? <Button kind="secondary" label={t("village.bati.trouvailles")} onPress={taniere} testID="village-trouvailles" /> : null}</View>);
   }
   if (nom === "batir") {
@@ -274,17 +274,17 @@ function Feuilles({ feuille: { nom, id, dit }, village, vue, fermer, faire, parl
       {d.laisse ? null : <ListRow title={t("village.reparer.laisser")} detail={suite} chevron={false} onPress={() => faire({ v: "laisser" })} last testID="village-laisser" />}
     </>);
   }
-  if (nom === "gens") return cadre(t("village.rang.gens"), x.gens.map((g, i) => <ListRow key={g} title={habitant(g).nom} detail={metier(g)} alert={x.moment?.qui === g ? t("village.rang.moment", { nom: habitant(g).nom }) : undefined} onPress={() => parler(g)} last={i === x.gens.length - 1} testID={`village-gens-${g}`} />));
+  if (nom === "gens") return cadre(t("village.rang.gens"), x.gens.map((g, i) => <ListRow key={g} title={habitant(g).nom} detail={metier(g)} alert={x.moment?.qui === g ? t("village.rang.moment", { nom: habitant(g).nom }) : undefined} alertTone="default" onPress={() => parler(g)} last={i === x.gens.length - 1} testID={`village-gens-${g}`} />));
   if (nom === "parler") {
     // The register: free, and only for who has arrived.
     const r = village.fiche(id!);
     return cadre(habitant(id!).nom, <><View style={{ gap: 8 }}><Txt as="secondary">{metier(id!)}</Txt><Txt as="section" testID="village-dit">{dit}</Txt>{r ? <Txt as="secondary" testID="village-registre">{`${r.nom} ${r.caractere}. ${r.depuis}.`}</Txt> : null}</View>
       {r ? <View>{r.evenements.map((e, i) => <ListRow key={`${e.jour}-${i}`} title={e.titre} note={dateDe(e.jour, vue.jour)} last={i === r.evenements.length - 1} />)}</View> : null}</>);
   }
-  if (nom === "boite") return cadre(t("village.rang.boite"), <Boite village={village} jour={vue.jour} lire={(c) => ouvrir("courrier", c)} />);
+  if (nom === "boite") return cadre(t("village.rang.boite"), <Boite village={village} jour={vue.jour} anciens={id === "anciens"} lire={(c) => ouvrir("courrier", c)} />);
   if (nom === "courrier") {
     const c = village.courrier().find((y) => y.id === id);
-    return cadre(c ? titreCourrier(c) : t("village.rang.boite"), c ? <Lettre key={c.id} c={c} village={village} jour={vue.jour} tout={() => ouvrir("boite")} versLien={versLien} /> : <Txt>{t("village.courrier.vide")}</Txt>);
+    return cadre(c ? titreCourrier(c) : t("village.rang.boite"), c ? <Lettre key={c.id} c={c} village={village} jour={vue.jour} tout={() => ouvrir("boite", c.recent ? undefined : "anciens")} versLien={versLien} /> : <Txt>{t("village.courrier.vide")}</Txt>);
   }
   if (nom === "page") {
     const pages = village.album(), i = pages.findIndex((p) => p.jour === id), p = pages[i];
@@ -308,10 +308,14 @@ function Feuilles({ feuille: { nom, id, dit }, village, vue, fermer, faire, parl
   </>);
 }
 
-/** All the mail, the latest first. The words are written again each time: a session taken away corrects what spoke of it. */
-function Boite({ village, jour, lire }: { village: Village; jour: string; lire: (id: string) => void }) {
-  const la = village.courrier();
-  return la.length ? <>{la.map((c, i) => <ListRow key={c.id} title={titreCourrier(c)} note={c.neuf ? dateDe(c.jour, jour) : undefined} detail={c.neuf ? undefined : dateDe(c.jour, jour)} alert={c.neuf ? t("village.courrier.neuf") : undefined} onPress={() => lire(c.id)} last={i === la.length - 1} testID={`village-courrier-${c.id}`} />)}</> : <Txt testID="village-courrier-vide">{t("village.courrier.vide")}</Txt>;
+/** The mail of the last two weeks, the latest first; the rest waits behind one button. The words are written again each time: a session taken away corrects what spoke of it. */
+function Boite({ village, jour, lire, anciens }: { village: Village; jour: string; lire: (id: string) => void; anciens: boolean }) {
+  const la = village.courrier(), [tout, setTout] = useState(anciens), vieux = tout ? 0 : la.filter((c) => !c.recent).length, vus = vieux ? la.filter((c) => c.recent) : la;
+  return <>
+    {vus.map((c, i) => <ListRow key={c.id} title={titreCourrier(c)} note={c.neuf ? dateDe(c.jour, jour) : undefined} detail={c.neuf ? undefined : dateDe(c.jour, jour)} alert={c.neuf ? t("village.courrier.neuf") : undefined} alertTone="default" onPress={() => lire(c.id)} last={i === vus.length - 1} testID={`village-courrier-${c.id}`} />)}
+    {vus.length ? null : <Txt testID="village-courrier-vide">{t(vieux ? "village.rang.boiteRien" : "village.courrier.vide")}</Txt>}
+    {vieux ? <Button kind="text" label={t("village.courrier.anciens")} onPress={() => setTout(true)} testID="village-courrier-anciens" /> : null}
+  </>;
 }
 /** One letter. An answer is given once, and whoever wrote will remember it. */
 function Lettre({ c, village, jour, tout, versLien }: { c: VillageCourrierRecu; village: Village; jour: string; tout: () => void; versLien: (href: string) => void }) {

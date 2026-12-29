@@ -96,7 +96,7 @@ export function brancher({ paquet, lancer }) {
       const f = S.textes.fiches[id], F = this.fiche;
       if (!f) return;
       this.ouverte = id; this.qui = null; this.annonce.hidden = true; this.r.classList.add("fiche-ouverte"); F.className = "fiche";
-      F.innerHTML = `<img src="${image(id)}" alt="" width="132" height="132"><div class="dit"><h2>${html(f.titre)}</h2><p>${html(f.dit)}</p></div>${f.prix ? `<p class="compte"><span class="prix">${PIECE}<b>${html(f.prix)}</b> ${html(Textes.T.pieces)}</span><span class="reste">${html(f.manque || f.ou)}</span></p>` : `<p class="compte"><span class="reste">${html(f.manque || f.ou)}</span></p>`}${f.bouton ? `<button class="bouton construire" type="button">${html(f.bouton)}</button>` : ""}<button class="fermer" type="button" aria-label="${html(Textes.T.fermer)}">×</button>`;
+      F.innerHTML = `<img src="${image(id)}" alt="" width="132" height="132"><div class="dit"><h2>${html(f.titre)}</h2><p>${html(f.dit)}</p></div>${f.prix ? `<p class="compte"><span class="prix">${PIECE}<b>${html(f.prix)}</b> ${html(Textes.T.pieces)}</span><span class="reste">${html(f.manque || f.ou)}</span></p>` : `<p class="compte"><span class="reste">${html(f.manque || f.ou)}</span></p>`}${f.temps ? `<p class="temps">${html(f.temps)}</p>` : ""}${f.bouton ? `<button class="bouton construire" type="button">${html(f.bouton)}</button>` : ""}<button class="fermer" type="button" aria-label="${html(Textes.T.fermer)}">×</button>`;
       F.hidden = false;
       F.querySelector(".fermer").onclick = () => this.fermer();
       if (f.bouton) F.querySelector(".construire").onclick = () => this.partie.construire(id);
