@@ -45,6 +45,20 @@ test('a download of the repository that freezes is given up in time for the chec
   }
 });
 
+test('a check that runs in a container has git before it downloads the repository', () => {
+  // Without git the checkout step asks GitHub for an archive, where the limits above mean nothing: on 29 December 2026 it froze for 10 minutes.
+  const dossier = new URL('../.github/workflows/', import.meta.url);
+  const enConteneur = readdirSync(dossier).filter((f) => f.endsWith('.yml')).flatMap((f) => {
+    const texte = readFileSync(new URL(f, dossier), 'utf8');
+    return texte.slice(texte.indexOf('\njobs:\n')).split(/\n(?=  [\w-]+:\n)/).filter((job) => /^    container:/m.test(job)).map((job) => [f, job]);
+  });
+  assert.ok(enConteneur.length >= 3);
+  for (const [f, job] of enConteneur) {
+    const avant = job.slice(0, job.indexOf('actions/checkout@'));
+    assert.match(avant, /apt-get install [^\n]*\bgit ca-certificates\b/, `${f}: ${/name: (.*)/.exec(job)?.[1]}`);
+  }
+});
+
 test('one final job gives the verdict of the browser suite, under the name GitHub is told to require', () => {
   const bilan = job('e2e-bilan');
   assert.match(bilan, /\n    name: Parcours navigateur \(Playwright\)\n/);
