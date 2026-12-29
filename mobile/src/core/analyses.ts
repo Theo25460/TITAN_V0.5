@@ -1,6 +1,8 @@
 /* Comparer deux périodes, le bilan d'un mois ou d'une année, et les vues gardées : ce que le serveur répond, et la même vérification que le
-   site (js/core/reports.js, js/core/analysis-views.js). Aucun calcul ici : une réponse qui ne se tient pas n'est jamais montrée. */
+   site (js/core/reports.js, js/core/analysis-views.js). Une réponse qui ne se tient pas n'est jamais montrée. Comparer 4 semaines est gratuit (F38) : sans TITAN+, le module
+   partagé calcule la même réponse que le serveur, à partir du journal de ce téléphone. */
 import "./index";
+import type { TrainingLog } from "./types";
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 require("./web/reports.js");
@@ -26,6 +28,9 @@ export type Vues = { available: boolean; limit: number; count: number; views: Vu
 export type EcritureVue = { p_action: "save" | "delete"; p_id: string; p_expected_revision: number; p_name?: string; p_kind?: Genre; p_options?: Demande["options"] };
 
 export const Analyses = g.TitanReports as {
+  /** Les semaines qui se comparent sans TITAN+. */ FREE_WEEKS: number;
+  /** La réponse de titan_compare_periods, calculée ici ; null pour 12 et 26 semaines. */
+  comparison(logs: TrainingLog[], demande: { p_weeks: number; p_sport: string | null; p_timezone: string }, owner: string, now?: Date): ComparaisonLue | null;
   valid(j: unknown, demande: Record<string, unknown>, owner: string): boolean;
   validComparison(j: unknown, demande: Record<string, unknown>, owner: string): boolean;
 };

@@ -21,7 +21,7 @@
     const dire = t.jours ? (t.cible && t.jours <= t.cible ? T("sur", { jours: T("jours", { n: t.jours }), de: t.cible }) : T("jours", { n: t.jours })) : "";
     const dedans = t.etat === "jours" ? UI.chiffre({ valeur: t.jours, unite: dire, taille: "tres-grand" }) : t.etat === "cible" ? `<span class="t-section">${ecrire(T("objectif", { n: t.cible }))}</span>` : t.etat === "pause" ? `<span class="t-section">${ecrire(T("pause"))}</span>` : "";
     if (!dedans) return "";
-    return `<div class="ac-chiffres"><button type="button" class="ac-jours" data-cadence aria-haspopup="dialog">${dedans}<span class="hors-ecran">, ${esc(T("regler"))}</span></button>${premier ? `<h2 class="t-section ac-premier">${ecrire(T("premier"))}</h2>` : t.minutes ? `<p class="ac-temps"><strong class="t-section">${ecrire(F().duration(t.minutes))}</strong><span class="t-secondaire">${ecrire(T("cetteSemaine"))}</span></p>` : ""}</div>${habitude ? `<p class="t-secondaire ac-habitude">${ecrire(T(`habitude.${habitude.sur}`, { duree: F().duration(habitude.minutes) }))}</p>` : ""}`;
+    return `<div class="ac-chiffres"><button type="button" class="ac-jours" data-cadence aria-haspopup="dialog">${dedans}<span class="hors-ecran">, ${esc(T("regler"))}</span></button>${premier ? `<h2 class="t-section ac-premier">${ecrire(T("premier"))}</h2>` : t.minutes ? `<p class="ac-temps"><strong class="t-section">${ecrire(F().duration(t.minutes))}</strong><span class="t-secondaire">${ecrire(T("cetteSemaine"))}</span></p>` : ""}</div>${habitude ? `<p class="t-secondaire ac-habitude">${ecrire(T("habitude", { duree: F().duration(habitude.minutes) }))}</p>` : ""}`;
   }
 
   /** La crête : douze semaines au téléphone, vingt-six sur un ordinateur. Elle ouvre les Statistiques. */
@@ -31,16 +31,22 @@
     return `<a class="ac-crete" href="/stats" aria-label="${esc(T("crete", { n: sommets.length }))}">${dessin}</a>`;
   }
 
+  /** Les séances d'un coach qui n'ont pas de ligne au planning (js/app/coach-memoire.js) : le jour, puis ses séances. */
+  const duCoach = (semaine) => root.TitanCoachMemoire?.placer(D()?.owner?.(), semaine.jours).seules || new Map();
+  const acceptees = (coach, jour) => (coach.get(jour) || []).filter((s) => s.etat === "accepted");
   /** Les sept jours, chacun vers le Planning. Une séance manquée ne se montre pas ici : la case reste vide. */
-  function joursHtml(semaine) {
+  function joursHtml(semaine, coach = new Map()) {
     const jours = semaine.jours.map((j) => {
-      const d = new Date(`${j.jour}T12:00:00`), faite = j.faites[j.faites.length - 1], prevue = j.prevues.find((p) => ["avenir", "aujourdhui"].includes(p.etat)), sport = faite?.log.sport || prevue?.sport || "";
+      const d = new Date(`${j.jour}T12:00:00`), faite = j.faites[j.faites.length - 1], prevue = j.prevues.find((p) => ["avenir", "aujourdhui"].includes(p.etat)) || acceptees(coach, j.jour)[0], sport = faite?.log.sport || prevue?.sport || "";
       return { nom: d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric" }), lettre: d.toLocaleDateString("fr-FR", { weekday: "narrow" }).toUpperCase(), numero: d.getDate(), aujourdhui: j.aujourdhui, etat: faite ? "fait" : prevue ? "prevu" : "",
         sport: sport ? SP().iconOf(sport) : "", famille: sport ? SP().familyOf(sport) : "", detail: sport ? SP().label(sport) : "", href: "/prevoir" };
     });
     return UI.semaine({ jours });
   }
 
+  const prevuePar = (nom) => (nom ? T("prevuePar", { nom }) : T("prevue"));
+  /** La séance d'un coach acceptée pour aujourd'hui, quand le bloc en propose une autre : une rangée la dit et mène au Planning. */
+  const coachHtml = (seances) => seances.map((s) => UI.rangee({ visuel: visuel(s.sport), titre: s.titre, detail: prevuePar(s.coach), href: "/prevoir", attrs: { "data-coach": true } })).join("");
   /** Le bloc d'aujourd'hui : un titre, un détail, deux boutons au plus. */
   function aujourdhuiHtml(r, { importer = "" } = {}) {
     if (!r) return "";
@@ -57,11 +63,12 @@
         // Peu de temps : le même sport, dix minutes pour but.
         { libelle: F().duration(COURT), genre: "second", href: court.href, attrs: { ...court.attrs, "aria-label": T("courtNom", { sport: SP().label(r.log.sport).toLocaleLowerCase("fr-FR") }) } }]);
     }
-    // Prévue, ou une reprise courte : la même séance se démarre ou se note.
-    const p = r.etat === "retour" ? { sport: r.sport, minutes: r.minutes, km: null, note: "" } : r.prevue, nom = SP().label(p.sport), mesure = V().mesure(p);
+    // Prévue, par la personne ou par son coach, ou une reprise courte : la même séance se démarre ou se note.
+    const p = r.etat === "retour" ? { sport: r.sport, minutes: r.minutes, km: null, note: "" } : r.etat === "coach" ? { sport: r.seance.sport, minutes: null, km: null, note: r.seance.titre } : r.prevue, nom = SP().label(p.sport), mesure = V().mesure(p);
     const avec = (t) => [t, mesure].filter(Boolean).join(", ");
     const { demarrer, dejaFait } = V().liens(p), boutons = [{ libelle: T("demarrer"), seance: true, icone: "play", ...demarrer }, { libelle: T("dejaFait"), genre: "second", ...dejaFait }];
-    return r.etat === "retour" ? bloc(p.sport, T("retour"), avec(nom), boutons) : bloc(p.sport, avec(p.note || nom), p.note ? `${T("prevue")}, ${nom.toLocaleLowerCase("fr-FR")}` : T("prevue"), boutons);
+    const prevue = r.etat === "coach" ? prevuePar(r.seance.coach) : T("prevue");
+    return r.etat === "retour" ? bloc(p.sport, T("retour"), avec(nom), boutons) : bloc(p.sport, avec(p.note || nom), p.note ? `${prevue}, ${nom.toLocaleLowerCase("fr-FR")}` : prevue, boutons);
   }
 
   /** Avec une seule séance, son nombre est déjà dans la rangée du dessous : seul ce qu'il reste s'écrit. */
@@ -135,7 +142,7 @@
     return { monde, mission: C.mission({ monde, p: c || campagnes.find((x) => x.id === monde.id), acces: "open", lancee: campagnes.some((x) => x.chapter > 0) }) };
   }
 
-  const api = { teteHtml, quandHtml, combienHtml, poseeHtml, creteHtml, joursHtml, aujourdhuiHtml, resteHtml, objectifHtml, aventureHtml, atlas, atlasHtml, dernieresHtml, amiHtml, reunirHtml, messagesHtml, visiteurHtml, panneHtml, aventure };
+  const api = { teteHtml, quandHtml, combienHtml, poseeHtml, creteHtml, joursHtml, aujourdhuiHtml, coachHtml, resteHtml, objectifHtml, aventureHtml, atlas, atlasHtml, dernieresHtml, amiHtml, reunirHtml, messagesHtml, visiteurHtml, panneHtml, aventure };
   root.TitanAccueilVues = api;
   if (typeof module !== "undefined") module.exports = api;
   if (typeof document === "undefined") return;
@@ -199,7 +206,7 @@
     const nom = IMAGE.test(monde?.image || "") ? monde.image : "";
     if (!image || !nom || image.dataset.world === nom) return;
     image.dataset.world = nom;
-    image.srcset = `/assets/renaissance/${nom}-small.webp 800w, /assets/renaissance/${nom}.webp 1600w`;
+    image.srcset = `/assets/renaissance/${nom}-small.webp 800w, /assets/renaissance/${nom}-1200.webp 1200w, /assets/renaissance/${nom}.webp 1600w`;
     image.src = `/assets/renaissance/${nom}-small.webp`;
   }
 
@@ -220,12 +227,13 @@
     poser("tete", perdu ? panneHtml(panne === "relit") : teteHtml(A().tete(logs, { cible: reglages.target, choisie: reglages.choisie, pauses: reglages.pauses, now }), siennes.length ? A().comparaison(logs, { now }) : null, { premier }));
     poser("crete", perdu ? "" : creteHtml(sommets, { vide: !siennes.length, reperes: large ? mois(sommets) : [], pousse }));
     if (siennes.length) pousse = false;
-    poser("jours", !perdu && (siennes.length || semaine.prevues) ? joursHtml(semaine) : "");
-    const propose = A().aujourdhui({ logs, semaine, sortie, direct, brouillon, now });
+    const coach = duCoach(semaine), ceJour = acceptees(coach, F().dateKey(now));
+    poser("jours", !perdu && (siennes.length || semaine.prevues || coach.size) ? joursHtml(semaine, coach) : "");
+    const propose = A().aujourdhui({ logs, semaine, sortie, direct, brouillon, coach: ceJour, now });
     // Sans le carnet, seul ce qui n'en dépend pas se propose : une séance commencée, ou celle qui est prévue.
     const suite = apresSeance({ propose, perdu, premier, logs, now });
     poser("aujourdhui", perdu && propose?.etat === "premiere" ? "" : suite?.html || aujourdhuiHtml(propose, { importer: IMPORTER() }));
-    poser("messages", messagesHtml(messages));
+    poser("messages", coachHtml(propose?.etat === "coach" ? ceJour.slice(1) : ceJour) + messagesHtml(messages));
     poser("objectif", perdu ? "" : objectifHtml(A().prochainObjectif(objectifs, logs, { now }), { premier }));
     poser("hameau", perdu || !siennes.length ? "" : hameauHtml(logs));
     // Une question à la fois : la mission parle aussi de la prochaine séance, elle revient après la réponse.
@@ -315,8 +323,10 @@
     const c = adopter(), M = root.TitanCoachMemoire;
     if (!c || !M || D().isGuest() || (messagesLus === c && !encore)) return;
     messagesLus = c; messagesFermes = null;
-    await M.apprendre();
-    if (courant(c)) await lireNonLus(c);
+    const su = await M.apprendre();
+    if (!courant(c)) return;
+    if (su) redessiner(); // la séance d'un coach vient d'arriver sur cet appareil
+    await lireNonLus(c);
   }
   const ouvert = (drapeau) => root.titanFlags?.enabled?.(drapeau, false) === true;
   /** Sans son drapeau, rien n'est demandé, et l'écran s'en souvient : les drapeaux du compte arrivent parfois juste après cette lecture. */

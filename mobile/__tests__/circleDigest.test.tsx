@@ -15,7 +15,7 @@ const mockRpc = jest.fn();
 const mockLastVisit = jest.fn(async (_o: string): Promise<number | null> => Date.parse("2026-11-13T12:00:00Z"));
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: { user: { id: "owner-a" }, access_token: "t" } } }) }, rpc: (...a: unknown[]) => mockRpc(...a) } }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a" }));
-jest.mock("../src/lib/visit", () => ({ loadLastVisit: (o: string) => mockLastVisit(o) }));
+jest.mock("../src/lib/visit", () => ({ loadLastVisit: (o: string) => mockLastVisit(o), saveLastVisit: async () => {} }));
 
 const FULL = {
   since: "2026-11-13T12:00:00Z", requestsIn: 0, cheersReceived: 2, friendMoments: { count: 1, latest: [{ id: "m1", kind: "record", title: "Premier 10 km", at: "2026-11-19T10:00:00Z", author: "Léa" }] },

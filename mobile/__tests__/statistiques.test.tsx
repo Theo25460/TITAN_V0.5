@@ -82,6 +82,12 @@ test("ABO-04 : un abonné voit la période d'avant à l'ouverture ; sans TITAN+ 
   mockState.coverage = null; mockState.abonne = false;
   await ouvrir(ProgressScreen);
   expect(screen.queryByTestId("progres-avant")).toBeNull();
+  // F38 : sur 4 semaines, elle est gratuite et ne porte pas « TITAN+ ».
+  fireEvent.press(screen.getByTestId("progres-periode"));
+  fireEvent.press(screen.getByTestId("progres-periode-4s"));
+  expect(screen.getByText("4 semaines entières, contre les 4 d’avant")).toBeTruthy();
+  expect(plat(screen.getByTestId("total-seances").props.accessibilityLabel)).toMatch(/, contre /);
+  expect(screen.queryByText("TITAN+")).toBeNull();
 });
 
 test("NAV-23, PRO-10, PRO-31, PRO-32 : ni sous-onglet, ni aventure, ni méthode, ni maîtrise", async () => {
@@ -193,6 +199,18 @@ test("trop peu de séances : un exemple marqué, ce qu'il manque, un bouton", as
   expect(screen.getByTestId("mesure-comparer")).toBeTruthy();
   fireEvent.press(screen.getByTestId("progres-autres"));
   for (const x of ["mesure-pas", "mesure-discipline", "mesure-moments"]) expect(screen.getByTestId(x)).toBeTruthy();
+});
+
+test("F38 : « Autres mesures » dit sur quelles semaines elle compte ; avec TITAN+, les totaux d'à côté laissent celle en cours", async () => {
+  mockState.logs = REGULIER();
+  for (const [langue, dit] of [["fr", "12 semaines, celle en cours comprise"], ["en", "12 weeks, the current one included"], ["de", "12 Wochen, die laufende mitgezählt"]] as const) {
+    setLocaleForTests(langue);
+    await ouvrir(ProgressScreen);
+    fireEvent.press(screen.getByTestId("progres-autres"));
+    expect(plat(screen.getByTestId("autres-periode").props.children)).toBe(dit);
+    screen.unmount();
+  }
+  setLocaleForTests("fr");
 });
 
 test("une durée estimée se dit, comme sur le site", async () => {

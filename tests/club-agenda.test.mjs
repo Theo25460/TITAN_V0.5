@@ -157,10 +157,10 @@ test("« Depuis ta dernière visite » asks only what waits for an answer, throu
   const l = nb(D.lines({ agenda: items }, NOW));
   assert.deepEqual(l.map((x) => x.href), Array(6).fill("#clubs"));
   assert.deepEqual(l.map((x) => x.text), [
-    "Une place s’est libérée : tu es inscrit·e à « Sortie du samedi » (Les Rouleurs), samedi 28 novembre à 9 h 00.",
+    "Une place s’est libérée : tu participes à « Sortie du samedi » (Les Rouleurs), samedi 28 novembre à 9 h 00.",
     "« Footing » (Les Rouleurs) a changé : c’est maintenant jeudi 26 novembre à 18 h 30. Confirme ta réponse ou change d’avis.",
     "Ton club propose « Footing » (Les Rouleurs), jeudi 3 décembre à 18 h 30. Tu viens ?",
-    "« Sortie » (Les Rouleurs) est terminé : dis si tu y étais et, si tu veux, associe ta séance au bilan du groupe.",
+    "« Sortie » (Les Rouleurs) est terminé. Dis si tu y étais. Si tu veux, associe ta séance au bilan du groupe.",
     "« Piste » (Les Rouleurs), prévu mercredi 25 novembre à 9 h 00, est annulé.",
     "Rappel : « Piste » (Les Rouleurs), mercredi 25 novembre à 9 h 00.",
   ]);

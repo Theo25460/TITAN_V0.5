@@ -29,6 +29,7 @@ label.bt:focus-within { outline: 3px solid var(--espace); outline-offset: 2px; }
 .feuille .bt.c { background: var(--creux); }
 
 /* Tous les sports : le champ reste en vue, la liste défile dessous. */
+.recherche-phrase { margin: 0 0 16px; }
 .recherche { position: sticky; top: 56px; z-index: 1; display: flex; align-items: center; gap: 10px; min-height: var(--m-bouton); padding-inline: 14px; background: var(--creux); border-radius: var(--r-moyen); color: var(--encre-2); }
 .titan .recherche input { flex: 1; min-height: var(--m-bouton); border: 0; background: none; color: var(--encre); font-size: var(--t-16); outline: none; }
 .recherche:focus-within { outline: 3px solid var(--espace); outline-offset: 2px; }

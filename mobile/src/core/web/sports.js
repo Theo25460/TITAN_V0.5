@@ -8,7 +8,11 @@
     running: "Course à pied", walking: "Marche", cycling: "Vélo", muscu_gym: "Musculation en salle",
     muscu_builder: "Musculation", muscu_home: "Musculation à la maison", swimming: "Natation", yoga: "Yoga",
     trail: "Trail", treadmill: "Tapis de course", cycling_road: "Cyclisme sur route", cycling_indoor: "Vélo d’intérieur",
+    autre_sport: "Autre sport",
   };
+  /** F36 : le sport absent du catalogue. Il s'enregistre (durée, ressenti, note) sans figurer dans la liste des sports : ni objectif, ni
+      séance prévue, ni favori ne s'appuient dessus. */
+  const OTHER = "autre_sport";
 
   /** Entry forms. */
   const FORMS = {
@@ -150,7 +154,19 @@
     tennis: ["tennis"], boxe: ["boxing"], muscul: ["muscu_gym"], musculation: ["muscu_gym", "muscu_home"], etirements: ["stretching"],
     // B2 (SIM-05): an event name a runner types for the sport itself; measured by docs/v2/b1/tools/sport-search-eval.mjs.
     marathon: ["running", "trail"], semi: ["running"], "semi marathon": ["running"],
+    // F36 : ce que les gens tapent, écrit sans accent ni petit mot (« salle de sport » → « salle sport »).
+    "salle sport": ["muscu_gym", "fitness_class"], gym: ["muscu_gym", "gymnastics", "artistic_gymnastics"], halteres: ["muscu_home", "muscu_gym"],
+    cardio: ["hiit", "elliptical", "rowing_machine", "cycling_indoor", "treadmill", "fitness_class"], "cardio training": ["hiit", "elliptical", "rowing_machine", "cycling_indoor", "treadmill", "fitness_class"],
+    "circuit training": ["hiit"], "remise forme": ["fitness_class", "muscu_gym", "hiit"], step: ["fitness_class", "stair_climbing"], stepper: ["stair_climbing"],
+    renfo: ["muscu_gym", "bodyweight", "muscu_home"], renforcement: ["muscu_gym", "bodyweight", "muscu_home"], "renforcement musculaire": ["muscu_gym", "bodyweight", "muscu_home"],
+    "marche rapide": ["walking", "nordic_walk", "race_walking"], "marche sportive": ["walking", "nordic_walk", "race_walking"], "marche active": ["walking", "nordic_walk"], "marche pied": ["walking", "hiking"],
+    "velo electrique": ["cycling", "velotaf", "mountain_bike"], vae: ["cycling", "velotaf", "mountain_bike"], ebike: ["cycling", "mountain_bike", "velotaf"], "e bike": ["cycling", "mountain_bike", "velotaf"], "vtt electrique": ["mountain_bike"],
+    "velo course": ["cycling_road"], "velo ville": ["cycling", "velotaf"], "velo salle": ["cycling_indoor", "spinning"], "velo appartement": ["cycling_indoor", "elliptical"], "velo d appartement": ["cycling_indoor", "elliptical"], "velo statique": ["cycling_indoor"],
+    "foot salle": ["futsal"], "foot 5": ["futsal"], five: ["futsal"], "escalade salle": ["bouldering", "climbing_route"],
+    "ski piste": ["alpine_skiing"], "sport combat": ["boxing", "mma", "kickboxing", "judo", "karate"], "arts martiaux": ["judo", "karate", "taekwondo", "aikido", "mma"],
   };
+  /* F36 : les mots qui n'apportent rien à une recherche. Ils ne sont retirés que si la phrase entière n'a rien donné. */
+  const SMALL_WORDS = new Set(["de", "du", "des", "d", "la", "le", "les", "l", "a", "au", "aux", "en", "et", "un", "une", "sur", "pour", "cours", "seance", "faire"]);
 
   /* One typing slip (substitution, insertion, deletion or swap of two neighbours), only for words of five letters or more. */
   function oneSlip(a, b) {
@@ -199,6 +215,11 @@
       };
       added++;
     }
+    // Hors énumération : les listes de sports parcourent SPORTS_CONFIG, la saisie n'y lit qu'un sport par son nom.
+    if (!root.SPORTS_CONFIG[OTHER]) Object.defineProperty(root.SPORTS_CONFIG, OTHER, {
+      value: { label: LABELS[OTHER], name: LABELS[OTHER], unit: "min", cat: "mixed", balanceProfile: "", extraFields: [], aliases: [], offline: true, catalogSource: "offline", formType: "duration" },
+      enumerable: false, configurable: true, writable: true,
+    });
     return added;
   }
 
@@ -261,11 +282,8 @@
     return Object.keys(root.SPORTS_CONFIG || {}).map((id) => ({ id, label: label(id), family: familyOf(id), form: formOf(id) }));
   }
 
-  /** Ranked search: label start > word start > alias > contains, popular sports first on ties. */
-  function search(query, { limit = 12 } = {}) {
-    ensure();
-    const q = norm(query);
-    if (!q) return [];
+  /** What matches these words as typed: label start > word start > alias > contains, popular sports first on ties. */
+  function typed(q) {
     const expanded = new Set(QUERY_EXPANSIONS[q] || []);
     const results = [];
     for (const id of Object.keys(root.SPORTS_CONFIG)) {
@@ -283,6 +301,20 @@
       const pop = POPULAR.indexOf(id);
       if (pop >= 0) score += 8 - Math.min(7, pop / 2);
       results.push({ id, label: label(id), family: familyOf(id), form: formOf(id), score });
+    }
+    return results;
+  }
+
+  /** Ranked search: the words as typed, then without the small ones (F36: « vélo de route »), then with one slip per word. */
+  function search(query, { limit = 12 } = {}) {
+    ensure();
+    let q = norm(query);
+    if (!q) return [];
+    let results = typed(q);
+    if (!results.length) {
+      const kept = q.split(" ").filter((w) => !SMALL_WORDS.has(w)).join(" ");
+      if (!kept) return [];
+      if (kept !== q) results = typed(q = kept);
     }
     // B2 (SIM-05): only when nothing matches as typed, every word of the query may carry one slip (« badmington », « natatoin »).
     // A sport found as typed is never joined by a near neighbour (« padel » never offers « paddle »): two disciplines are not mixed.
@@ -313,7 +345,9 @@
     return results.sort((a, b) => b.score - a.score || a.label.localeCompare(b.label, "fr")).slice(0, limit);
   }
 
-  const api = { FORMS, FAMILY_LABEL, FAMILY_ICON, ICON_SHARED, iconOf, POPULAR, norm, ensure, conf, label, aliasesOf, profileOf, unitOf, familyOf, formOf, paceMode, hasElevation, all, search };
+  const api = { OTHER, FORMS, FAMILY_LABEL, FAMILY_ICON, ICON_SHARED, iconOf, POPULAR, norm, ensure, conf, label, aliasesOf, profileOf, unitOf, familyOf, formOf, paceMode, hasElevation, all, search };
   root.TitanSports = api;
+  // The online catalogue replaces the whole list (js/state.js): « Autre sport » comes back with it.
+  root.addEventListener?.("titan:catalog-ready", () => ensure());
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

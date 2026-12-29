@@ -258,3 +258,8 @@ test("une période plus longue que le programme nomme ses vingt-six semaines", (
   assert.equal(phrases(faits(long, { periode: "1a" })).at(-1), "Le plus régulier : Course, 26 semaines sur les 26 dernières");
   assert.equal(phrases(faits(long, { periode: "6m" })).at(-1), "Le plus régulier : Course, 26 semaines sur 26");
 });
+
+test("F38 : « Autres mesures » dit sur quoi elle compte, la semaine en cours comprise, à chaque période", () => {
+  const dit = (periode) => plat(V.autresMesures(REGULIER, { sport: "", periode, now: NOW }).match(/<p[^>]*data-compte[^>]*>(.*?)<\/p>/)?.[1] || "");
+  assert.deepEqual(["4s", "3m", "6m", "1a", "tout"].map(dit), ["4 semaines, celle en cours comprise", "12 semaines, celle en cours comprise", "26 semaines, celle en cours comprise", "12 mois, celui en cours compris", "Depuis le début"]);
+});

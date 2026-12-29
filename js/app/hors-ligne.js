@@ -6,12 +6,10 @@
   if (phrase && window.titanShellNav?.remembered().guest) phrase.textContent = "Hors ligne, tes séances restent sur cet appareil.";
   const rouvrir = () => location.reload();
   document.querySelector("[data-reessayer]")?.addEventListener("click", (e) => { e.preventDefault(); rouvrir(); });
+  // Un réseau qui clignote annonce son retour alors qu'il est déjà reparti : on vérifie qu'il est bien là.
   let depart = false;
-  document.addEventListener("click", (e) => {
-    const lien = e.target.closest("a[href]");
-    if (lien && !e.defaultPrevented && !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) && lien.origin === location.origin && lien.pathname !== location.pathname) depart = true;
-  });
+  addEventListener("click", (e) => { if (!e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey && e.target instanceof Element && e.target.closest("a[href]")) depart = true; });
   addEventListener("beforeunload", () => { depart = true; });
   addEventListener("pageshow", () => { depart = false; });
-  addEventListener("online", () => { if (!depart) rouvrir(); });
+  addEventListener("online", () => { if (navigator.onLine && !depart) rouvrir(); });
 })();

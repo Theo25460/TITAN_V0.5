@@ -247,7 +247,10 @@
   function autresMesures(logs, { sport, periode, now, plus = [] }) {
     const ids = R().mesures(logs, { sport, periode, now });
     const ligne = (id, chiffre, icone) => UI.rangee({ visuel: icone ? UI.sport({ icone }) : "", titre: T(`mesure.${id}`), complement: chiffre, href: adresseMesure(id), chevron: true, attrs: { "data-mesure": id } });
-    return [...ids.map((id) => { const m = R().mesure(logs, id, { sport, periode, now }); return ligne(id, valeur(m.mesure, m.valeurs.reduce((a, b) => a + b, 0)), ""); }), ...plus.map((p) => ligne(p.id, p.valeur || "", ""))].join("");
+    // F38 : avec TITAN+, les totaux d'à côté laissent la semaine en cours ; ici elle compte, et c'est écrit.
+    const { pas, tranches } = R().mesure(logs, "seances", { sport, periode, now });
+    const compte = periode === "tout" ? T("periodes.tout") : T(`compteAvec.${pas}`, { n: tranches.length });
+    return [`<p class="t-secondaire" data-compte>${compte}</p>`, ...ids.map((id) => { const m = R().mesure(logs, id, { sport, periode, now }); return ligne(id, valeur(m.mesure, m.valeurs.reduce((a, b) => a + b, 0)), ""); }), ...plus.map((p) => ligne(p.id, p.valeur || "", ""))].join("");
   }
 
   /* ---------- Une marque : son nom, sa valeur, son gain, et depuis quand (les mêmes mots que l'application) ---------- */

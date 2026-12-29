@@ -50,6 +50,17 @@ test('un contrôle faux est signalé, une montre éteinte trop tôt garde ce qui
   assert.ok(p.movingMinutes > 11 && p.movingMinutes < 13);
 });
 
+test('F36 : un fichier dont la fin manque le dit, un fichier entier non', () => {
+  const entier = M.course(1201), coupe = lire(entier.slice(0, Math.floor(entier.length * 0.6)));
+  assert.equal(coupe.ok, true, 'ce qui est écrit reste lisible');
+  assert.equal(coupe.truncated, true);
+  assert.equal(coupe.damaged, false);
+  for (const f of [M.course(301), M.triathlon(), M.muscu(), M.tcx(), M.gpx()]) assert.equal(lire(f).truncated, false);
+  // Une montre éteinte trop tôt laisse une taille nulle : si le bilan est écrit, rien ne manque.
+  const nulle = M.course(301).slice(); new DataView(nulle.buffer, nulle.byteOffset).setUint32(4, 0, true);
+  assert.equal(lire(nulle).truncated, false);
+});
+
 test('un tapis sans GPS : la distance de la montre et ses kilomètres', () => {
   const p = une(M.tapis());
   assert.equal(p.sport, 'treadmill');

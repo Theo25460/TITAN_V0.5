@@ -1,16 +1,17 @@
-/* Comparer sur 4, 12 ou 26 semaines, le bilan d'un mois ou d'une année, et les réglages gardés : les analyses de TITAN+, dans l'application comme
-   sur le site (js/app/analyses.js). Le serveur calcule et décide de l'accès ; cet écran montre sa réponse, l'attente, l'absence de réseau, la
+/* Comparer sur 4 semaines, gratuit ; sur 12 ou 26, le bilan d'un mois ou d'une année et les réglages gardés, avec TITAN+. Dans l'application comme
+   sur le site (js/app/analyses.js). Le serveur calcule et décide de l'accès (4 semaines sans TITAN+ : le téléphone calcule, F38) ; cet écran montre sa réponse, l'attente, l'absence de réseau, la
    panne ou l'accès terminé. Des nombres côte à côte, jamais un jugement sur une baisse. */
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
+import { CoverageNote } from "../../components/CoverageNote";
 import { Screen } from "../../components/Screen";
 import { Format, Sports } from "../../core";
-import { cleDe, SEMAINES, type BilanLu, type ComparaisonLue, type Demande, type PeriodeLue, type Somme } from "../../core/analyses";
+import { Analyses, cleDe, SEMAINES, type BilanLu, type ComparaisonLue, type Demande, type PeriodeLue, type Somme } from "../../core/analyses";
 import { Reponses } from "../../core/reponses";
 import { analyseAbsente, useAnalyse, useVues } from "../../data/analyses";
 import { useOwner } from "../../data/auth";
-import { useLogs } from "../../data/hooks";
+import { useLogs, useProfile } from "../../data/hooks";
 import { formatDate, t, useLocale } from "../../i18n";
 import { isNetworkError } from "../../lib/errors";
 import { offreVisible } from "../../lib/offreVisible";
@@ -38,26 +39,29 @@ const Estimees = ({ n }: { n: number }) => (n ? <Txt as="secondary">{t("analyses
 
 export function AnalyseScreen({ route, navigation }: NativeStackScreenProps<RootParams, "Analyse">) {
   useLocale();
-  const owner = useOwner(), { active } = useLogs();
+  const owner = useOwner(), journal = useLogs(), { active, coverage } = journal;
+  const abonne = useProfile().data?.is_elite === true, vend = offreVisible(abonne);
   const [filtre] = useFiltre(owner);
   // Le sport choisi dans Progrès est repris au départ ; ensuite cet écran garde ses propres réglages.
   const [choisie, setChoisie] = useState<Demande | null>(null);
   const demande: Demande = choisie ?? (route.params?.kind === "report" ? { kind: "report", options: { period: "month", offset: 0 } } : { kind: "comparison", options: { weeks: route.params?.weeks ?? 4, sport: route.params?.sport !== undefined ? route.params.sport : filtre.sport } });
   const titre = t(demande.kind === "report" ? "analyses.bilan" : "analyses.comparer");
   useLayoutEffect(() => { navigation.setOptions({ title: titre }); }, [navigation, titre]);
-  const q = useAnalyse(demande), vues = useVues().data;
+  const q = useAnalyse(demande, { abonne, logs: active, coverage, lu: !journal.isLoading }), vues = useVues().data;
   const sports = useMemo(() => Reponses.sports(active), [active]);
   const [detail, setDetail] = useState(false), [liste, setListe] = useState(false), [aGarder, setAGarder] = useState<Demande | null>(null);
-  const r = q.data, gardee = vues?.views.some((v) => cleDe(v) === cleDe(demande));
+  // Un iPhone qui ne vend rien ne nomme pas ce qu'il ne peut pas ouvrir.
+  const durees = SEMAINES.filter((n) => vend || n === Analyses.FREE_WEEKS || (demande.kind === "comparison" && n === demande.options.weeks));
+  const r = q.data, garder = r?.acces === true && !("ici" in r), gardee = vues?.views.some((v) => cleDe(v) === cleDe(demande));
   return (
-    <Screen padded={false} refreshing={q.isRefetching} onRefresh={() => void q.refetch()}>
-      {r?.acces === false ? null : (
+    <Screen padded={false} refreshing={q.isRefetching} onRefresh={() => void (q.ici && !abonne ? journal.refetch() : q.refetch())}>
+      {r?.acces === false && demande.kind === "report" ? null : (
         <RangeeFiltres>
           {demande.kind === "comparison" ? (
             <>
               <EtiquetteSport sports={sports} sport={demande.options.sport} onChange={(sport) => setChoisie({ kind: "comparison", options: { ...demande.options, sport } })} />
-              <Etiquette titre={t("analyses.choisirSemaines")} options={SEMAINES.map((n) => ({ id: String(n), nom: t("analyses.semaines", { n }) }))} valeur={String(demande.options.weeks)}
-                onChange={(n) => setChoisie({ kind: "comparison", options: { ...demande.options, weeks: Number(n) as (typeof SEMAINES)[number] } })} testID="analyse-semaines" />
+              {durees.length > 1 ? <Etiquette titre={t("analyses.choisirSemaines")} options={durees.map((n) => ({ id: String(n), nom: t("analyses.semaines", { n }), note: abonne || n === Analyses.FREE_WEEKS ? undefined : "TITAN+" }))} valeur={String(demande.options.weeks)}
+                onChange={(n) => setChoisie({ kind: "comparison", options: { ...demande.options, weeks: Number(n) as (typeof SEMAINES)[number] } })} testID="analyse-semaines" /> : null}
             </>
           ) : (
             <Etiquette<BilanId> titre={t("analyses.choisirBilan")} options={BILANS.map((id) => ({ id, nom: nomBilan({ period: id.split(":")[0]!, offset: Number(id.split(":")[1]) }) }))} valeur={`${demande.options.period}:${demande.options.offset}`}
@@ -69,11 +73,12 @@ export function AnalyseScreen({ route, navigation }: NativeStackScreenProps<Root
         {r?.acces === false ? <Refus kind={demande.kind} onPlus={() => navigation.navigate("TitanPlus")} />
           : r?.kind === "comparison" ? <Comparaison j={r.lu} onDetail={() => setDetail(true)} />
             : r?.kind === "report" ? <Bilan j={r.lu} onDetail={() => setDetail(true)} />
-              : q.error ? <PanneAnalyse erreur={q.error} occupe={q.isFetching} onRetry={() => q.refetch()} /> : <Skeleton rows={4} />}
-        {vues?.views.length || (r?.acces && !gardee) ? (
+              : q.arrive ? <CoverageNote coverage={coverage} loading={journal.isFetching} />
+                : q.error ? <PanneAnalyse erreur={q.error} occupe={q.isFetching} onRetry={() => q.refetch()} /> : <Skeleton rows={4} />}
+        {vues?.views.length || (garder && !gardee) ? (
           <View style={{ gap: 12 }}>
             {vues?.views.length ? <ListRow title={t("vuesGardees.titre")} note={Format.number(vues.views.length)} onPress={() => setListe(true)} last testID="analyse-vues" /> : null}
-            {r?.acces && vues && !gardee ? <Button kind="secondary" label={t("vuesGardees.garder")} onPress={() => setAGarder(demande)} testID="analyse-garder" /> : null}
+            {garder && vues && !gardee ? <Button kind="secondary" label={t("vuesGardees.garder")} onPress={() => setAGarder(demande)} testID="analyse-garder" /> : null}
           </View>
         ) : null}
       </View>

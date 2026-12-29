@@ -85,3 +85,41 @@ test('nothing happens without a waiting worker', async () => {
   assert.equal(h.posted.length, 0); assert.equal(h.button(), undefined);
   h.controllerChange(); assert.equal(h.reloads(), 0);
 });
+
+// F28: the first visit. The worker downloads about 280 files; it must not take the link from the page that is still opening.
+function firstVisit({ registered = false } = {}) {
+  const h = harness({ waiting: false, controller: false });
+  const calls = { register: 0 }, intervals = [];
+  let asked = 10;
+  h.w.navigator.serviceWorker.getRegistration = async () => (registered ? h.registration : undefined);
+  h.w.navigator.serviceWorker.register = async () => { calls.register++; return h.registration; };
+  h.w.document.readyState = 'interactive';
+  h.w.performance = { getEntriesByType: () => ({ length: asked }) };
+  h.w.setInterval = fn => intervals.push(fn); h.w.clearInterval = id => { intervals[id - 1] = () => {}; }; h.w.clearTimeout = () => {};
+  return { ...h, calls, loaded: () => { h.w.document.readyState = 'complete'; }, asks: n => { asked += n; }, twoSeconds: async () => { intervals.forEach(fn => fn()); await tick(); await tick(); } };
+}
+
+test('on a first visit the offline copy waits for a loaded page that asks for nothing more', async () => {
+  const h = firstVisit(); await h.start();
+  await h.twoSeconds(); await h.twoSeconds();
+  assert.equal(h.calls.register, 0, 'the page is still loading');
+  h.loaded(); await h.twoSeconds();
+  h.asks(3); await h.twoSeconds();
+  assert.equal(h.calls.register, 0, 'the page is reading the account');
+  await h.twoSeconds();
+  assert.equal(h.calls.register, 1);
+  await h.twoSeconds();
+  assert.equal(h.calls.register, 1, 'only once');
+});
+
+test('on a first visit that never gets quiet the offline copy starts after fifteen seconds', async () => {
+  const h = firstVisit(); await h.start();
+  assert.deepEqual(h.timers.map(t => t.ms), [15000]);
+  h.runTimers(); await tick();
+  assert.equal(h.calls.register, 1);
+});
+
+test('a device that already has the worker does not wait, even on a page it does not control', async () => {
+  const h = firstVisit({ registered: true }); await h.start();
+  assert.equal(h.calls.register, 1);
+});

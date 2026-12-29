@@ -9,6 +9,7 @@ import { Screen } from "../../components/Screen";
 import { ErrorState } from "../../components/States";
 import { TitanSwitch } from "../../components/Toggle";
 import { Format, HistoryWindow } from "../../core";
+import { Analyses } from "../../core/analyses";
 import { Reponses, type Comparaison, type Faits, type MesureId, type Reponse as Donnees } from "../../core/reponses";
 import type { TrainingLog } from "../../core/types";
 import { useOwner } from "../../data/auth";
@@ -43,11 +44,12 @@ export function ProgressScreen() {
   const faits = useMemo(() => Reponses.construire(q.active, { ...filtre, now: new Date() }), [q.active, filtre]);
   const sports = useMemo(() => Reponses.sports(q.active), [q.active]);
   const pleine = faits.reponses.length > 0;
-  // ABO-04 : pour un abonné, les totaux disent aussi la période d'avant, sans rien ouvrir. Les séances sont déjà là ; un carnet encore incomplet ne se compare pas.
+  // ABO-04 : les totaux disent aussi la période d'avant, sans rien ouvrir. Les séances sont déjà là ; un carnet encore incomplet ne se compare pas.
+  // 4 semaines : pour chaque compte (F38). 12 et 26 : TITAN+.
   const abonne = useProfile().data?.is_elite === true;
   const avant = useMemo(() => {
-    const c = abonne ? Reponses.comparaison(q.active, { ...filtre, now: new Date() }) : null;
-    return c && HistoryWindow.covers(q.coverage, c.debut.getTime()) ? c : null;
+    const c = Reponses.comparaison(q.active, { ...filtre, now: new Date() });
+    return c && (abonne || c.semaines === Analyses.FREE_WEEKS) && HistoryWindow.covers(q.coverage, c.debut.getTime()) ? c : null;
   }, [abonne, q.active, q.coverage, filtre]);
   const partager = (params: { week: number } | { year: number; month?: number }) => { setPartage(false); navigation.navigate("Retro", params); };
   const ceJour = new Date();
@@ -85,7 +87,7 @@ export function ProgressScreen() {
   );
 }
 
-/** face (ABO-04) : pour un abonné, chaque total dit aussi ce qu'il était sur autant de semaines d'avant. */
+/** face (ABO-04) : chaque total dit aussi ce qu'il était sur autant de semaines d'avant. */
 function Totaux({ f, face, owner }: { f: Faits; face: Comparaison | null; owner: string }) {
   const [choix, garder] = useTotauxChoisis(owner), [ouvert, setOuvert] = useState(false);
   const montres = totauxMontres(f, face, choix), grand = useWindowDimensions().fontScale > LARGE;
@@ -98,7 +100,7 @@ function Totaux({ f, face, owner }: { f: Faits; face: Comparaison | null; owner:
         <View style={styles.titre}><Txt as="section" beside={48}>{face ? t("progres.avantTitre", { n: face.semaines }) : t("progres.totaux")}</Txt></View>
         <IconButton icon="settings" label={t("progres.choisirTotaux")} onPress={() => setOuvert(true)} testID="choisir-totaux" />
       </View>
-      {face ? <Txt as="legend" testID="progres-avant">TITAN+</Txt> : null}
+      {face && face.semaines !== Analyses.FREE_WEEKS ? <Txt as="legend" testID="progres-avant">TITAN+</Txt> : null}
       <View style={styles.grille}>
         {totaux(f, face, choix).map((x) => (
           <View key={x.id} style={[styles.total, grand && { flexBasis: "100%" }]} accessible accessibilityLabel={`${x.valeur}${x.unite ? ` ${x.unite}` : ""} ${x.nom}${x.avant ? `, ${x.avant}` : ""}`} testID={`total-${x.id}`}>
@@ -140,10 +142,14 @@ function AutresMesures({ faits, logs, onFermer }: { faits: Faits; logs: Training
     const options = { sport: faits.sport, periode: faits.periode }, dites = faits.reponses.map((r) => (r.forme === "barres" ? DITES[r.mesure] : undefined));
     return Reponses.mesures(logs, options).filter((id) => !dites.includes(id)).map((id) => { const m = Reponses.mesure(logs, id, options)!; return { id, mesure: m.mesure, total: m.valeurs.reduce((a, b) => a + b, 0) }; });
   }, [logs, faits]);
+  // F38 : avec TITAN+, les totaux d'à côté laissent la semaine en cours ; ici elle compte, et c'est écrit.
+  const { pas, tranches } = Reponses.mesure(logs, "seances", { sport: faits.sport, periode: faits.periode })!;
+  const compte = faits.periode === "tout" ? t("progres.periodes.tout") : pas === "mois" ? t("progres.compte.mois", { count: tranches.length }) : t("progres.compte.semaine", { count: tranches.length });
   // i18n-dynamic: "progres.mesure."
   const nom = (id: string) => t(`progres.mesure.${id}` as MessageKey);
   return (
     <>
+      <Txt as="secondary" testID="autres-periode">{compte}</Txt>
       {mesures.map(({ id, mesure, total }) => <ListRow key={id} title={nom(id)} note={id === "seances" ? Format.number(total) : ecrireValeur(mesure, total)} onPress={() => { onFermer(); navigation.navigate("Measure", { id }); }} testID={`mesure-${id}`} />)}
       {labo ? <ListRow title={t("laboratoire.titre")} onPress={() => { onFermer(); navigation.navigate("Laboratoire"); }} testID="mesure-laboratoire" /> : null}
       <ListRow title={nom("pas")} onPress={() => { onFermer(); navigation.navigate("Steps"); }} testID="mesure-pas" />

@@ -57,7 +57,7 @@ export function PendingScreen() {
                 <View style={{ flex: 1 }}>
                   <T variant="bodyStrong">{Sports.label(i.payload.sport)}</T>
                   <T variant="small" tone="faint">
-                    {Format.longDate(i.payload.date)}, {Format.number(i.payload.val, 1)} {unitLabel(i.payload.unit)}
+                    {Format.fullDay(i.payload.date)}, {Format.number(i.payload.val, 1)} {unitLabel(i.payload.unit)}
                   </T>
                 </View>
               </View>

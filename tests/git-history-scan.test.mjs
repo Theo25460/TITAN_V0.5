@@ -107,6 +107,28 @@ test('history scan: a shallow clone is refused, not reported as clean', () => {
   } finally { rmSync(d, { recursive: true, force: true }); rmSync(join(c, '..'), { recursive: true, force: true }); }
 });
 
+test('history scan: a large binary file is passed over like a small one, a large text file is still refused', () => {
+  const d = repo();
+  try {
+    // A 3D model of an extension the scan does not list: its header holds zero bytes, as every binary glTF does.
+    const model = Buffer.alloc(6 * 1024 * 1024, 0x41);
+    Buffer.from('glTF\x02\x00\x00\x00', 'latin1').copy(model);
+    writeFileSync(join(d, 'model.glb'), model);
+    writeFileSync(join(d, 'config.js'), `const key = "${FAKE}";\n`);
+    commit(d, 'large model');
+    let r = scan(d);
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /LEAK\s+config\.js:1/, 'the other files are still scanned');
+    // The extension proves nothing: the same name with text inside is not passed over.
+    writeFileSync(join(d, 'model.glb'), `${FAKE}\n`.padEnd(6 * 1024 * 1024, 'a'));
+    commit(d, 'large text');
+    r = scan(d);
+    assert.equal(r.status, 2, r.stdout + r.stderr);
+    assert.match(r.stderr, /1 text file version\(s\) larger than 5 MB were not scanned: model\.glb/);
+    assert.ok(!(r.stdout + r.stderr).includes(FAKE));
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});
+
 test('history scan: a reviewed non-secret is acknowledged by its exact content, any other content of the file still fails', () => {
   const d = repo();
   try {

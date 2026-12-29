@@ -1,6 +1,6 @@
 /* TITAN · Comparer et Bilan (HUMAN DESIGN III, lot L3 : PRO-06, PRO-12). Deux feuilles ouvertes depuis les Statistiques. Le serveur
    calcule (titan_compare_periods, titan_practice_report) et décide de l'accès TITAN+ ; une réponse qui ne se tient pas n'est jamais
-   montrée. Le choix d'un réglage recalcule tout seul. */
+   montrée. Comparer 4 semaines est gratuit (F38) : sans TITAN+, l'appareil calcule la même réponse (TitanReports.comparison). Le choix d'un réglage recalcule tout seul. */
 (function (root) {
   "use strict";
   const UI = root.TitanUI, V = root.TitanProgres;
@@ -104,22 +104,28 @@
   /* ---------- Les deux genres d'analyse, avec ce qui les distingue ---------- */
   const compte = () => root.state?.user?.id || "";
   const nomSemaines = (n) => T("semaines", { n });
+  const abonne = () => root.state?.user?.is_elite === true;
+  /** La réponse calculée sur cet appareil ; null si le carnet n'y est pas encore pour les deux périodes. */
+  function comparerIci(demande, owner) {
+    const j = root.TitanReports.comparison(root.state?.history || [], demande, owner);
+    return j && root.TitanHistoryWindow?.covers?.(root.titanHistoryCoverageOf?.(compte()), Date.parse(`${j.previous.from}T00:00:00`)) !== false ? j : null;
+  }
   const GENRES = {
     comparison: {
       titre: "comparer", fonction: "titan_compare_periods", visite: "analysis_comparison_viewed", plus: "plusComparer",
-      depart: () => ({ weeks: 4, sport: V.lireFiltre(compte()).sport || null }),
+      depart: () => ({ weeks: 4, sport: V.lireFiltre(compte()).sport || null }), libre: (o) => o.weeks === root.TitanReports.FREE_WEEKS,
       demande: (o) => ({ p_weeks: o.weeks, p_sport: o.sport, p_timezone: zoneHoraire() }),
       valide: (j, o, owner) => root.TitanReports.validComparison(j, o, owner),
       phrase: phraseComparaison, html: htmlComparaison, detail: detailComparaison,
       reglages: (o) => [["sport", V.nomSport(o.sport), o.sport ? SP().iconOf(o.sport) : ""], ["semaines", nomSemaines(o.weeks), ""]],
       choix: {
         sport: (o) => ({ titre: P("choisirSport"), options: V.optionsSport(root.state?.history || []), actif: o.sport || "", poser: (id) => ({ ...o, sport: id || null }) }),
-        semaines: (o) => ({ titre: T("choisirSemaines"), options: SEMAINES.map((n) => ({ id: String(n), libelle: nomSemaines(n) })), actif: String(o.weeks), poser: (id) => ({ ...o, weeks: Number(id) }) }),
+        semaines: (o) => ({ titre: T("choisirSemaines"), options: SEMAINES.map((n) => ({ id: String(n), libelle: nomSemaines(n), note: n === root.TitanReports.FREE_WEEKS || abonne() ? "" : P("titanPlus") })), actif: String(o.weeks), poser: (id) => ({ ...o, weeks: Number(id) }) }),
       },
     },
     report: {
       titre: "bilan", fonction: "titan_practice_report", visite: "analysis_report_viewed", plus: "plusBilan",
-      depart: () => ({ period: "month", offset: 0 }),
+      depart: () => ({ period: "month", offset: 0 }), libre: () => false,
       demande: (o) => ({ p_period: o.period, p_offset: o.offset, p_timezone: zoneHoraire() }),
       valide: (j, o, owner) => root.TitanReports.valid(j, o, owner),
       phrase: phraseBilan, html: htmlBilan, detail: detailBilan,
@@ -142,9 +148,9 @@
     const ou = (s) => /** @type {HTMLElement} */ (d.querySelector(s)), corps = ou("[data-corps]"), dire = (t) => { ou("[data-dit]").textContent = t; };
 
     function autour() {
-      ou("[data-reglages]").innerHTML = acces ? G.reglages(reglage).map(([id, libelle, icone]) => UI.filtre({ libelle, icone, actif: id === "sport" && Boolean(reglage.sport), choix: true, attrs: { "data-choisir": id } })).join("") : "";
+      ou("[data-reglages]").innerHTML = acces || genre === "comparison" ? G.reglages(reglage).map(([id, libelle, icone]) => UI.filtre({ libelle, icone, actif: id === "sport" && Boolean(reglage.sport), choix: true, attrs: { "data-choisir": id } })).join("") : "";
       const cle = (o) => JSON.stringify([o.weeks, o.sport, o.period, o.offset]), gardee = vues.some((v) => v.kind === genre && cle(v.options) === cle(reglage));
-      const garder = resultat && !gardee ? UI.bouton({ libelle: texte("vuesGardees.garder"), genre: "second", attrs: { "data-garder": true } }) : "";
+      const garder = resultat && acces && !gardee ? UI.bouton({ libelle: texte("vuesGardees.garder"), genre: "second", attrs: { "data-garder": true } }) : "";
       const fichier = resultat && genre === "report" && resultat.sessions ? UI.bouton({ libelle: T("telecharger"), genre: "second", attrs: { "data-telecharger": true } }) : "";
       ou("[data-suite]").innerHTML = `${vues.length ? UI.rangee({ titre: texte("vuesGardees.titre"), complement: F().number(vues.length), action: true, attrs: { "data-mes-vues": true, "aria-haspopup": "dialog" } }) : ""}${garder || fichier ? `<div class="pg-suite">${fichier}${garder}</div>` : ""}`;
     }
@@ -156,9 +162,10 @@
       if (dedans && !actif.isConnected) /** @type {HTMLElement | null} */ ((cle && d.querySelector(cle)) || d.querySelector("h2"))?.focus({ preventScroll: true });
     }
     const peindre = (html) => garderFocus(() => { corps.innerHTML = ecrit = html; autour(); });
-    function montrerRefus({ phrase, bouton = null, reessayer = false }) {
+    /** calme : une offre, pas une panne. Elle s'annonce sans alerte. */
+    function montrerRefus({ phrase, bouton = null, reessayer = false, calme = false }) {
       resultat = null;
-      peindre(`<p class="t-texte" role="alert">${ecrire(phrase)}</p>${reessayer ? UI.bouton({ libelle: texte("commun.reessayer"), genre: "second", attrs: { "data-reessayer": true } }) : bouton ? UI.bouton(bouton) : ""}`);
+      peindre(`<p class="t-texte"${calme ? "" : ' role="alert"'}>${ecrire(phrase)}</p>${reessayer ? UI.bouton({ libelle: texte("commun.reessayer"), genre: "second", attrs: { "data-reessayer": true } }) : bouton ? UI.bouton(bouton) : ""}`);
     }
     async function compterVues() {
       const c = contexte(), liste = await root.TitanVues?.lire(fin)?.catch(() => null);
@@ -166,10 +173,27 @@
     }
     const gardee = (vue) => { vues = [vue, ...vues]; garderFocus(autour); dire(texte("vuesGardees.gardee")); compterVues(); };
 
+    function montrer(j, geste) {
+      resultat = j;
+      const html = G.html(j);
+      if (html !== ecrit) peindre(html); else autour();
+      dire(G.phrase(j));
+      if (geste) suivre(G.visite);
+    }
+    /** Les 4 semaines gratuites : le carnet de cet appareil suffit, avec ou sans réseau. */
+    function montrerIci(geste) {
+      const demande = G.demande(reglage), owner = D().owner(), j = comparerIci(demande, owner);
+      corps.setAttribute("aria-busy", "false");
+      if (!j) { const phrase = texte("commun.journal.encore"); dire(phrase); return montrerRefus({ phrase, calme: true }); }
+      if (!G.valide(j, demande, owner)) return montrerRefus({ phrase: T("erreur"), reessayer: true });
+      montrer(j, geste);
+    }
+
     /** geste : la personne vient de le demander. Sinon, une mise à jour : l'ancien résultat reste en place jusqu'au nouveau, et une panne se tait. */
     async function calculer(geste, { fichier = false } = {}) {
       const bloque = empeche({ invite: T("invite"), horsLigne: T("horsLigne") });
       arret?.abort();
+      if (G.libre(reglage) && !D().isGuest() && !root.titanAccountTransition?.active && (!abonne() || !navigator.onLine)) { acces = abonne(); return montrerIci(geste); }
       if (bloque) { corps.setAttribute("aria-busy", "false"); if (geste || !resultat) montrerRefus(bloque); return; }
       const c = contexte(), mien = arret = new AbortController(), demande = G.demande(reglage), actuel = () => arret === mien && d.open && encore(c);
       corps.setAttribute("aria-busy", "true");
@@ -180,16 +204,15 @@
         if (!actuel()) return;
         if (j?.version !== 1 || j.owner !== c.owner) throw new Error("REPONSE");
         if (j.available === false && j.reason === "premium_required") {
-          acces = false; dire("");
-          return montrerRefus({ phrase: T(G.plus), bouton: { libelle: T("voirPlus"), genre: "second", href: "/profile#titan-plus" } });
+          acces = false;
+          if (G.libre(reglage)) return montrerIci(geste);
+          dire(T(G.plus));
+          return montrerRefus({ calme: true, phrase: T(G.plus), bouton: { libelle: T("voirPlus"), genre: "second", href: "/profile#titan-plus" } });
         }
         if (!G.valide(j, demande, c.owner)) throw new Error("REPONSE");
-        acces = true; resultat = j;
-        const html = G.html(j);
-        if (html !== ecrit) peindre(html); else autour();
-        dire(G.phrase(j));
+        acces = true;
+        montrer(j, geste && !fichier);
         if (fichier) { telecharger(j); UI.message({ texte: T("telecharge") }); suivre("analysis_report_exported"); }
-        else if (geste) suivre(G.visite);
       } catch (e) {
         if (!actuel()) return;
         dire("");

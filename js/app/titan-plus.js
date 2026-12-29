@@ -235,7 +235,9 @@
 
   const ouvert = (drapeau) => root.titanFlags?.enabled?.(drapeau, false) === true;
   const AVANTAGES = [["comparer", "chart"], ["bilans", "journal"], ["routines", "weight"], ["laboratoire", "search"], ["pub", "close"]];
-  const valeurs = () => ({ comparer: { n: Math.max(...O().SEMAINES) }, routines: { n: O().nombre("routines", "titan_plus"), vues: O().nombre("vues", "titan_plus"), gratuit: O().nombre("routines", "gratuit") } });
+  /** Ce qui se compare : 4 semaines en gratuit, 12 ou 26 avec TITAN+ (F38). */
+  const durees = () => { const libre = O().nombre("semaines", "gratuit"), long = Math.max(...O().SEMAINES); return { libre, long }; };
+  const valeurs = () => ({ comparer: durees(), routines: { n: O().nombre("routines", "titan_plus"), vues: O().nombre("vues", "titan_plus"), gratuit: O().nombre("routines", "gratuit") } });
   /** Une ligne dont le drapeau est fermé, ou pas encore arrivé, n'est pas promise. */
   const promis = (id) => O().donne(id === "pub" ? "sansPub" : id, "titan_plus", ouvert);
   /** Un abonné les a déjà : leur nom suffit. Les durées à comparer sont derrière « Comparer les offres » : le prix a pris leur place. */
