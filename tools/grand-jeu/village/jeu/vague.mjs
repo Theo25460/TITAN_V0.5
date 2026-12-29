@@ -1,5 +1,5 @@
 // Une vague : le brouillard monte, Ruben sonne, tout le monde court au refuge. Les ombres sortent du brouillard, la tour les arrête une à une, les pièges les retiennent. Ce qui passe éteint une lanterne ou troue un toit. Puis le jour revient et l'on ressort. Personne n'est blessé.
-import { PIEGES as PRIX, FAISCEAUX, ESSAIS, grande, prevision, prixReparer, prixNeuf } from "./vagues.mjs"; import { FICHES } from "./batiments.mjs"; import { Toits } from "./toits.mjs"; import { Refuge, REFUGE, dansRefuge } from "./refuge.mjs"; import { Pieges, PIEGES, H } from "./pieges.mjs"; import { Ombres, Faisceau } from "./ombres.mjs"; import { Horde, Guet, Foyer } from "./horde.mjs"; import { Grande } from "./grande.mjs"; import { options } from "./moteur.mjs"; import { VAGUE as D, compter } from "./textes.mjs";
+import { PIEGES as PRIX, FAISCEAUX, essais, grande, prevision, prixReparer, prixNeuf } from "./vagues.mjs"; import { FICHES } from "./batiments.mjs"; import { Toits } from "./toits.mjs"; import { Refuge, REFUGE, dansRefuge } from "./refuge.mjs"; import { Pieges, PIEGES, H } from "./pieges.mjs"; import { Ombres, Faisceau } from "./ombres.mjs"; import { Horde, Guet, Foyer } from "./horde.mjs"; import { Grande } from "./grande.mjs"; import { options } from "./moteur.mjs"; import { VAGUE as D, compter } from "./textes.mjs";
 const P = Math.PI, doux = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // là où Ruben sonne, la lampe de la tour, la fenêtre de l'auberge
 const SONNE = [1.6, 21.4], LAMPE = { x: 7.6, y: 7.9, z: 21.9 }, FENETRE = [-9.6, 1.5, 6.0, 1.2];
@@ -8,6 +8,8 @@ const PLANS = { lac: { de: [-1.5, 9.5, 2.0], vers: [-0.6, 0.6, 27], f: 50, vif: 
 // où l'on attend son tour devant la porte (mesures du refuge), et où l'on ressort
 // deux files, une de chaque côté de l'allée : on arrive par son côté, personne ne coupe la file
 const FILES = [-1, 1].map((s) => [[0.80, -2.75], [1.28, -3.35], [0.78, -3.95], [1.25, -4.75], [0.78, -5.35], [1.28, -6.00], [0.80, -6.65], [1.30, -7.30]].map(([x, z]) => dansRefuge(s * x, z))), SEUIL = dansRefuge(0, -2.0), DEDANS = dansRefuge(0, -0.55), entre2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), vers2 = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]);
+// les villages prêtés de l'essai, aux niveaux que le jeu sait dessiner
+export const ESSAIS = essais(Object.fromEntries(Object.entries(FICHES).map(([n, f]) => [n, f.max])));
 export class Vague {
   constructor(jeu) {
     this.jeu = jeu; this.toits = new Toits(jeu); this.refuge = new Refuge(jeu.metiers, jeu.ch); this.pieges = new Pieges(jeu.metiers, jeu.ch); this.grande = new Grande(jeu); this.soir = jeu.soir; this.etape = "loin"; this.t = 0; this.k = 0; this.n = Math.max(1, options.vague || 1); this.poses = []; this.touches = []; this.monde = []; this.montent = [];
@@ -64,8 +66,8 @@ export class Vague {
   }
   // chacun prend place dans la file de son côté, les plus proches devant
   enPlace(L) { const R = {}, n = [0, 0]; this.rangs = {}; for (const nom of L) { const p = this.jeu.h.par[nom]; if (!p) continue; const x = (p.x - REFUGE.x) * Math.cos(REFUGE.a) - (p.z - REFUGE.z) * Math.sin(REFUGE.a); let s = x > 0 ? 1 : 0; if (nom === L[1] && n[s]) s = 1 - s; else if (n[s] > n[1 - s] + 2) s = 1 - s; this.rangs[nom] = [s, n[s]]; R[nom] = FILES[s][n[s]++ % 8]; } return R; }
-  // à qui le tour : le premier arrivé, sauf si quelqu'un de sa file doit encore passer devant lui (sinon il lui marcherait dessus)
-  prochain(vite) { const R = this.rangs, libre = (n) => !Object.keys(R).some((m) => R[m][0] === R[n][0] && R[m][1] < R[n][1] && !this.passes.has(m)); return this.file.find(libre) || (vite ? null : this.file[0]); }
+  // à qui le tour : le premier arrivé, sauf si quelqu'un de sa file doit encore passer devant lui (sinon il lui marcherait dessus). Ruben attend que tout le monde soit entré
+  prochain(vite) { const R = this.rangs, F = this.file.filter((n) => n !== "ruben" || this.jeu.m.t > this.patiente + 14 || this.ordre.every((m) => this.passes.has(m))), libre = (n) => !Object.keys(R).some((m) => R[m][0] === R[n][0] && R[m][1] < R[n][1] && !this.passes.has(m)); return F.find(libre) || (vite ? null : F[0]); }
   // on court devant la porte, on attend son tour, on entre. Nine et l'adulte qui l'accompagne passent les premiers
   entrer(n) {
     const a = this.places[n], va = Math.max(0.35, entre2(a, SEUIL) / 1.9), cap = Math.atan2(DEDANS[0] - SEUIL[0], DEDANS[1] - SEUIL[1]);
@@ -97,7 +99,8 @@ export class Vague {
     const but = ["defend", "abri"].includes(this.etape) ? 0.40 : this.enCours && this.etape !== "vient" && this.etape !== "sonne" ? 0.8 : 1; this.feu = (this.feu ?? 1) + (but - (this.feu ?? 1)) * Math.min(1, dt * (but < 0.5 ? 0.16 : 0.5)); if (!this.enCours) this.feu = 1; F.haut.value = this.feu; S.feu = 0.35 + 0.65 * this.feu; S.regler(this.k);
     const plus = (this.faisceau.plus = []), on = doux(0.15, 0.6, this.k); if (on > 0.01) { if (this.mene) this.grande.avance(dt, plus); this.pieges.halos(plus, on); const [x, y, z] = this.seuil(0.17); plus.push([x, y, z + 0.18, -(0.9 + 0.1 * Math.sin(this.jeu.m.t * 5)) * on * (1 - this.refuge.k * 0.6)]); } this.ombres.ranger(); this.faisceau.ranger(n + 1);
   }
-  peutAgir() { return this.etape === "defend"; }
+  // une ombre n'abîme rien et n'éteint rien tant que quelqu'un est dehors ; celle qui vient seulement voir le feu n'attend pas
+  peutAgir(fin) { return this.etape === "defend" || fin.type === "feu"; }
   // Ruben finissait un geste quand on l'a appelé : il a fait une partie du chemin pendant que l'on regardait le lac
   e_vient(dt) { const r = this.jeu.h.par.ruben; if (r?.e?.aller && this.t > 1.2 && this.t < 2.4 && Math.hypot(r.x - SONNE[0], r.z - SONNE[1]) > 6) this.jeu.vie.rapprocher(r, 4); this.k = Math.max(this.k, 0.42 * doux(0, 3.3, this.t)); if (this.t > 2.6) { if (this.jeu.h.par.ruben) this.plan("sonne"); this.aller("sonne"); } }
   e_sonne(dt) {

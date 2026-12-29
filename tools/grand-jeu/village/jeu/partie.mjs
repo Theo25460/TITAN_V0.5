@@ -1,5 +1,5 @@
 // Le déroulement : l'ouverture, ce que l'on touche, les pièces, les chantiers.
-import { Vector3 } from "../../chapitre-1/lib/three.mjs"; import { T, NOMS, ABIME, VAGUE } from "./textes.mjs"; import { FICHES } from "./batiments.mjs"; import { PAR_JOUR, compte, etapesDe, ferme, phase, presents, prixEtape } from "./regles.mjs"; import { Ouvrages } from "./ouvrages.mjs"; import { options } from "./moteur.mjs"; import { Chantier } from "./chantier.mjs"; import { Reserve } from "./reserve.mjs"; import { Treuil, PLACE } from "./treuil.mjs"; import { Vague } from "./vague.mjs"; import { JOURS_AVANT, GAGNEE, ESSAIS } from "./vagues.mjs"; import { DEPART, LARGE, CHOIX } from "./camera.mjs"; import { Paroles, duree } from "./parole.mjs"; import { Journal } from "./seances-essai.mjs";
+import { Vector3 } from "../../chapitre-1/lib/three.mjs"; import { T, NOMS, ABIME, VAGUE } from "./textes.mjs"; import { FICHES } from "./batiments.mjs"; import { PAR_JOUR, compte, etapesDe, ferme, phase, presents, prixEtape } from "./regles.mjs"; import { Ouvrages } from "./ouvrages.mjs"; import { options } from "./moteur.mjs"; import { Chantier } from "./chantier.mjs"; import { Reserve } from "./reserve.mjs"; import { Treuil, PLACE } from "./treuil.mjs"; import { ESSAIS, Vague } from "./vague.mjs"; import { JOURS_AVANT, GAGNEE, grande } from "./vagues.mjs"; import { DEPART, LARGE, CHOIX } from "./camera.mjs"; import { Paroles, duree } from "./parole.mjs"; import { Journal } from "./seances-essai.mjs";
 // Les gains d'une semaine, dans l'ordre des jours où l'on a bougé, puis rien : regles-definitives.md, claude/grand-jeu-economie
 const GAINS = [160, 40, 40, 20, 20], DEPART_PIECES = 200, P = new Vector3();
 // pendant une vague : ce que les arbres ne doivent pas cacher
@@ -17,7 +17,7 @@ export class Partie {
     // un chantier fini, on laisse regarder, puis la caméra recule et montre les ruines qui restent ; un doigt posé et elle ne bouge plus
     if (this.recul > 0 && (this.recul -= dt) <= 0 && !this.chantier && !this.i.ouverte && !this.i.qui) { this.v.aller(CHOIX, 2.8); if (!this.dit && Object.keys(this.l.sites).some((n) => !this.l.sites[n].bati && this.permis(n))) { this.dit = 1; this.i.annoncer(T.ensuite, "", 6500); } }
     // la première vague vient après quatre jours où l'on a bougé, puis une par semaine, quel que soit le nombre de bâtiments. Elle attend que l'on ne lise rien
-    if (this.vague.etape === "loin" && this.libre && !this.nuit && this.jours > 0 && this.actifs >= JOURS_AVANT) { this.vague.charger(); if (this.vague.pret && (this.patience -= dt) < 0) this.vague.commencer(); } this.vague.avance(dt); this.l.arbre.avance(dt);
+    if (this.vague.etape === "loin" && this.libre && !this.nuit && this.jours > 0 && this.actifs >= JOURS_AVANT) { this.vague.charger(); if (this.vague.pret && (this.patience -= dt) < 0) this.vague.commencer(); } this.vague.avance(dt); this.l.arbre.avance(dt); this.l.voiler(this.v, dt);
     if (this.finDans > 0 && !this.occupe && (this.finDans -= dt) <= 0) this.i.annoncer(...ABIME.fin, 7000);
     if (this.nuit) this.passer(dt); this.sons.avance(); this.cacher(dt);
   }
@@ -26,7 +26,7 @@ export class Partie {
   ouvert() { this.etat = "libre"; this.i.jouer(); this.i.montrerDoigt("puits"); }
   debutAppui() { this.sons.ouvrir(); this.recul = 0; if (this.etat === "ouverture") { this.descend = 1; if (!this.v.finir()) { this.v.poser(DEPART.x, DEPART.z, DEPART.zoom); this.ouvert(); } return true; } return false; }
   get occupe() { return !!this.nuit || !!this.prepare || !!this.chantier || !!this.l.arbre.plonge || this.vague.occupe; }
-  get libre() { return this.etat === "libre" && !this.l.arbre.plonge && !this.chantier && !this.i.ouverte && !this.i.qui; }
+  get libre() { return this.etat === "libre" && !this.prepare && !this.l.arbre.plonge && !this.chantier && !this.i.ouverte && !this.i.qui; }
   glisse() { if (!this.vague.enCours) this.i.fermer(); }
   // ce qui est sous le doigt : quelqu'un d'abord, un bâtiment ensuite
   viser(x, y) {
@@ -61,12 +61,14 @@ export class Partie {
   seance() { this.sons.ouvrir(); this.recul = 0; this.journal.suivante(); if (this.plein) { this.i.annoncer(...T.plein, 5200); return; } if (++this.actifs === 2) this.piegesPrets(); if (!this.jours) this.semaines++; this.comptes++; const n = GAINS[this.jours++]; this.accueillir(); this.pieces += n; this.i.gagner(n, this.pieces); this.semaineFinie(); this.sons.jouer("piece", { g: 1 }); }
   // pour l'essai seulement : dans TITAN, la semaine suivante arrive toute seule, le lundi
   semaine() { if (this.nuit || this.vague.enCours) return; const L = Object.entries(this.l.sites).filter(([, s]) => s.laisse && this.jours > 0); if (!L.length) return this.lundi(L); this.i.fermer(); this.nuit = { t: 0, f: () => { this.v.poser(...this.vague.toits.vue(L[0][0])); this.lundi(L); } }; }
-  // pour l'essai seulement : une vague tout de suite, dans un village prêté. L'écran s'assombrit, les bâtiments sont debout, tout le monde est là, puis les ombres viennent
+  // pour l'essai seulement : une vague tout de suite, dans un village prêté. Tout se télécharge pendant que l'on voit encore le village ; l'écran ne s'assombrit que le temps de l'échange, puis les ombres viennent
   async essayer(k) {
-    if (this.occupe || this.nuit) return; this.i.fermer(); this.i.cacherDoigt(); this.i.regarder(true); this.recul = 0; this.sons.ouvrir(); this.nuit = { t: 0, tient: true }; const { l, h, vie } = this;
-    await new Promise((f) => setTimeout(f, 650)); const B = ESSAIS[k].batiments; for (const [n, s] of Object.entries(l.sites)) { if (s.abime || s.bord) { s.laisse = false; this.vague.toits.guerir(n, 0); } const q = n === "puits" ? 1 : Math.min(FICHES[n].max, B[n] || 0); this.reserves[n]?.ranger(); delete this.reserves[n]; if (s.niveau !== q || s.etape) { await l.etat(n, q); this.ch.batir(FICHES[n].fichier, q); } if (q) this.apres(n, true); }
+    if (this.occupe || this.nuit) return; this.i.fermer(); this.i.cacherDoigt(); this.i.regarder(true); this.recul = 0; this.sons.ouvrir(); this.prepare = 1; const { l, h, vie } = this, B = ESSAIS[k].batiments, niveau = (n) => (n === "puits" ? 1 : B[n] || 0), semaines = Math.max(this.semaines, { 3: 4, 12: 15, 38: 44 }[k]);
+    // au-delà d'un instant, on dit que ça charge
+    const dit = setTimeout(() => this.i.annoncer(T.charge), 350); try { h.lus ||= {}; await Promise.all([this.vague.charger(), grande(ESSAIS[k].n) && this.vague.grande.charger(), ...Object.keys(l.sites).map((n) => l.forme(n, niveau(n))), ...presents(this.actifs, semaines).filter((n) => !h.lus[n]).map((n) => h.lire(n))]); for (const n in l.sites) if (niveau(n) && FICHES[n].gestes && !this.ouvrages.la[n]) { this.ouvrages.fabriquer(n); await new Promise((f) => setTimeout(f, 20)); } } catch { this.i.regarder(false); return; } finally { clearTimeout(dit); this.i.annonce.hidden = true; this.prepare = 0; } if (this.m.fini) return;
+    this.nuit = { t: 0, tient: true }; await new Promise((f) => setTimeout(f, 550)); for (const [n, s] of Object.entries(l.sites)) { if (s.abime || s.bord) { s.laisse = false; this.vague.toits.guerir(n, 0); } const q = niveau(n); this.reserves[n]?.ranger(); delete this.reserves[n]; if (s.niveau !== q || s.etape) { await l.etat(n, q); this.ch.batir(FICHES[n].fichier, q); } if (q) this.apres(n, true); }
     // le village qui va avec : on y est depuis assez longtemps pour que tout ce monde soit là
-    this.semaines = Math.max(this.semaines, { 3: 4, 12: 15, 38: 44 }[k]); const av = new Set(h.tous); await this.accueillir(true); for (const p of h.tous) if (!av.has(p)) vie.installer(p);
+    this.semaines = semaines; const av = new Set(h.tous); await this.accueillir(true); for (const p of h.tous) if (!av.has(p)) vie.installer(p);
     await this.vague.preter(k); this.pieces = Math.max(this.pieces, 500); this.i.compter(this.pieces); this.v.poser(CHOIX.x, CHOIX.z, CHOIX.zoom); this.nuit.t = 0.8; this.nuit.tient = false; this.nuit.g = () => this.vague.commencer();
   }
   // « Passer » : la vague se finit pendant que l'écran est sombre
@@ -86,15 +88,15 @@ export class Partie {
   }
   // un bâtiment est debout, ou plus grand : sa fumée, son feu du soir, ses gestes ; puis ce qui n'appartient qu'à lui
   apres(n, vite) {
-    const f = FICHES[n], s = this.l.sites[n], q = f.fumees?.[s.niveau]; this.ouvrages.ouvrir(n, s.niveau); this.soir.maisons[n] = f.lampes?.[s.niveau] || f.lampes?.[1] || [];
-    if (q) { const L = (Array.isArray(q) ? q : [q]).map((o) => ({ x: o.x ?? s.x + o.dx, y: o.x === undefined ? s.y + o.y : o.y, z: o.z ?? s.z + o.dz, force: o.force })); vite ? this.f.fumer(n, L) : this.metiers.pousse.push({ t: 0, d: 2.5, f: (e) => this.f.fumer(n, L, e) }); }
+    const f = FICHES[n], s = this.l.sites[n], q = f.fumees?.[s.niveau]; this.ouvrages.ouvrir(n, s.niveau); this.soir.maisons[n] = (f.lampes?.[s.niveau] || f.lampes?.[1] || []).map((o) => (Array.isArray(o) ? o : [o.x, this.ch.sol(o.x, o.z) + o.h, o.z, o.f]));
+    if (q) { const L = (Array.isArray(q) ? q : [q]).map((o) => ({ x: o.x ?? s.x + o.dx, y: o.h !== undefined ? this.ch.sol(o.x, o.z) + o.h : o.x === undefined ? s.y + o.y : o.y, z: o.z ?? s.z + o.dz, force: o.force })); vite ? this.f.fumer(n, L) : this.metiers.pousse.push({ t: 0, d: 2.5, f: (e) => this.f.fumer(n, L, e) }); }
     if (n === "tour") this.piegesPrets(vite); if (n !== "puits" || this.metiers.puits) return; this.treuil.montrer(true); this.vie.puits(s.x + PLACE.dx, s.z + PLACE.dz, this.treuil); if (!vite) { this.vie.donner("joren", this.vie.tirerEau()); this.v.aller({ x: 7.0, z: 6.0, zoom: 0.26 }, 2.2); }
   }
   // les trois pièges se posent sur le chemin du lac quand on ne le regarde pas, bien avant la première vague
   piegesPrets(vite) { const q = this.vague.pieges, f = () => q.la || q.poser(); vite ? f() : this.metiers.perdus.push({ x: -2, z: 17.5, r: 5, f }); }
   // Qui arrive, et quand : l'ordre des règles. On vient par la route du sud. Les formes de quelqu'un se chargent à ce moment-là, pas à l'ouverture du jeu
   async accueillir(vite) {
-    this.venus ||= new Set(this.h.tous.map((h) => h.nom)); const L = presents(this.actifs, this.semaines).filter((n) => !this.venus.has(n)); for (const n of L) this.venus.add(n); if (!L.length) return; try { await Promise.all(L.map((n) => this.h.lire(n))); } catch { for (const n of L) this.venus.delete(n); return; } if (this.m.fini) return;
+    this.venus ||= new Set(this.h.tous.map((h) => h.nom)); const L = presents(this.actifs, this.semaines).filter((n) => !this.venus.has(n)); for (const n of L) this.venus.add(n); if (!L.length) return; try { await Promise.all(L.map((n) => this.h.lus?.[n] || this.h.lire(n))); } catch { for (const n of L) this.venus.delete(n); return; } if (this.m.fini) return;
     L.forEach((n, i) => this.vie.arriver(this.h.villageois(n), 1.4 - (i % 3) * 0.9, -25 - i * 1.3)); if (!vite) this.nouveaux.push(...L); for (const n in FICHES) this.preparer(n);
   }
   puiser(dt) { const t = this.treuil, p = this.h.tous.find((q) => q.e?.eau); if (p?.gel && p.gel.s !== "attend") return t.poser(); if (p) { p.racine.updateWorldMatrix(true, true); if (p.t < 0.05) { t.t = 0; t.av = undefined; } if (p.vu) t.suivre(p); else t.a += dt * 4; t.t = Math.min(1, p.t / (p.e.d - 0.8)); this.sons.jouer("manivelle", { g: 0.6, x: p.x, z: p.z, ecart: 1.5 }); if (t.t >= 1 && !t.fait) { t.fait = 1; this.sons.jouer("seau", { g: 0.9, x: p.x, z: p.z }); } } else { t.fait = 0; t.av = undefined; } t.poser(); }

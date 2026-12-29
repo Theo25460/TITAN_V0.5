@@ -17,6 +17,6 @@ export function prevision(e, pieges = []) {
   // ce que l'on voit passer : une grande ombre pèse plus que les autres, on montre donc la même part des ombres
   const vus = passent ? Math.max(1, choses.length, Math.round(ombres * part)) : 0; return { ombres, grande: g, force, arret, passent, choses, vus, arretees: ombres - vus };
 }
-// pour l'essai : trois villages prêtés, choisis pour que trois, douze et trente-huit ombres viennent, la dernière fois avec la grande ombre
-const semaine = (e, ombres, g) => { for (let n = 2; n < 900; n++) if (grande(n) === g && prevision({ ...e, n }).ombres === ombres) return { ...e, n }; }, grands = Object.fromEntries(N.ORDRE.map((id) => [id, 3]));
-export const ESSAIS = { 3: { graine: 7, n: 1, premiere: true, batiments: { tour: 1, auberge: 1 } }, 12: semaine({ graine: 7, premiere: false, batiments: { tour: 1, auberge: 1, forge: 1, ecurie: 1, renard: 1 } }, 12, false), 38: semaine({ graine: 7, premiere: false, batiments: { ...grands, four: 1 } }, 38, true) };
+// pour l'essai : trois villages prêtés, choisis pour que trois, douze et trente-huit ombres viennent, la dernière fois avec la grande ombre. max : le plus haut niveau que le jeu sait dessiner. On ne compte rien que l'image ne montre pas
+const semaine = (e, ombres, g) => { for (let n = 2; n < 900; n++) if (grande(n) === g && prevision({ ...e, n }).ombres === ombres) return { ...e, n }; }, grands = (max) => Object.fromEntries(N.ORDRE.filter((id) => max[id]).map((id) => [id, max[id]]));
+export const essais = (max) => ({ 3: { graine: 7, n: 1, premiere: true, batiments: { tour: 1, auberge: 1 } }, 12: semaine({ graine: 7, premiere: false, batiments: { tour: 1, auberge: 1, forge: 1, ecurie: 1, renard: 1 } }, 12, false), 38: semaine({ graine: 7, premiere: false, batiments: grands(max) }, 38, true) });

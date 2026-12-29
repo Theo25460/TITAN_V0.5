@@ -5,8 +5,8 @@ export const PASSAGES = {
   // d'où elles sortent du brouillard, et où elles s'arrêtent, face au village. Dans l'ordre où ils servent : jamais deux groupes de suite au même endroit
   lac: [{ x: -5.6, z: 20.4 }, { x: 3.7, z: 21.4 }, { x: 0.2, z: 18.4 }],
 };
-// le bord de la place, où vont celles qui n'éteignent rien et n'abîment rien : à chaque passage son côté, pour que les groupes ne se croisent pas. Les plus loin d'abord, à deux mètres et demi au moins les unes des autres
-export const BORD = [[[-3.6, 8.0], [-5.4, 11.2], [-2.8, 11.4], [-5.6, 14.4], [-3.0, 14.4]], [[6.4, 10.4], [3.4, 11.8], [6.0, 13.2], [3.2, 14.6], [8.4, 14.6]], [[0.6, 6.4], [-0.8, 9.4], [-1.0, 12.4], [0.9, 15.0], [-1.4, 15.6]]];
+// le bord de la place, où vont celles qui n'éteignent rien et n'abîment rien, hors des murs de l'auberge, du marché et de l'infirmerie : à chaque passage son côté, pour que les groupes ne se croisent pas. Les plus loin d'abord, à deux mètres et demi au moins les unes des autres
+export const BORD = [[[-2.6, 8.4], [-2.8, 11.2], [-3.2, 14.0], [-6.0, 14.8], [-8.8, 14.8]], [[4.4, 8.6], [3.0, 10.9], [2.6, 13.3], [2.4, 15.8], [3.4, 18.2]], [[0.9, 6.3], [0.2, 8.7], [0.1, 11.2], [-0.2, 13.7], [-0.4, 16.2]]];
 export const COURSE = 4.8;                                                          // du brouillard à la place où elles s'arrêtent, en mètres
 // ce qui se passe entre deux groupes, en secondes : court quand elles sont une par une, un peu plus serré quand il y en a beaucoup
 const calme = (G, total) => (total <= 4 ? 3.8 : 7.3 - 0.3 * G);
