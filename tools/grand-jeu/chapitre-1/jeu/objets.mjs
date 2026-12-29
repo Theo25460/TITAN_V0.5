@@ -3,6 +3,9 @@ import * as T from "../lib/three.mjs";
 import { matiereCorde } from "./puits.mjs";
 import * as L from "./lumiere.mjs";
 import { hasard } from "./lieu.mjs";
+const TR = 14, borne = (v, a, b) => Math.max(a, Math.min(b, v));   /* TR : les points de la traînée d'une lueur */
+// le vol d'une lueur : jamais un cercle, jamais deux fois le même, et chacune le sien
+export const vole = (t, k, r) => new T.Vector3((Math.sin(t * (0.83 + 0.23 * k) + k * 2.4) + 0.5 * Math.sin(t * (1.71 - 0.19 * k) + k * 5.1)) * r * 0.75, (Math.sin(t * (0.67 + 0.17 * k) + k * 4.1) + 0.5 * Math.sin(t * (1.90 + 0.11 * k) + k * 3.7)) * r * 0.55, (Math.sin(t * (0.91 - 0.08 * k) + k * 1.3) + 0.5 * Math.sin(t * (1.43 + 0.21 * k) + k * 2.9)) * r * 0.60);
 const { U } = L, { matiere, u } = L.morceaux, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 
 export function fusion(l) {
@@ -59,7 +62,9 @@ export class Objets {
 
 
     // la lanterne du joueur
-    this.lanterne = new T.Group(); const vl = (this.vl = new T.Vector4(0.6, 0.6, 1, 0.6)); this.lanterne.add(new T.Mesh(fusion([[tour([[0, 0], [0.05, 0], [0.052, 0.018], [0.03, 0.02], [0, 0.02]], 12)], [tour([[0.03, 0.135], [0.052, 0.137], [0.03, 0.175], [0.012, 0.185], [0, 0.185]], 12)], ...[0, 1, 2, 3].map((i) => [new T.CylinderGeometry(0.004, 0.004, 0.12, 5, 1), M(Math.cos(i * 1.571) * 0.044, 0.078, Math.sin(i * 1.571) * 0.044)]), [new T.TorusGeometry(0.03, 0.004, 5, 14), M(0, 0.21, 0)]]), uni([0.10, 0.09, 0.075], vl, { rude: 0.3 })));
+    this.lanterne = new T.Group(); const vl = (this.vl = new T.Vector4(0.6, 0.6, 1, 0.6)); this.lanterne.add(new T.Mesh(fusion([[tour([[0, 0], [0.05, 0], [0.052, 0.018], [0.03, 0.02], [0, 0.02]], 12)], [tour([[0.03, 0.135], [0.052, 0.137], [0.03, 0.175], [0.012, 0.185], [0, 0.185]], 12)], ...[0, 1, 2, 3].map((i) => [new T.CylinderGeometry(0.004, 0.004, 0.12, 5, 1), M(Math.cos(i * 1.571) * 0.044, 0.078, Math.sin(i * 1.571) * 0.044)]), [new T.TorusGeometry(0.03, 0.004, 5, 14), M(0, 0.21, 0)]]), uni([0.10, 0.09, 0.075], vl, { rude: 0.3, face: { value: (this.lantFace = new T.Vector2(0, 1)) } })));
+    // vus de dos, les bras se dessinent sous la cape (lumiere.mjs, BRAS) : l'anse recule avec la main, sinon elle passe devant les doigts
+    { const m = this.lanterne.children[0], y = m.geometry.attributes.position; m.geometry.setAttribute("aBras", new T.BufferAttribute(new Float32Array(y.count).map((_, i) => +(y.getY(i) > 0.19)), 1)); this.lantCap = null; m.onBeforeRender = (r, sc, c) => { const p = this.lanterne.position; if (this.lantCap === null) this.lantFace.set(c.position.x - p.x, c.position.z - p.z).normalize(); else this.lantFace.set(Math.sin(this.lantCap), Math.cos(this.lantCap)); }; }
     this.verre = new T.Mesh(new T.CylinderGeometry(0.034, 0.036, 0.11, 12, 1, true), matiere(`varying vec3 vN; void main(){ vec4 P = modelMatrix * vec4(position, 1.); vN = normalize(mat3(modelMatrix) * normal); sortie(P.xyz); gl_Position = projectionMatrix * viewMatrix * P; }`, `uniform float uF; varying vec3 vN; void main(){ float k = max(dot(normalize(vN), normalize(cameraPosition - vP)), 0.); vec3 c = mix(vec3(.9, .34, .08), vec3(1., .82, .5), k * k) * uF * 2.4; gl_FragColor = vec4(finir(c), 1.); }`, { uF: u(0) })); this.verre.position.y = 0.078; this.lanterne.add(this.verre); s.add(this.lanterne); this.lanterne.visible = false; this.halo = this.lueur(0.62, [1, 0.62, 0.26]); this.halo.material.uniforms.uI.value = 0; this.lant = 0; this.lantV = 0;
 
     // la page de l'Atlas : un pays gris, et un seul coin qui a gardé sa couleur
@@ -90,10 +95,22 @@ export class Objets {
   }
   // une lueur ronde, toujours face à l'œil
   lueur(r, c) {
-    const g = new T.PlaneGeometry(1, 1), m = matiere(`varying vec2 vU; uniform float uR; void main(){ vU = uv * 2. - 1.; vec3 c = modelMatrix[3].xyz; vec4 v = viewMatrix * vec4(c, 1.); v.xy += position.xy * uR * 2.; sortie(c); gl_Position = projectionMatrix * v; }`, `varying vec2 vU; uniform vec3 uCo; uniform float uI; void main(){ float d = length(vU); float k = pow(max(1. - d, 0.), 2.6) * .55 + smoothstep(.10, .03, d) * .9; gl_FragColor = vec4(uCo * k * uI * vBrume.a, 1.); }`, { uR: u(r), uCo: u(V(...c)), uI: u(1) }, {}, { blending: T.AdditiveBlending, transparent: true, depthWrite: false }); const o = new T.Mesh(g, m); o.renderOrder = 10; o.frustumCulled = false; this.s.add(o); return o;
+    const g = new T.PlaneGeometry(1, 1), m = matiere(`varying vec2 vU; uniform float uR; void main(){ vU = uv * 2. - 1.; vec3 c = modelMatrix[3].xyz; vec4 v = viewMatrix * vec4(c, 1.); v.xy += position.xy * uR * 2.; sortie(c); gl_Position = projectionMatrix * v; }`, `varying vec2 vU; uniform vec3 uCo; uniform float uI, uHa; void main(){ float d = length(vU); float k = pow(max(1. - d, 0.), 2.6) * uHa + smoothstep(.10, .03, d) * .9; gl_FragColor = vec4(uCo * k * uI * vBrume.a, 1.); }`, { uR: u(r), uCo: u(V(...c)), uI: u(1), uHa: u(0.55) }, {}, { blending: T.AdditiveBlending, transparent: true, depthWrite: false }); const o = new T.Mesh(g, m); o.renderOrder = 10; o.frustumCulled = false; this.s.add(o); return o;
   }
   // l'Élan d'Isaure : quatre lueurs qui suivent la personne. On les voit, on n'a rien à lire.
-  elans() { this.elan = Array.from({ length: 4 }, (_, i) => { const o = this.lueur(0.12, [0.25, 0.95, 1.0]); o.visible = false; return { o, p: V(), v: V(), but: null, i, vie: 0 }; }); }
+  // Quatre tailles, quatre vols, et une traînée : ce sont des êtres, pas des boutons.
+  elans() {
+    this.elan = [1, 0.58, 0.80, 0.44].map((r, i) => { const o = this.lueur(0.12, [[0.25, 0.95, 1.0], [0.42, 1.0, 0.92], [0.20, 0.82, 1.0], [0.55, 1.0, 1.0]][i]); o.visible = false; o.material.uniforms.uHa.value = 0.34; return { o, p: V(), v: V(), but: null, i, vie: 0, r, queue: Array.from({ length: TR }, () => V()) }; });
+    const n = 4 * TR, g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute("aT", new T.BufferAttribute(new Float32Array(n * 2), 2)); this.uTr = { uPx: u(1.5) };
+    const o = (this.trainee = new T.Points(g, new T.ShaderMaterial({ uniforms: this.uTr, vertexShader: `attribute vec2 aT; uniform float uPx; varying float vA; void main(){ vec4 q = viewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * q; vA = aT.y; gl_PointSize = clamp(aT.x * uPx / max(-q.z, .1), 1.5, 26. * uPx); }`, fragmentShader: `precision mediump float; varying float vA; void main(){ float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(vec3(.25, .95, 1.) * vA * pow(max(1. - d, 0.), 1.6), 1.); }`, blending: T.AdditiveBlending, transparent: true, depthWrite: false }))); o.frustumCulled = false; o.renderOrder = 10; o.visible = false; this.s.add(o); this.m.surNiveau.push((q) => (this.uTr.uPx.value = Math.min(q.points, devicePixelRatio || 1)));
+  }
+  // la queue suit la tête comme une chaîne ; immobile, elle rentre dedans et s'éteint
+  trainees(dt) {
+    const g = this.trainee.geometry, P = g.attributes.position, A = g.attributes.aT; let vu = false;
+    for (const e of this.elan) { const on = e.o.visible, I = on ? e.o.material.uniforms.uI.value : 0; let av = e.p; vu ||= on;
+      e.queue.forEach((q, i) => { if (!on || !e.vu || q.distanceToSquared(av) > 0.5) q.copy(av); else q.lerp(av, 1 - Math.exp(-dt * 30)); const k = e.i * TR + i, f = 1 - i / TR; P.setXYZ(k, q.x, q.y, q.z); A.setXY(k, (9 + 17 * f) * (0.5 + 0.5 * e.r), I * f * 0.42 * Math.min(1, q.distanceTo(av) / 0.007)); av = q; }); e.vu = on; }
+    this.trainee.visible = vu; P.needsUpdate = A.needsUpdate = true;
+  }
   lucioles() {
     const r = hasard(31), P = [], E = []; for (let i = 0; i < 46; i++) { const a = r() * 6.28, d = 4 + r() * 11, x = 2 + Math.cos(a) * d, z = 7 + Math.sin(a) * d * 0.6; P.push(x, this.l.sol(x, z) + 0.35 + r() * 1.3, z); E.push(r(), r()); } const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g.setAttribute("aE", new T.Float32BufferAttribute(E, 2)); this.uLu = { uTemps: U.uTemps, uI: u(0), uPx: u(1.5) };
     const o = new T.Points(g, new T.ShaderMaterial({ uniforms: this.uLu, vertexShader: `attribute vec2 aE; uniform float uTemps, uPx, uI; varying float vA; void main(){ float t = uTemps; vec3 P = position + vec3(sin(t * .31 + aE.x * 40.) * 1.1, sin(t * .53 + aE.y * 30.) * .35, cos(t * .27 + aE.x * 50.) * 1.1); vec4 q = viewMatrix * vec4(P, 1.); gl_Position = projectionMatrix * q; vA = uI * pow(max(sin(t * (.6 + aE.y * .5) + aE.x * 60.), 0.), 3.); gl_PointSize = clamp(26. * uPx / -q.z, 1.5, 14. * uPx); }`, fragmentShader: `precision mediump float; varying float vA; void main(){ float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(vec3(.72, 1., .42) * vA * (pow(max(1. - d, 0.), 3.) * .8 + smoothstep(.25, .1, d)), 1.); }`, blending: T.AdditiveBlending, transparent: true, depthWrite: false })); o.frustumCulled = false; o.renderOrder = 9; this.s.add(o); this.m.surNiveau.push((q) => (this.uLu.uPx.value = Math.min(q.points, devicePixelRatio || 1))); this.lucio = o;
@@ -132,6 +149,7 @@ export class Objets {
     if (this.fuite?.visible && U.uTemps.value - this.uFu.uDepart.value > 8) this.fuite.visible = false;
     if (this.chute?.visible) { const c = this.chuteT, o = this.chute; c.t += dt; const y = Math.max(c.bas, c.p.y - c.t * 0.42), b = y > c.bas ? 1 : 0; if (b) c.w = c.t; o.position.set(c.p.x + Math.sin(c.w * 2.1) * 0.20, y, c.p.z + Math.cos(c.w * 1.5) * 0.10); o.rotation.set(-1.45 + Math.sin(c.w * 2.1 + 1.2) * 0.55, c.w * 0.5, 0.6 + Math.cos(c.w * 2.1) * 0.4); if (c.t > 9) o.visible = false; }
     // l'Élan
-    for (const e of this.elan) { if (!e.o.visible) continue; const b = e.but; if (b) { const c = typeof b === "function" ? b(t, e.i) : b; e.v.addScaledVector(e.v, -Math.min(1, dt * 4.2)); e.v.addScaledVector(c.clone().sub(e.p), dt * (e.force || 14)); e.p.addScaledVector(e.v, dt); } e.o.position.copy(e.p); e.vie += dt; e.o.material.uniforms.uI.value = Math.min(1, e.vie * 1.5) * (0.85 + 0.15 * Math.sin(t * 3 + e.i * 1.7)) * (e.fin ?? 1); }
+    for (const e of this.elan) { if (!e.o.visible) continue; const b = e.but; if (b) { const c = typeof b === "function" ? b(t, e.i) : b; e.v.addScaledVector(e.v, -Math.min(1, dt * 4.2)); e.v.addScaledVector(c.clone().sub(e.p), dt * (e.force || 14) * (0.55 + 0.45 * e.r)); e.p.addScaledVector(e.v, dt); } e.o.position.copy(e.p); e.vie += dt; e.o.material.uniforms.uI.value = Math.min(1, e.vie * 1.5) * (0.80 + 0.20 * Math.sin(t * (2.3 + e.i * 0.6) + e.i * 1.7)) * (e.fin ?? 1); e.o.material.uniforms.uR.value = 0.12 * e.r * borne(0.42 + 0.26 * e.p.distanceTo(this.m.camera.position), 0.5, 1.35); }
+    this.trainees(dt);
   }
 }

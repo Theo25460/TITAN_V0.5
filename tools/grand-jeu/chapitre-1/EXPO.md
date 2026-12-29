@@ -8,7 +8,7 @@ ordinateur (Chromium, sans carte graphique). **[à mesurer]** : seul un téléph
 - **Règle à lever d'abord** : `mobile/AGENTS.md` dit qu'aucune vue web n'affiche un écran de TITAN. La voie 1 demande donc l'accord du propriétaire.
 - Le jeu entier, personnages et sons compris : 11,2 Mo, 9,9 Mo en zip [mesuré]. Isaure 1,57 Mo, le héron 0,66 Mo, le joueur 0,60 Mo, les sons 1,5 Mo.
 - Jusqu'à l'écran titre : 7,2 Mo, ou 5,97 Mo si le serveur compresse. Avec tout le reste, sons compris : 9,2 Mo reçus compressés. Le héron, le joueur, les montagnes du matin et les sons arrivent ensuite, pendant l'ouverture. Dans l'application, rien ne se télécharge [mesuré].
-- Au plus fort du chapitre, qualité haute : 72 appels de dessin, 149 500 triangles [mesuré].
+- Au plus fort du chapitre, qualité haute : 75 appels de dessin, 149 500 triangles [mesuré].
 
 ## Voie 1 : une vue web dans l'application
 
