@@ -273,7 +273,7 @@ void main(){
 }`;
 const GENS_F = /* glsl */ `
 #ifdef VOILE
-uniform vec3 uVoile; uniform float uNoir;
+uniform vec3 uVoile; uniform float uNoir, uPele;
 #endif
 uniform vec2 uPres; uniform vec3 uTeteP; uniform sampler2D uC, uR; uniform vec4 uIci; uniform float uPeau, uRude, uSeuil, uVraie; uniform vec3 uCouleur;
 varying vec2 vU; varying vec3 vN;
@@ -359,6 +359,7 @@ void main(){
 #endif
   c += uAubeC * bord * uIci.w * mix(.10, .06, peau) * creux * max(dot(n, uAubeD) + .3, 0.);
 #ifdef VOILE
+  { float h = vP.y + .055 * sin(vU.x * 61. + vU.y * 23.) + .05 * sin(vU.y * 83. - vU.x * 17.) + .035 * sin(vU.x * 190. + vU.y * 140.); c = mix(c, vec3(.0035, .0040, .0055) + c * .05 - vBrume.rgb * .42 / max(vBrume.a, .15), 1. - smoothstep(uPele - .012, uPele + .012, h)); }   // le noir qui lâche, de la tête aux pattes
   c /= 1. + .9 * max(c.r, max(c.g, c.b)); c = c * uNoir - vBrume.rgb * .72 * (1. - uNoir) / max(vBrume.a, .15);   // de loin, une découpe noire dans la brume claire
 #endif
   gl_FragColor = vec4(finir(c), 1.);
@@ -397,7 +398,7 @@ U.uVent = u(1);
 // objets mobiles éclairés par le lieu où ils sont (uIci : lune, ciel, lanterne, aube)
 export function gens({ carte, normale = null, deux2 = false, tete = false, poil = false, peau = 0, rude = 0.8, decoupe = false, seuil = 0.5, couleur = null, vraie = 0, oeil = false, lin = false, ici, deux = false, cou = null, voile = null, noir = null, teintes = false, face = null, front = null }) {
   const d = {}; if (normale) d.CARTE_N = 1; if (deux2) d.CARTE_NA = 1; if (tete) d.TETE = 1; if (poil) d.POIL = 1; if (lin) d.LIN = 1; if (decoupe) d.DECOUPE = 1; if (cou) d.COU = 1; if (voile) d.VOILE = 1; if (face) d.BRAS = 1;
-  return matiere(GENS_V, oeil ? OEIL_F : GENS_F, { uC: u(carte), uR: u(normale), uIci: ici || u(V4(1, 1, 1, 1)), uPeau: u(peau), uRude: u(rude), uSeuil: u(seuil), uVraie: u(vraie), uCouleur: u(couleur || V3(1, 1, 1)), ...(cou ? { uCou: u(cou) } : {}), ...(face ? { uFace: face } : {}), ...(tete || poil ? { uFront: u(front || V3(0, 0, 0)), uFerme: front?.ferme || u(0) } : {}), ...(voile ? { uVoile: u(voile), uNoir: noir || u(1) } : {}) }, d, { transparent: !!voile, alphaToCoverage: decoupe && !voile, vertexColors: teintes, side: deux || decoupe ? T.DoubleSide : T.FrontSide });
+  return matiere(GENS_V, oeil ? OEIL_F : GENS_F, { uC: u(carte), uR: u(normale), uIci: ici || u(V4(1, 1, 1, 1)), uPeau: u(peau), uRude: u(rude), uSeuil: u(seuil), uVraie: u(vraie), uCouleur: u(couleur || V3(1, 1, 1)), ...(cou ? { uCou: u(cou) } : {}), ...(face ? { uFace: face } : {}), ...(tete || poil ? { uFront: u(front || V3(0, 0, 0)), uFerme: front?.ferme || u(0) } : {}), ...(voile ? { uVoile: u(voile), uNoir: noir || u(1), uPele: noir?.pele || u(-99) } : {}) }, d, { transparent: !!voile, alphaToCoverage: decoupe && !voile, vertexColors: teintes, side: deux || decoupe ? T.DoubleSide : T.FrontSide });
 }
 export const profondeur = new T.ShaderMaterial({ vertexShader: PROF_V, fragmentShader: "void main(){ gl_FragColor = vec4(1.); }", side: T.DoubleSide, colorWrite: false });
 export const morceaux = { SOMMET, FRAGMENT, matiere, u };
