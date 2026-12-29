@@ -13,6 +13,7 @@ import numpy as np
 from scipy.ndimage import gaussian_filter
 
 import temps_reel as TR
+import heron_tete as HT
 
 TAU = math.tau
 HAUT = 5.2
@@ -63,7 +64,8 @@ def formes(o):
     i = np.arange(len(u)) // (COU_N[1] + 1)
     r = np.interp(u, o.tc, o.rc) * 1.22 + .0035
     a = v * TAU
-    P['cou'] = C[i] + (U[i] * np.cos(a)[:, None] + Nn[i] * np.sin(a)[:, None]) * r[:, None], carre(Z_COU, v, u), tube(*COU_N)
+    plonge = np.clip(1 - u / .13, 0, 1)[:, None] ** 1.6 * [0, .030, -.062]       # la base du cou rentre sous les plumes du dos
+    P['cou'] = C[i] + plonge + (U[i] * np.cos(a)[:, None] + Nn[i] * np.sin(a)[:, None]) * r[:, None], carre(Z_COU, v, u), tube(*COU_N)
     # tête
     T0 = o.V_tete.reshape(64, 24, 3)
     k = np.linspace(0, 63, TETE_N[0]).round().astype(int)
@@ -76,7 +78,7 @@ def formes(o):
     Rt = H.Rx(M['tete'])
     HH = C[-1] + Rt @ np.array([0, -.020, .006])
     P['tete'] = V.reshape(-1, 3) @ Rt.T + HH, carre(Z_TETE, v, u), tube(*TETE_N)
-    P['_'] = dict(C=C, H=HH, Rt=Rt, O=O, Rb=Rb, V=V)
+    P['_'] = dict(gorge=math.pi / 2 * (1 if Nn[0, 1] < 0 else -1), C=C, H=HH, Rt=Rt, O=O, Rb=Rb, V=V)
     return P
 
 
@@ -179,17 +181,27 @@ def plumes_peintes(h, w):
     return f(L) * 2, f(A)
 
 
-def peindre(d):
+def peindre(d, Cl, gorge):
     n = len(d['c'])
     c, nor, al = d['c'].astype(float).copy(), d['n'].astype(float).copy(), np.ones((n, n))
     ao = np.clip(TR.grandir(d['a'], n) if len(d['a']) != n else d['a'][..., :1], 0, 1)
     px = lambda z: (slice(int((1 - z[3]) * n), int((1 - z[1]) * n)), slice(int(z[0] * n), int(z[2] * n)))
     rug = np.full((n, n), .74)
-    c = c * (.30 + .70 * np.clip(ao * 1.2, 0, 1))
+    # la cuisson a touché les plumes par-dessous : on retourne le relief, et l'ombre se tire du creux entre les plumes
+    env = nor[..., 2:] < .5
+    nor = np.where(env, 1 - nor, nor)
+    nor = np.stack([gaussian_filter(nor[..., i], n / 1400) for i in range(3)], -1)
+    nor = .5 + (nor - .5) * [.75, .75, 1]
+    lum = np.log(c.mean(2) + .01)
+    creux = np.clip(1 + .55 * (gaussian_filter(lum, n / 1600) - gaussian_filter(lum, n / 220)), .35, 1.25)
+    ao = np.where(env, creux[..., None] * .78, .30 + .70 * np.clip(ao * 1.2, 0, 1))
+    c = c * ao
+    s = px(Z_CORPS)
+    c[s] *= .60
     m = gaussian_filter(d['plein'][..., 0].astype(float), n / 900)
     s = px(Z_CORPS)
     al[s] = np.clip((m[s] - .30) / .25, 0, 1)                                  # le flanc de l'Effacé est ouvert : là où la plume manque, on voit au travers
-    for z in (Z_CORPS, Z_COU, Z_TETE):                                         # une plume mouillée : plus sombre, collée par endroits
+    for z in (Z_CORPS, Z_COU):                                         # une plume mouillée : plus sombre, collée par endroits
         s = px(z)
         h, w = c[s].shape[:2]
         mou = gaussian_filter(np.random.default_rng(3).normal(0, 1, (h, w)), (n / 60, n / 110))
@@ -200,6 +212,10 @@ def peindre(d):
         if z is not Z_CORPS:
             c[s][vide_] = (.020, .022, .024)
             nor[s][vide_] = (.5, .5, 1)
+    s = px(Z_TETE)
+    c[s], nor[s], rug[s] = HT.peindre(Cl, *c[s].shape[:2], relief)
+    s = px(Z_COU)
+    c[s], nor[s], rug[s] = HT.peindre_cou(*c[s].shape[:2], gorge, relief)
     for z, rangs, gr in ((Z_PATTE, 44, 8), (Z_DOIGT, 30, 9)):
         s = px(z)
         h, w = c[s].shape[:2]
@@ -362,10 +378,10 @@ def batir(o, b):
     S = P['_']
     Lz, Tz = b.r0
     X_ = lambda n: NOMS.index(n)
-    A = dict(V=[], N=[], U=[], F=[], W=[], C=[], a=[], v1=[], v2=[])
+    A = dict(V=[], N=[], U=[], F=[], W=[], C=[], a=[], v1=[], v2=[], cl=[])
     nb = [0]
 
-    def ajoute(V, U, F, W, C=None, N=None, aile=None, vent=None, dehors=None):
+    def ajoute(V, U, F, W, C=None, N=None, aile=None, vent=None, dehors=None, cligne=None):
         if N is None:
             N = TR.normales(V, F)
             if dehors is not None and ((N * (V - dehors)).sum(1) > 0).mean() < .5:
@@ -374,6 +390,7 @@ def batir(o, b):
         A['V'].append(V); A['N'].append(N); A['U'].append(U); A['F'].append(F + nb[0]); A['W'].append(W)
         A['C'].append(np.ones_like(V) if C is None else C); A['a'].append(z if aile is None else aile)
         A['v1'].append(z if vent is None else vent[0]); A['v2'].append(z if vent is None else vent[1])
+        A['cl'].append(z if cligne is None else cligne)
         nb[0] += len(V)
 
     def poids(n, **k):
@@ -418,11 +435,19 @@ def batir(o, b):
     Wc = le_cou(s_)
     ajoute(V, U, F, Wc, dehors=S['C'][np.arange(len(V)) // (COU_N[1] + 1)])
     # tête et bec
-    V, U, F = P['tete']
-    v0 = S['V'].reshape(-1, 3)
-    a = np.tile(np.arange(TETE_N[1] + 1) / TETE_N[1] * TAU, TETE_N[0])
-    k = ((np.sin(a) < -.30) & (v0[:, 1] < -.030)).astype(float) * np.clip((-.028 - v0[:, 1]) / .012, 0, 1)
-    ajoute(V, U, F, poids(len(V), head=1 - k, jaw=k), dehors=np.repeat(V.reshape(TETE_N[0], -1, 3).mean(1), TETE_N[1] + 1, 0))
+    Cl = (S['C'] - S['H']) @ S['Rt']
+    for nom, G_, U_, ferme, sur in HT.pieces(Cl):
+        nr, na = G_.shape[:2]
+        V = G_.reshape(-1, 3) @ S['Rt'].T + S['H']
+        W = poids(len(V), **{'jaw' if nom == 'bas' else 'head': 1})
+        if sur is not None:
+            k = np.repeat(sur, na)
+            W[k >= 0] = le_cou(k[k >= 0] * 6 / (COU_N[0] - 1))
+        de = np.repeat(V.reshape(nr, na, 3).mean(1), na, 0)
+        if nom == 'paupiere':
+            sg = np.sign(G_[..., 0].mean())
+            de = np.tile((HT.OEIL * [sg, 1, 1]) @ S['Rt'].T + S['H'], (len(V), 1))
+        ajoute(V, carre(Z_TETE, U_[..., 0].ravel(), U_[..., 1].ravel()), HT.faces(nr, na - 1), W, dehors=de, cligne=None if ferme is None else ferme.reshape(-1, 3) @ S['Rt'].T)
     # pattes
     for c in 'LR':
         f1, f2, h_, ch, Fo = b.f0[c]
@@ -514,20 +539,21 @@ def batir(o, b):
     from plumes import reperes
     Te, Uu, Nn = reperes(C70)
     Nn = -Nn if Nn[0, 1] > 0 else Nn
-    for tt, aa, jabot in ((o.jt, o.ja, True), (r.uniform(.03, .97, 74), r.uniform(0, TAU, 74), False)):
+    nape = r.uniform(0, TAU, 26)
+    for tt, aa, jabot in ((o.jt, o.ja, True), (np.r_[r.uniform(.03, .95, 78), r.uniform(.955, .975, 26)], np.r_[r.uniform(0, TAU, 78), nape], False)):
         ic = np.clip((tt * 69).round().astype(int), 0, 69)
         ou = Uu[ic] * np.cos(aa)[:, None] - Nn[ic] * np.sin(aa)[:, None]
         n = len(tt)
-        D = np.array([0, .10, -1]) + ou * .12 + r.normal(0, .06, (n, 3)) if jabot else -Te[ic] + ou * .34 + r.normal(0, .08, (n, 3))
+        D = np.array([0, .10, -1]) + ou * .12 + r.normal(0, .06, (n, 3)) if jabot else -Te[ic] + ou * .20 + r.normal(0, .07, (n, 3))
         lg = o.lot_cou.L[-n:] * 1.1 if jabot else np.interp(tt, [0, 1], [.050, .024]) * r.uniform(.8, 1.3, n)
-        cl = np.tile(o.c['clair'] * (.80 if jabot else .72), (n, 1)) * r.uniform(.6, 1.1, (n, 1))
+        cl = np.tile(o.c['clair'] * (.62 if jabot else .42), (n, 1)) * r.uniform(.6, 1.15, (n, 1)) * (1 if jabot else np.interp(tt, [0, .3], [.45, 1])[:, None])
         sg_ = 3 if jabot else 2
         V, U, F, C, t, N = cartes(C70[ic] + ou * np.interp(tt, o.tc, o.rc)[:, None] * 1.1, D, ou, lg, np.full(n, .0080) if jabot else np.interp(tt, [0, 1], [.0105, .0060]), np.full(n, .1), sg_, 2 if jabot else 1, cl, cl * .9)
         ajoute(V, U, F, le_cou(np.repeat(tt * 6, 2 * (sg_ + 1))), C, N, vent=vent(t[:2 * (sg_ + 1)], len(V), .022 if jabot else .003))
     # aigrette
     lt = o.lot_tete
     i = np.arange(len(lt.P))[-10:]
-    V, U, F, C, t, N = cartes(lt.P[i], lt.D[i], lt.N[i], lt.L[i], np.full(10, .0062), lt.K[i], 4, 2, lt.C[i] * 1.5 + .02, lt.C2[i] * 1.5 + .02)
+    V, U, F, C, t, N = cartes(lt.P[i], lt.D[i], lt.N[i], lt.L[i], np.full(10, .0062), lt.K[i], 4, 2, lt.C[i] * 1.1 + .01, lt.C2[i] * 1.1 + .01)
     ajoute(V @ S['Rt'].T + S['H'], U, F, poids(len(V), head=1), C, N @ S['Rt'].T, vent=vent(t[:10], len(V), .026))
     # herbes du lac
     for j, (y_, x_, l, bb, ph) in enumerate(o.al_ventre[:26]):
@@ -662,6 +688,15 @@ def envol(b, t):
 LISTE = dict(repos=(repos, 6., 1), pas=(pas, 4., 1), patte_levee=(patte_levee, 2., 0), se_penche=(se_penche, 3., 0), regarde=(regarde, 3., 0), envol=(envol, 3., 0))
 
 
+# les battements de paupière, en secondes : lents, rares
+CLINS = dict(repos=(1.4, 4.7), pas=(2.2,), patte_levee=(.5,), se_penche=(1.1,), regarde=(.45, 2.1), envol=(.35,))
+
+
+def clin(nom, n):
+    t = np.arange(n) / 30
+    return sum(np.interp(t, [a - .10, a, a + .07, a + .24], [0, 1, 1, 0]) for a in CLINS[nom])
+
+
 def gestes(sortie=None, petit=''):
     import bpy
     import heron as H
@@ -671,7 +706,7 @@ def gestes(sortie=None, petit=''):
     b = Bete()
     A, S = batir(o, b)
     d = dict(np.load(TR.dossier(f'heron{petit}-cuit.npz')))
-    col, nor, orm = peindre(d)
+    col, nor, orm = peindre(d, (S['C'] - S['H']) @ S['Rt'], S['gorge'])
     n = len(col)
     haut = A['V'][A['W'][:, NOMS.index('head')] > .5][:, 2]
     e = HAUT / float(np.percentile(haut, 90))
@@ -682,11 +717,11 @@ def gestes(sortie=None, petit=''):
     J, W = TR.quatre(A['W'])
     z = np.zeros_like(A['V'])
     uv = lambda u: np.c_[u[:, 0], 1 - u[:, 1]]
-    co = np.clip(A['C'] / A['C'].max() if False else A['C'] / .62, 0, 1)
+    co = np.clip(A['C'] / .62 * .72, 0, 1)
     co[(A['C'] == 1).all(1)] = 1
-    corps = G.maillage('heron', A['V'] * e, A['N'], uv(A['U']), A['F'], J, W, m, [('ailes', A['a'] * e, z), ('vent_a', A['v1'] * e, z), ('vent_b', A['v2'] * e, z)], co)
+    corps = G.maillage('heron', A['V'] * e, A['N'], uv(A['U']), A['F'], J, W, m, [('ailes', A['a'] * e, z), ('vent_a', A['v1'] * e, z), ('vent_b', A['v2'] * e, z), ('cligne', A['cl'] * e, z)], co)
     # les yeux : une lueur pâle, à part, pour que le jeu puisse l'éteindre
-    mo = G.matiere('oeil', (.62, .68, .70), rug=.12, lueur=(.30, .36, .38))
+    mo = G.matiere('oeil', (.40, .45, .47), rug=.10, lueur=(.13, .165, .18))
     Vy, Ny, Fy, Wy, k0 = [], [], [], [], 0
     for c in 'LR':
         i = NOMS.index(f'eye_{c}')
@@ -715,7 +750,7 @@ def gestes(sortie=None, petit=''):
         q = [b.etat(**k) for k in E]
         t = np.arange(ni + 1) / ni * max(1, round(duree / 3))
         v = np.c_[.5 * np.sin(TAU * t), .5 * np.cos(TAU * t)] * (1.9 if nom == 'envol' else 1)
-        G.geste(nom, np.stack([k[0] for k in q]), np.stack([k[1] for k in q]) * e, {corps: np.c_[[k.get('ailes', 0.) for k in E], v], fl: v})
+        G.geste(nom, np.stack([k[0] for k in q]), np.stack([k[1] for k in q]) * e, {corps: np.c_[[k.get('ailes', 0.) for k in E], v, clin(nom, ni + 1)], fl: v})
         L_ = np.stack([k[1] for k in q])[:, NOMS.index('head')] * e
         print(nom, ni + 1, 'images, tête de', L_[0].round(2), 'à', L_[-1].round(2))
     f = sortie or os.path.join(TR.SORTIE, 'heron.glb')
