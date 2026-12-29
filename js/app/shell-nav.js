@@ -37,7 +37,7 @@
       { id: "amis", label: "Amis", href: "/social?vue=amis", icon: "userPlus" },
     ] },
     { titre: "Toi", liens: [
-      { id: "atelier", label: "Atelier", href: "/boutique", icon: "sparkle" },
+      { id: "atelier", label: "Personnaliser", href: "/boutique", icon: "sparkle" },
       COACH,
       REGLAGES,
     ] },

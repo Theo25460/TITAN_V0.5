@@ -22,7 +22,7 @@ before(async () => {
 after(async () => { await browser?.close(); server?.kill(); });
 
 const CINQ = ["Accueil", "Progrès", "Séance", "Aventure", "Communauté"];
-const COLONNE = ["Nouvelle séance", "Accueil", "Planning", "Aventure", "Séances", "Statistiques", "Records", "Objectifs", "Fil", "Défis", "Clubs", "Amis", "Atelier", "Réglages"];
+const COLONNE = ["Nouvelle séance", "Accueil", "Planning", "Aventure", "Séances", "Statistiques", "Records", "Objectifs", "Fil", "Défis", "Clubs", "Amis", "Personnaliser", "Réglages"];
 const PAGES = ["/aujourdhui", "/journal", "/stats", "/records", "/carriere", "/objectifs", "/prevoir", "/training", "/adventure", "/social", "/profile", "/reglages", "/notifications", "/coaching", "/boutique"];
 /** Des pages ouvertes depuis une autre, qui dessinent elles-mêmes leur retour. */
 const FILLES = ["/social?vue=amis", "/adventure#carnet", "/adventure#rencontres", "/stats?mesure=pas", "/stats?mesure=discipline", "/stats?mesure=moments", "/stats?mesure=laboratoire", "/seance-live?vue=camp"];

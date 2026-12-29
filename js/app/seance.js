@@ -1701,6 +1701,7 @@
       if (secondes instanceof HTMLElement) secondes.hidden = !commencee;
       for (const c of zone.querySelectorAll(".duree input")) if (c instanceof HTMLInputElement) c.placeholder = String(avant[c.dataset.k] || "0");
     }
+    if (V.PRINCIPALES.includes(k) && el.value) zone.querySelector('[data-act="derniere-fois"]')?.remove();
     updateDerived();
     persist();
   }
@@ -1773,6 +1774,7 @@
     const i = Number(d.i);
     switch (d.act) {
       case "back": return S.step === "import" ? versChoix() : quitterSaisie();
+      case "derniere-fois": { const r = reference() || {}; for (const k of V.PRINCIPALES) S[k] = r[k] || ""; commencee = true; S.gpxDurationEdited = true; render(); persist(); return zone.querySelector(".principales input")?.focus({ preventScroll: true }); }
       case "comme-avant": S[d.champ] = d.v; render(); return persist();
       case "corriger-duree": S.dureeOuverte = true; render(); return zone.querySelector('[data-k="durM"]')?.focus();
       case "reprendre-direct": terminer?.close(); return D().reprendreEffort();

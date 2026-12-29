@@ -226,6 +226,7 @@
       materiels: { aucun: "Sans matériel", halteres: "Haltères", barre: "Barre", machine: "Machine", poulie: "Poulie", kettlebell: "Kettlebell", elastique: "Élastique", autre: "Autre" },
     },
     saisie: {
+      derniereFois: "Dernière fois : {mesures}", reprendreDerniere: "Reprendre la dernière fois : {mesures}",
       changer: "Changer",
       apercu: { avant: "La dernière fois", maintenant: "Ta séance", vide: "Ta séance se dessine ici à mesure que tu la notes." },
       modes: "Façon de noter",
@@ -865,6 +866,7 @@ direct: {
       leJour: "Le {du}",
       toutesLesSeances: "Voir toutes les séances",
       sansSeances: "Ta première séance s’écrira ici.",
+      exemples: { running: { detail: "Dimanche, 28 min", valeur: "5", unite: "km" }, muscu_gym: { detail: "Vendredi, 45 min", valeur: "12", unite: "séries" }, swimming: { detail: "Mercredi, 40 min", valeur: "1 500", unite: "m" } },
       sansSeancesSport: "Aucune séance{sport} pour l’instant.",
       sansArchives: "Aucune séance archivée.",
       toutArchive: "Toutes tes séances sont archivées.",

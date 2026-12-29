@@ -46,7 +46,7 @@ import { useGpsRecording } from "../../lib/useGpsRecording";
 import type { RootParams } from "../../navigation/types";
 import { SpaceProvider } from "../../theme/space";
 import { colors } from "../../theme/tokens";
-import { Button, ButtonRow } from "../../ui/Button";
+import { Button, ButtonRow, IconButton } from "../../ui/Button";
 import { Chip, DurationField, EffortSlider, FieldRow, MeasureField, Segmented, TextField } from "../../ui/Controls";
 import { Block, ListRow } from "../../ui/Rows";
 import { sheetsClosed } from "../../ui/modalTurn";
@@ -303,12 +303,13 @@ function SessionForm({ navigation, route }: Props) {
   const correcting = draft.replaces ? queue.items.find((i) => i.key === draft.replaces && i.status === "error") ?? null : null;
   const pinnedRecording = waiting?.gpsRouteId && waiting.gpsRouteId !== editing.current && (waiting.sport !== sport || asked || dirty.current) ? waiting : null;
   const title = draft.structure?.titre ?? (parties ? nomParties(parties, sport) : routine?.label ?? Sports.label(sport));
-  const fixed = !!replaces || !!parties;
+  // With a large text the title needs the header: « Changer » becomes a pencil.
+  const fixed = !!replaces || !!parties, large = useWindowDimensions().fontScale > LARGE;
   // The other sport starts from the draft: a shared session (F18) is kept there even before a word is typed, or its link would be lost.
   const change = () => { if (draftRef.current.ensemble && !dirty.current) { dirty.current = true; keep(draftRef.current); } navigation.navigate("AllSports", { change: sport }); };
   useEffect(() => {
-    navigation.setOptions({ title, headerRight: fixed ? undefined : () => <SpaceProvider space="seance"><Button kind="text" label={t("entry.form.change")} accessibilityLabel={t("session.form.changeSportA11y")} onPress={change} testID="change-sport" /></SpaceProvider> });
-  }, [navigation, title, sport, fixed]); // eslint-disable-line react-hooks/exhaustive-deps
+    navigation.setOptions({ title, headerRight: fixed ? undefined : () => <SpaceProvider space="seance">{large ? <IconButton icon="edit" label={t("session.form.changeSportA11y")} onPress={change} testID="change-sport" /> : <Button kind="text" label={t("entry.form.change")} accessibilityLabel={t("session.form.changeSportA11y")} onPress={change} testID="change-sport" />}</SpaceProvider> });
+  }, [navigation, title, sport, fixed, large]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!running) return;
     const id = setInterval(() => setNow(Date.now()), 1000);
@@ -648,6 +649,8 @@ function SessionForm({ navigation, route }: Props) {
   const lastTime = (aim && gris(aim)) ?? usedTime;
   const setTime = (patch: Partial<typeof time>) => setDraft({ ...("h" in patch ? { durH: patch.h } : {}), ...("m" in patch ? { durM: patch.m } : {}), ...("s" in patch ? { durS: patch.s } : {}), gpxDurationEdited: true });
   const timed = form === "distance" || form === "swim";
+  const again = !before || parties || aim || replaces || draft.replaces || draft.gpx || !(timed || form === "practice") || [draft.distance, draft.meters, draft.value, draft.durH, draft.durM, draft.durS].some(Boolean) ? ""
+    : [form === "distance" ? before.distance && `${before.distance} km` : form === "swim" ? before.meters && `${before.meters} m` : before.value && !["min", "h"].includes(Sports.unitOf(sport)) ? `${before.value} ${storedUnitLabel(Sports.unitOf(sport))}` : "", draftDuration(before) ? Format.duration(draftDuration(before)!) : ""].filter(Boolean).join(", ");
   // What is measured stays in sight while the numbers are typed: the two views above are scrolled away (ACS-03).
   const reveal = () => setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, (places.current.when ?? 0) + 14), animated: true }), 120);
   const duration = (size: "mid" | "big" = "mid") => (
@@ -763,6 +766,8 @@ function SessionForm({ navigation, route }: Props) {
           ) : null}
 
           <View onLayout={place("measures")} style={{ gap: 16 }}>
+            {/* What the grey figures mean, and one touch to take them again. Gone as soon as a measure is written. */}
+            {again ? <View style={{ alignSelf: "flex-start" }}><Chip icon="copy" label={t("entry.form.last", { value: again })} accessibilityLabel={t("entry.form.lastTake", { value: again })} onPress={() => setDraft({ distance: before!.distance, meters: before!.meters, value: before!.value, durH: before!.durH, durM: before!.durM, durS: before!.durS, gpxDurationEdited: true })} testID="last-time" /></View> : null}
             {parties ? (
               <Parties draft={draft} onChange={setDraft} logs={logs} rest={rest} fault={fault} input={input} place={place} onAjouter={() => setAdding(true)} onTransition={() => openTo([TRANSITION])} onRetirer={removePart} />
             ) : form === "distance" ? (

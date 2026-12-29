@@ -90,7 +90,11 @@
   .ac-cote > :is(.ac-suite, [data-partie="ami"], [data-partie="messages"]):not([data-vide]):not(:empty) { padding-top: 8px; }
   .ac-cote .gr-crete .gr-dessin { height: 64px; }
   .ac-cote .ac-chiffres { flex-wrap: nowrap; }
-  .ac[data-forme="premier"] { min-height: calc(100dvh - 88px); }
+  /* Le premier jour : l'image sur toute la largeur, puis la première séance à gauche et l'aventure à droite. */
+  .ac[data-forme="premier"] .ac-fil { display: contents; }
+  .ac[data-forme="premier"] [data-partie="pub"] { grid-column: 1 / -1; margin-block: 24px 32px; }
+  .ac[data-forme="premier"] [data-partie="pub"] .im { aspect-ratio: auto !important; height: clamp(260px, 44vh, 460px); }
+  .ac[data-forme="premier"] .ac-cote { padding-top: 0; }
   .ac[data-forme="premier"] .ac-premiere { max-width: 420px; }
   .ac-dernieres { container-type: inline-size; }
   .ac-dernieres table { width: 100%; border-collapse: collapse; }

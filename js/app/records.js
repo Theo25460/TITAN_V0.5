@@ -61,14 +61,10 @@
     const { quand, nom, suite } = M.dernier(r, new Date()), ecrit = M.ecrire(r, r.valeur), [, nombre, unite] = couper(ecrit);
     return `<a class="bloc record pg-dernier" href="${esc(adresse(r))}" data-dernier data-record="${esc(r.id)}"${courant(r)}><span class="t-ligne">${ecrire(quand)}</span>${UI.chiffre({ valeur: nombre, unite, taille: ecrit.length > 8 ? "moyen" : "grand" })}<span class="t-texte">${ecrire(nom)}</span>${suite ? `<span class="t-secondaire">${ecrire(suite)}</span>` : ""}</a>`;
   }
-  /** Sans aucune marque : le socle du premier record, vide, avec ce qui le remplit, puis la place des suivantes. */
+  /** Sans aucune marque : ce qui les fera naître, puis leurs noms, avec un tiret. L'ambre et le trophée attendent un vrai record. */
   function socle(sport) {
     const noms = ["5 km", "10 km", T("marque.distance"), T("marque.duree"), T("marque.denivele")];
-    const suite = `<div class="a-venir" inert aria-hidden="true">${noms.map((n, k) => `<div class="lig"><span class="c"><span class="t-ligne">${ecrire(n)}</span></span><span class="d">${UI.trace([58, 66, 50, 62, 44][k], "n")}</span></div>`).join("")}</div>`;
-    const depart = `<div class="bloc pg-socle"><span class="pg-coupe" aria-hidden="true">${UI.icone("trophy")}</span>${UI.vide({ phrase: T("marque.vide"), bouton: { libelle: T("noter"), seance: true, icone: "plus", href: sport ? `/training?sport=${encodeURIComponent(sport)}` : "/training" } })}</div>`;
-    if (!large.matches) return depart + suite;
-    // La courbe d'une marque ne fait que monter, par paliers.
-    return `<div class="pg-a-venir"><div>${depart}${suite}</div><div class="a-venir pg-fiche-a-venir" inert aria-hidden="true">${UI.trace(34, "h")}<div class="pg-valeur">${UI.trace(26, "n")}</div>${UI.trace(44)}<svg class="pg-paliers" viewBox="0 0 320 130" preserveAspectRatio="none"><path d="M4 112H62L88 84H146L172 58H226L252 24H316"/></svg></div></div>`;
+    return `<div class="pg-a-venir"><div>${UI.vide({ phrase: T("marque.vide"), bouton: { libelle: T("noter"), seance: true, icone: "plus", href: sport ? `/training?sport=${encodeURIComponent(sport)}` : "/training" } })}</div><div class="a-venir" inert aria-hidden="true">${noms.map((n) => `<div class="lig"><span class="c"><span class="t-ligne">${ecrire(n)}</span></span><i class="tiret"></i></div>`).join("")}</div></div>`;
   }
   const courant = (r) => (large.matches && montree?.id === r.id ? ' aria-current="true"' : "");
   function ligne(r) {

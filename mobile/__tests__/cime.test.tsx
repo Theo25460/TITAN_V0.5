@@ -55,14 +55,17 @@ test("un visage : le portrait choisi, sinon la montagne, sinon l'initiale", () =
   expect(screen.getByText("L", { includeHiddenElements: true })).toBeTruthy();
 });
 
-test("les formes à venir ne se lisent pas et n'inventent aucun chiffre", () => {
+test("les formes à venir ne se lisent pas ; un chiffre n'y est écrit que sous « Exemple »", () => {
   render(<><SeancesAVenir /><RecordsAVenir noms={["5 km"]} /><FilAVenir moi={A} /><AmisAVenir moi={A} /></>);
   dessiner();
   for (const id of ["seances-a-venir", "records-a-venir", "fil-a-venir", "amis-a-venir"]) {
     expect(screen.queryByTestId(id)).toBeNull();
     expect(screen.getByTestId(id, { includeHiddenElements: true }).props.pointerEvents).toBe("none");
   }
-  expect(screen.getAllByText(/./, { includeHiddenElements: true }).map((x) => String(x.props.children).replace(/\s/g, " "))).toEqual(["5 km"]);
+  // Changé exprès : les séances à venir étaient des barres grises, lues comme un chargement sans fin. Elles sont un exemple, et c'est écrit.
+  const dits = screen.getAllByText(/./, { includeHiddenElements: true }).map((x) => String(x.props.children).replace(/\s/g, " ")).filter((x) => x.trim());
+  expect(dits[0]).toBe("Exemple");
+  expect(dits.slice(1)).toEqual(["Course à pied", "Dimanche, 28 min", "5 km", "Musculation en salle", "Vendredi, 45 min", "12 séries", "Natation", "Mercredi, 40 min", "1 500 m", "5 km"]);
   // Des montagnes grises : personne n'est en train de charger.
   const encres = screen.UNSAFE_getAllByType("RNSVGPath" as never).map((p) => (p as unknown as { props: { fill?: { payload?: number } } }).props.fill?.payload).filter((v): v is number => typeof v === "number");
   expect(encres.length).toBeGreaterThan(10);

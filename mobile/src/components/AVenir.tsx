@@ -3,7 +3,8 @@
 import { Children, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { Icon } from "./Icon";
-import { Sports } from "../core";
+import { Format, Sports } from "../core";
+import { t } from "../i18n";
 import { colors, layout, radius } from "../theme/tokens";
 import { Steps } from "../screens/community/parts";
 import { Cime } from "./Cime";
@@ -30,18 +31,30 @@ const Rangee = ({ visuel, children, valeur }: { visuel?: ReactNode; children: Re
 /** Une place encore libre, à la taille d'un portrait. */
 const Libre = () => <View style={styles.libre} />;
 
-const SEANCES: [string, number, number, number][] = [["running", 58, 38, 70], ["strength", 70, 34, 52], ["swimming", 46, 42, 76], ["cycling", 36, 36, 58], ["yoga", 42, 32, 64]];
-/** Séances : un mois et ses premières rangées. */
-export const SeancesAVenir = () => (
-  <AVenir testID="seances-a-venir">
-    <View style={styles.mois}><Trace w={34} h={14} /></View>
-    {SEANCES.map(([id, nom, detail, valeur]) => <Rangee key={id} visuel={<View style={styles.sport}><Icon name={Sports.iconOf(id)} size={24} color={colors.massif} /></View>} valeur={valeur}><Trace w={nom} /><Trace w={detail} h={8} faible /></Rangee>)}
-  </AVenir>
-);
+/** Séances : trois rangées d'exemple, sous le mot « Exemple ». Des barres grises à la place des mots se lisaient comme un chargement. */
+export const SeancesAVenir = () => {
+  const exemples = [
+    ["running", t("progres.exemples.course"), "5", "km"],
+    ["muscu_gym", t("progres.exemples.muscu"), "12", t("progres.exemples.series")],
+    ["swimming", t("progres.exemples.natation"), Format.number(1500), "m"],
+  ] as const;
+  return (
+    <AVenir testID="seances-a-venir">
+      <Txt as="legend">{t("progres.exemple")}</Txt>
+      {exemples.map(([id, detail, valeur, unite]) => (
+        <View key={id} style={styles.rangee}>
+          <View style={styles.sport}><Icon name={Sports.iconOf(id)} size={24} color={colors.massif} /></View>
+          <View style={styles.dit}><Txt as="row" tone="secondary">{Sports.label(id)}</Txt><Txt as="secondary">{detail}</Txt></View>
+          <Txt as="row" tone="secondary">{`${valeur}\u00a0${unite}`}</Txt>
+        </View>
+      ))}
+    </AVenir>
+  );
+};
 
-/** Records : le nom des marques qui viendront. */
+/** Records : le nom des marques qui viendront, chacune avec un tiret : rien n'est encore mesuré. */
 export const RecordsAVenir = ({ noms }: { noms: string[] }) => (
-  <AVenir testID="records-a-venir">{noms.map((n, k) => <Rangee key={n} valeur={[84, 96, 72, 90, 64][k % 5]}><Txt as="row" tone="secondary">{n}</Txt></Rangee>)}</AVenir>
+  <AVenir testID="records-a-venir">{noms.map((n) => <View key={n} style={styles.rangee}><View style={styles.dit}><Txt as="row" tone="secondary">{n}</Txt></View><View style={styles.tiret} /></View>)}</AVenir>
 );
 
 /** Une montagne en gris : la place d'une personne, et non quelqu'un qui charge. */
@@ -68,19 +81,16 @@ export const AmisAVenir = ({ moi }: { moi: string }) => (
   </AVenir>
 );
 
-/** Le socle du premier record, vide, avec ce qui le remplit. */
-export const Socle = ({ children }: { children: ReactNode }) => <View style={styles.socle}><Icon name="trophy" size={32} color={colors.am} />{children}</View>;
-
 const styles = StyleSheet.create({
   rangee: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: layout.row, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.bg3 },
   mots: { flex: 1, gap: 9 },
+  dit: { flex: 1, gap: 2 },
+  tiret: { width: 12, height: 2, backgroundColor: colors.tx2 },
   valeur: { width: 72, alignItems: "flex-end" },
-  mois: { paddingTop: 12, paddingBottom: 8 },
   ombre: { opacity: 0.45 },
   libre: { width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.massif },
   sport: { width: 32, alignItems: "center" },
   partage: { gap: 14 },
   tete: { flexDirection: "row", alignItems: "center", gap: 14 },
   semaine: { maxWidth: 168 },
-  socle: { gap: 16, padding: 20, borderRadius: radius.r3, borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.am, backgroundColor: colors.bg2 },
 });

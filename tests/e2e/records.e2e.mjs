@@ -118,7 +118,7 @@ test("sur ordinateur, la marque s'ouvre à droite et la liste reste ; l'adresse 
     await page.waitForFunction(() => /15,8/.test(document.querySelector("aside [data-marque]")?.textContent));
     await aller("/records?sport=running&record=time%3Arunning%3A10");
     assert.match(plat(await cote.innerText()), /51:30/);
-    assert.equal(plat(await page.locator("h1").innerText()), "Progrès");
+    assert.equal(plat(await page.locator("h1").innerText()), "Records", "la colonne et le titre disent le même mot");
   } finally { await context.close(); }
 });
 

@@ -223,6 +223,7 @@ body[data-en-direct] .asc-main { padding-bottom: 0; }
 .temps-fait > div { display: grid; gap: 2px; }
 .terminer-pied { position: sticky; bottom: 0; z-index: 1; display: grid; gap: 10px; margin-inline: calc(-1 * var(--m-marge)); padding: 12px var(--m-marge); background: var(--fond-feuille); border-top: 1px solid var(--trait); }
 .titan .comme-avant { margin-top: 10px; }
+.titan .derniere-fois { justify-self: start; }
 .comme-avant[hidden] { display: none; }
 .terminer-pied [role="status"]:empty { display: none; }
 

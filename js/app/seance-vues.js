@@ -178,6 +178,16 @@
 
   const allure = (a) => (a ? `<span class="t-secondaire">${ecrire(a.nom)}</span>${UI.chiffre({ valeur: a.valeur, unite: a.unite })}` : "");
 
+  /** Ce que les chiffres gris veulent dire, et un appui pour les reprendre. Il s'efface dès qu'une mesure est écrite. */
+  const PRINCIPALES = ["distance", "meters", "value", "durH", "durM", "durS"];
+  function derniereFois(m) {
+    const S = m.S, r = m.reference || {}, minutes = (Number(r.durH) || 0) * 60 + (Number(r.durM) || 0);
+    if (S.prevu || S.replaces || S.gpx || PRINCIPALES.some((k) => rempli(S[k]))) return "";
+    const forme = S_().formOf(S.sport), quantite = forme === "distance" ? [r.distance, "km"] : forme === "swim" ? [r.meters, "m"] : forme === "practice" && rempli(r.value) ? [r.value, valeurDe(S_().unitOf(S.sport))[1]] : ["", ""];
+    const dit = [rempli(quantite[0]) ? `${virgule(quantite[0])} ${quantite[1]}`.trim() : "", minutes ? root.TitanFormat.duration(minutes) : ""].filter(Boolean).join(", ");
+    return dit && ["distance", "swim", "practice"].includes(forme) ? `<button type="button" class="puce ajout derniere-fois" data-act="derniere-fois" aria-label="${esc(t("reprendreDerniere", { mesures: dit }))}">${UI.icone("copy")}<span>${ecrire(t("derniereFois", { mesures: dit }))}</span></button>` : "";
+  }
+
   /* ---------- Le corps, par forme de sport ---------- */
   function corps(m) {
     if (m.S.parties) return root.TitanSaisieStructure.parties(m);
@@ -185,12 +195,12 @@
     const grand = (k, libelle, unite, clavier) => UI.champ({ id: `m-${k}`, libelle, valeur: virgule(S[k]), gris: virgule(r[k]) || "0", unite, taille: "grand", clavier, attrs: { "data-k": k, enterkeyhint: "next" } });
     // L'allure se lit à côté de la durée, dans la même rangée, et se calcule pendant qu'on tape.
     const temps = `<div class="temps">${duree(m, { secondes: true })}<div class="allure" id="derived" aria-live="polite">${allure(m.allure)}</div></div>`;
-    if (forme === "distance") return `<div class="principales">${grand("distance", t("distance"), "km")}${temps}</div>`;
-    if (forme === "swim") return `<div class="principales">${grand("meters", t("distance"), "m", "numeric")}${temps}</div>${groupe(t("bassin"), choisir("pool", ["25", "50", "open"], S.pool, (o) => t({ 25: "bassin25", 50: "bassin50", open: "eauLibre" }[o])))}`;
+    if (forme === "distance") return `<div class="principales">${derniereFois(m)}${grand("distance", t("distance"), "km")}${temps}</div>`;
+    if (forme === "swim") return `<div class="principales">${derniereFois(m)}${grand("meters", t("distance"), "m", "numeric")}${temps}</div>${groupe(t("bassin"), choisir("pool", ["25", "50", "open"], S.pool, (o) => t({ 25: "bassin25", 50: "bassin50", open: "eauLibre" }[o])))}`;
     if (forme === "strength" || forme === "bodyweight") return `${exercices(m, forme === "bodyweight")}${duree(m)}`;
     if (forme === "climbing") return `${duree(m)}${escalade(m)}`;
     const unite = S_().unitOf(S.sport);
-    return `<div class="principales">${["min", "h"].includes(unite) ? "" : grand("value", ...valeurDe(unite))}${duree(m, precise(S.sport))}</div>`;
+    return `<div class="principales">${derniereFois(m)}${["min", "h"].includes(unite) ? "" : grand("value", ...valeurDe(unite))}${duree(m, precise(S.sport))}</div>`;
   }
 
   /** La date, puis une ligne par chose à savoir : l'heure n'est que supposée, la séance est trop ancienne pour l'XP. Le toucher ouvre la date et son fuseau. */
@@ -246,7 +256,7 @@
     </form>`;
   }
 
-  const api = { optionnelles, suivreScore, visible, duContrat, repartir, mesure, mesures, duree, precise, exercices, allure, enTete, onglets, formulaire, terminer, groupe, choisir, virgule, echelle, cotationsProposees, bilanCotations, sansCotation, compterCotation, ECHELLES };
+  const api = { PRINCIPALES, optionnelles, suivreScore, visible, duContrat, repartir, mesure, mesures, duree, precise, exercices, allure, enTete, onglets, formulaire, terminer, groupe, choisir, virgule, echelle, cotationsProposees, bilanCotations, sansCotation, compterCotation, ECHELLES };
   root.TitanSaisie = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window === "undefined" ? globalThis : window);
