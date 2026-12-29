@@ -45,7 +45,7 @@ function pont() {
   const haut = (s) => 4.15 - 0.0105 * s * s - 0.00002 * s ** 4, bas = (s) => { for (const [c, r] of ARCHES) { const d = Math.abs(s - c); if (d < r) return NAIS + Math.sqrt(r * r - d * d) * 1.02; } return -4; }, bord = (s, y) => Math.min(...ARCHES.map(([c, r]) => Math.abs(Math.hypot(s - c, y - NAIS) - r - 0.28)));
   const quad = (a, b, c, d, nn, U) => { const k = P.length / 3; for (const [i, q] of [a, b, c, d].entries()) { P.push(...q); N.push(...nn); uv.push(...U[i]); B.push(Math.abs(nn[0]) > 0.5 ? bord(q[2], q[1]) : 1); } I.push(k, k + 1, k + 2, k, k + 2, k + 3); };
   for (let i = 0; i < n; i++) {
-    const s = S[i], e = S[i + 1], bs = bas(s + 1e-4), be = bas(e - 1e-4), hs = haut(s), he = haut(e), m = 5;
+    const s = S[i], e = S[i + 1], bs = bas(s + 1e-4), be = bas(e - 1e-4), hs = haut(s), he = haut(e), m = 3;
     for (const x of [-LARG, LARG]) for (let k = 0; k < m; k++) { const a = k / m, b = (k + 1) / m, y = (l, h, t) => l + (h - l) * t; quad([x, y(bs, hs, a), s], [x, y(be, he, a), e], [x, y(be, he, b), e], [x, y(bs, hs, b), s], [Math.sign(x), 0, 0], [[s / 3, y(bs, hs, a) / 3], [e / 3, y(be, he, a) / 3], [e / 3, y(be, he, b) / 3], [s / 3, y(bs, hs, b) / 3]]); }
     quad([-LARG, hs, s], [LARG, hs, s], [LARG, he, e], [-LARG, he, e], [0, 1, 0], [[0, s / 3], [1.1, s / 3], [1.1, e / 3], [0, e / 3]]);
     if (bs > -3 && be > -3) { const c = ARCHES.find(([q, r]) => Math.abs((s + e) / 2 - q) < r), nn = new T.Vector3(0, NAIS - (bs + be) / 2, c[0] - (s + e) / 2).normalize(); quad([-LARG, bs, s], [LARG, bs, s], [LARG, be, e], [-LARG, be, e], nn.toArray(), [[0, s / 3], [1.1, s / 3], [1.1, e / 3], [0, e / 3]]); }

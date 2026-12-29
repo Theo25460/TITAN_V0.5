@@ -39,7 +39,7 @@ export class Feu {
         float fente = 1. - smoothstep(.0, .16, abs(a - .5)), creux = mix(clamp(.62 - n.y * .55, 0., 1.), .55, lit), rouge = chaud * (creux * .75 + fente * .95 + (b - .5) * .6) * (1.2 - .75 * vB.y);
         rouge = max(rouge, 0.); rouge *= mix(1., smoothstep(1., .25, vB.y) * .8, lit);
         vec3 croute = mix(vec3(.014, .012, .012), vec3(.34, .31, .29), smoothstep(.50, .86, b * .6 + a * .35 + n.y * .18) * mix(.55, .85, lit)); vec3 c = croute * (uFeuC * mix(2.2, 3.4, lit) + uCielC * .9 + uLuneC * .25);
-        c += vec3(1., .17, .018) * rouge * 2.0 + vec3(1., .50, .10) * pow(rouge, 2.) * 1.6 + vec3(1., .80, .42) * max(rouge - 1.15, 0.) * 2.; if (lit > .5 && vB.y > .80 + .2 * a) discard; gl_FragColor = vec4(finir(c), 1.); }`, u1, {}, { side: T.DoubleSide })); this.braises.frustumCulled = false; s.add(this.braises);
+        c += vec3(1., .17, .018) * rouge * 1.5 + vec3(1., .42, .07) * pow(rouge, 2.) * .75 + vec3(1., .72, .32) * max(rouge - 1.25, 0.) * 1.3; if (lit > .5 && vB.y > .80 + .2 * a) discard; gl_FragColor = vec4(finir(c), 1.); }`, u1, {}, { side: T.DoubleSide })); this.braises.frustumCulled = false; s.add(this.braises);
     // les étincelles : chacune connaît son trajet, le téléphone ne calcule rien d'autre
     const N = 70, ep = [], ee = []; for (let i = 0; i < N; i++) { ep.push(h(), h(), h()); ee.push(h()); }
     const ge = new T.BufferGeometry(); ge.setAttribute("position", new T.Float32BufferAttribute(ep, 3)); ge.setAttribute("aE", new T.Float32BufferAttribute(ee, 1));

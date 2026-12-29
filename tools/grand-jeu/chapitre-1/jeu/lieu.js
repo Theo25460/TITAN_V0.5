@@ -66,7 +66,10 @@ export class Lieu {
   creuser(o, q) {
     o.updateMatrixWorld(true); const g = q.geometry, p = g.attributes.position, n = g.attributes.normal, P = new Float32Array(p.count * 3), N = new Float32Array(p.count * 3), v = new T.Vector3(), w = new T.Vector3(), M = new T.Matrix3().getNormalMatrix(q.matrixWorld);
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(q.matrixWorld); w.fromBufferAttribute(n, i).applyMatrix3(M).normalize(); if (v.x < -19.5) { w.x += creux(v.x + 0.3, v.z) / 0.6 - creux(v.x - 0.3, v.z) / 0.6; w.z += (creux(v.x, v.z + 0.3) - creux(v.x, v.z - 0.3)) / 0.6; w.normalize(); v.y -= creux(v.x, v.z); } v.toArray(P, i * 3); w.toArray(N, i * 3); }
-    g.setAttribute("position", new T.BufferAttribute(P, 3)); g.setAttribute("normal", new T.BufferAttribute(N, 3)); g.computeBoundingSphere(); g.computeBoundingBox(); for (const m of [q, o]) { m.position.set(0, 0, 0); m.quaternion.identity(); m.scale.set(1, 1, 1); m.updateMatrix(); }
+    g.setAttribute("position", new T.BufferAttribute(P, 3)); g.setAttribute("normal", new T.BufferAttribute(N, 3)); for (const m of [q, o]) { m.position.set(0, 0, 0); m.quaternion.identity(); m.scale.set(1, 1, 1); m.updateMatrix(); }
+    // huit carrés : on ne dessine que ceux que l'on regarde
+    const I = g.index, C = {}; for (let i = 0; i < I.count; i += 3) { const a = I.getX(i), k = Math.max(0, Math.min(3, Math.floor((P[a * 3] + 32) / 16))) + (P[a * 3 + 2] > 5 ? 4 : 0); (C[k] ||= []).push(a, I.getX(i + 1), I.getX(i + 2)); }
+    Object.values(C).forEach((J, n) => { const h = new T.BufferGeometry(); for (const a in g.attributes) h.setAttribute(a, g.attributes[a]); h.setIndex(J); const b = new T.Box3(); for (const k of J) b.expandByPoint(v.fromArray(P, k * 3)); h.boundingBox = b; h.boundingSphere = b.getBoundingSphere(new T.Sphere()); if (!n) q.geometry = h; else { const m = new T.Mesh(h, q.material); m.matrixAutoUpdate = false; this.m.scene.add(m); } });
   }
   solCuit(x, z) {
     const d = this.d, n = d.n, u = Math.max(0, Math.min(n - 1.001, ((x - d.x0) / (d.x1 - d.x0)) * (n - 1))), v = Math.max(0, Math.min(n - 1.001, ((z - d.z0) / (d.z1 - d.z0)) * (n - 1)));
@@ -105,7 +108,7 @@ export class Lieu {
     const pose = (x, z, l, h, c, ton, ro = 0) => lot(x, z).push([x, this.sol(x, z) - 0.04, z, g() * 6.283, l, h, ton, ro, c.x, c.y, c.w, c.h]);
     const pris = (x, z) => this.d.ronds.some(([a, b, r]) => Math.hypot(x - a, z - b) < r * 0.8) || this.d.segments.some(([a, b, c, e, w]) => { const vx = c - a, vz = e - b, t = Math.max(0, Math.min(1, ((x - a) * vx + (z - b) * vz) / (vx * vx + vz * vz))); return Math.hypot(x - a - t * vx, z - b - t * vz) < w * 0.7; });
     let essais = 0, n = 0;
-    while (n < 3300 && essais++ < 30000) {
+    while (n < 3000 && essais++ < 30000) {
       const r = Math.sqrt(g()) * 24, a = g() * 6.283, x = -1 + Math.cos(a) * r * 1.05, z = 5 + Math.sin(a) * r * 0.82; if (x < -31 || x > 31 || z < -25 || z > 24) continue;
       const y = this.sol(x, z), use = this.couche(x, z, 2); if (y < this.eau + 0.12 || g() < use * 1.25 || pris(x, z) || (x < -19.6 && x > -23.4 && z < 5.4 && z > -2.2 && Math.abs(x + 20.72 + 0.022 * (5 - z) * (5 - z) + 0.07 * (5 - z)) < 0.80) || Math.hypot(x + 20.1, z - 5.85) < 1.45 || Math.hypot(x + 18.9, z - 7.1) < 1.0) continue;
       const paquet = Math.sin(x * 0.7 + 1.3) * Math.sin(z * 0.6) + Math.sin(x * 0.23 - z * 0.31); if (g() > 0.45 + paquet * 0.4) continue;
@@ -169,7 +172,7 @@ export class Lieu {
 
   // ---------------------------------------------------------------- ciel
   poserCiel() {
-    const { matiere } = L.morceaux, geo = new T.SphereGeometry(600, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.62);
+    const { matiere } = L.morceaux, geo = new T.SphereGeometry(600, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.62);
     const m = matiere(/* glsl */ `varying vec3 vD; void main(){ vD = position; vP = position + cameraPosition; vVie = 1.; vBrume = vec4(0., 0., 0., 1.); vec4 q = projectionMatrix * viewMatrix * vec4(position + cameraPosition, 1.); gl_Position = q.xyww; }`,
       CIEL + /* glsl */ `varying vec3 vD; void main(){ vec3 d = normalize(vD); vec3 c = ciel(d, 0.); gl_FragColor = vec4(finir(c), 1.); }`, { ...this.uCiel }, {}, { side: T.BackSide, depthWrite: false });
     const o = new T.Mesh(geo, m); o.frustumCulled = false; o.renderOrder = 1; this.cielM = o; this.m.scene.add(o);

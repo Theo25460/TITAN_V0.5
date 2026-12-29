@@ -42,7 +42,7 @@ export class Objets {
       for (let i = 0; i < h; i += 2) { const k = i / h; g.fillStyle = `rgb(${188 + k * 30},${182 + k * 30},${168 + k * 26})`; g.fillRect(axe(k) - 1.2 - k * 4.5, i, 2.4 + k * 9, 3); }
     });
     const gp = new T.PlaneGeometry(0.50, 2.5, 6, 20); { const p = gp.attributes.position, c = gp.attributes.uv; for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 2.5 + 0.5, x = p.getX(i); p.setZ(i, Math.sin(y * 2.4) * 0.24 - 0.12 - x * x * 1.6); c.setY(i, 1 - y); } gp.computeVertexNormals(); }
-    this.plume = met(gp, L.gens({ carte: plume, decoupe: true, seuil: 0.4, ici: u(vp), rude: 0.95, couleur: V(0.40, 0.42, 0.46) }), 9.36, 0.93, 3.28); this.plume.rotation.set(-Math.PI / 2 + 0.10, 0.05, 0.55, "YXZ"); this.plume.rotation.set(-1.45, 0, 0.6);
+    this.plume = met(gp, L.gens({ carte: plume, decoupe: true, seuil: 0.4, ici: u(vp), rude: 0.95, couleur: V(0.085, 0.09, 0.105) }), 9.36, 0.93, 3.28); this.plume.rotation.set(-Math.PI / 2 + 0.10, 0.05, 0.55, "YXZ"); this.plume.rotation.set(-1.45, 0, 0.6);
 
     // la cloche du ponton
     const vc = pour(-3, 30); vc.set(1.1, 0.95, 1, 1.3); this.cloche = new T.Group(); this.cloche.position.set(-2.46, U.uAir.value.w + 3.52, 30.3); const bronze = uni([0.20, 0.145, 0.07], vc, { rude: 0.22 });
@@ -124,7 +124,7 @@ export class Objets {
     // la cloche balance
     if (this.branleV) { this.branleT += dt; this.branle = Math.sin(this.branleT * 5.2) * 0.42 * this.branleV * Math.exp(-this.branleT * 0.55) * 0.4; } this.cloche.rotation.z = this.branle + Math.sin(t * 0.7) * 0.012; this.cloche.rotation.x = Math.sin(t * 0.53) * 0.01;
     // la lanterne
-    this.lant += (this.lantV - this.lant) * Math.min(1, dt * 5); const f = this.lant * (1 + 0.07 * Math.sin(t * 11) * Math.sin(t * 4.3)); if (this.lanterne.visible) { this.lanterne.updateMatrixWorld(); this.verre.getWorldPosition(U.uLant.value); } else U.uLant.value.set(0, -60, 0); U.uLantC.value.set(1.0, 0.46, 0.15).multiplyScalar(f * 0.85); this.verre.material.uniforms.uF.value = 0.02 + f; this.halo.position.copy(U.uLant.value); this.halo.material.uniforms.uI.value = f * 0.35; this.halo.visible = f > 0.01;
+    this.lant += (this.lantV - this.lant) * Math.min(1, dt * 5); const f = this.lant * (1 + 0.07 * Math.sin(t * 11) * Math.sin(t * 4.3)); if (this.lanterne.visible) { this.lanterne.updateMatrixWorld(); this.verre.getWorldPosition(U.uLant.value); } else if (this.lampe) U.uLant.value.copy(this.lampe); else U.uLant.value.set(0, -60, 0); U.uLantC.value.set(1.0, 0.46, 0.15).multiplyScalar(f * 0.85); this.verre.material.uniforms.uF.value = 0.02 + f; this.halo.position.copy(U.uLant.value); this.halo.material.uniforms.uI.value = f * 0.35; this.halo.visible = f > 0.01 && !this.lampe;
     if (this.fuite?.visible && U.uTemps.value - this.uFu.uDepart.value > 8) this.fuite.visible = false;
     if (this.chute?.visible) { const c = this.chuteT, o = this.chute; c.t += dt; const y = Math.max(c.bas, c.p.y - c.t * 0.42), b = y > c.bas ? 1 : 0; if (b) c.w = c.t; o.position.set(c.p.x + Math.sin(c.w * 2.1) * 0.20, y, c.p.z + Math.cos(c.w * 1.5) * 0.10); o.rotation.set(-1.45 + Math.sin(c.w * 2.1 + 1.2) * 0.55, c.w * 0.5, 0.6 + Math.cos(c.w * 2.1) * 0.4); if (c.t > 9) o.visible = false; }
     // l'Élan

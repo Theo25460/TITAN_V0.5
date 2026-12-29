@@ -294,7 +294,7 @@ void main(){
   n = normalize(ng + (tg * r.x - bt * r.y) * k * .9);
 #endif
   vec3 V = normalize(cameraPosition - vP), f = uFeu - vP; float d2 = dot(f, f); vec3 lf = f * inversesqrt(d2);
-  float o = ombreFeu(vP + ng * .012, .006); vec3 Ef = uFeuC * mix(vec3(1.), vec3(.80, 1.08, 1.75), step(1.01, uPres.x)) * uPres.x / (.10 + d2), lune = uLuneC * uPres.y, cie = uCielC * uPres.y; float creux = 1., soleil = 1.;
+  float o = ombreFeu(vP + ng * .012, .006); vec3 Ef = uFeuC * mix(vec3(1.), vec3(.80, 1.08, 1.75), step(1.01, uPres.x)) * uPres.x / (.10 + d2), lune = mix(uLuneC, dot(uLuneC, vec3(.30, .50, .20)) * vec3(.88, .99, 1.12), .62) * uPres.y, cie = mix(uCielC, dot(uCielC, vec3(.30, .50, .20)) * vec3(.90, 1., 1.12), .55) * uPres.y; float creux = 1., soleil = 1.;   // la lune éclaire les gens sans les peindre en bleu
 #ifdef TETE
   Ef *= 1.30;
 #elif defined(LIN)
