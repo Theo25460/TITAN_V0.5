@@ -1,15 +1,10 @@
-// Réparer : ce que le héron a fait tomber du toit est par terre. On le ramasse, on le met sous le crochet, on le hisse, et le trou se referme à mesure. Rien n'apparaît sous les yeux du joueur.
+// Réparer : ce qui est tombé du toit est par terre. On le ramasse, on le met sous le crochet, on le hisse, et le trou se referme à mesure. Rien n'apparaît sous les yeux du joueur.
 import { Vector3 as V3, Quaternion, Matrix4 } from "../../chapitre-1/lib/three.mjs"; import { Chantier } from "./chantier.mjs"; import { Reserve, CHARGE } from "./reserve.mjs"; import { cadre, gau, haut } from "./prises.mjs";
 const P = Math.PI, G = 9.8, PAILLE = [0.60, 0.50, 0.32];
-// de : le bord du toit d'où ça glisse, quand il y a un plancher dessous ; où chaque morceau se couche (x, z, tourné) : devant, à l'écart du héron et des gens ; où l'on vient voir le résultat
-const PLANS = {
-  auberge: { L: 1.8, chevre: { x: -4.75, z: 8.5, quoi: "paille", n: 3 }, sol: [[-4.35, 6.25, 0.12], [-5.35, 4.95, -0.35], [-3.75, 5.45, 0.42]], attend: [-3.45, 6.75], vue: { x: -6.0, z: 8.4, zoom: 0.42 }, haut: 0.55 },
-  tour: { L: 1.7, chevre: { x: 6.75, z: 20.4, quoi: "bois", n: 3 }, sol: [[8.1, 18.7, 0.10], [10.2, 18.9, -0.30], [9.0, 17.6, 0.25]], attend: [5.45, 18.6], vue: { x: 8.6, z: 23.2, zoom: 0.60 }, de: [9.5, 8.65, 21.0], haut: 0.9 },
-};
 export class Reparation extends Chantier {
-  // trou : { ou, r, de } et ses réglages (toits.mjs)
+  // trou : sa ligne de trous.mjs, avec ses réglages (toits.mjs)
   constructor(jeu, n, trou, graine) {
-    super(); const s = jeu.l.sites[n], plan = PLANS[n]; Object.assign(this, { jeu, n, s, trou, plan, neuf: s.e[1], etape: "rien", tombe: 0 }); const r = (this.r = new Reserve(jeu.m, jeu.l.im, jeu.ch, n, s, graine, { L: plan.L, chevre: plan.chevre })); this.tas = r.A.charge.map((i) => r.c.ou[i].clone()); r.c.cacher(...r.A.charge); r.dresser(false);
+    super(); const s = jeu.l.sites[n], plan = trou; Object.assign(this, { jeu, n, s, trou, plan, neuf: s.e[1], etape: "rien", tombe: 0 }); const r = (this.r = new Reserve(jeu.m, jeu.l.im, jeu.ch, n, s, graine, { L: plan.L, chevre: plan.chevre })); this.tas = r.A.charge.map((i) => r.c.ou[i].clone()); r.c.cacher(...r.A.charge); r.dresser(false);
     this.cases = plan.sol.map(([x, z]) => [x - 0.42, z - 0.18, x + 0.42, z + 0.18]); this.sol = plan.sol.map(([x, z, a]) => { const y = (u) => r.sol(x + Math.cos(a) * u, z - Math.sin(a) * u) + r.rayon, l = 0.42, p = (y(l) - y(-l)) / (2 * l); return cadre(x, (y(l) + y(-l)) / 2 + 0.005, z, [Math.cos(a), p, -Math.sin(a)], haut()); });
   }
   toit() { const [x, y, z] = this.trou.ou; return cadre(x, y + 0.10, z, [1, 0, 0.12], [0, 1, 0]).scale(new V3(0.8, 0.8, 0.8)); }
@@ -19,7 +14,7 @@ export class Reparation extends Chantier {
     A.charge.forEach((i, k) => {
       const fin = this.sol[k], p1 = new V3().setFromMatrixPosition(fin), q1 = new Quaternion().setFromRotationMatrix(fin), p0 = new V3(x + g(0.7), y + 0.15 + k * 0.12, z + g(this.plan.de ? 0.1 : 0.7)), vy = vite + k * 0.7, d = (vy + Math.sqrt(vy * vy + 2 * G * (p0.y - p1.y))) / G, axe = new V3(g(1), g(1), g(1)).normalize(), tours = (k % 2 ? -1 : 1) * (2.6 + Math.random() * 2), q = new Quaternion(), p = new V3(), M = new Matrix4(), UN = new V3(1, 1, 1); let sol = 0;
       const e_ = { t: 0, d: d + 0.34, f: () => {
-        const u = e_.t; if (u < d) { const e = u / d; p.lerpVectors(p0, p1, e); p.y = p0.y + vy * u - (G * u * u) / 2; q.setFromAxisAngle(axe, tours * (1 - e)).multiply(q1); } else { if (!sol) { sol = 1; sons.jouer(this.n === "tour" ? "planche" : "ramasse", { g: 1.1, x: p1.x, z: p1.z, vitesse: 0.75 + Math.random() * 0.2 }); pou.souffler(p1.x, p1.y, p1.z, { n: 3, r: 0.4, t: 0.7, v: 0.6 }); } const e = Math.min(1, (u - d) / 0.34); p.copy(p1); p.y += 0.10 * 4 * e * (1 - e); q.copy(q1); }
+        const u = e_.t; if (u < d) { const e = u / d; p.lerpVectors(p0, p1, e); p.y = p0.y + vy * u - (G * u * u) / 2; q.setFromAxisAngle(axe, tours * (1 - e)).multiply(q1); } else { if (!sol) { sol = 1; sons.jouer(this.plan.bois ? "planche" : "ramasse", { g: 1.1, x: p1.x, z: p1.z, vitesse: 0.75 + Math.random() * 0.2 }); pou.souffler(p1.x, p1.y, p1.z, { n: 3, r: 0.4, t: 0.7, v: 0.6 }); } const e = Math.min(1, (u - d) / 0.34); p.copy(p1); p.y += 0.10 * 4 * e * (1 - e); q.copy(q1); }
         c.mettre(i, M.compose(p, q, UN)); } }; metiers.pousse.push(e_);
     });
   }

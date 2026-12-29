@@ -26,13 +26,13 @@ export class Vague {
   commencer() {
     const { i, sons, h, vie } = this.jeu; this.mene = grande(this.n) && !!this.grande.pret; const N = nombre(this.n), arrete = Math.min(N, VAGUE.tour[this.niveau].arrete), reste = passent(this.n, this.niveau); this.touches = []; this.eteintes = []; for (const l of this.soir.lampes) { l.vie = 1; l.rallume = 0; } this.retenues = 0; this.saute = false; this.sonne = false; this.monde = h.tous.filter((p) => !p.absent); this.dedans = 0; this.file = []; this.passes = new Set(); this.libre = 0;
     // ce que feront celles qui passent : les toits encore entiers, les lanternes l'une après l'autre
-    const L = [...VAGUE.degats], lamp = [0, 3, 2, 1], passe = []; let k = 0; for (const d of L) { if (passe.length >= reste) break; if (d === "lanterne") { const j = lamp[k++]; if (j !== undefined) passe.push(this.eteindre(j)); } else if (this.jeu.l.sites[d].bati && !this.jeu.l.sites[d].abime) passe.push(this.trouer(d)); }
+    const L = [...VAGUE.degats], lamp = [0, 3, 2, 1], passe = []; let k = 0; for (const d of L) { if (passe.length >= reste) break; if (d === "lanterne") { const j = lamp[k++]; if (j !== undefined) passe.push(this.eteindre(j)); } else if (this.toits.trous[d] && this.jeu.l.sites[d].bati && !this.jeu.l.sites[d].abime) passe.push(this.trouer(d)); }
     while (passe.length < reste) passe.push(this.tourner(passe.length)); this.passe = passe;
     i.fermer(); i.regarder(true); i.vague(true); i.annoncer(...D.arrive(N, arrete, this.mene), 4800); this.plan("lac"); sons.jouer("efface", { g: 0.8, vitesse: 0.7 }); this.aller("vient");
     if (h.par.ruben) { vie.appeler(["ruben"], () => [{ aller: SONNE, par: "course", dit: "sonne" }, { faire: "guette", cap: 0.1, d: 99, dit: "sonne", attend: () => this.etape !== "vient" }]); vie.rapprocher(h.par.ruben, 3); }
   }
   eteindre(j) { const l = this.lampes[j], a = Math.atan2(-l.x, 24 - l.z), ou = [l.x + Math.sin(a) * 1.35, l.z + Math.cos(a) * 1.35]; return { type: "lanterne", ou, face: l, quoi: () => { this.eteintes.push(j); this.jeu.sons.jouer("eteint", { g: 0.9, x: l.x, z: l.z }); } }; }
-  trouer(n) { const ou = n === "auberge" ? [-3.3, 8.6] : [5.9, 19.6], t = this.toits.trous[n].ou; return { type: "toit", n, ou, face: { x: t[0], z: t[2] }, quoi: (q) => { const { pou, sons } = this.jeu; sons.jouer("souffle", { g: 0.9, x: q.x, z: q.z, vitesse: 0.7 }); this.montent.push({ t: 0, n, a: [q.x, q.y + 1.2, q.z], b: t, pou }); } }; }
+  trouer(n) { const { ou: t, monte: ou } = this.toits.trous[n]; return { type: "toit", n, ou, face: { x: t[0], z: t[2] }, quoi: (q) => { const { pou, sons } = this.jeu; sons.jouer("souffle", { g: 0.9, x: q.x, z: q.z, vitesse: 0.7 }); this.montent.push({ t: 0, n, a: [q.x, q.y + 1.2, q.z], b: t, pou }); } }; }
   // au-delà des toits et des lanternes : elles tournent un moment autour de la place, puis se défont
   tourner(i) { const a = i * 1.7 + 1; return { type: "feu", ou: [Math.sin(a) * 4.6, 5.5 + Math.cos(a) * 3.2], face: { x: 0, z: 0 }, quoi: () => {} }; }
   // la brume d'une ombre monte jusqu'au toit, puis un morceau tombe
