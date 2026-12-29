@@ -64,13 +64,17 @@ def butte(m, g, k, h=1., casse=0):
             V.append((x, y, z))
     F = [[0, 1 + (i + 1) % na, 1 + i] for i in range(na)] + [[1 + (j - 1) * na + i, 1 + (j - 1) * na + (i + 1) % na, 1 + j * na + (i + 1) % na, 1 + j * na + i] for j in range(1, nr) for i in range(na)]
     F = [f[::-1] if sum(np.cross(np.array(V[f[a]]) - V[f[0]], np.array(V[f[a + 1]]) - V[f[0]])[1] for a in range(1, len(f) - 1)) < 0 else f for f in F]
-    for f in F: q = np.mean([V[i] for i in f], 0); k(.05 + .6 * q[1] / BH); m.t = tuple(np.array(HERBE if not casse else (.66, .78, .34)) * g.uniform(.84, 1.10)); m.ajoute([V[i] for i in f], [list(range(len(f)))], [[(math.atan2(V[i][2] - BZ, V[i][0] - BX + 1e-4) * 1.1, math.hypot(V[i][0] - BX, V[i][2] - BZ) * .9 - V[i][1] * .4) for i in f] if q[2] > BZ or abs(q[0] - BX) > .3 else [(V[i][0], V[i][2] * .9 - V[i][1] * .4) for i in f]], 'chaume')
+    # une pelouse rase : le grain de la pierre teinté d'herbe, chaque sommet sa teinte, plus sèche vers le haut
+    te = lambda p: np.array((.80, .96, .27) if not casse else (.86, .90, .30)) * (.90 + .30 * bruit3((np.array(p) * 1.7)[None], 5)[0] + .16 * bruit3((np.array(p) * 5.1)[None], 6)[0]) * (1 + np.array((.16, .03, -.05)) * max(0, p[1] / BH - .35))
+    for f in F:
+        q = np.mean([V[i] for i in f], 0); k(.05 + .6 * q[1] / BH); s = len(m.V); m.ajoute([V[i] for i in f], [list(range(len(f)))], [[(V[i][0] * 1.3 + V[i][1] * (.7 if q[0] < BX else -.7), V[i][2] * 1.3 + V[i][1] * (1. if q[2] < BZ else -1.)) for i in f]], 'roche', True)
+        for j, i in enumerate(f): m.T[s + j] = tuple(te(V[i]))
     if not LOIN[0]:                                                              # des touffes et trois fleurs
-        for i in range(34):
-            a, q = i * 2.4, math.sqrt((i + .7) / 34) * .97; x, z = BX + BR * q * math.cos(a) * 1.08, BZ + BR * q * math.sin(a) * .93
-            if z < BF + .15: continue
-            y = H(q) * (.55 + .45 * q if casse else 1) + Y(x, z) - .02; k(.8); s = g.uniform(.10, .18)
-            for j in range(3): b_ = i + j * 2.1; dx, dz = math.cos(b_) * s, math.sin(b_) * s * .5; m.t = tuple(np.array((.74, .98, .32) if not casse else (.86, .86, .40)) * g.uniform(.9, 1.3)); nappe(m, [(x + dx * .3 - .028, y, z + dz * .3), (x + dx * .3 + .028, y, z + dz * .3), (x + dx * 1.2, y + s * g.uniform(1.0, 1.6), z + dz - .02)], [[0, 1, 2]], 'chaume')
+        for i in range(95):
+            a, q = i * 2.4, math.sqrt((i + .7) / 95) * .985; x, z = BX + BR * q * math.cos(a) * 1.08, BZ + BR * q * math.sin(a) * .93; haute = i % 13 == 5
+            if z < BF + .10: continue
+            y = H(q) * (.55 + .45 * q if casse else 1) + Y(x, z) - .02; k(.8); s = g.uniform(.13, .18) if haute else g.uniform(.045, .075)
+            for j in range(4 if haute else 2): b_ = i + j * 1.7; dx, dz = math.cos(b_) * s, math.sin(b_) * s * .6; w = .020 if haute else .030; m.t = tuple(np.array((.78, 1.0, .36) if not casse else (.92, .94, .44)) * g.uniform(.80, 1.15)); nappe(m, [(x + dx * .3 - w, y, z + dz * .3), (x + dx * .3 + w, y, z + dz * .3), (x + dx * 1.1, y + s * 1.3, z + dz - .02)], [[0, 1, 2]], 'uni')
         for i in range(0 if casse else 7): a, q = i * 2.1 + .5, .35 + .07 * i; x, z = BX + BR * q * math.cos(a), max(BF + .2, BZ + BR * q * math.sin(a) * .9); y = H(math.hypot((x - BX) / BR, (z - BZ) / BR / .95)) + Y(x, z); m.t = ((1.3, 1.28, 1.15), (1.35, 1.05, .35), (.62, .66, 1.25))[i % 3]; nappe(m, [(x - .045, y + .12, z), (x, y + .13, z - .045), (x + .045, y + .12, z), (x, y + .14, z + .045)], [[0, 3, 2, 1]], 'uni')
 
 

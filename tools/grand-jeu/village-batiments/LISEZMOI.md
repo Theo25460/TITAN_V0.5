@@ -19,10 +19,14 @@ Au format demandé par la session du jeu (29/12/2026). Aperçus dans le vrai vil
 | ecurie-1 | 2 117 | 658 | 37 Ko |
 | ecurie-2 | 3 444 | 1 121 | 60 Ko |
 | ecurie-3 | 4 923 | 1 447 | 87 Ko |
-| taniere-0 | 1 200 | 288 | 26 Ko |
-| taniere-1 | 1 449 | 409 | 31 Ko |
-| taniere-2 | 1 662 | 671 | 38 Ko |
-| taniere-3 | 2 232 | 839 | 45 Ko |
+| taniere-0 | 1 184 | 340 | 28 Ko |
+| taniere-1 | 1 522 | 389 | 34 Ko |
+| taniere-2 | 1 746 | 671 | 41 Ko |
+| taniere-3 | 2 309 | 839 | 48 Ko |
+| infirmerie-0 | 2 346 | 404 | 42 Ko |
+| infirmerie-1 | 2 097 | 486 | 39 Ko |
+| infirmerie-2 | 3 556 | 975 | 70 Ko |
+| infirmerie-3 | 4 963 | 1 271 | 94 Ko |
 
 ## La forge
 
