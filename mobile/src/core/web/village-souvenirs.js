@@ -313,10 +313,10 @@ function lireJournal(lignes) {
 /** Une vague d'ombres vient chaque semaine : on ne raconte que la première, la première grande ombre, la première casse, la première fois que tout tient ensuite,
     puis une grande ombre de temps en temps. avant : les vagues déjà passées. */
 function marquante(avant, a) {
-  const casse = (x) => x.crans > 0 && !x.geant, derniere = avant.findLast((x) => x.marquante);
+  const casse = (x) => x.crans > 0 && !x.grande, derniere = avant.findLast((x) => x.marquante);
   if (!avant.length) return true;
-  if (a.geant) return !avant.some((x) => x.geant) || nombre(a.jour) - nombre(derniere.jour) >= VAGUES_ECART;
-  return casse(a) ? !avant.some(casse) : avant.some(casse) && !avant.slice(avant.findIndex(casse)).some((x) => !x.geant && !casse(x));
+  if (a.grande) return !avant.some((x) => x.grande) || nombre(a.jour) - nombre(derniere.jour) >= VAGUES_ECART;
+  return casse(a) ? !avant.some(casse) : avant.some(casse) && !avant.slice(avant.findIndex(casse)).some((x) => !x.grande && !casse(x));
 }
 /**
  * Le village à la fin d'un jour.
@@ -328,7 +328,7 @@ function villageAu({ ouvert, evenements, changes = {} }, jour) {
     if (e.jour > jour) continue;
     if (e.type === "habitant") v.arrivees[e.id] = e.jour;
     if (e.type === "vivre") v.moments.push({ id: e.id, jour: e.jour });
-    if (e.type === "regarder") { const a = { id: e.id, geant: Boolean(e.geant), crans: e.crans, bonne: Boolean(e.bonne), jour: e.jour }; v.attaques.push({ ...a, marquante: marquante(v.attaques, a) }); }
+    if (e.type === "regarder") { const a = { grande: Boolean(e.grande ?? e.geant), choses: e.choses || [], crans: e.crans, jour: e.jour }; v.attaques.push({ ...a, marquante: marquante(v.attaques, a) }); }
     if (e.type === "batir") {
       if (!e.fini) { v.poses[e.id] = e.etape; continue; }
       delete v.poses[e.id];
@@ -410,8 +410,8 @@ function duVillage(village, jour, { souvenirs: T }) {
     dire(b.jour, b.niveau === 1 ? 2 : b.niveau === 3 ? 1 : 0, `bati-${b.id}-${b.niveau}`, [titre, b.id === "marche" && b.niveau === 1 && T.RANGS[premiers] ? remplir(T.HUITIEME, { rang: T.RANGS[premiers] }) : phrase]);
   }
   if (v.complet) dire(v.complet, 3, "complet", T.COMPLET);
-  const [a] = v.attaques, g = v.attaques.find((x) => x.geant);
-  if (a && !a.geant) dire(a.jour, 2, "vague", a.crans ? T.ATTAQUE.casse : v.finis.some((b) => b.id === "remparts" && b.jour <= a.jour) ? T.ATTAQUE.tient : T.ATTAQUE.tientSans);
+  const [a] = v.attaques, g = v.attaques.find((x) => x.grande);
+  if (a && !a.grande) dire(a.jour, 2, "vague", a.crans ? T.ATTAQUE.casse : v.finis.some((b) => b.id === "remparts" && b.jour <= a.jour) ? T.ATTAQUE.tient : T.ATTAQUE.tientSans);
   if (g) dire(g.jour, 1, "grande-ombre", T.ATTAQUE.geant);
   for (const m of v.moments) { const x = MOMENTS.find((k) => k.id === m.id); if (x) dire(m.jour, 0, `moment-${m.id}`, [T.MOMENT[x.qui[0]][x.rang], T.MOMENT_TEXTE[x.id]], { fort: x.reste ? 1 : 0 }); }
   for (const [id, le] of Object.entries(v.changes)) {
@@ -603,7 +603,7 @@ return { PREMIER, ARTICLE_YOGA, TOUTE_PREMIERE, DISTANCE, QUOI, SOUS, SOUS_PHRAS
   M["memoire/textes-souvenirs.mjs"] = (() => {
 /* Les titres et les phrases des souvenirs. Une page doit rester belle relue seule, sans connaître personne : on y voit une scène, jamais une explication.
    Rien ici ne parle du corps, de la santé ni d'un lieu réel. Aucun nombre n'est écrit à la main : ceux qui changent sont entre accolades. */
-const PREMIER_JOUR = ["Le premier jour", "Un feu, un puits, et Isaure qui fait de la place sur le banc."];
+const PREMIER_JOUR = ["Le premier jour", "Un feu, un puits. Isaure fait de la place sur le banc."];
 /** L'arrivée de chacun : le titre, la phrase. Joren est là dès le premier jour, avec Isaure. */
 const ARRIVE = {
   isaure: PREMIER_JOUR, joren: ["Joren pose ses seaux", "Il venait dire bonjour. Il n’est pas reparti."],
@@ -617,15 +617,15 @@ const ARRIVE = {
   cyprien: ["Cyprien arrive", "Une charrette qui grince, et quelqu’un dessus qui salue tout le monde."],
   sacha: ["Sacha arrive", "On a vu une lanterne avancer toute seule dans le noir."],
   basile: ["Basile arrive", "Il a demandé combien on était. Il a sorti une marmite plus grande."],
-  gil: ["Gil arrive", "Un matin, il y avait une barque au bord de l’eau, et quelqu’un qui dormait dedans."],
+  gil: ["Gil arrive", "Un matin, une barque était au bord de l’eau. Quelqu’un dormait dedans."],
   maia: ["Maïa arrive", "On a d’abord entendu l’air. Elle est venue après."],
-  anselme: ["Anselme arrive", "Il a demandé qui avait réparé le puits, et il a ouvert un cahier."],
+  anselme: ["Anselme arrive", "Il a demandé qui avait réparé le puits. Puis il a ouvert un cahier."],
 };
 /** Un bâtiment fini : premier, deuxième, troisième niveau. */
 const BATI = {
   tour: [["La tour est debout", "On monte y voir la route. On redescend pour la soupe."], ["La tour prend un étage", "De là-haut, on compte les cheminées."], ["La tour est finie", "On voit venir la pluie, et aussi les amis."]],
   remparts: [["Le premier rempart", "Des pieux bien droits et une porte de planches. C’est chez nous, de ce côté-là."], ["Le rempart passe à la pierre", "Aux deux angles, on a gardé les vieux pieux. La pierre avait manqué."], ["Le rempart est fini", "Quelqu’un a déjà posé un pot de fleurs dessus."]],
-  auberge: [["L’auberge ouvre", "Un toit de chaume, deux tables dehors, et déjà quelqu’un qui demande ce qu’on mange."], ["L’auberge s’agrandit", "On a poussé le mur. Les histoires aussi ont pris de la place."], ["L’auberge est finie", "Il y a de la lumière jusque tard."]],
+  auberge: [["L’auberge ouvre", "Un toit de chaume, deux tables dehors. Déjà, quelqu’un demande ce qu’on mange."], ["L’auberge s’agrandit", "On a poussé le mur. Les histoires aussi ont pris de la place."], ["L’auberge est finie", "Il y a de la lumière jusque tard."]],
   ecurie: [["L’écurie est debout", "L’âne a regardé la porte longtemps avant d’entrer."], ["L’écurie s’agrandit", "Il y a de la place pour qui viendrait."], ["L’écurie est finie", "Le matin, ça sent la paille et le pain."]],
   renard: [["Une tanière pour le renard", "Il a fait semblant de ne pas la voir. Le lendemain, il dormait dedans."], ["La tanière a grandi", "Le renard en a fait le tour, comme si c’était normal."], ["La tanière est finie", "Certains soirs, on voit deux oreilles dépasser tout en haut."]],
   forge: [["La forge est debout", "Thaïs a déjà donné un prénom à l’enclume."], ["La forge s’agrandit", "On l’entend jusqu’au bout du pré."], ["La forge est finie", "Le soir, elle reste rouge longtemps."]],
@@ -641,7 +641,7 @@ const COMPLET = ["Tout est bâti", "Quelqu’un balayait des copeaux. Quelqu’u
 /** Les vagues d’ombres : la première, puis la première que mène une grande ombre. */
 const ATTAQUE = {
   tient: ["La première vague d’ombres", "Elle est sortie du brouillard. On a attendu au refuge, et le rempart a tenu."], tientSans: ["La première vague d’ombres", "Elle est sortie du brouillard. On a attendu au refuge, et rien n’a cassé."],
-  casse: ["La première vague d’ombres", "Elle est sortie du brouillard. On a attendu au refuge, puis tout le monde a pris un marteau."],
+  casse: ["La première vague d’ombres", "Elle est sortie du brouillard. On a attendu au refuge. Puis tout le monde a pris un marteau."],
   geant: ["La grande ombre", "Toute une vague la suivait. Au refuge, on s’est comptés trois fois. On était tous là."],
 };
 /** Une année de plus. {n} : combien de personnes vivent ici. */
@@ -667,7 +667,7 @@ const MOMENT = {
 /** La même arrivée, quand la page a déjà le titre d'un grand jour de sport. */
 const AUSSI = {
   marthe: "Marthe est arrivée. Elle a regardé la terre avant de regarder les gens.", lison: "Lison est arrivée. Elle a demandé si on pouvait cuire sur le feu.", tomaz: "Tomaz est arrivé. Il a posé une poutre.",
-  ruben: "Ruben et Nine sont arrivés. Il a choisi le point le plus haut, elle a choisi un caillou.", nine: "Nine est arrivée. Elle a choisi un caillou.", thais: "Thaïs est arrivée. Elle traînait une enclume.",
+  ruben: "Ruben et Nine sont arrivés. Il a choisi le point le plus haut. Elle a choisi un caillou.", nine: "Nine est arrivée. Elle a choisi un caillou.", thais: "Thaïs est arrivée. Elle traînait une enclume.",
   odile: "Odile est arrivée. Elle a demandé s’il restait de la soupe.", solene: "Solène est arrivée. Elle suivait une odeur de menthe.", cyprien: "Cyprien est arrivé, sur une charrette qui grince.",
   sacha: "une lanterne a avancé toute seule dans le noir. C’était Sacha.", basile: "Basile est arrivé. Il a sorti une marmite plus grande.", gil: "Gil est arrivé. Il dormait dans sa barque.",
   maia: "Maïa est arrivée. On avait entendu sa musique avant.", anselme: "Anselme est arrivé. Il a demandé qui avait réparé le puits.",
@@ -684,7 +684,7 @@ const tour = (k, ...l) => l[k % l.length];
 /** k : la combien de ce genre. Rend [titre, phrase, la même chose quand le village a le titre (« Le même jour, … ») ou null, ce qui reste devant une phrase du village]. */
 const SPORT = {
   premiere: () => ["Ta première séance", "Le feu était déjà allumé.", "ta première séance."],
-  compte: ({ nombre, date, k }) => [`${nombre} séances`, tour(k, `La toute première, c’était le ${date}.`, `Tout a commencé le ${date}, sans faire de bruit.`, `Il y a eu le ${date}. Et puis toutes les autres.`), null],
+  compte: ({ nombre, date, k }) => [`${nombre} séances`, tour(k, `La toute première, c’était le ${date}.`, `Tout a commencé le ${date}, sans faire de bruit.`, `Il y a eu le ${date}. Et puis toutes les autres.`, `Depuis le ${date}, chacune a laissé quelque chose ici.`, `La première date du ${date}. Celle-ci lui ressemble un peu.`), null],
   retour: ({ k }) => ["Te revoilà", tour(k, "Quelqu’un a poussé le banc pour te faire de la place.", "Il restait de la soupe, comme par hasard.", "Ta chaise n’avait pas bougé."), "tu reprenais. On avait gardé ta place."],
   "nouveau-sport": ({ famille, jour, k }) => [PREMIERE[famille] || "Un sport tout neuf", tour(k, `C’était un ${jour}. On a ouvert une page exprès.`, `Un ${jour}. On ne savait pas encore ce que ça donnerait.`, `Un ${jour}, juste pour voir.`), PREMIERE[famille] ? `${min(PREMIERE[famille])}.` : "un sport tout neuf."],
   seuil: ({ famille, seuil, valeur, jour }) => { const x = { course: `ton premier ${seuil} km`, marche: `ta première marche de ${seuil} km`, velo: `ta première sortie de ${seuil} km à vélo`, natation: `tes premiers ${seuil} m à la nage` }[famille]; return [maj(x), `${valeur} exactement, un ${jour}.`, `${x}.`]; },
@@ -692,16 +692,16 @@ const SPORT = {
   "plus-lourd": ({ valeur, jour, k }) => [`${valeur} soulevés`, `Un ${jour}, ta plus grosse charge jusque-là. ${tour(k, "Le sol n’a rien dit.", "Une poutre s’est sentie légère.", "Reposée tout doucement.", "Même l’enclume a regardé.", "Deux personnes ont essayé de soulever pareil. Elles se sont assises.", "On a pesé Joren et ses deux seaux, pour comparer.", "Un petit bruit sourd, puis le calme.")}`, `ta plus grosse charge : ${valeur}.`, "Ta plus grosse charge jusque-là."],
   "plus-haut": ({ valeur, jour, k }) => [`${valeur} de montée`, `Un ${jour}, ta plus grande montée jusque-là. ${tour(k, "Et puis la descente.", "De là-haut, on devait tout voir.", "Le vent était du voyage.")}`, `ta plus grande montée : ${valeur}.`, "Ta plus grande montée jusque-là."],
   cap: ({ quoi, valeur, mois, k }) => [`${valeur} ${quoi}`, tour(k, `En tout, depuis ${mois}. Sans se presser.`, `Depuis ${mois}, un bout de chemin après l’autre.`, `Tout ça depuis ${mois}. Bout à bout, ça ferait une belle route.`, `Depuis ${mois}. On a cherché sur une carte : ça dépasse.`, `Depuis ${mois}. Personne ne l’a vu passer, sauf la route.`), `${valeur} ${quoi} en tout, depuis ${mois}.`],
-  semaines: ({ nombre, k }) => [`${nombre} semaines`, tour(k, "C’est le nombre de semaines où tu as bougé. Pas forcément de suite.", "Autant de semaines où tu as bougé, et autant de dimanches pour en parler.", "Des semaines où tu as bougé, une par une, chacune à sa façon.", "Des pleines, des petites : toutes les semaines où tu as bougé comptent pareil.", "Des semaines où tu as bougé. Celles d’avant et celles d’après attendent leur tour."), null],
+  semaines: ({ nombre, k }) => [`${nombre} semaines`, tour(k, "C’est le nombre de semaines où tu as bougé. Pas forcément de suite.", "Autant de semaines où tu as bougé. Autant de dimanches pour en parler.", "Des semaines où tu as bougé, chacune à sa façon.", "Des pleines, des petites. Toutes les semaines où tu as bougé comptent pareil.", "Des semaines où tu as bougé. Celles d’avant et celles d’après attendent leur tour."), null],
   annee: ({ famille, an, jour, k }) => [`${NOUVELLE[famille]} de ${an}`, tour(k, `Un ${jour}. On n’avait rien oublié.`, `Un ${jour}. L’année pouvait commencer.`, `Un ${jour}. Ça sentait le neuf.`), null],
 };
 /** Un mois où il ne s'est presque rien passé garde quand même un jour. Six par mois, à tour de rôle : trois ans sans reprise. */
 const ORDINAIRE = [
-  ["Des traces de pattes dans la neige faisaient le tour de la marmite.", "Il faisait nuit tôt. Il y avait de la lumière partout.", "Le puits avait un chapeau de neige, ou presque.", "On a trouvé un gant. Personne ne l’a réclamé.", "Le pain était encore chaud. La journée était faite.", "On entendait la neige tomber du toit, par paquets."],
+  ["Dans la neige, des traces de pattes tournaient autour de la marmite.", "Il faisait nuit tôt. Il y avait de la lumière partout.", "Le puits avait un chapeau de neige, ou presque.", "On a trouvé un gant. Personne ne l’a réclamé.", "Le pain était encore chaud. La journée était faite.", "On entendait la neige tomber du toit, par paquets."],
   ["Une odeur de beurre, sans qu’on sache d’où.", "Le ciel est resté blanc jusqu’au soir. On a joué aux cartes.", "Les bottes séchaient en rang devant le feu.", "Un rouge-gorge est entré, a fait le tour, est ressorti.", "Il a fait jour un peu plus longtemps. Tout le monde l’a remarqué.", "On a raconté trois fois la même histoire. Elle change toujours."],
   ["On a ressorti le banc au soleil. Il y a eu la queue.", "Il a plu, puis non, puis si. On a laissé le linge.", "Un seau oublié dehors s’est rempli tout seul.", "La boue gardait les pas de tout le monde.", "On a mis le nez dehors, et on y est resté.", "Une giboulée. On s’est serrés à cinq sous le même toit."],
   ["Le pré a changé de vert dans la semaine.", "On a mangé dehors, avec les manteaux.", "Quelqu’un sifflait. On n’a jamais su qui.", "Il y avait des pétales jusque dans la soupe.", "On a cherché le coucou. Il chantait juste au-dessus.", "Un merle a découvert le potager. Il a invité du monde."],
-  ["On a dormi sans rien fermer. L’air sentait l’herbe.", "Une chaise a passé la journée à suivre le soleil.", "Il y avait des hannetons, et beaucoup d’avis sur les hannetons.", "Ça sentait l’herbe coupée d’un bout à l’autre.", "On a oublié d’allumer les lanternes. Il faisait trop beau.", "Quelqu’un a dormi contre le mur, puis de l’autre côté du mur, pour l’ombre."],
+  ["On a dormi sans rien fermer. L’air sentait l’herbe.", "Une chaise a passé la journée à suivre le soleil.", "Il y avait des hannetons, et beaucoup d’avis sur les hannetons.", "Ça sentait l’herbe coupée d’un bout à l’autre.", "On a oublié d’allumer les lanternes. Il faisait trop beau.", "Quelqu’un a dormi contre le mur, puis de l’autre côté, pour l’ombre."],
   ["À dix heures du soir, il faisait encore jour.", "Il y avait des noyaux de cerise partout.", "On a parlé bas, parce que quelqu’un dormait déjà dehors.", "Quelqu’un a dit qu’il ferait chaud. Il a fait chaud.", "On a mis les pieds dans l’eau. Personne n’est allé plus loin.", "Des lucioles, cinq ou six. On a éteint pour les voir."],
   ["Le puits était l’endroit le plus frais. Tout le monde y avait à faire.", "Un orage est passé à côté. On a quand même rentré les chaises.", "La poussière du chemin gardait la trace des pas.", "On a mangé des tomates comme des pommes.", "La sieste a duré jusqu’au soir. On ne s’est pas excusés.", "Il y avait des grillons. Quand on approchait, il n’y en avait plus."],
   ["Personne ne s’est pressé. Même l’âne.", "On a compté des étoiles filantes, avec des erreurs.", "Le banc était chaud jusqu’à la nuit.", "On a ramassé des mûres. Il en est arrivé la moitié.", "Le lac était si plat qu’on voyait deux villages.", "Une guêpe a voulu goûter à tout. On l’a laissée faire."],

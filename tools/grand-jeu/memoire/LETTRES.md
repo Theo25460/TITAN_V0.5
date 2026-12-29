@@ -1694,7 +1694,7 @@ Absence :
 
 La première année de la première personne (une séance par semaine).
 
-- 4 janvier : **Le premier jour.** Un feu, un puits, et Isaure qui fait de la place sur le banc.
+- 4 janvier : **Le premier jour.** Un feu, un puits. Isaure fait de la place sur le banc.
 - 10 janvier : **Ta première séance.** Le même jour, la tour est debout. On monte y voir la route. On redescend pour la soupe.
 - 17 janvier : **Marthe sort ses graines.** Elle a regardé la terre avant de regarder les gens.
 - 24 janvier : **Lison arrive.** Elle a demandé si on pouvait cuire sur le feu. On pouvait.
@@ -1722,14 +1722,14 @@ La première année de la première personne (une séance par semaine).
 - 1er août : **Le four est prêt.** Six pains, dorés de tous les côtés.
 - 8 août : **La grande table.** Une seule table traverse la place. Il manque trois chaises.
 - 22 août : **7,5 km en marchant.** Ta plus longue marche jusque-là. Le même jour, Marthe sème une rangée de plus. Elle ne dit pas pour qui.
-- 29 août : **Gil arrive.** Un matin, il y avait une barque au bord de l’eau, et quelqu’un qui dormait dedans.
+- 29 août : **Gil arrive.** Un matin, une barque était au bord de l’eau. Quelqu’un dormait dedans.
 - 12 septembre : **Le clou tordu.** Tomaz apporte un clou tordu à Thaïs. Elle le redresse d’un coup.
 - 19 septembre : **Ta première marche de 8 km.** Le même jour, Gil et Joren parlent d’eau pendant une heure. Pas de la même.
 - 26 septembre : **La fête des pommes.** On presse les pommes. Les abeilles s’invitent.
 - 3 octobre : **Maïa arrive.** On a d’abord entendu l’air. Elle est venue après.
 - 17 octobre : **Sans un mot.** Tomaz et Thaïs travaillent côte à côte. Ils n’ont pas dit un mot.
 - 30 octobre : **Les grimaces.** On creuse des courges. Une ressemble à Joren.
-- 7 novembre : **Anselme arrive.** Il a demandé qui avait réparé le puits, et il a ouvert un cahier.
+- 7 novembre : **Anselme arrive.** Il a demandé qui avait réparé le puits. Puis il a ouvert un cahier.
 - 21 novembre : **8,3 km en marchant.** Ta plus longue marche jusque-là. Le même jour, Solène s’assoit près d’Isaure. Elles se taisent, et c’est très bien.
 - 1er décembre : **C’est l’hiver.** Un hiver de gel : le bord du lac craque le matin.
 - 5 décembre : **250 km à pied.** Le même jour, Anselme demande à Joren son premier souvenir d’ici. Il en a deux.
