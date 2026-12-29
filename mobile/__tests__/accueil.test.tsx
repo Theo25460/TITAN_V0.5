@@ -231,6 +231,20 @@ test("ACC-08 : deux séances et « Toutes »", async () => {
   expect(mockNav.navigate).toHaveBeenLastCalledWith("Tabs", { screen: "Progress", params: { tab: "sessions" } });
 });
 
+test("F39 : la séance racontée dit qu'elle n'est pas encore partie du téléphone, puis se tait une fois confirmée", async () => {
+  const yoga = (etat: string) => log({ id: "y", sport: "yoga", unit: "min", val: 20, date: jour(0), details: { duration: 20 }, syncStatus: etat });
+  mockState.logs = [yoga("pending"), course(3)];
+  await ouvrir();
+  expect(plat(lire(screen.getByTestId("publication-envoi").props.children).join(""))).toBe("Sur cet appareil");
+  // À voix haute aussi, en dernier : e2e/flows/03-offline.yaml lit cette fin de phrase.
+  expect(dit("publication-y")).toMatch(/^Yoga, .*, Sur cet appareil$/);
+  screen.unmount();
+  mockState.logs = [yoga("confirmed"), course(3)];
+  await ouvrir();
+  expect(screen.queryByTestId("publication-envoi")).toBeNull();
+  expect(dit("publication-y")).not.toMatch(/Sur cet appareil/);
+});
+
 test("F39 : une séance notée à la main dit une phrase vraie ; un tracé en colonnes a son titre et sa valeur ; sinon rien", async () => {
   const id = () => mockState.logs[0]!.id;
   mockState.logs = [course(0, 5, 27), course(6, 5, 29), course(12, 5, 30)];

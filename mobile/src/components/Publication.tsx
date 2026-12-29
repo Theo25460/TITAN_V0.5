@@ -6,6 +6,7 @@ import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { Format, Sports, Training } from "../core";
 import type { TrainingLog } from "../core/types";
 import { useCarte } from "../data/carte";
+import { envoiCourt } from "../data/history";
 import { adventureQuery, profileQuery } from "../data/hooks";
 import { t } from "../i18n";
 import { jourSeance } from "../lib/ligneSeance";
@@ -54,7 +55,7 @@ export function Publication({ log, owner, lire, moins = 0, phrase = null, onOuvr
   const dit = [jour, Format.startOfDay(quand).getTime() === Format.startOfDay(new Date()).getTime() ? Format.time(Training.shown(log)) : ""].filter(Boolean).join(", ");
   // Une séance qui annonce un tracé lui garde sa place pendant la lecture.
   const attend = promis && !suite && (!lire || trace.isLoading), haut = Math.round(width * (width >= 600 ? 0.5 : 0.72)) - moins;
-  const ouvrir = () => onOuvrir(log.id);
+  const ouvrir = () => onOuvrir(log.id), envoi = envoiCourt(log);
   // Au-dessus des colonnes : ce qu'elles montrent, et leur meilleur kilomètre.
   const vite = useMemo(() => (dessin?.genre === "colonnes" ? kilometres(log, trace.data?.track ?? null).find((k) => k.rapide) : undefined), [dessin, log, trace.data]);
   const colonnes = vite && !suite && !attend ? { nom: t("image.colonnes"), valeur: t("image.mieux", { v: `${vite.temps} /km` }) } : null, muette = !note && !suite && !attend && !dessin && phrase; // une note écrite suffit : jamais deux phrases
@@ -65,13 +66,13 @@ export function Publication({ log, owner, lire, moins = 0, phrase = null, onOuvr
         <View style={{ flex: 1, minWidth: 0 }}><Txt as="row" beside={100}>{t("image.moi")}</Txt><Txt as="secondary" beside={100}>{dit}</Txt></View>
         {fontScale > LARGE ? null : suite || attend || dessin ? <Icon name={Sports.iconOf(log.sport)} size={26} color={colors.tx} /> : <Sport icon={Sports.iconOf(log.sport)} family={Sports.familyOf(log.sport)} framed />}
       </View>
-      <View><Txt as="section">{nomSeance(log)}</Txt>{note ? <Txt as="secondary">{note}</Txt> : null}</View>
+      <View><Txt as="section">{nomSeance(log)}</Txt>{note ? <Txt as="secondary">{note}</Txt> : null}{envoi ? <Txt as="secondary" tone="attention" testID="publication-envoi">{envoi}</Txt> : null}</View>
       <Mesures liste={mesures.map((m) => ({ cle: m.id, valeur: m.value, unite: m.unit, nom: m.name }))} />
       {muette ? <Txt testID="phrase-publiee"><Txt as="row">{muette.strong}</Txt>{muette.rest}</Txt> : null}
       {colonnes ? <View style={styles.colonnes} testID="titre-colonnes"><Txt as="secondary">{colonnes.nom}</Txt><Txt as="row">{colonnes.valeur}</Txt></View> : null}
     </View>
   );
-  const label = [nomSeance(log), dit, ...mesures.map((m) => `${m.name} ${m.value}${m.unit ? ` ${m.unit}` : ""}`), ...(muette ? [`${muette.strong}${muette.rest}`] : []), ...(colonnes ? [`${colonnes.nom}, ${colonnes.valeur}`] : [])].join(", ");
+  const label = [nomSeance(log), dit, ...mesures.map((m) => `${m.name} ${m.value}${m.unit ? ` ${m.unit}` : ""}`), ...(muette ? [`${muette.strong}${muette.rest}`] : []), ...(colonnes ? [`${colonnes.nom}, ${colonnes.valeur}`] : []), ...(envoi ? [envoi] : [])].join(", ");
   return (
     <View style={styles.pub} testID="publication">
       <Tap onPress={ouvrir} accessibilityLabel={label} testID={`publication-${log.id}`} style={{ alignItems: "stretch" }}>
