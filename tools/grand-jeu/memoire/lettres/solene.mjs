@@ -42,7 +42,7 @@ Quand il neige ici, on croit que tout est fini dans mes plates-bandes. Je m’ag
 J’en ai un brin dans ma poche. De temps en temps, je le froisse, et je pense à toi là-haut.`],
     ["la-menthe", "an-solene", "tendre", false, `Un an que je suis au village, depuis le {date}.
 
-Au début, je gardais mon sac prêt, près de la porte. On a toujours besoin de quelqu’un comme moi quelque part. Puis j’ai eu un pied de menthe à mettre quelque part, et pas de pot.
+Au début, je gardais mon sac prêt, près de la porte. On a toujours besoin de quelqu’un comme moi quelque part. Puis j’ai eu un pied de menthe à replanter, et pas de pot.
 
 Elle a pris tout le sac. Je ne peux plus partir. Il faudrait la déranger.`],
   ],

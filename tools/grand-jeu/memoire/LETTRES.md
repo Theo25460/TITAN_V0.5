@@ -969,7 +969,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 
 > Un an que je suis au village, depuis le 12 mars.
 >
-> Au début, je gardais mon sac prêt, près de la porte. On a toujours besoin de quelqu’un comme moi quelque part. Puis j’ai eu un pied de menthe à mettre quelque part, et pas de pot.
+> Au début, je gardais mon sac prêt, près de la porte. On a toujours besoin de quelqu’un comme moi quelque part. Puis j’ai eu un pied de menthe à replanter, et pas de pot.
 >
 > Elle a pris tout le sac. Je ne peux plus partir. Il faudrait la déranger.
 
