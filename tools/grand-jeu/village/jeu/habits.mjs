@@ -9,6 +9,8 @@ vec3 habit(vec3 alb, vec3 ng, vec3 n, float sorte){
   float k = floor(sorte * 8. + .5); vec3 V = normalize(cameraPosition - vP), H = normalize(uSol + V); float peau = step(k, .5), oeil = step(abs(k - 1.), .5), poil = step(abs(k - 2.), .5), cuir = step(abs(k - 3.), .5), laine = step(abs(k - 4.), .5);
   float nl = dot(n, uSol), nv = max(dot(n, V), 0.), nh = max(dot(n, H), 0.), s = ombre(vP, ng, .05), lu = dot(alb, vec3(.3, .55, .15)), loin = smoothstep(9., 34., distance(cameraPosition, vP));
   alb = max(mix(vec3(lu), alb, mix(1.14, .98, peau) + .10 * loin), 0.) * mix(1.34, .90, smoothstep(.06, .46, lu)); s *= nuage(vP.xz);
+  // vu de haut et de loin, c'est la tête et les épaules qui disent qui est là : elles prennent plus de jour, les étoffes sombres surtout
+  float haut = loin * smoothstep(.42, .72, V.y); alb *= 1. + haut * (.16 + .30 * peau + .55 * (1. - smoothstep(.03, .30, lu)) * (1. - oeil)) * (.55 + .45 * smoothstep(-.1, .7, n.y));
   float d = max(nl, 0.), w = clamp((nl + .32) / 1.32, 0., 1.); vec3 jour = vec3(d); jour = mix(jour, vec3(w * w * .55 + d * .45) + vec3(.20, .055, .02) * smoothstep(-.35, .05, nl) * smoothstep(.55, .05, nl), peau); jour = mix(jour, vec3(w * .35 + d * .65), max(laine, poil * .6));
   vec3 ciel = autour(n), c = alb * (uSolC * .92 * jour * s + ciel * (.70 + .22 * nv) + lueur(vP, n));
   // ce qui luit

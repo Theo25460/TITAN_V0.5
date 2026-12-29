@@ -89,7 +89,7 @@ LISTE = dict(debout=(G.debout, 3.6), parler=(G.parler, 2.6), marche=(marche, 1.0
 G.ALLURE = {k: {**v, 'foulee': (.61, .30, 15, 58, .030), 'talon': (.15, .52)} for k, v in G.ALLURE.items()}
 # La marche des habitants refaits (gens_fins.py) : elle doit se lire de haut. Le buste tourne vraiment à l'inverse du bassin, le bras part de l'épaule et le coude se plie quand la main vient devant, le corps
 # descend sur la jambe qui reçoit et se relève sur celle qui porte. vie : l'ampleur propre à chacun ; cadence du corps, pas des pieds : la vitesse au sol ne change pas.
-VIE = dict(isaure=.55, tomaz=1., sacha=1.35, cyprien=.75, gil=.85, anselme=.55)
+VIE = dict(isaure=.55, tomaz=1., sacha=1.35, cyprien=.75, gil=.85, anselme=.55, joren=.8, marthe=.7, lison=.55, odile=.5, ruben=.9, solene=.6, basile=.8, thais=1.1, maia=.9, nine=1.3)
 _foulee = G.foulee
 
 
@@ -104,7 +104,7 @@ def foulee(c, t, al, genre):
         if f'bras.{k}' in p:
             q = t - dk; pli = max(0., -math.cos(TAU * (q - .10)))                      # la main devant : le coude se plie ; derrière : le bras se tend
             b, a = np.asarray(p[f'bras.{k}'], float), np.asarray(p[f'avant.{k}'], float)
-            b, a = b / np.linalg.norm(b), a / np.linalg.norm(a); r = a + np.array([0, -.30, .34]) * v * pli
+            b, a = b / np.linalg.norm(b), a / np.linalg.norm(a); r = a + np.array([0, -.12, .14]) * v * pli
             p[f'bras.{k}'], p[f'avant.{k}'] = tour @ b, tour @ (r / np.linalg.norm(r))
     p['tete'] = p['tete'] @ rot(X, 1.6 * v * math.cos(2 * TAU * (t - .22)))
     return p

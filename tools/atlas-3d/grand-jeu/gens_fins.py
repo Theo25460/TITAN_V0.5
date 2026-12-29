@@ -6,6 +6,7 @@ une vraie image de relief, éclairée par le soleil du jeu ; chaque pièce dit d
 
 usage : comme habitants_village.py (« cuire » et « gestes » passent ici tout seuls pour les noms de FINS).
 """
+import os
 import math
 
 import numpy as np
@@ -16,7 +17,9 @@ import habitants_du_jeu as H_
 import temps_reel as TR
 import visage_age as AG
 
-FINS = ('isaure', 'tomaz', 'sacha', 'cyprien', 'gil', 'anselme')
+GRIS = dict(anselme=(.40, .385, .355), gil=(.30, .275, .24), cyprien=(.36, .345, .32))          # blancs, mais pas brûlés par le soleil : les mèches doivent se lire
+BANC = os.environ.get('BANC')                                                  # un dossier : cuire s'arrête aux cheveux et y laisse de quoi les essayer seuls
+FINS = ('isaure', 'tomaz', 'sacha', 'cyprien', 'gil', 'anselme', 'ruben', 'thais', 'joren', 'marthe', 'odile', 'solene', 'basile', 'maia', 'lison', 'nine')
 N_IMAGE = 768
 BRAS_NUS = ('tomaz', 'joren', 'sacha', 'gil', 'ruben', 'basile', 'cyprien', 'thais', 'marthe')          # manches retroussées : l'avant-bras se voit
 PEAU, OEIL, POIL, CUIR, LAINE, LIN = range(6)
@@ -24,8 +27,8 @@ MATIERES = dict(tete=PEAU, mains=PEAU, oeil=OEIL, cheveux=POIL, barbe=POIL, tres
                 foulard=LIN, bretelle=CUIR, corde=LIN)
 AUTRE = dict(gil=dict(coiffe=LIN), marthe=dict(coiffe=LIN), lison=dict(coiffe=LIN), cyprien=dict(coiffe=LIN), basile=dict(tablier=CUIR), thais=dict(tablier=CUIR), odile=dict(gilet=LAINE), maia=dict(gilet=LAINE), nine=dict(gilet=LAINE), solene=dict(gilet=LAINE))
 EPAIS = dict(cape=.010, gilet=.008, haut=.005, revers=.005, tablier=.005, jupe=.008, chale=.009, pantalon=.005, coiffe=.007)      # mètres : ce qu'on voit au bord d'un habit
-PLUS = dict(haut=1.35, gilet=1.2, pantalon=1.05, cape=1.10, revers=1.0)       # part de triangles de chaque habit, par rapport à la première façon
-IRIS = dict(isaure=(.060, .085, .050), tomaz=(.105, .055, .024))
+PLUS = dict(haut=1.35, gilet=1.2, pantalon=1.05, cape=1.35, revers=1.0)       # part de triangles de chaque habit, par rapport à la première façon
+IRIS = dict(isaure=(.060, .085, .050), tomaz=(.105, .055, .024), sacha=(.050, .026, .014), gil=(.095, .125, .150), anselme=(.080, .115, .150), joren=(.070, .115, .125), marthe=(.110, .080, .036), lison=(.075, .110, .135), odile=(.045, .024, .013))
 lisse = AG.lisse
 
 
@@ -305,18 +308,73 @@ class Meches:
         return k[a, i], np.clip(la[a, i] / (1.7 * np.maximum(s.l[k[a, i]], .0015)), 0, 1), t[a, i], h[a, i]
 
 
-def masse(K, nom, B, n, r, V, F, lissage=5, caches=(), bas=-9.):
-    """La forme pleine des cheveux, sans ce qui touche le crâne."""
+def chevelure(K, nom, B, M, n, V, F, r=.0066, creux=.0016, enfouit=.0040, garde=None, bas=-9., yeux=None):
+    """Cheveux ou barbe : un seul volume plein, creusé entre les mèches, mince au bout, et qui entre dans la peau au bord. Rien n'est découpé dans une épaisseur : pas de tranche, pas d'éclat."""
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
+    from skimage import measure
+    H = .0017
+    t = np.linspace(0, 7, 43)
+    i = np.minimum(t.astype(int), 6)
+    P = B[:, i] * (1 - (t - i))[None, :, None] + B[:, i + 1] * (t - i)[None, :, None]
+    u = np.broadcast_to(t / 7, P.shape[:2]).ravel()
+    P = P.reshape(-1, 3)
+    a, b = P.min(0) - .022, P.max(0) + .022
+    T = np.ceil((b - a) / H).astype(int)
+    D = np.zeros(T, np.float32)
+    q = np.round((P - a) / H).astype(int)
+    np.add.at(D, tuple(q.T), (1 - .55 * u ** 2).astype(np.float32))
+    D = gaussian_filter(D, 1.1)
+    D = 1 - np.exp(-D / max(1e-6, .35 * np.median(D[tuple(q.T)])))                # peu ou beaucoup de brins : la même masse
+    D = gaussian_filter(D, r / H * .62)
     ar = BVHTree.FromPolygons(V.tolist(), F)
 
-    def dehors(c, m):
-        if c[2] < bas or caches and abs(c[0]) > .108 or caches and not se_voit(np.asarray(c, float), np.asarray(m, float), caches):
-            return False
-        q = ar.find_nearest(Vector(c))
-        return q[0] is None or ((np.array(c) - np.array(q[0])) @ np.array(q[1]) > -.0012 and not (np.array(m) @ np.array(q[1]) < -.25 and q[3] < .035))
-    return tailler(K, nom, [H_.coque(nom, B.reshape(-1, 3)[::3], 0, r, lissage)], n, dehors, 80, None, .6, 10)
+    def au_dessus(P):                                                          # hauteur au-dessus de la peau, négative dessous
+        o = np.full(len(P), .05)
+        for k, p in enumerate(P):
+            j = ar.find_nearest(Vector(p), .05)
+            if j[0] is not None:
+                o[k] = j[3] * (1 if (p - np.array(j[0])) @ np.array(j[1]) > 0 else -1)
+        return o
+    g = [np.arange(0, m + 3, 3) for m in T]                                    # la peau, trois fois moins fine, suffit
+    G_ = np.stack(np.meshgrid(*g, indexing='ij'), -1).reshape(-1, 3) * H + a
+    S = au_dessus(G_).reshape([len(x) for x in g])
+    from scipy.ndimage import zoom, grey_closing
+    S = zoom(S, [t_ / m for t_, m in zip((np.array(S.shape) - 1) * 3 + 1, S.shape)], order=1)[:T[0], :T[1], :T[2]]
+    if S.shape != D.shape:
+        S = np.pad(S, [(0, d - e) for d, e in zip(D.shape, S.shape)], mode='edge')
+    D = np.maximum(D, .62 * np.clip(-(S + enfouit) / .003, 0, 1))              # la tête bouche le dessous : pas de face cachée entre la peau et la masse
+    D = np.maximum(D, .97 * grey_closing(D, size=(5, 5, 5)))
+    if yeux is not None:                                                       # une barbe laisse la bouche libre : elle est à deux centimètres sous le nez
+        ze = yeux[0][0][2]
+        zs = ze - np.arange(.044, .071, .001)
+        k = np.abs(V[:, 0]) < .006
+        y = np.array([V[k & (np.abs(V[:, 2] - z) < .0025), 1].min() if (k & (np.abs(V[:, 2] - z) < .0025)).any() else np.nan for z in zs])
+        y = np.interp(zs[::-1], zs[~np.isnan(y)][::-1], y[~np.isnan(y)][::-1])[::-1]
+        zb = zs[np.argmax(y[4:] - y[:-4]) + 2] - .0205
+        X, Z = np.arange(T[0]) * H + a[0], np.arange(T[2]) * H + a[2]
+        D *= lisse(.75, 1.35, np.sqrt((X[:, None] / .0265) ** 2 + ((Z[None] - zb) / .0088) ** 2))[:, None, :]
+    P, I, _, _ = measure.marching_cubes(gaussian_filter(D, .8), .30, spacing=(H,) * 3)
+    P = P + a
+    I = I[:, ::-1]
+    N_ = K.normales(P, [tuple(f) for f in I])
+    if (N_ * (P - P.mean(0))).sum() < 0:
+        I, N_ = I[:, ::-1], -N_
+    _, x, _, _ = M.lire(P, N_)
+    x = np.minimum(x, 1)
+    P = P + N_ * (creux * (1 - 1.7 * x ** 2))[:, None]                         # le creux entre deux mèches
+    s_ = au_dessus(P)
+    k = (s_[I] > -.0032).any(1)
+    j = np.flatnonzero(~k)                                                     # là où une oreille affleure, la masse resterait percée
+    grands = set(sans_iles_f(P, [tuple(int(e) for e in f) for f in I[j]], 1500)) if len(j) else set()
+    k[j] = [tuple(int(e) for e in f) not in grands for f in I[j]]
+    if garde is not None:
+        C, N_ = P[I].mean(1), N_[I].mean(1)
+        k &= np.array([bool(e) and garde(c, m) for e, c, m in zip(k, C, N_)])
+    if bas > -9:
+        k &= P[I].mean(1)[:, 2] > bas
+    I = sans_iles_f(P, [tuple(int(e) for e in f) for f in I[k]], 400)
+    return sans_iles(alleger(K, K.reduire(nom, [(P, I)], 10 ** 9), n), 40)
 
 
 def coiffer(B, centre, marge=.005):
@@ -328,40 +386,6 @@ def coiffer(B, centre, marge=.005):
     return (centre + d * np.minimum(r, m + marge)[:, None]).reshape(B.shape)
 
 
-def rubans(M, combien, centre, larg=(.0035, .0075), haut=.0022, libre=None):
-    """Quelques mèches détachées de la masse : celles dont la pointe sort le plus."""
-    d = np.linalg.norm(M.C - centre, axis=2)
-    sort = d[:, -1] - np.median(d[:, -1]) + .5 * (d[:, -1] - d[:, 4])
-    sort = np.where(d[:, -1] - d[:, 4] > .007, -9, sort)                         # pas de corne
-    if libre is not None:
-        sort = np.where(libre(M.C), sort + 1, -9)
-    pris, V, F, A = [], [], [], []
-    for i in np.argsort(-sort):
-        if len(pris) >= combien or sort[i] < -5:
-            break
-        if all(np.linalg.norm(M.C[i, -1] - M.C[j, -1]) > .014 for j in pris):
-            pris.append(i)
-    for i in pris:
-        P_ = AG.courbe(M.C[i, 2:], 5)
-        T = np.gradient(P_, axis=0)
-        l = np.clip(1.5 * M.l[i], *larg)
-        b = len(V)
-        for k in range(5):
-            u = k / 4
-            t = T[k] / np.linalg.norm(T[k])
-            o = P_[k] - centre
-            o /= np.linalg.norm(o)
-            c = np.cross(t, o)
-            c /= np.linalg.norm(c) + 1e-9
-            m = np.cross(c, t)
-            w = l * (.75 + .35 * math.sin(math.pi * min(1, u * 1.3))) * (1 - .93 * lisse(.45, 1, u))
-            for s in (-1, 0, 1):
-                V.append(P_[k] + c * s * w + m * (haut * math.sin(math.pi * min(1, .25 + u)) + .35 * w * (1 - s * s)))
-        F += [[b + k * 3 + j, b + k * 3 + j + 1, b + k * 3 + j + 4, b + k * 3 + j + 3] for k in range(4) for j in range(2)]
-    return np.array(V), F
-
-
-# ------------------------------------------------------------------ peindre
 def normales_image(t, F, N_):
     w = np.clip(t.b[t.m], 0, 1)
     n = np.einsum('ij,ijk->ik', w / w.sum(1, keepdims=True), N_[F[t.i[t.m]]])
@@ -434,6 +458,8 @@ def peindre_visage(R, V, U, F, N_, yeux, B, ton, iris, N, nom, ferme=0.):
         if k in B:
             d = cKDTree(B[k].reshape(-1, 3)[::2]).query(q, 6)[0].mean(1)
             s = lisse(p * 1.7, p * .55, d) * (.92 if k == 'cheveux' else .80)
+            if k in F:                                                         # l'ombre s'arrête avec la masse : un brin isolé, sans rien dessus, ferait une tache
+                s = s * lisse(.015, .008, cKDTree(np.concatenate([V[F[k]].reshape(-1, 3), V[F[k]].mean(1)])).query(q)[0])
             c = c * (1 - s[:, None]) + s[:, None] * np.array(ton) * (.75 if k == 'cheveux' else .9)
     R['c'][t.m] = c
     # les yeux
@@ -591,14 +617,12 @@ def cuire(nom):
             Bc = Bc[vu]
         Bc = coiffer(Bc, centre)
         ME['cheveux'] = Meches(Bc, 620 if nue else 320)
-        o = masse(K, 'cheveux', Bc, 860 if nue else 520, .0070, VS['corps'], F['corps'], caches=[] if nue else [BV[n] for n in capuche], bas=-9. if nue else ze - .088)      # sous la capuche : rien plus bas que la mâchoire, la tête tourne et la cape non
-
-        Vr, Fr = rubans(ME['cheveux'], 16 if nue else 3, centre)
-        A, FA = K.pts(o), [tuple(p.vertices) for p in o.data.polygons]
-        BV['cheveux'] = BVHTree.FromPolygons(A.tolist(), FA)
-        bpy.data.objects.remove(o)
-        o = AG.objet('cheveux', np.concatenate([A, Vr]) if nue else A, FA + ([[i + len(A) for i in f] for f in Fr] if nue else []))
-        cheveux = o
+        if BANC:
+            import pickle
+            pickle.dump(dict(B=B, Bc=Bc, V=VS['corps'], F=F['corps'], centre=centre, yeux=yeux, cap=[(VS[n], F[n]) for n in capuche]), open(BANC + nom + '.pkl', 'wb'))
+            os._exit(0)
+        o = cheveux = chevelure(K, 'cheveux', Bc, Meches(Bc, 140 if nue else 90), 1350 if nue else 700, VS['corps'], F['corps'], garde=None if nue else (lambda c, m: abs(c[0]) <= .108 and se_voit(np.asarray(c, float), np.asarray(m, float), [BV[n] for n in capuche])), bas=-9. if nue else ze - .088)      # sous la capuche : rien plus bas que la mâchoire, la tête tourne et la cape non
+        BV['cheveux'] = BVHTree.FromPolygons(K.pts(o).tolist(), [tuple(p.vertices) for p in o.data.polygons])
     o = tete(K, VS['corps'], F['corps'], lambda q, n: crane[arb.query(q)[1]] > .45, yeux, caches=[BV[n] for n in BV if base(n) in dessus['tete']])
     ajoute(o, K.verser(o, VS['corps'], K.normales(VS['corps'], F['corps']), Wc), K.reunir([K.fige(v.O['corps'])]))
     o = globes(yeux)
@@ -612,7 +636,7 @@ def cuire(nom):
             from mathutils import Vector
             o = tailler(K, a, [(P_, G_)], n, lambda c, m: a == 'revers' or T_.ray_cast(Vector(c + m * .002), Vector(m), .12)[0] is None)
         else:
-            o = tailler(K, a, L, n, g, poids=(lambda P: np.clip(main_doigts[arb.query(P)[1]] * 1.0, 0, 1)) if a == 'mains' else None, fort=.95 if a == 'mains' else .5)
+            o = tailler(K, a, L, n, g, poids=(lambda P: np.clip(main_doigts[arb.query(P)[1]] * 1.0, 0, 1)) if a == 'mains' else (lambda P: lisse(ze - .20, ze - .12, P[:, 2])) if a == 'cape' else None, fort=.95 if a in ('mains', 'cape') else .5)      # une capuche se découpe sur le ciel : pas d'angles
         if a == 'gilet':                                                       # le cuir passe franchement par-dessus la chemise
             m_ = np.zeros(len(o.data.vertices) * 3, np.float32)
             o.data.vertices.foreach_get('normal', m_)
@@ -628,11 +652,7 @@ def cuire(nom):
         ajoute(cheveux, os_tete(cheveux), [K.fige(cheveux)])
     if 'barbe' in B and nom not in HV.RAS:
         ME['barbe'] = Meches(B['barbe'], 300)
-        o = masse(K, 'barbe', B['barbe'], 420, .0050, VS['corps'], F['corps'], 4)
-        Vr, Fr = rubans(ME['barbe'], 12, centre - [0, 0, .06], (.0028, .0050), .0015)
-        A, FA = K.pts(o), [tuple(p.vertices) for p in o.data.polygons]
-        bpy.data.objects.remove(o)
-        o = AG.objet('barbe', np.concatenate([A, Vr]), FA + [[i + len(A) for i in f] for f in Fr])
+        o = chevelure(K, 'barbe', B['barbe'], Meches(B['barbe'], 60), 620, VS['corps'], F['corps'], .0055, yeux=yeux)
         ajoute(o, os_tete(o), [K.fige(o)])
     import depliage
     depliage.deplier(parts, dict(tete=3, mains=8, oeil=2, cape=5, haut=7, gilet=4, pantalon=6, revers=6, tablier=2, jupe=4, chale=4, coiffe=3, cheveux=7, barbe=4, **{'botte-G': 5, 'botte-D': 5}), dict(tete=2.5, oeil=3.6, cheveux=1.5, barbe=1.6, mains=1.25))
@@ -650,8 +670,8 @@ def cuire(nom):
     combler(R, V, U, Fp, N)
     for q in ('cheveux', 'barbe'):
         if q in noms:
-            peindre_poils(R, V, U, Fp[q], N_, ME[q], HV.CHEVEUX[nom] if q == 'cheveux' else np.array(HV.CHEVEUX[nom]) * 1.05, N, racine=.55 if q == 'cheveux' else .8)
-    peindre_visage(R, V, U, Fp, N_, yeux, B, HV.CHEVEUX[nom], IRIS.get(nom) or HV.IRIS[nom], N, nom)
+            peindre_poils(R, V, U, Fp[q], N_, ME[q], (GRIS.get(nom) or HV.CHEVEUX[nom]) if q == 'cheveux' else np.array((GRIS.get(nom) or HV.CHEVEUX[nom])) * 1.05, N, racine=.55 if q == 'cheveux' else .8)
+    peindre_visage(R, V, U, Fp, N_, yeux, B, (GRIS.get(nom) or HV.CHEVEUX[nom]), IRIS.get(nom) or HV.IRIS[nom], N, nom)
     moitie = lambda A: (A[::2, ::2] + A[1::2, ::2] + A[::2, 1::2] + A[1::2, 1::2]) / 4
     R['c'], R['n'] = moitie(R['c']), moitie(R['n'])
     mat = {**MATIERES, **AUTRE.get(nom, {})}

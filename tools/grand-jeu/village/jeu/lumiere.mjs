@@ -229,6 +229,7 @@ export function gens(carte, relief, { cape = null, nue = false, linge = [1, 1, 1
 
 // un villageois : une seule petite image, où les plis sont déjà peints ; ses ombres restent franches, la peau et le lin gardent leur couleur au soleil
 const HABIT = (alb) => /* glsl */ `uniform sampler2D uC; varying vec3 vN; void main(){ vec3 alb = ${alb}, n = normalize(vN) * (gl_FrontFacing ? 1. : -1.), V = normalize(cameraPosition - vP); float nl = dot(n, uSol), s = ombre(vP, n, .05), lu = dot(alb, vec3(.3, .55, .15)); alb = max(mix(vec3(lu), alb, 1.18), 0.) * mix(1.22, .86, smoothstep(.10, .42, lu));
+  alb *= 1. + smoothstep(9., 34., distance(cameraPosition, vP)) * smoothstep(.42, .72, V.y) * (.24 + .50 * (1. - smoothstep(.03, .30, lu))) * (.55 + .45 * smoothstep(-.1, .7, n.y));                   // vu de haut : comme habits.mjs, la tête et les épaules prennent plus de jour
   vec3 L = uSolC * .92 * max(nl, 0.) * s * nuage(vP.xz) + autour(n) * (.62 + .22 * max(dot(n, V), 0.)) + lueur(vP, n); gl_FragColor = vec4(finir(alb * L), 1.); }`;
 export function villageois(carte) { return matiere(GENS_V, "varying vec2 vU; " + HABIT("texture2D(uC, vU).rgb"), { uC: u(carte), uGonfle: u(0), uCapuche: u(V3(8, 9, 0)), uCape: u(V4(0, 0, 0, 0)) }, {}, { side: T.DoubleSide }); }
 // les mêmes, vus de loin : toute la foule en un dessin (foule.mjs). aTeinte : la place dans la grande image des habits, ou une couleur quand w vaut 1

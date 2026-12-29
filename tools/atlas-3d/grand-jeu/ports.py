@@ -41,7 +41,35 @@ def tomaz(c, p):
     p['main_vers.L'], p['coude.L'], p['paume.L'], p['doigts.L'], p['pouce.L'] = (.232, -.085, h + .120), (1, .75, -.10), ((-.52, -.78, -.34), (-.80, .58, .10)), DOIGTS * 1.15, 14.
 
 
-HABITUDES = dict(isaure=isaure, tomaz=tomaz)
+def hanche(*cotes, serre=1., haut=.120):
+    """Une main, ou les deux, à la ceinture."""
+    def f(c, p):
+        h = c.tete['upperleg01.R'][2]
+        for k in cotes:
+            sg = 1 if k == 'L' else -1
+            p[f'main_vers.{k}'], p[f'coude.{k}'], p[f'paume.{k}'], p[f'doigts.{k}'], p[f'pouce.{k}'] = (sg * .232 * serre, -.085, h + haut), (sg, .75, -.10), ((-.52 * sg, -.78, -.34), (-.80 * sg, .58, .10)), DOIGTS * 1.15, 14.
+    return f
+
+
+def miroir(f=None):
+    """La même tenue sur l'autre jambe : à deux, personne ne se tient pareil."""
+    S = np.diag((-1., 1, 1))
+
+    def retourne(v):
+        a = np.asarray(v, float)
+        return S @ a @ S if a.shape == (3, 3) else a * (-1, 1, 1) if a.shape == (3,) else tuple(np.asarray(e, float) * (-1, 1, 1) for e in v) if a.shape == (2, 3) else v
+
+    def g(c, p):
+        if f:
+            f(c, p)
+        q = {k[:-1] + 'RL'[k[-1] == 'R'] if k.endswith(('.L', '.R')) else k: retourne(v) for k, v in p.items()}
+        p.clear()
+        p.update(q)
+    return g
+
+
+HABITUDES = dict(isaure=isaure, tomaz=tomaz, sacha=miroir(), cyprien=miroir(hanche('L')), anselme=miroir(isaure), ruben=hanche('R'), thais=miroir(hanche('L', 'R', serre=.9)), joren=hanche('L', 'R', serre=1.1), marthe=miroir(hanche('R', serre=.95)),
+                 odile=isaure, solene=miroir(isaure), basile=hanche('R', serre=1.08), maia=miroir(), lison=miroir(isaure))              # Gil et Nine gardent la tenue simple
 
 
 def debout(c, t, al, qui=''):

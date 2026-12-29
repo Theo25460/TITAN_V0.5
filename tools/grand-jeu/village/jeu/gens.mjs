@@ -1,6 +1,6 @@
 // Les habitants : chacun son corps, ses cheveux, ses habits. De près la forme complète, de loin une forme légère ; le même squelette pour les deux.
 import * as T from "../../chapitre-1/lib/three.mjs"; import * as L from "./lumiere.mjs"; import * as HB from "./habits.mjs"; import { modele, image } from "./charge.mjs"; import { Outils } from "./outils.mjs"; import { PORTE } from "./outils-gens.mjs"; import { membres, rendre, garder, tordre, regarder } from "./bras.mjs"; import { Prises } from "./prises.mjs"; import { Foule } from "./foule.mjs"; import { naitre, animer } from "./vivant.mjs";
-const V = new T.Vector3(), W = new T.Vector3(), PRES = 24, PLEINS = 3, FINS = new Set(["isaure", "tomaz"]);                               // en deçà de PRES mètres, et pour les PLEINS plus proches seulement : la forme complète
+const V = new T.Vector3(), W = new T.Vector3(), PRES = 24, PLEINS = 3, FINS = new Set(["isaure", "tomaz", "sacha", "cyprien", "gil", "anselme"]);                               // en deçà de PRES mètres, et pour les PLEINS plus proches seulement : la forme complète
 export const PAS = { marche: 1.36, outil_marche: 1.36, porte: 1.36 / 1.1, seau: 1.36 / 1.1, course: 2.5 / 0.7 };              // mètres par seconde quand le geste va à sa vitesse naturelle : les pieds ne glissent pas
 export class Habitants {
   constructor(m, chemins) { this.m = m; this.ch = chemins; this.tous = []; this.par = {}; this.prises = new Prises((x, z) => this.ch.sol(x, z)); }
