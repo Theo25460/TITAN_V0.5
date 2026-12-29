@@ -7,17 +7,17 @@ import type { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StoryCard } from "../src/components/StoryCard";
 import { ToastProvider } from "../src/components/Toast";
-import { buildStory, recordStory, sessionStory, ShareStory, type StoryRequest } from "../src/core/shareStory";
+import { buildStory, recordStory, sessionStory, ShareStory, withRoute, type StoryRequest } from "../src/core/shareStory";
 import type { RecordEntry } from "../src/core";
 import type { TrainingLog } from "../src/core/types";
 import { captureStory, saveStoryFile, shareStoryFile } from "../src/lib/storyExport";
-import { toPlanar } from "../src/lib/storyRoute";
+import { toPlanar, type StoryRoute } from "../src/lib/storyRoute";
 import { logs } from "../test-fixtures/data";
 
 const mockCapture = jest.fn(async (_ref: unknown, _o: unknown) => "file:///cache/titan-story.png");
 const mockAvailable = jest.fn(async () => true);
 const mockShare = jest.fn(async (_uri: string, _o: unknown) => undefined);
-const mockRoute = jest.fn(async (_owner: string, _id: string | null | undefined) => null as { segs: number[][][] } | null);
+const mockRoute = jest.fn(async (_owner: string, _id: string | null | undefined) => null as StoryRoute | null);
 const mockSaf = {
   getUriForDirectoryInRoot: jest.fn((name: string) => `content://root/${name}`),
   requestDirectoryPermissionsAsync: jest.fn(async (_initial?: string) => ({ granted: true, directoryUri: "content://tree/Pictures" })),
@@ -101,6 +101,25 @@ describe("what a session card may show", () => {
   });
 });
 
+describe("« Cacher le point de départ »", () => {
+  const whole = { segs: [[[-300, -300], ...loop.segs[0]!]] }, long: TrainingLog = { ...gpsLog, val: 10.2, details: { ...gpsLog.details, duration: 52.2 } };
+  const input = sessionStory(long, { logs: [long] }), record = { label: "Plus longue distance", value: "10,2 km", previous: "9,8 km", hero: ["Distance", "10,2 km"] as [string, string], marks: [8, 9], kind: "distance" };
+  const words = (options: object, i = input) => { const m = buildStory({ kind: "session", input: i }, options); return ShareStory.STYLES.map((s) => ShareStory.layout(m, s).ops.map((o) => (o.t === "text" ? o.text : "")).join(" | ")).join("\n"); };
+  test("the card tells the part it shows; the person's own session is unchanged", () => {
+    const told = withRoute({ ...input, record }, { ...loop, part: { m: 8900, s: 2730 }, whole: { ...whole, part: null } });
+    expect(told.route!.metrics!.slice(0, 3)).toEqual([["Distance", "8,9 km"], ["Durée", "45:30"], ["Allure", "5:07 /km"]]);
+    expect(told.metrics).toEqual(input.metrics);
+    for (const o of [{}, { start: true }]) { expect(words(o, told)).not.toMatch(/10,2|52:12|9,8/); expect(words(o, told)).toMatch(/8,9/); }
+    expect(words({ start: false }, told)).toMatch(/10,2/);
+    expect(words({ route: false }, told)).toMatch(/10,2/);
+    expect(JSON.stringify(withRoute(input, { ...loop, part: { m: 8900, s: null }, whole: null }).route!.metrics)).not.toMatch(/Durée|Allure/);
+  });
+  test("what the preview receives fits a navigation parameter and holds neither note nor heart rate", () => {
+    expect(JSON.parse(JSON.stringify(input))).toEqual(input);
+    expect(JSON.stringify(input.measured)).not.toMatch(/Granges|168/);
+  });
+});
+
 describe("export on Android", () => {
   test("the capture is a 1080 × 1920 PNG and the share sheet receives it as image/png", async () => {
     const ref = createRef<View>();
@@ -154,7 +173,7 @@ describe("the preview screen", () => {
   const request: StoryRequest = { kind: "session", input: sessionStory(gpsLog, { logs: [gpsLog], name: "Athlète Test" }) };
 
   test("the route arrives, is drawn by default and can be removed; the name is hidden until ticked", async () => {
-    mockRoute.mockResolvedValue(loop);
+    mockRoute.mockResolvedValue({ ...loop, part: null, whole: null });
     open(request);
     await waitFor(() => expect(screen.getByTestId("story-option-route")).toBeTruthy());
     expect(mockRoute).toHaveBeenCalledWith("owner-a", "evt-gps-1");
@@ -162,6 +181,22 @@ describe("the preview screen", () => {
     fireEvent.press(screen.getByTestId("story-option-name"));
     expect(allText()).toContain("Athlète Test");
     expect(screen.getByText(/Jamais dessus : fond de carte, coordonnées/)).toBeTruthy();
+  });
+
+  test("the start is hidden by default, right under the route; the sentence follows the switch, and the switch follows the route", async () => {
+    mockRoute.mockResolvedValue({ ...loop, part: { m: 8900, s: 2730 }, whole: { segs: [[[-300, -300], ...loop.segs[0]!]], part: null } });
+    open(request);
+    await waitFor(() => expect(screen.getByTestId("story-option-start")).toBeTruthy());
+    const start = () => screen.getByTestId("story-option-start");
+    expect(start().props.accessibilityState).toMatchObject({ checked: true });
+    expect(screen.getByText("Cacher le point de départ")).toBeTruthy();
+    expect(screen.getByText("Au moins 300 m cachés à chaque bout. L’image donne les chiffres de la partie visible.")).toBeTruthy();
+    expect(allText()).toContain("8,9");
+    fireEvent.press(start());
+    expect(screen.getByText("Le tracé part entier, départ et arrivée compris.")).toBeTruthy();
+    expect(allText()).not.toContain("8,9");
+    fireEvent.press(screen.getByTestId("story-option-route"));
+    expect(screen.queryByTestId("story-option-start")).toBeNull();
   });
 
   test("the three styles are offered; the week is a choice of Champ and Feuille only", async () => {

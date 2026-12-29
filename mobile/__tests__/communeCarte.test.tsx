@@ -41,8 +41,11 @@ async function carte({ actions = DEBUT, elan = 14, ouvrage = false, drapeau = tr
   const depart = partie(actions, elan);
   mockServer = serveurAtlas(ouvrage ? savant(depart) : depart);
   mockCommune = serveur({ crew: null, built: [], outings: [], ...modele, drapeaux: { "screens.atlas": true, "screens.cordee_commune": drapeau } });
-  queryClient.setQueryData(flagsKey("owner-a"), { flags: { "screens.atlas": true, "screens.cordee_commune": drapeau } });
-  render(around(freshClient(), <ToastProvider><AdventureScreen params={params} onParams={onParams} /></ToastProvider>));
+  // L'application n'a qu'une mémoire : l'Atlas affiché, le drapeau de la Cordée est connu. Posé dans une seule des deux d'ici, il arrivait parfois
+  // après l'ouverture de la liste « Bâtir », et les mots du cairn ne suivaient pas.
+  const qc = freshClient();
+  for (const c of [queryClient, qc]) c.setQueryData(flagsKey("owner-a"), { flags: { "screens.atlas": true, "screens.cordee_commune": drapeau } });
+  render(around(qc, <ToastProvider><AdventureScreen params={params} onParams={onParams} /></ToastProvider>));
   await act(async () => { fireEvent(screen.getByTestId("atlas"), "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 760 } } }); });
   await screen.findByTestId("atlas-carte");
 }

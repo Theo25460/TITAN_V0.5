@@ -76,10 +76,10 @@ test("un défi reçu attend un accord ; un même parcours ne montre le temps que
   await clic(f.page, "Relever");
   assert.deepEqual(await envoye(f.page, "titan_challenge_respond"), { p_id: recu.id, p_action: "join" });
   await finir(f);
-  const parcours = defi({ format: "parcours", target: null, sport: "running", distanceM: 8200, members: [membre(MOI, "Camille", 0), membre(LINA, "Lina Moreau", 0, { day: jour(-1).slice(0, 10) })] });
+  const parcours = defi({ format: "parcours", target: null, sport: "running", distanceM: 8000, members: [membre(MOI, "Camille", 0), membre(LINA, "Lina Moreau", 0, { day: jour(-1).slice(0, 10) })] });
   const g = await ouvrir("/social?vue=defis", { modele: { defis: [parcours] } }), { page } = g;
   await page.evaluate((date) => { window.state.history.unshift({ id: "77777777-0000-4000-8000-000000000002", sport: "running", date, duration: 44, syncStatus: "confirmed" }); }, jour(-0.5));
-  await clic(page, /Même parcours|8,2 km/);
+  await clic(page, /≈ 8 km/);
   assert.match(plat(await feuille(page).innerText()), /Lina Moreau (C’est )?fait/i);
   assert.doesNotMatch(plat(await feuille(page).innerText()), /Lina Moreau.*\d+ min/);
   await feuille(page).locator('[data-geste="dc-associer"]').first().click();

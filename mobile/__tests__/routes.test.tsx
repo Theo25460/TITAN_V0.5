@@ -85,7 +85,7 @@ jest.mock("../src/data/api", () => ({
   routesLibrary: (...a: unknown[]) => mockApi.routesLibrary(...a), routeGetV2: (...a: unknown[]) => mockApi.routeGetV2(...a), routeDelete: (...a: unknown[]) => mockApi.routeDelete(...a),
   routeSaveV2: (...a: unknown[]) => mockApi.routeSaveV2(...a), routeRename: (...a: unknown[]) => mockApi.routeRename(...a),
   // N4: this server does not have the function yet, the phone cuts the shared trace itself.
-  routeShared: async () => null,
+  routeShared: async () => null, cleDeCoupe: async () => "0b9d2f4e-51c6-4c7a-8a3d-6f20e4b7c915",
 }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => "o1", useAuth: () => ({ owner: "o1" }) }));
 jest.mock("../src/lib/exportFile", () => ({ shareTextFile: (...a: unknown[]) => mockShare(...a) }));
@@ -160,7 +160,7 @@ test("library: a refused route can be removed from the phone after a confirmatio
 });
 
 test("detail: map, figures, GPX export and deletion; no map server is contacted", async () => {
-  mockApi.routeGetV2.mockResolvedValue({ ...meta, id: R1, legacy: false, track: encodeTrack(track(400)) });
+  mockApi.routeGetV2.mockResolvedValue({ ...meta, id: R1, legacy: false, track: encodeTrack(track(800)) });
   mockApi.routeDelete.mockResolvedValue(true);
   const fetchSpy = jest.spyOn(global, "fetch");
   wrap(<><RouteDetailScreen navigation={nav} route={{ params: { id: R1 } }} /><DialogHost /></>);

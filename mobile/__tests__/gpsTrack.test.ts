@@ -1,5 +1,6 @@
-import { trimEnds, SHARE_TRIM_M, MAX_POINTS, addFix, ascentM, compactFix, currentSpeed, decodeTrack, distanceM, emptyTrack, encodeTrack, haversine, movingSeconds, projectTrack, summarize, toGpx, type Fix, type Track } from "../src/lib/gpsTrack";
+import { MAX_POINTS, addFix, ascentM, compactFix, currentSpeed, decodeTrack, distanceM, emptyTrack, encodeTrack, haversine, movingSeconds, projectTrack, summarize, toGpx, type Fix, type Track } from "../src/lib/gpsTrack";
 import { Gpx } from "../src/core";
+import { coupeTrace } from "../src/lib/coupeTrace";
 
 const T0 = Date.UTC(2026, 10, 2, 8, 0, 0);
 // ~5 m/s heading north from Paris: 1e-5 deg of latitude is about 1.11 m.
@@ -119,17 +120,19 @@ test("map projection fits the box without tiles, keeps north up and the aspect, 
   expect(projectTrack(emptyTrack(), 300, 200)).toEqual({ segs: [], start: null, end: null });
 });
 
-test("sharing: the first and last 300 m are removed, a trace too short to hide both ends is refused, shared files carry no time or altitude", () => {
-  const long = build(400, (i) => ({ alt: 100 + i * 0.3 })); // about 2 km at 5 m/s
-  const t = trimEnds(long)!;
+test("sharing: 300 m at least are hidden at both ends, a trace too short to hide them is refused, shared files carry no time or altitude", () => {
+  const CLE = "0b9d2f4e-51c6-4c7a-8a3d-6f20e4b7c915", couper = (x: Track) => { const segs = coupeTrace().coupe(x.segs, CLE); return segs ? { segs, rejected: 0 } : null; };
+  const long = build(800, (i) => ({ alt: 100 + i * 0.3 })); // about 4 km at 5 m/s
+  const t = couper(long)!;
   const pts = t.segs.flat();
   const all = long.segs.flat();
   expect(pts.length).toBeLessThan(all.length);
-  expect(haversine(all[0]!, pts[0]!)).toBeGreaterThanOrEqual(SHARE_TRIM_M - 10);
-  expect(haversine(all.at(-1)!, pts.at(-1)!)).toBeGreaterThanOrEqual(SHARE_TRIM_M - 10);
-  expect(pts.every((p) => haversine(p, all[0]!) >= SHARE_TRIM_M - 10 && haversine(p, all.at(-1)!) >= SHARE_TRIM_M - 10)).toBe(true);
-  expect(trimEnds(build(60))).toBeNull(); // about 300 m in all
-  expect(trimEnds(build(3))).toBeNull();
+  expect(haversine(all[0]!, pts[0]!)).toBeGreaterThanOrEqual(299);
+  expect(haversine(all.at(-1)!, pts.at(-1)!)).toBeGreaterThanOrEqual(299);
+  expect(pts.every((p) => haversine(p, all[0]!) >= 299 && haversine(p, all.at(-1)!) >= 299)).toBe(true);
+  expect(couper(build(200))).toBeNull(); // about 1 km in all
+  expect(couper(build(60))).toBeNull();
+  expect(couper(build(3))).toBeNull();
   const gpx = toGpx(t, "Partage", { time: false, ele: false });
   expect(gpx).not.toContain("<time>");
   expect(gpx).not.toContain("<ele>");

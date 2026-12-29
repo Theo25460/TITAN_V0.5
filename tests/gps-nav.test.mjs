@@ -6,6 +6,8 @@ const require = createRequire(import.meta.url);
 const G = require('../js/core/gpx.js');
 const E = require('../js/core/gps-engine.js');
 const N = require('../js/core/gps-nav.js');
+const C = require('../js/core/coupe-trace.js');
+const CLE = '0b9d2f4e-51c6-4c7a-8a3d-6f20e4b7c915';
 
 const LAT = 48.58, LON = 7.70, MLAT = (Math.PI / 180) * 6371008.8, MLON = MLAT * Math.cos(LAT * Math.PI / 180);
 /** A point `north` and `east` metres from the origin. */
@@ -59,11 +61,13 @@ test('export then import gives back the same outing: stretches, distance and tim
   const r = N.importGpx(file, G);
   assert.equal(r.route.name, 'Sortie <test> & co'); assert.equal(r.route.segs.length, 2, 'the pause is not bridged');
   // the shared copy hides both ends and carries neither time nor altitude
-  const shared = N.toGpx(N.trimEnds(segs), 'x', { time: false, ele: false });
+  const long = [Array.from({ length: 700 }, (_, i) => fix(i * 6, i * 2)), Array.from({ length: 200 }, (_, i) => fix(4200 + i * 6, 1500 + i * 2, 30))];
+  const shared = N.toGpx(C.coupe(long, CLE), 'x', { time: false, ele: false });
   assert.ok(!/<time>|<ele>/.test(shared));
   const sp = G.points(shared);
-  assert.ok(N.haversine(sp[0], segs[0][0]) >= 295 && N.haversine(sp.at(-1), segs[1].at(-1)) >= 295);
-  assert.equal(N.trimEnds([segs[0].slice(0, 100)]), null, 'too short to hide both ends: not shared at all');
+  assert.ok(N.haversine(sp[0], long[0][0]) >= 299 && N.haversine(sp.at(-1), long[1].at(-1)) >= 299);
+  assert.equal(C.coupe([segs[0].slice(0, 100)], CLE), null, 'too short to hide both ends: not shared at all');
+  assert.equal(N.trimEnds, undefined, 'one cut for everything that leaves the account');
 });
 
 test('following a route: progress, remaining distance, and an off-route alert only when the gap persists beyond GPS noise', () => {

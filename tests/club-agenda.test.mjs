@@ -125,6 +125,9 @@ test("the finished card: a presence is a statement, a session is linked only by 
   assert.deepEqual(A.candidates(there, (s) => ({ cycling: "Vélo" })[s]), [{ id: "l1", label: "Vélo · 90 min · 38 km" }]);
   assert.deepEqual(A.actions(there).map((a) => a.label), ["Je n’y étais pas"]);
   assert.equal(A.report(there).lines[1], "270 min d’effort ensemble · 110 km · 1 discipline");
+  // A server that still sends a decimal: the screen says whole kilometres.
+  assert.equal(A.report({ ...there, report: { ...there.report, km: 110.4 } }).lines[1], "270 min d’effort ensemble · 110 km · 1 discipline");
+  assert.equal(A.report({ ...there, report: { ...there.report, km: 0.4 } }).lines[1], "270 min d’effort ensemble · 1 discipline");
   const linked = slot({ phase: "ended", can: ["attend", "unlink"], me: { answer: "yes", attended: true, linked: { id: "l1", sport: "cycling", minutes: 90 } } });
   assert.equal(A.linked(linked, () => "Vélo"), "Ta séance associée : Vélo · 90 min.");
   assert.deepEqual(A.actions(linked).map((a) => a.label), ["Je n’y étais pas", "Retirer ma séance du bilan"]);

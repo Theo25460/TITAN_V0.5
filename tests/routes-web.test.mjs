@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createRequire } from 'node:module';
 const R = createRequire(import.meta.url)('../js/app/parcours.js');
+const C = createRequire(import.meta.url)('../js/core/coupe-trace.js');
+const CLE = '0b9d2f4e-51c6-4c7a-8a3d-6f20e4b7c915';
 
 const T0 = Date.UTC(2026, 10, 2, 8, 0, 0);
 const doc = (n, alt = true) => ({ v: 1, t0: T0, segs: [Array.from({ length: n }, (_, i) => [Math.round((48.85 + i * 0.000045) * 1e5), Math.round(2.35 * 1e5), i, alt ? 1000 + i : null])] });
@@ -40,14 +42,16 @@ test('GPX has one segment per stretch, escapes the name, and the share variant h
     assert.ok(!shared.includes('<time>') && !shared.includes('<ele>'));
 });
 
-test('the sharing trim removes 300 m at both ends, and refuses a route too short to hide them', () => {
-    const all = R.decode(doc(400));
-    const t = R.trimEnds(all);
+test('the sharing cut hides 300 m at least at both ends, and refuses a route too short to hide them', () => {
+    const all = R.decode(doc(800));
+    const t = C.coupe(all, CLE);
     const pts = t.flat(), first = all[0][0], last = all[0][all[0].length - 1];
     assert.ok(pts.length < all[0].length);
-    assert.ok(pts.every(p => hav(p, first) >= R.SHARE_TRIM_M - 10 && hav(p, last) >= R.SHARE_TRIM_M - 10));
-    assert.equal(R.trimEnds(R.decode(doc(60))), null);
-    assert.equal(R.trimEnds(R.decode(doc(3))), null);
+    assert.ok(pts.every(p => hav(p, first) >= 299 && hav(p, last) >= 299));
+    assert.equal(C.coupe(R.decode(doc(200)), CLE), null);
+    assert.equal(C.coupe(R.decode(doc(60)), CLE), null);
+    assert.equal(C.coupe(R.decode(doc(3)), CLE), null);
+    assert.equal(R.trimEnds, undefined, 'one cut for everything that leaves the account');
 });
 
 test('the web never contacts a map server and never publishes: the module only calls the account\'s own route functions', async () => {
