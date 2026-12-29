@@ -26,10 +26,23 @@ Pied posé : il recule de 1,32 à 1,37 m/s dans `marche`. Avancer à 1,36 m/s, c
 
 Quelques gestes du jeu sont retouchés : Isaure balance moins les bras (`marche`, `course`, `seau`), sinon ses coudes percent la cape ; Marthe et Gil écartent les mains de leur chapeau ; Anselme est voûté.
 
-## Refaire
+## Le Grand Héron de l'attaque
+
+Aperçus : `apercu/heron-gestes.webp`, `apercu/heron-telephone.webp`, `apercu/heron-gris.webp`.
+
+- `heron.glb` : 4,2 m de haut en `attente`, 7,5 m d'envergure en `plane`, un maillage, 4 860 triangles, une matière double face, 35 os, 4 poids au plus. Même repère que les habitants, sans compression.
+- `heron.png` : 1024 x 1024, sRGB, en vraies couleurs, sans transparence.
+- En boucle : `vol` 0,9 s, `plane` 2 s, `attente` 4 s, `guette` 3 s, `marche` 1,6 s (avancer à 1,29 m/s). Une fois : `arrivee` 1,8 s (part de `plane`, pieds au sol à 1,2 s), `coup_bec` 1,6 s (à 0,8 s la pointe est à 2,60 m devant et 3,20 m de haut), `coup_aile` 1,8 s (souffle à 0,9 s), `repousse` 2 s, `reprise` 3 s, `depart` 1,6 s (pieds libres à 0,7 s, finit sur la première image de `vol`). Les autres gestes uniques partent d'`attente` et y reviennent.
+- S'arrêter de marcher : commencer le fondu de 0,30 s vers `attente` à 0,40 s ou 1,05 s du pas, et ralentir avec le même poids. Le pied posé glisse alors de 5 cm ; au pire instant, de 91 cm.
+- Pieds pendants : jusqu'à 12 cm sous zéro dans `arrivee` avant 1,1 s, et 7 cm dans `depart` juste après 0,7 s.
+- Gris de l'Effacé : un gris pâle se perd sur le sol clair. Réglage lisible, en couleur linéaire, avec `g` la luminance : `pow(g / .35, .6) * .12 * vec3(.92, 1., 1.1) + .02`.
+
+Refaire (7 s) : `python tools/atlas-3d/grand-jeu/heron_village.py` ; les gestes sont dans `heron_gestes.py`.
+
+## Refaire les habitants
 
 `JEU_VILLAGE=<tools/grand-jeu/village de claude/vrai-jeu> python tools/atlas-3d/grand-jeu/habitants_village.py cuire <nom>`, puis `gestes <nom>`. Il faut d'abord coudre la personne : `gens_cousus.py coudre <nom>`.
 
 ## Sources
 
-Corps : MakeHuman / MPFB2, licence CC0 1.0. Habits, cheveux, gestes et outils : code de ce dépôt. Rendu et cuisson : Blender (`bpy`). Aucune image faite par une IA.
+Corps des habitants : MakeHuman / MPFB2, licence CC0 1.0. Habits, cheveux, gestes et outils : code de ce dépôt. Rendu et cuisson : Blender (`bpy`). Le héron est entièrement dessiné par le code. Aucune image faite par une IA.

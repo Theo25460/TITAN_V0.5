@@ -188,7 +188,7 @@ def melange_R(A, B, w):
 
 
 # ------------------------------------------------------------------ places dans l'image (u0, v0, u1, v1), v vers le haut
-Z = dict(corps=(.002, .502, .498, .998), cou=(.502, .502, .698, .998), tete=(.702, .702, .998, .998), bec=(.702, .502, .848, .698), patte=(.852, .502, .918, .698), doigt=(.922, .502, .968, .698), oeil=(.972, .60, .998, .698), laine=(.972, .502, .998, .596))
+Z = dict(corps=(.002, .502, .498, .998), cou=(.502, .502, .698, .998), tete=(.702, .702, .998, .998), bec=(.702, .502, .848, .698), patte=(.852, .502, .918, .698), doigt=(.922, .502, .968, .698), oeil=(.972, .60, .998, .698))
 GENRES = ['p1', 'p2', 'p3', 's1', 's2', 's3', 'g1', 'g2', 'm1', 'm2', 'l1', 'l2', 'q1', 'd1', 'd2', 'd3', 'j1', 'c1', 'h1', 'b1']
 for i_, g_ in enumerate(GENRES):
     x_, y_ = i_ % 10, i_ // 10
@@ -384,19 +384,6 @@ def batir():
             an, q_ = j / 7 * TAU + .3, .02 + .10 * (j % 3)
             ou = np.array([math.cos(an), math.sin(an), 0])
             M.plume('culotte', 'j1', h_ + (g_ - h_) * q_ + ou * (.027 - .05 * q_), unit(g_ - h_) + ou * .10, ou, .115 - .12 * q_, .017, M.poids(1, **{f'thigh_{c}': 1})[0], r=r, plie=.16)
-    # ---- le brin rouge, à la cheville gauche
-    _, _, h_, g_, Fo = poser.f0['L']
-    ax = unit(Fo - g_)
-    c0 = g_ + (Fo - g_) * .82
-    for k in range(2):
-        t_ = np.linspace(0, TAU, 7)
-        Cj = c0 + ax * (k * .006 - .003) + np.stack([np.cos(t_), np.sin(t_), 0 * t_], 1) * .0106
-        V = tubes(Cj, np.full(7, .0036), 3, cote=(0, 0, 1)).reshape(-1, 3)
-        M.ajoute('laine', V, dans(Z['laine'], np.full(len(V), .5), np.linspace(0, 1, len(V))), grille_f(7, 3), M.poids(len(V), shin_L=1), dehors=np.repeat(Cj, 4, 0))
-    for lo, dx in ((.085, .5), (.060, -.4)):
-        M.plume('laine', 'h1', c0 + np.array([.002, -.010, 0]), np.array([dx * .4, -.25, -1.]), np.array([0, -1., .2]), lo, .0042, M.poids(1, shin_L=1)[0], plie=-.1)
-        z_ = Z['laine']
-        M.U[-1] = dans(z_, np.full(len(M.U[-1]), .5), np.linspace(.2, .8, len(M.U[-1])))
     # ---- ailes
     manque = {'L': {'p': (3,), 's': (6,)}, 'R': {'p': (6,), 's': (2, 10)}}        # il en a perdu quelques-unes
     for c in 'LR':
@@ -440,7 +427,7 @@ def batir():
                         W = W * (1 - k) + W2 * k
                 lo = lo1 + (lo0 - lo1) * (q / 3)
                 b = b + haut * (z + .0016 * (i % 2)) - np.array([0, 1., 0]) * av * (1 if q < 2 else .55)
-                M.plume('couvertures', 'b1' if genre == 'l' and 1.72 < q < 2.5 else genre + str(1 + int(r.integers(2))), b, di + haut * (-.055), haut + np.array([0, -.10, 0]), lo * r.uniform(.94, 1.08), larg * r.uniform(.94, 1.1), W, plie=.10, tuile=.16, r=r, miroir=r.random() < .5)
+                M.plume('couvertures', 'b1' if genre == 'l' and 1.66 < q < 2.5 else genre + str(1 + int(r.integers(2))), b, di + haut * (-.055), haut + np.array([0, -.10, 0]), lo * r.uniform(.94, 1.08), larg * r.uniform(.94, 1.1), W, plie=.10, tuile=.16, r=r, miroir=r.random() < .5)
         # le bras lui-même, arrondi, qui fait le bord d'attaque
         t_ = np.array([0, .33, .66, 1, 1.33, 1.66, 2, 2.5, 3.])
         i = np.minimum(2, t_.astype(int))
@@ -538,8 +525,8 @@ def etale(A, h, w):
 
 # un héron cendré, en vraies couleurs ; dans le jeu, l'Effacé est rendu gris par la lumière, puis ses couleurs reviennent
 TONS = dict(p=(.022, .026, .036), s=(.037, .044, .060), sb=(.090, .105, .130), g=(.128, .152, .185), gb=(.26, .295, .335), m=(.172, .202, .242), mb=(.33, .365, .405), l=(.222, .258, .300), lb=(.45, .485, .52), d=(.176, .207, .247), db=(.43, .465, .50),
-            j=(.66, .65, .61), jb=(.80, .79, .75), q=(.128, .152, .185), qb=(.25, .285, .325), c=(.012, .014, .018), cb=(.035, .040, .050), h=(.085, .105, .045), b=(.016, .018, .024), bb=(.055, .062, .075), dos=(.176, .207, .247), ventre=(.60, .59, .56), cou=(.60, .585, .55), raie=(.022, .024, .030), joue=(.78, .77, .73), bande=(.014, .016, .022),
-            bec=(.60, .32, .060), becb=(.72, .45, .12), patte=(.24, .175, .085), oeil=(.80, .56, .06), laine=(.36, .022, .016))
+            j=(.66, .65, .61), jb=(.80, .79, .75), q=(.128, .152, .185), qb=(.25, .285, .325), c=(.012, .014, .018), cb=(.035, .040, .050), h=(.085, .105, .045), b=(.016, .018, .024), dos=(.176, .207, .247), ventre=(.60, .59, .56), cou=(.60, .585, .55), raie=(.022, .024, .030), joue=(.78, .77, .73), bande=(.014, .016, .022),
+            bec=(.60, .32, .060), becb=(.72, .45, .12), patte=(.24, .175, .085), oeil=(.80, .56, .06))
 
 
 def peindre(G, n=1024):
@@ -564,7 +551,7 @@ def peindre(G, n=1024):
         pose('g' + i, lambda h, w: une_plume(h, w, r, T['g'] * .7, T['g'], T['gb'], fentes=3))
         pose('m' + i, lambda h, w: une_plume(h, w, r, T['m'] * .7, T['m'], T['mb'], fentes=2))
         pose('l' + i, lambda h, w: une_plume(h, w, r, T['l'] * .7, T['l'], T['lb'], fentes=2))
-    pose('b1', lambda h, w: une_plume(h, w, r, T['b'], T['b'], T['bb'], fentes=2))
+    pose('b1', lambda h, w: une_plume(h, w, r, T['b'], T['b'] * 1.3, T['m'] * .8, T['m'] * .9, fentes=2))
     pose('q1', lambda h, w: une_plume(h, w, r, T['q'] * .8, T['q'], T['qb'], fentes=4))
     pose('j1', lambda h, w: une_plume(h, w, r, T['j'] * .75, T['j'], T['jb'], fentes=8, tige=1.1))
     pose('c1', lambda h, w: une_plume(h, w, r, T['c'], T['c'], T['cb'], fentes=0, tige=1.6))
@@ -637,7 +624,6 @@ def peindre(G, n=1024):
         c = np.broadcast_to(T['oeil'], (h, w, 3)) * (1 - .3 * L_(.35, .6, d))[..., None]
         return M_(M_(c, np.zeros((h, w, 3)) + .004, L_(.24, .17, d)), np.zeros((h, w, 3)) + .012, L_(.58, .70, d))
     pose('oeil', oeil)
-    pose('laine', lambda h, w: T['laine'] * (1 + .25 * bruit(r, h, w, 1.5))[..., None])
     return I
 
 
