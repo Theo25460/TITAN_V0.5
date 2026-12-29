@@ -19,7 +19,7 @@ export class Vie {
   roles(p) { return [...(this.metiers.ouvrages?.de(p.nom) || []), ...ROLES[p.nom]].filter((n) => LIEUX[n]); }
   // il était déjà là : on le trouve au milieu de son ouvrage
   installer(p) {
-    const n = p.nom, g = this.g, R = this.roles(p), ch = this.ch; this.quitter(p); Object.assign(p, { file: [], allure: 0.94 + g() * 0.1, cote: 0, e: null }); if (n === "tomaz" && !p.ports?.length) this.metiers.ceinture(p); if (n === "odile") this.metiers.arrivee(p, true); let f = null, k = null; for (p.tour = 0; p.tour < R.length && !f; p.tour++) if (!this.prises[ZONE[R[p.tour]] || R[p.tour]]) f = this.plan((k = R[p.tour]), p);
+    const n = p.nom, g = this.g, R = this.roles(p), ch = this.ch; this.quitter(p); Object.assign(p, { file: [], allure: 0.94 + g() * 0.1, cote: 0, e: null }); if (n === "tomaz" && !p.ports?.length) this.metiers.ceinture(p); if (n === "odile") this.metiers.posees(); let f = null, k = null; for (p.tour = 0; p.tour < R.length && !f; p.tour++) if (!this.prises[ZONE[R[p.tour]] || R[p.tour]]) f = this.plan((k = R[p.tour]), p);
     const a = f ? LIEUX[k] : { x: 1.6 - g() * 3, z: -6 - g() * 4, cap: 0 }; p.x = a.x; p.z = a.z; p.cap = a.cap; p.y = ch.sol(a.x, a.z); if (f) { p.tour--; this.prendre(p, k); } else p.tour = 0; p.file = f || [{ faire: "debout", d: 3, dit: "pause" }]; if (p.file[0].assis) p.assis = 1; this.debuter(p, REPOS[k] ? g() : 0); if (p.e?.d) p.e.d *= 0.35 + g() * 0.6;
   }
   plan(n, p) { const r = REPOS[n], a = LIEUX[n]; return r ? [{ faire: r.faire, outil: r.outil, cap: a.cap, d: this.entre(r.d), dit: r.dit || n, assis: r.assis, vers: r.assis && [a.x, a.z], libre: r.libre }] : this.metiers.plan(n, p); }
