@@ -16,7 +16,7 @@
   const jourProche = (j, depuis) => (root.TitanVillageMoteur.nombre(j) - root.TitanVillageMoteur.nombre(depuis) < 7 ? new Date(`${j}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long" }) : jourDit(j));
   const jourDit = (j) => new Date(`${j}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 
-  let hote = null, cadre = null, casse = false, arret = false, dites = null, feuille = null, arbre = null, mots = null;
+  let hote = null, cadre = null, casse = false, arret = false, dites = null, feuille = null, arbre = null, mots = null, tanier = null;
   /** Hors ligne, le navigateur ne sert pas un cadre isolé depuis le cache du site : la liste prend le relais. Un jeu déjà ouvert continue. */
   const enListe = () => { if (casse || (!cadre && root.navigator.onLine === false)) return true; try { return root.localStorage.getItem(CLE_LISTE) === "1"; } catch { return false; } };
   const AR = () => root.TitanVillageArbre;
@@ -93,7 +93,7 @@
     /** Un bâtiment : ce qu'apporte le niveau qui vient, où il en est, et le seul bouton qui dépense. Toucher une ligne par erreur ne coûte rien. */
     fiche: (id) => ouvrir("fiche", nom(id), () => {
       const f = ficheDe(id, lire().ecran);
-      return `<p class="t-titre">${ecrire(f.dit)}</p><p class="t-secondaire">${ecrire(f.ou)}</p>${f.alerte ? `<p class="t-secondaire" data-alerte>${ecrire(f.alerte)}</p>` : ""}${f.bouton ? `<div class="vi-gestes">${bouton({ libelle: f.bouton, attrs: { "data-vi": "batir", "data-id": id } })}</div>` : f.manque ? `<p class="t-secondaire">${ecrire(f.manque)}</p>` : ""}`;
+      return `<p class="t-titre">${ecrire(f.dit)}</p><p class="t-secondaire">${ecrire(f.ou)}</p>${f.alerte ? `<p class="t-secondaire" data-alerte>${ecrire(f.alerte)}</p>` : ""}${f.bouton ? `<div class="vi-gestes">${bouton({ libelle: f.bouton, attrs: { "data-vi": "batir", "data-id": id } })}</div>` : f.manque ? `<p class="t-secondaire">${ecrire(f.manque)}</p>` : ""}${id === "renard" && lire().etat.batiments.renard ? `<div class="vi-gestes">${bouton({ libelle: T("bati.trouvailles"), genre: "second", attrs: { "data-vi": "ouvrir", "data-id": "taniere" } })}</div>` : ""}`;
     }),
     /** Une réparation se paie en deux touches : la ligne, puis ce bouton qui redit le prix. quoi : « finir.tour », « reparer.tour », « reparer. » pour tout, ou « poser.lanternes ». */
     payer: (quoi) => {
@@ -127,6 +127,8 @@
       return q?.etat !== "offerte" ? `<p class="t-texte">${ecrire(T("non.autre"))}</p>` : `<p class="t-titre">${ecrire(T("quete.phrase", { n: q.but }))}</p><p class="t-secondaire">${ecrire(T("quete.aide"))}</p><div class="vi-gestes">${bouton({ libelle: T("quete.oui"), attrs: { "data-vi": "accepter" } })}${bouton({ libelle: T("quete.non"), genre: "texte", attrs: { "data-vi": "refuser" } })}</div>`;
     }),
     souvenirs: () => void entrerDansArbre(),
+    /** La tanière est une page de l'Aventure (js/app/trouvailles.js) : ce que le renard a rapporté. */
+    taniere: () => { if (lire()?.etat.batiments.renard) UI.quitter(() => { root.location.hash = "trouvailles"; }); },
     autres: () => ouvrir("autres", T("rang.autres"), () => {
       const { ecran: x } = lire(), l = (cle, geste) => rangee({ titre: T(`autres.${cle}`), detail: T(`autres.${cle}Detail`), action: true, chevron: false, attrs: { "data-vi": geste } });
       return `<div>${x.malus?.quoi === "pacte" ? l("rompre", "lever") : x.pacte ? l("pacte", "pactiser") : ""}${x.pause ? "" : l("pause", "pause")}</div>`;
@@ -170,6 +172,12 @@
     return [v.ecran.sansPieces && T("repos.pieces", { jour: leJour(v.ecran.sansPieces) }), ...n.arrivees.slice(-2).map((id) => T("nouvelle.arrivee", { nom: gens(id) })), n.gain && T("nouvelle.gain", { n: n.gain }), n.reparees.length && T("nouvelle.reparees", { choses: liste(n.reparees) }), v.vie?.change && T("nouvelle.vie", { nom: v.vie.change.nom || T("nouvelle.auVillage"), texte: v.vie.change.texte }),
       m?.quoi === "pacte" && T("malus.pacte", { jour: m.fin ? jourDit(m.fin) : "" })].filter(Boolean).slice(0, 3);
   }
+  /** Ce que la tanière garde : la dernière trouvaille pas encore vue, sinon le compte. Rien avant que ses règles soient là, ni avec un journal incomplet. */
+  function taniereDit() {
+    if (!tanier) { void root.titanTrouvailles?.().then((t) => { if (t && !tanier) { tanier = t; dessiner(); } }); return {}; }
+    const id = root.state?.user?.id, e = tanier.lireEtat(id, root.TitanData?.logs?.() || []), neuve = tanier.neuves(id, e).at(-1);
+    return tanier.attente(id) || !e.carnet.entier ? {} : neuve ? { alerte: T("rang.taniereNeuve", { nom: tanier.nom(neuve) }) } : { detail: T("rang.taniere", { n: e.carnet.total, sur: e.carnet.sur }) };
+  }
   function listeHtml(v) {
     const x = v.ecran, l = ({ attrs, ...o }) => rangee({ action: true, ...o, attrs: { "data-rang": attrs["data-id"] || attrs["data-vi"], ...attrs } }), lignes = [
       x.attaque && (!x.attaque.la || x.attaque.passent > 0 || x.attaque.pieges.length > 0) && l({ titre: x.attaque.la ? T("vague.titre") : T(x.attaque.grande ? "rang.approcheGrande" : "rang.approche", { jour: jourProche(x.attaque.arrive, v.jour) }), detail: presage(x.attaque), attrs: { "data-vi": "ouvrir", "data-id": "vague" } }),
@@ -179,6 +187,7 @@
       x.expedition?.libre && l({ titre: T("rang.partir"), detail: T("rang.partirDetail", { n: root.TitanVillageMoteur.EXPEDITION_JOURS }), chevron: false, attrs: { "data-vi": "partir" } }),
       l({ titre: T("rang.gens"), detail: x.moment ? "" : T("rang.gensNombre", { n: x.gens.length }), alerte: x.moment ? T("rang.moment", { nom: gens(x.moment.qui) }) : "", attrs: { "data-vi": "ouvrir", "data-id": "gens" } }),
       l({ titre: T("rang.arbre"), detail: T("rang.arbreDetail"), attrs: { "data-vi": "ouvrir", "data-id": "souvenirs" } }),
+      v.etat.batiments.renard > 0 && l({ titre: nom("renard"), ...taniereDit(), attrs: { "data-vi": "ouvrir", "data-id": "taniere" } }),
       x.geste.genre !== "choisir" && l({ titre: T("rang.batiments"), detail: T("rang.batimentsDetail", { n: x.batiments.filter((b) => b.niveau).length, de: x.batiments.length }), attrs: { "data-vi": "ouvrir", "data-id": "batir" } }),
       !(x.pause && x.malus?.quoi !== "pacte") && l({ titre: T("rang.autres"), detail: T(x.pacte || x.malus?.quoi === "pacte" ? "rang.autresPacte" : "rang.autresPause"), attrs: { "data-vi": "ouvrir", "data-id": "autres" } }),
     ].filter(Boolean).join("");

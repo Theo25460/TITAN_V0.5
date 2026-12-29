@@ -1,13 +1,14 @@
 /* TITAN · Les trouvailles et le compagnon (F25), sur le site : leur page dans l'Aventure, leur ligne sur l'Accueil et dans le Carnet, et leur scène de fin
    de séance. Chargé seulement quand le drapeau « screens.trouvailles » est ouvert (js/app/shell-nav.js). Tout se calcule du journal : rien n'est demandé au
-   serveur. Aucune règle ici : js/core/trouvailles.js et js/core/compagnon.js. Une image absente laisse son cadre et son nom : elle n'arrête rien. */
+   serveur. Le village ouvert, le jeu à part n'existe plus : c'est le renard du village qui rapporte, et cette page devient sa tanière, sans autre animal.
+   Aucune règle ici : js/core/trouvailles.js et js/core/compagnon.js. Une image absente laisse son cadre et son nom : elle n'arrête rien. */
 (function (root) {
   "use strict";
   const UI = () => root.TitanUI, C = () => root.TitanTrouvailles, K = () => root.TitanCompagnon;
   const T = (cle, v) => UI().texte(`trouvailles.${cle}`, v);
   const DRAPEAU = "screens.trouvailles", CLE = "titan_trouvailles_v1", OBJETS = "/assets/atlas/trouvailles/", SCENES = "/assets/atlas/compagnon/";
   const visiteur = (compte) => String(compte || "").startsWith("guest_");
-  const ouvert = () => root.titanFlags?.enabled?.(DRAPEAU, false) === true;
+  const ouvert = () => root.titanFlags?.enabled?.(DRAPEAU, false) === true, taniere = () => root.titanTaniere?.() === true;
 
   /* ---------- Ce que l'appareil garde ---------- */
   /** { carnet, compagnon } : les deux mémoires ; { qui, decor } : qui accompagne, et devant quel paysage. */
@@ -24,8 +25,8 @@
   /** Le carnet et le compagnon d'aujourd'hui : { carnet, compagnon, decor }. La première lecture d'un journal entier donne tout d'un coup : rien n'est
       « nouveau » pour un compte qui a déjà des séances. */
   function lireEtat(compte, logs) {
-    const o = options(compte), carnet = C().etat(logs, o.carnet), compagnon = K().etat(logs, o.compagnon);
-    if (o.entier) garder(compte, { carnet: C().retenir(o.carnet.memoire, carnet, { vue: !o.carnet.memoire }), compagnon: K().retenir(o.compagnon.memoire, compagnon, { vu: !o.compagnon.memoire }) });
+    const o = options(compte), carnet = C().etat(logs, o.carnet), compagnon = taniere() ? K().auVillage() : K().etat(logs, o.compagnon);
+    if (o.entier) garder(compte, { carnet: C().retenir(o.carnet.memoire, carnet, { vue: !o.carnet.memoire }), ...(!taniere() && { compagnon: K().retenir(o.compagnon.memoire, compagnon, { vu: !o.compagnon.memoire }) }) });
     return { carnet, compagnon, decor: C().decor(carnet, o.decor) };
   }
   const eues = (e) => e.carnet.pages.flatMap((p) => p.trouvailles.filter((t) => t.eue).map((t) => t.id));
@@ -73,11 +74,11 @@
   }
 
   /* ---------- La page ---------- */
-  const attenteHtml = (raison) => `<div class="tr-page"><div class="tr-scene vide" aria-hidden="true">${UI().icone("heart")}</div><div class="tr-carnet">${UI().attenteJournal({ raison, suite: T("attente") })}</div></div>`;
+  const attenteHtml = (raison) => `<div class="tr-page"><div class="tr-scene vide" aria-hidden="true">${UI().icone("heart")}</div><div class="tr-carnet">${UI().attenteJournal({ raison, suite: T(taniere() ? "taniere.attente" : "attente") })}</div></div>`;
   function compagnonHtml(e, geste) {
-    const u = UI(), c = e.compagnon, phrase = phraseDe(c, geste), dit = suiteDe(c), choix = c.venus.length || C().decors(e.carnet).length > 1;
+    const u = UI(), c = e.compagnon, phrase = phraseDe(c, geste), dit = suiteDe(c), choix = !taniere() && (c.venus.length || C().decors(e.carnet).length > 1);
     const image = sceneImage(c, e.decor, geste), cadre = `data-qui="${c.qui}" data-geste="${geste || c.geste}" data-decor="${e.decor}"`;
-    return `<section class="tr-compagnon" aria-label="${u.esc(T("compagnon.titre"))}">${c.age && c.poses.length > 1
+    return `<section class="tr-compagnon" aria-label="${u.esc(T(taniere() ? "qui.renard" : "compagnon.titre"))}">${c.age && c.poses.length > 1
       ? `<button type="button" class="tr-scene" data-tr="geste" ${cadre} aria-label="${u.esc(`${phrase} ${T("compagnon.toucher")}`)}">${image}</button>` : `<div class="tr-scene" role="img" ${cadre} aria-label="${u.esc(phrase)}">${image}</div>`}
       <div class="tr-mots"><p class="t-ligne" data-phrase aria-live="polite">${u.ecrire(phrase)}</p>${dit ? `<p class="t-secondaire" data-reste>${u.ecrire(dit)}</p>` : ""}${choix ? u.bouton({ libelle: T("compagnon.choisir"), genre: "second", petit: true, attrs: { "data-tr": "choisir", "aria-haspopup": "dialog" } }) : ""}</div></section>`;
   }
@@ -93,7 +94,7 @@
     const u = UI(), p = pageDe(e, page) || e.carnet.pages[0];
     const onglets = e.carnet.pages.map((x) => `<button type="button" role="tab" id="tr-onglet-${x.id}" data-tr="page" data-page="${x.id}" aria-selected="${x === p}" aria-controls="tr-feuillet"${x.complete ? " data-complete" : ""}${x === p ? "" : ' tabindex="-1"'}>${u.ecrire(T(`milieu.${x.id}`))}${x.complete ? `${u.icone("check")}<span class="hors-ecran">, ${u.ecrire(compter(x))}</span>` : ""}${x !== p && x.trouvailles.some((t) => n.includes(t.id)) ? '<i class="point" aria-hidden="true"></i>' : ""}</button>`).join("");
     const cases = p.trouvailles.map((t) => `<li><button type="button" data-tr="voir" data-id="${t.id}" aria-haspopup="dialog"${t.eue ? "" : ` data-ombre aria-label="${u.esc(T("ombre", { nom: nom(t.id) }))}"`}${n.includes(t.id) ? " data-neuve" : ""}>${objet(t.id, t.eue)}<span>${u.ecrire(nom(t.id))}</span>${n.includes(t.id) ? `<span class="hors-ecran">, ${u.ecrire(T("nouvelle"))}</span>` : ""}</button></li>`).join("");
-    const fin = p.complete ? `<div class="tr-finie"><p>${u.ecrire(T("complete"))}</p>${e.decor === p.id ? "" : u.bouton({ libelle: T("mettre"), genre: "second", petit: true, attrs: { "data-tr": "mettre", "data-decor": p.id } })}</div>` : "";
+    const fin = p.complete ? `<div class="tr-finie"><p>${u.ecrire(T("complete"))}</p>${e.decor === p.id ? "" : u.bouton({ libelle: T(taniere() ? "taniere.mettre" : "mettre"), genre: "second", petit: true, attrs: { "data-tr": "mettre", "data-decor": p.id } })}</div>` : "";
     return `<section class="tr-livre" aria-label="${u.esc(T("pages"))}"><div class="tr-onglets" role="tablist" aria-label="${u.esc(T("pages"))}">${onglets}</div>
       <div class="tr-feuillet" id="tr-feuillet" role="tabpanel" aria-labelledby="tr-onglet-${p.id}" data-feuillet="${p.id}"><p class="tr-compte">${u.ecrire(compter(p))}</p><ul class="tr-grille">${cases}</ul>${fin}</div></section>`;
   }
@@ -117,9 +118,9 @@
   /* ---------- La fin d'une séance (js/app/moment.js) ---------- */
   /** Ce que cette séance rapporte, en une ligne et une scène, ou null : { trouvailles, page, gagne, etat }. gagne : ce que le compagnon y gagne. */
   function moment(seance, logs, compte) {
-    const o = options(compte), s = C().scene(seance, logs, o.carnet), g = K().nouveau(seance, logs, o.compagnon);
+    const o = options(compte), s = C().scene(seance, logs, o.carnet), chez = taniere(), g = chez ? null : K().nouveau(seance, logs, o.compagnon);
     if (!s && !g) return null;
-    const carnet = s?.etat || C().etat(logs, o.carnet), compagnon = g?.etat || K().etat(logs, o.compagnon);
+    const carnet = s?.etat || C().etat(logs, o.carnet), compagnon = chez ? K().auVillage("porte") : g?.etat || K().etat(logs, o.compagnon);
     return { trouvailles: s?.trouvailles || [], page: s?.page || null, gagne: g ? { age: g.age, gestes: g.gestes, venus: g.venus } : null, etat: { carnet, compagnon, decor: C().decor(carnet, o.decor) } };
   }
   const quiGagne = (c, g) => (g.venus.length ? { titre: T("compagnon.venu", { qui: T(`une.${g.venus[0]}`) }), c: { ...c, qui: g.venus[0], geste: "assis" } }
@@ -128,20 +129,22 @@
   const rangementDe = (e, id) => { const p = pageDe(e, C().trouvaille(id).page); return `${T(`milieu.${p.id}`)} : ${compter(p)}`; };
   function momentHtml(m) {
     const { rangee } = UI(), [id] = m.trouvailles, g = m.gagne && quiGagne(m.etat.compagnon, m.gagne);
-    return id ? rangee({ visuel: vignette(id, true), titre: nom(id), detail: m.page ? T("complete") : rangementDe(m.etat, id), attrs: { "data-moment": "trouvaille" } })
+    return id ? rangee({ visuel: vignette(id, true), titre: taniere() ? T("taniere.ligne", { nom: nom(id) }) : nom(id), detail: m.page ? T("complete") : rangementDe(m.etat, id), attrs: { "data-moment": "trouvaille" } })
       : rangee({ visuel: `<span class="sp">${UI().icone("heart")}</span>`, titre: g.titre, detail: suiteDe(m.etat.compagnon), attrs: { "data-moment": "compagnon" } });
   }
   /** La grande scène : le compagnon quand il a grandi ou que quelqu'un arrive, sinon la trouvaille qui prend ses couleurs. L'autre tient en une ligne. */
   function sceneHtml(m) {
     const u = UI(), { ecrire } = u, [id] = m.trouvailles, g = m.gagne && quiGagne(m.etat.compagnon, m.gagne), suite = u.bouton({ libelle: T("continuer"), attrs: { "data-continuer": true } });
     const objets = m.trouvailles.map((x) => `<div class="tr-gain">${vignette(x, true)}<div><p class="tr-nom">${ecrire(nom(x))}</p><p>${ecrire(rangementDe(m.etat, x))}</p></div></div>`);
+    if (taniere()) return `<div class="tr-scene" role="img" data-qui="renard" data-geste="porte" aria-label="${u.esc(phraseDe(m.etat.compagnon))}">${sceneImage(m.etat.compagnon, m.etat.decor)}</div>
+      <div class="tr-texte"><h2 class="t-ouverture" id="tr-scene" tabindex="-1" autofocus>${ecrire(T("taniere.rapporte", { n: m.trouvailles.length }))}</h2>${objets.join("")}${m.page ? `<p class="tr-page-finie">${ecrire(T("complete"))}</p>` : ""}${suite}</div>`;
     if (g && (m.gagne.age || m.gagne.venus.length || !id)) return `<div class="tr-scene" role="img" data-qui="${g.c.qui}" data-geste="${g.c.geste}" aria-label="${u.esc(phraseDe(g.c))}">${sceneImage(g.c, m.etat.decor)}</div>
       <div class="tr-texte"><h2 class="t-ouverture" id="tr-scene" tabindex="-1" autofocus>${ecrire(g.titre)}</h2>${m.gagne.age && !m.gagne.venus.length && m.gagne.age !== K().AGES[0].id ? `<p>${ecrire(T(`age.${m.gagne.age}`))}</p>` : `<p data-phrase>${ecrire(phraseDe(g.c))}</p>`}${objets.join("")}${m.page ? `<p class="tr-page-finie">${ecrire(T("complete"))}</p>` : ""}${suite}</div>`;
     return `<div class="tr-revele">${objet(id, true, { grande: true, vite: true })}</div><div class="tr-texte"><h2 class="t-ouverture" id="tr-scene" tabindex="-1" autofocus>${ecrire(nom(id))}</h2><p class="tr-mot">${ecrire(T(`${id}.mot`))}</p><p>${ecrire(m.page ? T("complete") : rangementDe(m.etat, id))}</p>
       ${objets.slice(1).join("")}${g ? `<p>${ecrire(`${g.titre}. ${phraseDe(g.c)}`)}</p>` : ""}${suite}</div>`;
   }
 
-  const api = { DRAPEAU, ouvert, attente, options, lireEtat, neuves, garde, garder, cheminsDe, pageHtml, premierePage, ligneHtml, moment, momentHtml, sceneHtml };
+  const api = { DRAPEAU, ouvert, attente, options, lireEtat, neuves, garde, garder, cheminsDe, pageHtml, premierePage, ligneHtml, nom, moment, momentHtml, sceneHtml };
   root.TitanTrouvaillesVue = api;
   if (typeof module !== "undefined") module.exports = api;
   if (typeof document === "undefined") return;
@@ -174,13 +177,13 @@
     hote = { zone, titre };
     const raison = attente(id);
     etat = lireEtat(id, journal());
-    titre(T("titre"), raison ? "" : T("compte", { n: etat.carnet.total, sur: etat.carnet.sur }), "");
+    titre(T(taniere() ? "taniere.titre" : "titre"), raison ? "" : T("compte", { n: etat.carnet.total, sur: etat.carnet.sur }), "");
     if (raison) { visite = null; UI().poser(zone, attenteHtml(raison)); return; }
     const n = neuves(id, etat);
-    if (visite?.id !== id) visite = { id, neuves: n, page: premierePage(etat, n), geste: null };
+    if (visite?.id !== id) visite = { id, neuves: n, page: premierePage(etat, n), geste: taniere() && n.length ? "porte" : null };
     else visite.neuves = [...new Set([...visite.neuves, ...n])];
     // Vues : la page les montre. Avec un journal incomplet, la note attend la suite.
-    if (etat.carnet.entier) garder(id, { carnet: C().retenir(garde(id).carnet, etat.carnet, { vue: true }), compagnon: K().retenir(garde(id).compagnon, etat.compagnon, { vu: true }) });
+    if (etat.carnet.entier) garder(id, { carnet: C().retenir(garde(id).carnet, etat.carnet, { vue: true }), ...(!taniere() && { compagnon: K().retenir(garde(id).compagnon, etat.compagnon, { vu: true }) }) });
     if (UI().poser(zone, pageHtml(etat, journal(), visite))) montrerOnglet(zone);
   }
   /** L'onglet choisi se voit toujours, sans faire défiler la page. */
@@ -249,7 +252,7 @@
     d.innerHTML = sceneHtml(m);
     d.toggleAttribute("data-compagnon", Boolean(d.querySelector(".tr-scene")));
     // Notée avant de se montrer : la page peut se fermer au milieu.
-    garder(compte, { carnet: C().retenir(g.carnet, m.etat.carnet, { vue: true }), compagnon: K().retenir(g.compagnon, m.etat.compagnon, { vu: true }) });
+    garder(compte, { carnet: C().retenir(g.carnet, m.etat.carnet, { vue: true }), ...(!taniere() && { compagnon: K().retenir(g.compagnon, m.etat.compagnon, { vu: true }) }) });
     document.body.append(d);
     d.showModal();
     // Le mouvement attend l'image, trois secondes au plus : un réseau muet n'envoie ni image ni erreur.
