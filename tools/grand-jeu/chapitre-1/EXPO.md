@@ -6,8 +6,8 @@ ordinateur (Chromium, sans carte graphique). **[à mesurer]** : seul un téléph
 ## Le point de départ
 - L'app : Expo 57, React Native 0.86.3, Android 8 au minimum. Ni `expo-gl`, ni `three`, ni `react-native-webview` ; `@expo/dom-webview` y est déjà, livré avec Expo [code].
 - **Règle à lever d'abord** : `mobile/AGENTS.md` dit qu'aucune vue web n'affiche un écran de TITAN. La voie 1 demande donc l'accord du propriétaire.
-- Le jeu entier, personnages et sons compris : 11,0 Mo, 9,8 Mo en zip [mesuré]. Isaure 1,42 Mo, le héron 0,66 Mo, le joueur 0,60 Mo, les sons 1,5 Mo.
-- Jusqu'à l'écran titre : 7,0 Mo, ou 5,8 Mo si le serveur compresse. Le héron, le joueur, les montagnes du matin et les sons arrivent ensuite, pendant l'ouverture. Dans l'application, rien ne se télécharge [mesuré].
+- Le jeu entier, personnages et sons compris : 11,0 Mo, 9,8 Mo en zip [mesuré]. Isaure 1,47 Mo, le héron 0,66 Mo, le joueur 0,60 Mo, les sons 1,5 Mo.
+- Jusqu'à l'écran titre : 7,0 Mo, ou 5,9 Mo si le serveur compresse. Le héron, le joueur, les montagnes du matin et les sons arrivent ensuite, pendant l'ouverture. Dans l'application, rien ne se télécharge [mesuré].
 - Au plus fort du chapitre, qualité haute : 67 appels de dessin, 149 000 triangles [mesuré].
 
 ## Voie 1 : une vue web dans l'application

@@ -51,8 +51,9 @@ button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 4px; }
 .doux { min-height: 48px; padding: 0 20px; margin-top: 6px; font-size: 16px; opacity: .82; }
 #barre { width: 180px; height: 3px; border-radius: 2px; background: rgba(234,244,247,.16); overflow: hidden; margin-bottom: 42px; }
 #barre i { display: block; height: 100%; width: 100%; background: var(--cyan); transform-origin: 0 50%; transform: scaleX(0); transition: transform .25s; }
-#final { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding: 0 28px calc(30px + var(--bas)); background: linear-gradient(to top, rgba(5,8,15,.94), rgba(5,8,15,.72) 24%, rgba(5,8,15,0) 40%); opacity: 0; transition: opacity 1.4s; text-align: center; }
-#final.la { opacity: 1; } #final p { margin: 0 0 18px; font-size: 22px; line-height: 1.35; font-weight: 600; text-wrap: balance; max-width: 16em; }
+#final { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding: 0 28px calc(30px + var(--bas)); background: linear-gradient(to top, rgba(5,8,15,.90), rgba(5,8,15,.55) 15%, rgba(5,8,15,0) 30%); opacity: 0; transition: opacity 1.4s; text-align: center; }
+#final.la { opacity: 1; } #final p { margin: 0 0 18px; font-size: 22px; line-height: 1.35; font-weight: 600; text-wrap: balance; max-width: 16em; text-shadow: 0 1px 14px rgba(0,0,0,.8); }
+.deux { display: flex; gap: 6px; width: 100%; max-width: 360px; align-items: center; } .deux .fort { flex: 1; min-height: 52px; font-size: 17px; } .deux .doux { min-height: 52px; margin: 0; }
 #ips { position: fixed; top: calc(62px + var(--hautS)); left: 14px; font: 600 13px/1.4 ui-monospace, monospace; color: var(--cyan); text-shadow: 0 0 4px #000, 0 0 4px #000; pointer-events: none; white-space: pre; }
 @media (prefers-reduced-motion: reduce) { #aide .pouce { animation: none; opacity: 1; } }
 </style>
@@ -68,7 +69,7 @@ button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 4px; }
 <button id="passer" hidden>Passer</button>
 <button id="son" aria-pressed="false" aria-label="Mettre le son" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="ondes" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="muet" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
 <div id="titre"><h1>La vallée de l’Aube</h1><div id="barre"><i></i></div><button id="avec" class="fort" hidden>Commencer avec le son</button><button id="sans" class="doux" hidden>Sans le son</button></div>
-<div id="final" hidden><p>Qui a préparé ce feu ?</p><button id="rester" class="fort">Rester près du feu</button><button id="rejouer" class="doux">Rejouer</button></div>
+<div id="final" hidden><p>Qui a préparé ce feu ?</p><div class="deux"><button id="rester" class="fort">Rester près du feu</button><button id="rejouer" class="doux">Rejouer</button></div></div>
 <div id="ips" hidden></div>
 <script type="module" src="jeu/main.mjs"></script>
 </body>
