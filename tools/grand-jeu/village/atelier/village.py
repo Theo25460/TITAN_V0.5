@@ -222,8 +222,8 @@ def toit(m, L, h0, h1, p, g, mat, te, ep=.10, n=6, nu=8, rond=.0, o0=.7, o1=1.):
 def puits(m, g):
     puits_commun(m, g, True); m.t = (.92, .74, .56); m.o = .55
     for s in (-1, 1): planche(m, (s * 1.22, -.3, 0), (s * 1.18, 2.15, 0), .17, .17, g, haut=(0, 0, 1)); planche(m, (s * 1.18, 1.5, -.05), (s * 1.18, 2.12, -.72), .08, .08, g, haut=(1, 0, 0)); planche(m, (s * 1.18, 1.5, .05), (s * 1.18, 2.12, .72), .08, .08, g, haut=(1, 0, 0)); planche(m, (s * 1.18, 2.12, -.95), (s * 1.18, 2.12, .95), .11, .11, g, haut=(1, 0, 0)); planche(m, (s * 1.18, 2.1, 0), (s * 1.18, 2.85, 0), .10, .10, g, haut=(1, 0, 0)); m.o += .05
-    m.t = (.80, .62, .46); m.o = .68; tube(m, [(-1.3, 1.35, 0), (1.3, 1.35, 0)], .085, 8, 'bois', g); m.t = (.86, .74, .52); tube(m, [(-.32, 1.35, 0), (.32, 1.35, 0)], .13, 8, 'toile', g); planche(m, (1.34, 1.35, 0), (1.34, 1.0, .3), .07, .05, g, haut=(1, 0, 0)); tube(m, [(0, 1.3, .12), (0, .98, .12)], .018, 4, 'toile', g); m.t = (.9, .68, .46); tube(m, [(0, .66, .12), (0, .98, .12)], [.13, .17], 9, 'bois', g)
-    toit(m, 1.62, 2.02, 2.98, 1.12, g, 'bois', (.62, .74, .78), .05, 1, 1, 0, .75, .95); m.t = (.55, .66, .70); m.o = .97; planche(m, (-1.66, 3.0, 0), (1.66, 3.0, 0), .16, .07, g); m.t = (1, 1, 1); m.o = 0
+    m.t = (.52, .40, .30)                                                           # le treuil, sa corde et son seau bougent : jeu/treuil.mjs les dessine
+    toit(m, 1.50, 2.16, 2.84, .84, g, 'bois', (.50, .46, .40), .05, 1, 1, 0, .75, .95); m.t = (.42, .36, .30); m.o = .97; planche(m, (-1.55, 2.87, 0), (1.55, 2.87, 0), .16, .08, g); m.t = (1, 1, 1); m.o = 0
 
 
 def auberge(m, g):
@@ -232,6 +232,7 @@ def auberge(m, g):
     quatre_murs(m, g, l, p, .5, [lambda t: h, lambda t: h, lambda t: h, lambda t: h], [((3.2, 4.25, -.3, 1.95), (1.2, 2.1, .95, 1.75), (5.4, 6.3, .95, 1.75)), ((2.0, 2.9, 1.0, 1.75),), ((2.4, 3.2, 1.0, 1.7), (4.8, 5.6, 1.0, 1.7)), ()])
     n0 = len(m.V); ys = [v[1] for v in m.V]; hi = max(ys)
     for k in range(len(m.O)): m.O[k] = .05 + .40 * max(0, m.V[k][1]) / hi
+    m.monte = (len(m.O), hi)                                                       # ces murs-là sont d'un seul tenant : ils montent rangée par rangée au lieu de tomber en place
     m.o = .46; m.t = (1.0, .93, .80)                                               # les pignons, enduits
     for s in (-1, 1):
         x = s * (l - .12); V = [(x, h - .05, -p + .1), (x, h - .05, p - .1), (x, 5.0, 0)]; m.ajoute(V, [[0, 1, 2] if s < 0 else [2, 1, 0]], None, 'toile'); m.t = (.55, .42, .32)
@@ -385,11 +386,11 @@ def ecrire(nom, m, ao=None, cartes=False):
         ids = []
         for k, uv in zip(f, u):
             w = acc[k] if li else n; w = w / (np.linalg.norm(w) + 1e-12); c = (k, tuple(np.round(w, 2)), round(uv[0], 4), round(uv[1], 4))
-            if c not in cache: cache[c] = len(Pn); Pn.append(V[k]); Nn.append(w); Un.append(uv); Mn.append((0 if cartes else MAT.index(ma), m.O[k])); Tn.append(m.T[k])
+            if c not in cache: cache[c] = len(Pn); Pn.append(V[k]); Nn.append(w); Un.append(uv); Mn.append((0 if cartes else MAT.index(ma), m.O[k], m.monte[1] / 16 if k < m.monte[0] else 0)); Tn.append(m.T[k])
             ids.append(cache[c])
         for i in range(1, len(ids) - 1): I += [ids[0], ids[i], ids[i + 1]]
     Pn, Nn, Un, Mn, Tn = (np.asarray(a, np.float32) for a in (Pn, Nn, Un, Mn, Tn)); A = np.ones(len(Pn), np.float32) if ao is None else ao(Pn, Nn)
-    r8 = lambda a: np.clip(a * 255 + .5, 0, 255).astype(np.uint8); Tq = np.dstack([r8(Tn[:, 0] / 2), r8(Tn[:, 1] / 2), r8(Tn[:, 2] / 2), r8(A)])[0]; Mq = np.dstack([r8(Mn[:, 0] / 16), r8(Mn[:, 1]), r8(Mn[:, 0] * 0), r8(Mn[:, 0] * 0)])[0]
+    r8 = lambda a: np.clip(a * 255 + .5, 0, 255).astype(np.uint8); Tq = np.dstack([r8(Tn[:, 0] / 2), r8(Tn[:, 1] / 2), r8(Tn[:, 2] / 2), r8(A)])[0]; Mq = np.dstack([r8(Mn[:, 0] / 16), r8(Mn[:, 1]), r8(Mn[:, 2]), r8(Mn[:, 0] * 0 + base(nom[:-2]) / 4 if nom[:-2] in SITES else Mn[:, 0] * 0)])[0]
     glb(nom, dict(POSITION=Pn, NORMAL=Nn, TEXCOORD_0=Un, _T=Tq, _M=Mq), np.asarray(I, np.uint32)); print(nom, len(I) // 3, 'triangles', len(Pn), 'sommets', flush=True); return len(I) // 3
 
 
@@ -443,7 +444,7 @@ def sol():
 
 def bois_et_forets(g):
     """Où poussent les arbres : feuillus dorés autour du village, sapins sur les pentes. x, y, z, taille, tour, couleur, genre."""
-    A = [(10.4, .9, 1.05, 0), (16.0, 14.0, 1.1, 1), (-16.2, 6.6, 1.15, 0), (16.6, 2.6, 1.2, 2), (-17.4, 17.6, 1.2, 1), (6.6, -13.2, .95, 0), (-10.2, -15.6, 1.05, 2), (12.4, -13.6, 1.1, 1), (-15.6, -11.2, 1.15, 0), (19.6, 15.2, 1.2, 0), (-9.8, 28.0, 1.1, 0), (15.2, 27.6, 1.05, 2), (17.8, 31.0, 1.15, 1), (-18.4, 29.0, 1.2, 2), (17.2, -19.6, 1.15, 0), (-14.6, -22.0, 1.1, 1), (-8.4, -31.5, 1.2, 0), (11.6, -32.5, 1.2, 2), (18.6, -4.6, .95, 1), (-20.0, -6.8, 1.1, 1), (22.0, 6.8, 1.2, 0), (-21.6, 12.2, 1.2, 2)]
+    A = [(12.8, 11.6, 1.05, 0), (16.0, 14.0, 1.1, 1), (-16.2, 6.6, 1.15, 0), (16.6, 2.6, 1.2, 2), (-17.4, 17.6, 1.2, 1), (6.6, -13.2, .95, 0), (-10.2, -15.6, 1.05, 2), (12.4, -13.6, 1.1, 1), (-15.6, -11.2, 1.15, 0), (19.6, 15.2, 1.2, 0), (-9.8, 28.0, 1.1, 0), (15.2, 27.6, 1.05, 2), (17.8, 31.0, 1.15, 1), (-18.4, 29.0, 1.2, 2), (17.2, -19.6, 1.15, 0), (-14.6, -22.0, 1.1, 1), (-8.4, -31.5, 1.2, 0), (11.6, -32.5, 1.2, 2), (18.6, -4.6, .95, 1), (-20.0, -6.8, 1.1, 1), (22.0, 6.8, 1.2, 0), (-21.6, 12.2, 1.2, 2)]
     L = [[x, Y(x, z), z, s * g.uniform(.95, 1.08), g.uniform(0, 6.3), c, 0] for x, z, s, c in A]; loin = lambda x, z, d: all((x - q[0]) ** 2 + (z - q[2]) ** 2 > d * d for q in L); n = 0
     while n < 9000 and len(L) < 400:
         n += 1; x, z = g.uniform(-58, 58), g.uniform(-54, 52); c = abs(x + 1.0 + 2.2 * math.sin(z * .07)); p = max(r_(c, 21.5, 29), r_(-z, 33, 41)); d = z - float(rive(x))
@@ -483,7 +484,7 @@ def touffes(g, L):
 
 
 if __name__ == '__main__':
-    import time; t0 = time.time(); g = np.random.default_rng(7); d = P(); decor(d, g); E = {}
+    import time; t0 = time.time(); g = np.random.default_rng(7); P.monte = (0, 0); d = P(); decor(d, g); E = {}
     for n, f0, f1 in (('puits', puits_ruine, puits), ('auberge', auberge_ruine, auberge), ('tour', tour_ruine, tour)):
         for k, f in enumerate((f0, f1)):
             m = P(); g = np.random.default_rng(31 + k)

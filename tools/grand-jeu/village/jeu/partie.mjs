@@ -1,0 +1,34 @@
+// Le déroulement : l'ouverture, ce que l'on touche, les pièces, les chantiers.
+import { Vector3 } from "../../chapitre-1/lib/three.mjs"; import { T, BATIMENTS } from "./textes.mjs"; import { Chantier } from "./chantier.mjs"; import { Treuil, PLACE } from "./treuil.mjs"; import { DEPART, LARGE } from "./camera.mjs";
+const SEANCE = 40, DEPART_PIECES = 200, P = new Vector3();
+export class Partie {
+  constructor(o) { Object.assign(this, o); this.pieces = DEPART_PIECES; this.i.partie = this; this.i.compter(this.pieces); this.etat = "libre"; this.treuil = new Treuil(this.m, this.l.sites.puits); this.points = []; for (const [n, s] of Object.entries(this.l.sites)) if (s.bati) this.apres(n, true); }
+  commencer(mode) { const { v, i } = this; if (mode === "fixe") { v.poser(DEPART.x, DEPART.z, DEPART.zoom); return; } this.etat = "ouverture"; v.poser(LARGE.x, LARGE.z, LARGE.zoom); i.annoncer(T.ouverture[0], T.ouverture[1]); this.t = 0; }
+  avance(dt) {
+    if (this.etat === "ouverture") { this.t += dt; if (this.t > 1.5 && !this.descend) { this.descend = 1; this.v.aller(DEPART, 3.4, () => this.ouvert()); } }
+    this.chantier?.avance(dt); if (this.treuil.g.visible && !this.chantier) this.puiser(dt); if (this.cheminee !== undefined && this.cheminee < 1) { this.cheminee = Math.min(1, this.cheminee + dt * 0.4); const s = this.l.sites.auberge; this.f.cheminee(1, s.x - 2.35, s.y + 6.5, s.z + 0.2, 0.8 * this.cheminee); }
+    this.sons.avance(); this.cacher(dt);
+  }
+  // les arbres s'effacent devant les ruines, les chantiers et la personne que l'on regarde
+  cacher(dt) { const L = this.points; L.length = 0; if (this.v.zoom < 0.93) { for (const s of Object.values(this.l.sites)) L.push({ x: s.x, y: s.y + 1.2, z: s.z, r: 1.6 }); if (this.i.qui) L.push({ x: this.i.qui.x, y: this.i.qui.y + 0.9, z: this.i.qui.z, r: 0.9 }); else if (this.v.zoom < 0.8) for (const h of this.h.tous) L.push({ x: h.x, y: h.y + 0.9, z: h.z, k: 9 }); } this.l.effacer(this.m.camera, dt, L); }
+  ouvert() { this.etat = "libre"; this.i.jouer(); this.i.montrerDoigt("puits"); }
+  debutAppui() { this.sons.ouvrir(); if (this.etat === "ouverture") { this.descend = 1; if (!this.v.finir()) { this.v.poser(DEPART.x, DEPART.z, DEPART.zoom); this.ouvert(); } return true; } return false; }
+  glisse() { this.i.fermer(); }
+  // ce qui est sous le doigt : quelqu'un d'abord, un bâtiment ensuite
+  viser(x, y) {
+    const c = this.m.camera, L = innerWidth, H = innerHeight, d2 = (X, Y, Z) => { P.set(X, Y, Z).project(c); return P.z > 1 ? 1e9 : Math.hypot((P.x * 0.5 + 0.5) * L - x, (0.5 - P.y * 0.5) * H - y); }; let m = null, md = 30; for (const h of this.h.tous) { const d = Math.min(d2(h.x, h.y + 0.5, h.z), d2(h.x, h.y + 1.2, h.z)); if (d < md) { md = d; m = { gens: h }; } } if (m) return m;
+    for (const [n, s] of Object.entries(this.l.sites)) { const o = s.e[s.bati ? 1 : 0].geometry.boundingBox; let a = 1e9, b = 1e9, u = -1e9, w = -1e9; for (let k = 0; k < 8; k++) { P.set(k & 1 ? o.min.x : o.max.x, k & 2 ? o.min.y : o.max.y, k & 4 ? o.min.z : o.max.z).applyMatrix4(s.e[s.bati ? 1 : 0].matrixWorld).project(c); if (P.z > 1) continue; const X = (P.x * 0.5 + 0.5) * L, Y = (0.5 - P.y * 0.5) * H; a = Math.min(a, X); u = Math.max(u, X); b = Math.min(b, Y); w = Math.max(w, Y); } if (x > a - 6 && x < u + 6 && y > b - 6 && y < w + 6) return { site: n }; } return null;
+  }
+  appui(x, y) { const q = this.viser(x, y); if (q?.gens) return this.voir(q.gens); if (q?.site && !this.l.sites[q.site].bati && !this.chantier) return this.montrer(q.site); this.i.fermer(); }
+  voir(h) { this.v.aller({ x: h.x, z: h.z, zoom: Math.min(this.v.zoom, 0.06) }, 1.0); this.v.suivi = h; this.i.habitant(h); }
+  montrer(n) { if (this.chantier) return; this.sons.ouvrir(); const s = this.l.sites[n]; this.v.suivi = null; this.v.aller({ x: s.x, z: s.z - { puits: 2.0, auberge: 5.0, tour: 3.6 }[n], zoom: { puits: 0.22, auberge: 0.62, tour: 0.55 }[n] }, 1.0); this.i.ouvrir(n); if (this.i.doigt.but && n === "puits") this.i.montrerDoigt("construire"); }
+  seance() { this.sons.ouvrir(); this.pieces += SEANCE; this.i.gagner(SEANCE, this.pieces); this.sons.jouer("piece", { g: 1 }); }
+  construire(n) {
+    const b = BATIMENTS[n]; if (this.chantier || this.pieces < b.prix) return; this.pieces -= b.prix; this.i.compter(this.pieces); if (b.prix) this.sons.jouer("piece", { g: 0.9 }); this.i.fermer(); this.i.cacherDoigt(); this.i.regarder(true); this.i.annoncer(b.travaux, "", 5200);
+    this.chantier = new Chantier(this, n, () => { this.chantier = null; this.i.regarder(false); this.i.annoncer(b.fini, "", 5200); this.apres(n); });
+  }
+  apres(n, vite) {
+    if (n === "auberge") this.cheminee = vite ? 0.98 : 0; if (n !== "puits") return; this.treuil.montrer(true); this.vie.puits(this.l.sites.puits.x + PLACE.dx, this.l.sites.puits.z + PLACE.dz); if (!vite) { this.vie.donner("joren", this.vie.tirerEau()); this.v.aller({ x: 7.6, z: 6.2, zoom: 0.26 }, 2.2); }
+  }
+  puiser(dt) { const t = this.treuil, p = this.h.tous.find((q) => q.e?.eau); if (p) { p.racine.updateWorldMatrix(true, true); if (p.t < 0.05) { t.t = 0; t.pris = false; t.av = undefined; } if (p.vu) t.suivre(p); else t.a += dt * 4; t.t = Math.min(1, p.t / (p.e.d - 0.8)); this.sons.jouer("manivelle", { g: 0.6, x: p.x, z: p.z, ecart: 1.5 }); if (t.t >= 1 && !t.fait) { t.fait = 1; this.sons.jouer("seau", { g: 0.9, x: p.x, z: p.z }); } } else { t.fait = 0; t.av = undefined; } t.pris = this.h.tous.some((q) => q.e?.porte === "seau" && q.lieu === "arroser") && !p; t.poser(); }
+}
