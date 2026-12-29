@@ -27,8 +27,8 @@ export class Guide {
   suivant(P, p, pres) {
     const l = this.l; if (this.sol !== `${!!l.troubouche}${!!l.cheminOuvert}`) this.dessiner(); if (!this.but || Math.hypot(this.but.x - p.x, this.but.z - p.z) > 0.3) this.viser(p, pres);
     const { d } = this; let c = -1, m = 1e8; const b = Math.abs(P.x + 3) < 0.7 && P.z > l.d.ponton.z0 + 1.2; for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { const q = this.case(P.x + i * PAS, P.z + j * PAS); if (q < 0 || !this.f[q] || d[q] > 1e8 || (this.f[q] === 2) !== b) continue; const k = Math.hypot(i, j) * 4 + d[q] * 0.01; if (k < m) { m = k; c = q; } }
-    if (c < 0) return null; let bon = c;
-    for (let n = 0; n < 90 && d[c] > 0; n++) { const i = c % NX, j = (c - i) / NX; let q = c; for (const [a, e] of CAR) { const u = i + a, v = j + e; if (u < 0 || v < 0 || u >= NX || v >= NZ) continue; const g = v * NX + u; if (this.f[g] && (this.f[g] + this.f[c] !== 3 || a === 0) && d[g] < d[q]) q = g; } if (q === c) break; c = q; const [x, z] = this.lieuDe(c); if (this.droit(P.x, P.z, x, z)) bon = c; else if (n > 6) break; }
+    if (c < 0) return null; let bon = c; const ici = this.case(P.x, P.z), [x0, z0] = ici >= 0 && this.f[ici] ? [P.x, P.z] : this.lieuDe(c);   // collé à une limite : on regarde depuis le premier endroit libre, sinon l'anneau reste à ses pieds
+    for (let n = 0; n < 90 && d[c] > 0; n++) { const i = c % NX, j = (c - i) / NX; let q = c; for (const [a, e] of CAR) { const u = i + a, v = j + e; if (u < 0 || v < 0 || u >= NX || v >= NZ) continue; const g = v * NX + u; if (this.f[g] && (this.f[g] + this.f[c] !== 3 || a === 0) && d[g] < d[q]) q = g; } if (q === c) break; c = q; const [x, z] = this.lieuDe(c); if (this.droit(x0, z0, x, z)) bon = c; else if (n > 6) break; }
     if (d[bon] === 0) return null; return this.lieuDe(bon);
   }
 }

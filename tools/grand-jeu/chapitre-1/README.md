@@ -14,7 +14,7 @@ Servir ce dossier (par exemple `python3 -m http.server`) et ouvrir `index.html`.
 
 | Dossier | Contenu |
 |---|---|
-| `jeu/` | Le jeu. `jeu.mjs` : le déroulé. `moteur.mjs` : le rendu et la qualité qui s'adapte. `lumiere.mjs` : les matières. `lieu.mjs`, `objets.mjs`, `heron.mjs`, `gens.mjs`, `feu.mjs` : le monde. `ui.mjs` : sous-titres, anneau, manette |
+| `jeu/` | Le jeu. `jeu.mjs` : le déroulé. `moteur.mjs` : le rendu et la qualité qui s'adapte. `lumiere.mjs` : les matières. `lieu.mjs`, `objets.mjs`, `heron.mjs`, `gens.mjs`, `feu.mjs`, `puits.mjs`, `ronces.mjs`, `pont.mjs`, `indices.mjs` (la barque, le feu jamais allumé) : le monde. `camera.mjs` et `guide.mjs` : la caméra et le chemin que l'anneau montre. `ui.mjs` : sous-titres, anneau, manette |
 | `donnees/` | Le lieu, les personnages, les textures et la lumière cuite |
 | `sons/` | Les sons et leur fiche `sons.json` |
 | `lib/` | three.js, réduit à ce qui sert, et le décodeur de textures |
@@ -32,6 +32,7 @@ L'ouverture écrite est `docs/human-design-iii/grand-jeu/histoire/02-ouverture.m
 | Une grande bête grise passe sur la crête | Le héron passe dans le lac, en silhouette, sans attaquer | `ouverture()` et `bete()` dans `jeu/jeu.mjs` |
 | Isaure est de dos, une gamelle à la main, et se retourne à la fin | Assise près de la braise ; on voit son visage dès le début | `ouverture()` |
 | Troisième geste : ouvrir le chemin (1 Élan), avec ses quatre répliques sur l'Élan | Le dernier Élan répare la barque du héron. Le chemin s'ouvre en marchant. « Une fois ouvert, il reste ouvert », « Voilà, plus d'Élan » et « Il revient les jours où tu bouges » ne sont pas dites : la règle de l'Élan reste à placer | `laBarque()` et `leChemin()` |
+| « Le feu, d'abord. On souffle, mais pas trop fort. » | « Le feu, d'abord. On souffle. » : le geste ne mesure pas la force. À la demande de la session qui suit les missions ; Théo peut la rétablir | `leFeu` dans `jeu/textes.mjs` |
 | Un compteur d'Élan, de 0 à 4 | Quatre lueurs dans le monde, aucun chiffre | `elanRestant()` |
 | La balise, la version courte de 24 secondes | Pas encore faites | |
 
@@ -41,6 +42,7 @@ Le lac et le héron viennent de `06-aube-completee.md`, le feu jamais allumé de
 
 - `node atelier/toucher.mjs dossier 0` : joue tout le chapitre au doigt et échoue si un appui reste sans effet plus de 6 secondes, si rien ne guide pendant 9 secondes ou si une étape dure trop.
 - `node atelier/film.mjs dossier acte secondes pas` : photographie le chapitre et donne le maximum d'appels de dessin et de triangles.
+- Si la bête surprend le héros pendant qu'il appuie sur un geste, rien ne doit rester coincé : `agir()` ne commence aucun geste tant que `pris` est vrai.
 - Budgets : moins de 100 appels de dessin, moins de 150 000 triangles, moins de 6 Mo reçus avant le titre (serveur qui compresse), définition plafonnée à 1,5.
 
 Ces outils tournent sans carte graphique : ils ne disent rien de la vitesse sur un téléphone.
