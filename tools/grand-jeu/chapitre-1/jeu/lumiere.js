@@ -306,7 +306,7 @@ void main(){
   c += alb * (Ef * .10 * (.6 - .4 * n.y) + cie * uIci.y * (.55 + .45 * n.y) + lune * uIci.x * max(dot(n, uLuneD), 0.) + Au * uIci.w * soleil * mix(.62, .52, peau) * max(mix(dot(n, uAubeD), dot(n, uAubeD) * .92 + .08, peau), 0.) + lanterne(vP, n, .25) * uIci.z);
   float g = mix(18., 46., 1. - rude), sp = mix(.34, .10, rude);
   c += creux * sp * (Ef * o * max(nl, 0.) * pow(max(dot(n, normalize(lf + V)), 0.), g) + lune * uIci.x * pow(max(dot(n, normalize(uLuneD + V)), 0.), g));
-  c += creux * (lune * .55 + min(cie, vec3(.16)) * .8) * bord * (.35 + .65 * max(dot(n, normalize(vec3(uLuneD.x, .3, uLuneD.z))), 0.)) * (.25 + .75 * uIci.x) * mix(1., .55, peau) * .7 * (1. - oeil);
+  c += creux * (lune * .55 + min(cie, vec3(.16)) * .8) * bord * (.35 + .65 * max(dot(n, normalize(vec3(uLuneD.x, .3, uLuneD.z))), 0.)) * (.25 + .75 * uIci.x) * mix(.55, .50, peau) * .7 * (1. - oeil);
 #ifdef TETE
   // l'œil est mouillé : la flamme et le ciel s'y voient
   { vec3 Re = reflect(-V, ng); c += oeil * (Ef * o * (pow(max(dot(Re, lf), 0.), 160.) * 3.2 + pow(max(dot(Re, normalize(lf + vec3(0., .35, 0.))), 0.), 40.) * .22) + uCielC * smoothstep(-.1, .9, Re.y) * .5 + uLuneC * uIci.x * pow(max(dot(Re, uLuneD), 0.), 200.) * 2.5); }

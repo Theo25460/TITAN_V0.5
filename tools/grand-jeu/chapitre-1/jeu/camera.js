@@ -16,8 +16,11 @@ export class Camera {
 
   libre(dt, P, R) {
     const j = this.suivi, p = j.pos, et = this.m.format < 0.8; this.repos += dt;
-    // elle revient doucement derrière celui qui marche
-    if (this.repos > 1.4 && j.allure > 0.1) { let d = j.cap + Math.PI - this.lacet; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) < 2.5) this.lacet += d * Math.min(1, dt * (0.35 + 1.15 * Math.abs(Math.sin(d)))) * Math.min(1, j.allure); this.pente += (0.15 - this.pente) * dt * 0.5; }
+    // le but est hors de vue : elle se tourne vers lui, et l'on n'a plus qu'à pousser tout droit
+    let g = 0; if (this.but && this.repos > 1.2) { const x = p.x - this.but.x, z = p.z - this.but.z; if (Math.hypot(x, z) > 1.6) { g = Math.atan2(x, z) - this.lacet; g = Math.atan2(Math.sin(g), Math.cos(g)); } }
+    if (Math.abs(g) > 0.40) this.lacet += Math.sign(g) * Math.min(1.5, Math.abs(g) * 1.5) * (0.35 + 0.65 * Math.min(1, j.allure * 1.5)) * dt;
+    // sinon elle revient doucement derrière celui qui marche
+    else if (this.repos > 1.4 && j.allure > 0.1) { let d = j.cap + Math.PI - this.lacet; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) < 2.5) this.lacet += d * Math.min(1, dt * (0.35 + 1.15 * Math.abs(Math.sin(d)))) * Math.min(1, j.allure); this.pente += (0.15 - this.pente) * dt * 0.5; }
     const h = V(p.x, j.y + 1.38, p.z), cp = Math.cos(this.pente), d = V(Math.sin(this.lacet) * cp, Math.sin(this.pente), Math.cos(this.lacet) * cp); let D = this.dist * (et ? 1 : 1.1);
     // les murs : on s'approche au lieu de traverser
     for (const [a, b, c, e, w, ht] of this.l.d.segments) { const x1 = h.x, z1 = h.z, dx = d.x * D, dz = d.z * D, ex = c - a, ez = e - b, q = dx * ez - dz * ex; if (Math.abs(q) < 1e-6) continue; const mg = 0.42 / Math.hypot(ex, ez); const u = ((a - x1) * ez - (b - z1) * ex) / q, v = ((a - x1) * dz - (b - z1) * dx) / q; if (u > 0 && u < 1 && v > -mg && v < 1 + mg) { const y = h.y + d.y * D * u; if (y < (ht ?? 9) + 0.1) D = Math.max(0.9, D * u - 0.3 - w); } }

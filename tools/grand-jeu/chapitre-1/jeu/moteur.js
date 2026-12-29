@@ -9,8 +9,8 @@ export const options = { ips: Q.has("ips"), qualite: Q.has("qualite") ? +Q.get("
 export const NIVEAUX = [
   { nom: "léger", points: 0.75, relief: false, ombres: false, ombre: 256, herbe: 0.25 },
   { nom: "simple", points: 1.0, relief: false, ombres: true, ombre: 256, herbe: 0.45 },
-  { nom: "moyen", points: 1.25, relief: true, ombres: true, ombre: 384, herbe: 0.75 },
-  { nom: "beau", points: 1.5, relief: true, ombres: true, ombre: 512, herbe: 1.0 },
+  { nom: "moyen", points: 1.25, relief: true, ombres: true, ombre: 384, herbe: 0.7 },
+  { nom: "beau", points: 1.5, relief: true, ombres: true, ombre: 512, herbe: 0.8 },
 ];
 
 export class Moteur {

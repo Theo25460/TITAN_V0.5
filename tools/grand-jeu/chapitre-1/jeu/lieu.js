@@ -93,7 +93,7 @@ export class Lieu {
     let essais = 0, n = 0;
     while (n < 3300 && essais++ < 30000) {
       const r = Math.sqrt(g()) * 24, a = g() * 6.283, x = -1 + Math.cos(a) * r * 1.05, z = 5 + Math.sin(a) * r * 0.82; if (x < -31 || x > 31 || z < -25 || z > 24) continue;
-      const y = this.sol(x, z), use = this.couche(x, z, 2); if (y < this.eau + 0.12 || g() < use * 1.25 || pris(x, z)) continue;
+      const y = this.sol(x, z), use = this.couche(x, z, 2); if (y < this.eau + 0.12 || g() < use * 1.25 || pris(x, z) || (x < -20.3 && x > -32 && Math.abs(z - 5.62 - 0.09 * (-21.2 - x)) < 0.55)) continue;
       const paquet = Math.sin(x * 0.7 + 1.3) * Math.sin(z * 0.6) + Math.sin(x * 0.23 - z * 0.31); if (g() > 0.45 + paquet * 0.4) continue;
       const dedans = Math.abs(x) < 3.2 && Math.abs(z) < 2.8; if (dedans && g() < 0.7) continue;
       const q = g(), h = (0.26 + g() * 0.34) * (1 - use * 0.4) * (dedans ? 0.6 : 1);
