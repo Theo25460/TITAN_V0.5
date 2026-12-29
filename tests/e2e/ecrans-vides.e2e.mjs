@@ -57,7 +57,8 @@ for (const width of [390, 1440]) test(`un nouveau compte à ${width} px : Séanc
     await formes.waitFor();
     assert.equal(await formes.evaluate((e) => e.inert && e.getAttribute("aria-hidden") === "true" && !e.querySelector("a, button, input")), true, chemin);
     const bouton = await f.page.locator("main .bt").first().boundingBox(), boite = await formes.boundingBox();
-    assert.ok(bouton.y + bouton.height <= boite.y || bouton.x >= boite.x + boite.width, `${chemin} : le bouton d'abord`);
+    // Changé exprès : sur un ordinateur, le bouton est à gauche et l'exemple à sa droite ; la moitié de la page restait vide.
+    assert.ok(bouton.y + bouton.height <= boite.y || bouton.x >= boite.x + boite.width || bouton.x + bouton.width <= boite.x, `${chemin} : le bouton d'abord`);
     assert.equal(await f.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   }
   // F39 (changé exprès, avis du 28/12) : un partage d'exemple à la place des trois chemins, puis l'invitation ; les deux se voient sans défiler.

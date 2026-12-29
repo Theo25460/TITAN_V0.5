@@ -41,12 +41,12 @@
   .pub .tp-compare .tp-group th { padding-bottom: 8px; border-bottom: 2px solid var(--encre); }
   .tp-compare td::before { content: attr(data-label); display: block; margin-bottom: 2px; color: var(--encre-2); font-size: var(--t-12); font-weight: 600; }
   /* La même réponse trois fois se dit une fois. */
-  .tp-compare .tp-all { grid-template-columns: minmax(0, 1fr) auto; padding-block: 10px; }
-  .tp-compare .tp-all th[scope="row"] { grid-column: 1; }
   .tp-compare .tp-all td:nth-child(n + 3) { display: none; }
   .tp-compare .tp-all td::before { content: none; }
 }
 @container (min-width: 16em) and (max-width: 44.99em) {
+  .tp-compare .tp-all { grid-template-columns: minmax(0, 1fr) auto; padding-block: 10px; }
+  .tp-compare .tp-all th[scope="row"] { grid-column: 1; }
   .tp-compare tr:not(.tp-all) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   /* Une réponse longue prend la ligne entière ; les deux autres gardent leur colonne. */
   .tp-compare .tp-long td:nth-child(2) { grid-column: 1 / -1; }
