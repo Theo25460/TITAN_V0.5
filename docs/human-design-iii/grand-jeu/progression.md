@@ -13,7 +13,7 @@ moteur de `tools/grand-jeu/economie/`, cinq graines par joueur. Les surprises de
 | Semaine 2 | Tomaz | La forge, l'écurie | Le premier Effacé, annoncé deux jours avant |
 | Semaine 4 | Odile, puis Sacha | L'infirmerie, la tanière. Le marché la semaine d'après | La première expédition rentrée |
 | 3 mois | Thaïs, Gil, Solène : 10 | Le four, puis les premiers niveaux 2 | Le premier géant ; les amitiés se dessinent |
-| 6 mois | Cyprien, Anselme, Ruben : 13 | Le moulin, la scène, la moitié des niveaux 2 | L'hiver est devenu l'été ; les habitudes ont bougé |
+| 6 mois | Cyprien, Anselme, Ruben : 13 | Le moulin, la scène, six niveaux 2 sur huit | L'hiver est devenu l'été ; les habitudes ont bougé |
 | 1 an | Basile, Nine, Maïa : 16 | 23 niveaux sur 27 | La ronde des saisons est complète |
 | Vers 16 mois | Tous | Tout est bâti | La fête du village entier |
 | 2 ans | Tous | Plus rien à bâtir | Styles, saisons, relations, surprises |
@@ -26,7 +26,7 @@ Six changements. **Les gains, les prix, les réparations, les malus, les styles 
 |---|---|---|---|
 | 1. Bâtir | Un travail par semaine | **Une étape par jour où l'on a bougé** (cinq par semaine au plus, comme les pièces). L'étape gagnée ne se perd jamais et peut se poser un jour de repos | Une semaine donnait un seul bâtiment, avec 370 pièces qui dormaient. Le frein devient le prix, sans interdiction |
 | 2. Gros travaux | Un niveau se paie d'un coup | Même prix, **en trois étapes** au niveau 2, **en cinq** au niveau 3. Le bâtiment sert pendant les travaux | On n'attend plus cinq semaines devant rien : le chantier monte environ chaque semaine |
-| 3. Habitants | Dix, tous là en huit semaines, puis plus personne | Seize. Quatre la première semaine, puis au fil des **semaines où l'on a bougé**, et souvent après « leur » bâtiment. Sans ce bâtiment, ils viennent plus tard | La régularité compte, pas la quantité : une ou six séances par semaine font venir les gens au même rythme |
+| 3. Habitants | Dix, tous là en huit semaines, puis plus personne | Seize. Quatre la première semaine, puis au fil des **semaines où l'on a bougé**, et souvent après « leur » bâtiment. Sans ce bâtiment, ils viennent plus tard | La régularité compte, pas la quantité : une ou six séances par semaine font venir les gens presque au même rythme |
 | 4. Effacés | 7 jours au moins entre deux | **14 jours** | À trois séances : 51 attaques par an pour quatre visages, contre 16 à une séance. Bouger plus attirait plus d'ennuis |
 | 5. Absence | L'Effacé annoncé frappe dès le retour | Après sept jours sans séance, il laisse deux jours pour se préparer, comme après une pause | **Défaut constaté dans le code** : après 68 jours d'absence, le village est abîmé le jour du retour |
 | 6. Chaque jour | Rien de prévu | Une ou deux petites choses à voir. Aucune pièce, aucune série, aucun compte à rebours. Les moments importants **attendent** la personne | Une raison de passer, jamais une obligation |
