@@ -157,6 +157,11 @@ void main(){
   float m = max(wh, max(wb, wg)) - .16; vec3 w = max(vec3(wh, wb, wg) - m, 0.); w /= w.x + w.y + w.z;
   vec3 alb = h.rgb * w.x + b.rgb * w.y + g.rgb * w.z; alb *= .72 + .56 * grand;
   float ht = h.a * w.x + b.a * w.y + g.a * w.z;
+#ifdef RELIEF
+  // les pentes au-dessus du village : fougères rousses, bruyère sombre, pierre qui affleure
+  { float k = smoothstep(.5, 2.2, vP.y) * smoothstep(9., 15., length(vP.xz)), a = texture2D(uBc, vP.xz * .037 + .2).a, e = texture2D(uGc, vP.zx * .083).a, f = texture2D(uHc, vP.xz * .19).a;
+    alb = mix(alb, vec3(.120, .062, .026) * (.5 + f), k * .75 * smoothstep(.46, .60, a + (f - .5) * .35)); alb = mix(alb, vec3(.020, .026, .015) * (.5 + f), k * .85 * smoothstep(.50, .62, e + (f - .5) * .30)); alb = mix(alb, vec3(.16, .15, .14) * (.45 + g.a), k * smoothstep(.10, .26, 1. - normalize(vN).y) * smoothstep(.60, .42, e) * .55); }
+#endif
   float cendre = 1. - smoothstep(.28, .75, length(vP.xz) + ht * .15); alb = mix(alb, vec3(.030, .028, .027) * (.6 + ht), cendre);
   float mouille = clamp(smoothstep(-.75, -1.2, vP.y) + w.y * .45, 0., 1.);
   alb *= 1. - .45 * mouille;
@@ -177,7 +182,7 @@ void main(){
 #ifdef RELIEF
   float br = .05 + .55 * mouille; vec3 nm = normalize(mix(n, vec3(0., 1., 0.), .55 * mouille));
   vec3 ll = normalize(uLant - vP); float dl = dot(uLant - vP, uLant - vP);
-  c += br * (uFeuC * feu * pow(max(dot(nm, normalize(lf + V)), 0.), 60.) * 1.2 + uLuneC * lune * pow(max(dot(nm, normalize(uLuneD + V)), 0.), 70.) * 1.5 + uAubeC * aube * pow(max(dot(nm, normalize(uAubeD + V)), 0.), 60.) * 2. + uLantC * pow(max(dot(nm, normalize(ll + V)), 0.), 60.) / (.3 + dl)) + mouille * uCielC * pow(1. - max(dot(V, nm), 0.), 4.) * .5;
+  c += br * (uFeuC * feu * pow(max(dot(nm, normalize(lf + V)), 0.), 60.) * 1.2 + uLuneC * lune * min(pow(max(dot(nm, normalize(uLuneD + V)), 0.), 70.) * 1.5, .22) + uAubeC * aube * pow(max(dot(nm, normalize(uAubeD + V)), 0.), 60.) * 2. + uLantC * pow(max(dot(nm, normalize(ll + V)), 0.), 60.) / (.3 + dl)) + mouille * uCielC * pow(1. - max(dot(V, nm), 0.), 4.) * .5;
 #endif
   gl_FragColor = vec4(finir(c), 1.);
 }`.replace("void main(){", "#define DET(l, m) ((max(dot(n, l), 0.) + m) / (max(dot(ng, l), 0.) + m))\nvoid main(){");
