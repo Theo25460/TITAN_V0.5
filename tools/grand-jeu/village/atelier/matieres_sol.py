@@ -1,5 +1,5 @@
 """L'herbe du village vue de haut, ses touffes et les feuillages des arbres. Tout est dessiné par le calcul, brin par brin (aucune image du commerce, aucune IA).
-usage : matieres_sol.py [gazon] [touffes] [houppier]      écrit atelier/matieres/*.png ; puis node emballer.mjs images"""
+usage : matieres_sol.py [gazon] [touffes] [houppier] [sapin]      écrit atelier/matieres/*.png ; puis node emballer.mjs images"""
 import math, os, sys
 import numpy as np
 from PIL import Image, ImageDraw
@@ -86,5 +86,29 @@ def houppier(n=512):
     sauve('houppier', im)
 
 
-for f in (gazon, touffes, houppier):
+def sapin(l=512, h=256):
+    """Une branche de sapin vue de dessus : un axe, des rameaux de plus en plus courts vers le bout, des aiguilles une à une, des trous entre les rameaux. Gris clair : l'arbre donne la couleur."""
+    k = 4; L, H = l * k, h * k; g = np.random.default_rng(41); o = Image.new('RGBA', (L, H), (126, 130, 122, 0)); dr = ImageDraw.Draw(o); R = []
+    def rameau(x, y, a, lo, u, prof=0):
+        n = max(4, int(lo / (L * .011))); P = [(x, y)]
+        for s in range(n): a += g.normal(0, .035); x += math.cos(a) * lo / n; y += math.sin(a) * lo / n; P.append((x, y))
+        R.append((prof, u, P, a))
+        if prof < 2 and lo > L * .07:
+            for j in range(3, n, 3 if prof else 6):
+                t = j / n
+                for c in (-1, 1):
+                    if g.random() < .10: continue
+                    m = lo * .40 * (1 - t) ** .8 if prof else H * .56 * min(1, .55 + t * 2.4) * (1 - t) ** .72
+                    rameau(*P[min(n, j + (c > 0) * 2)], a + c * g.uniform(.74, .95), m * g.uniform(.78, 1.10) + L * .014, u + t * .5, prof + 1)
+    rameau(L * .01, H / 2, 0, L * .93, 0)
+    for prof, u, P, a in sorted(R, key=lambda r: -r[0]):
+        dr.line(P, fill=(70, 58, 46, 255), width=[9, 5, 3][prof])
+        for j in range(1, len(P)):
+            (x0, y0), (x1, y1) = P[j - 1], P[j]; b = math.atan2(y1 - y0, x1 - x0); t = j / len(P)
+            for _ in range(13):
+                q = g.random(); x, y = x0 + (x1 - x0) * q, y0 + (y1 - y0) * q; c = b + g.choice([-1, 1]) * g.uniform(.35, .95); m = L * g.uniform(.010, .017) * (1 - .25 * t); v = 255 * np.clip((.34 + .34 * t + .22 * g.random() + .10 * min(u, 1)), 0, 1); te = g.normal(0, .03)
+                dr.line([(x, y), (x + math.cos(c) * m, y + math.sin(c) * m)], fill=(int(min(255, v * (1 + te))), int(v), int(v * (.96 - te)), 255), width=5)
+    im = np.asarray(o.resize((l, h), Image.LANCZOS), float) / 255; print('sapin', len(R), 'rameaux, couvert', (im[..., 3] > .5).mean().round(2)); sauve('sapin', im)
+
+for f in (gazon, touffes, houppier, sapin):
     if len(sys.argv) < 2 or f.__name__ in sys.argv: f()
