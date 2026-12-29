@@ -157,11 +157,47 @@ def charbon(m, x, z, r, h, g, te=(.11, .115, .15), n=44, k=9):
 
 # la caméra du jeu regarde toujours vers le lac : d'où elle peut être, vue d'une pierre
 YEUX = np.array([(math.sin(a) * math.cos(b), math.sin(b), -math.cos(a) * math.cos(b)) for a in np.radians(np.linspace(-40, 40, 9)) for b in np.radians(np.linspace(14, 64, 6))])
+FIXE = []                                                                       # les teintes que la patine ne touche pas : le jeu les reconnaît pour les repeindre
+PATINE = [0]                                                                    # 1 : le bâtiment est patiné par le temps (voir patine)
+
+
+def _flou(P_, e, k):
+    """Un bruit doux dans l'espace, de -1 à 1 : e mètres par tache."""
+    q = P_ / e + k * 17.3; i = np.floor(q).astype(int); f = q - i; f = f * f * (3 - 2 * f); r = 0
+    h = lambda a: np.modf(np.abs(np.sin(a[:, 0] * 127.1 + a[:, 1] * 311.7 + a[:, 2] * 74.7) * 43758.5453))[0]
+    for d in np.ndindex(2, 2, 2): r = r + h(i + d) * np.prod(np.where(np.array(d) == 1, f, 1 - f), 1)
+    return r * 2 - 1
+
+
+def patine(m):
+    """Le temps sur un bâtiment, peint sommet par sommet : aucun triangle, aucune image de plus. Terre et humidité au pied des murs, chaux tachée sous le toit et en bas des panneaux,
+    bois grisé par le soleil sur les pans de toit, mousse du côté du nord et dans les bas de pente, bouts de planche plus sombres, grandes plages claires et foncées qui cassent la répétition des images."""
+    V = np.asarray(m.V, float); n = len(V); T_ = np.asarray(m.T, float).copy(); N = np.zeros((n, 3)); ma = np.full(n, '', object); piece = np.zeros(n, int)
+    for f, mat, g_ in zip(m.F, m.m, m.G):
+        q = V[f]; w = np.cross(q[1] - q[0], q[-1] - q[0]); w = w * (1 if w[1] >= 0 else -1) if abs(w[1]) > .3 * np.linalg.norm(w) else w
+        for k in f: N[k] += w; ma[k] = mat; piece[k] = g_
+    N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-12; sol = np.array([float(W.hauteur(x, z)) for x, z in V[:, [0, 2]]]); h = V[:, 1] - sol; toit = (N[:, 1] > .35) & (h > 2.2)
+    grand, petit, fin = _flou(V, 2.6, 1), _flou(V, .85, 2), _flou(V, .30, 3); mousse = np.clip(_flou(V, 1.5, 5) * 1.3 + petit * .6 + N[:, 2] * .30 - .12, 0, 1); mix = lambda k, c, q: T_.__setitem__(k, T_[k] * (1 - q[k][:, None]) + T_[k] * np.array(c) * q[k][:, None])
+    murs = np.isin(ma, ('mur', 'roche')); bois = ma == 'bois'; chaume = ma == 'chaume'; chaux_ = (ma == 'toile') & (T_.min(1) > .7) & (T_.max(1) < 1.35)
+    T_[murs] *= (1 + .20 * grand + .16 * petit)[murs][:, None] * (1 + np.outer(petit, (.05, 0, -.06)))[murs]
+    pied = np.clip(1 - h / .75 + .25 * petit, 0, 1); mix(murs, (.56, .55, .40), pied * .85); mix(murs & ~toit, (.72, .86, .52), mousse * .55)
+    k = bois & toit; T_[k] *= (1 + .24 * grand + .15 * petit)[k][:, None]; mix(k, (.80, .88, 1.02), np.clip(.45 + .55 * grand, 0, 1) * .75); mix(k, (.46, .62, .28), mousse * .95)
+    k = bois & ~toit; T_[k] *= (1 + .16 * petit + .12 * fin)[k][:, None]; mix(k, (.50, .47, .42), np.clip(1 - h / .40, 0, 1) * .8); mix(k, (.80, .86, .94), np.clip(grand, 0, 1) * .45)
+    k = chaume; T_[k] *= (1 + .24 * grand + .16 * petit)[k][:, None]; mix(k, (.80, .84, .92), np.clip(.35 + .65 * _flou(V, 1.9, 8), 0, 1) * .55); mix(k, (.48, .66, .30), mousse * .95)
+    onde = .13 * _flou(V, 1.7, 9) + .05 * petit                                    # les rangs du chaume ondulent un peu : posés à la main, pas à la règle
+    m.U = [[(q[0], q[1] + onde[k]) for q, k in zip(u, f)] if mat == 'chaume' else u for u, f, mat in zip(m.U, m.F, m.m)]
+    bas, haut = {}, {}
+    for i in np.where(chaux_)[0]: g_ = piece[i]; bas[g_] = min(bas.get(g_, 1e9), V[i, 1]); haut[g_] = max(haut.get(g_, -1e9), V[i, 1])
+    v = np.array([(V[i, 1] - bas[piece[i]]) / (haut[piece[i]] - bas[piece[i]] + 1e-6) if chaux_[i] else 0 for i in range(n)]); mix(chaux_, (.86, .80, .70), np.clip(1 - v * 1.4, 0, 1) * .8 + .15 * (petit > 0)); mix(chaux_, (.86, .84, .80), np.clip(v * 1.6 - .8, 0, 1) * .6); T_[chaux_] *= (1 + .05 * grand)[chaux_][:, None]
+    m.T = [tuple(a) if any(np.allclose(a, c, atol=1e-6) for c in FIXE) else tuple(q) for a, q in zip(m.T, np.clip(T_, 0, 1.99))]
+
+
 def ecrire(nom, site, m, trou=None, suite=''):
     """Le fichier brut, au format du jeu : même matière, même tour de pose, ombre des creux par rayons sur le vrai sol.
     Les faces que la caméra ne peut jamais voir ne sont pas écrites : celles qui lui tournent le dos (sauf m.nappes, les feuilles sans épaisseur), et celles que cache une pièce déjà posée.
     trou : (x, y, z, rayon) dans le monde. Ce qu'un toit percé laisserait voir est gardé."""
     from mathutils import Vector; from mathutils.bvhtree import BVHTree
+    if PATINE[0]: patine(m)
     ao = W.occlusion([W.sol(), m]); V, K = np.asarray(m.V, float), []; C = [V[f].mean(0) for f in m.F]; ruine = max(m.O) == 0
     if getattr(m, 'franc', None):                                                  # un mur derrière ses colombages : un sommet caché par un bois noircissait tout le panneau
         cle, brut = lambda p: tuple(np.round(np.float32(p), 3)), ao; clair = {cle(m.V[i]): q for i, q in m.franc.items()}

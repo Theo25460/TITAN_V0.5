@@ -3,26 +3,30 @@ usage : auberge.py [2 3], puis node emballer.mjs auberge
 Repère du site : z négatif vers la caméra, x positif à gauche de l'écran."""
 from commun import *
 from commun import _tube, _planche
-SITE = 'auberge'; BORDS[0] = 0
+SITE = 'auberge'; BORDS[0] = 0; PATINE[0] = 1
 L, PR, H = 3.75, 2.55, 2.3                                                         # la première salle
 AX0, AX1, AZ0, AZ1, AS, AH, AF = -8.45, -4.25, -3.75, 3.0, 2.45, 4.72, 7.45         # l'aile : ses côtés, l'étage, le bord et le faîte du toit
 AM, GD = (AX0 + AX1) / 2, 1.35                                                     # son milieu ; la profondeur de la galerie
 PX0, PX1, PZ0, PZ1, PS, PH, PF = -12.55, AX0, -1.75, 2.35, 3.05, 4.75, 6.55         # le porche
 CZ = -2.35                                                                         # le colombier, sur le faîte de l'aile
 VOLET = (.30, .50, .62)                                                            # la seule teinte que auberge.mjs sait repeindre
-CHAUX, BOIS, PALE = (1.0, .93, .80), (.55, .42, .32), (.96, .76, .54)
+FIXE.append(VOLET)
+CHAUX, BOIS, PALE = (1.0, .96, .88), (.42, .32, .25), (.72, .57, .44)
+VIEUX = (.60, .55, .50)                                                            # les bardeaux ont vu des hivers : gris brun, jamais le jaune d'une planche neuve
 TROU = {2: (-4.78, 6.49, -1.35, 1.22), 3: (-10.6, 6.32, -1.20, 1.08)}                # le milieu est au-dessus du toit : la boule n'emporte que les bardeaux, le plancher du grenier reste
 Y = lambda x, z: float(W.lieu.hauteur(x, z))
 
 
 def fenetre(m, x, y, z, g, l=.46, h=.84, volets=True):
     """Une fenêtre sur la façade : une lueur, un cadre, deux volets peints, un rang de fleurs."""
-    v0 = len(m.V); m.t = (1.0, .74, .30); nappe(m, [(x - l, y, z - .02), (x + l, y, z - .02), (x + l, y + h, z - .02), (x - l, y + h, z - .02)], [[3, 2, 1, 0]], 'toile'); eclaire(m, v0, .85); m.t = (.52, .40, .30)
+    v0 = len(m.V); m.t = (1.0, .74, .30); nappe(m, [(x - l, y, z - .02), (x + l, y, z - .02), (x + l, y + h, z - .02), (x - l, y + h, z - .02)], [[3, 2, 1, 0]], 'toile'); m.T[v0:] = [(.70, .47, .27), (.62, .42, .26), (.34, .31, .31), (.40, .37, .37)]; eclaire(m, v0, .85); m.t = (.52, .40, .30)
     if not LOIN[0]: planche(m, (x, y, z - .04), (x, y + h, z - .04), .05, .04, g, haut=(0, 0, 1)); planche(m, (x - l - .1, y - .05, z - .08), (x + l + .1, y - .05, z - .08), .18, .08, g)
     planche(m, (x - l - .1, y + h + .05, z - .05), (x + l + .1, y + h + .05, z - .05), .13, .12, g, haut=(0, 0, 1)); m.t = VOLET
     if volets: [(nappe(m, [(x + s * (l + .20) - .19, y, z - .08), (x + s * (l + .20) + .19, y, z - .08), (x + s * (l + .20) + .19, y + h, z - .08), (x + s * (l + .20) - .19, y + h, z - .08)], [[3, 2, 1, 0]], 'bois') if LOIN[0] else 0) or LOIN[0] or planche(m, (x + s * (l + .20), y - .03, z - .06), (x + s * (l + .20), y + h + .02, z - .06), .38, .05, g, haut=(0, 0, 1)) for s in (-1, 1)]
     if not LOIN[0]:
-        for i in range(6): fleur(m, x - l + .05 + i * (2 * l - .10) / 5, y + .02, z - .13 - .03 * (i % 2), g, i)
+        for i in range(2): feuilles(m, x + (i - .5) * l, y + .01, z - .12, g)
+        for i in range(5): fleur(m, x - l + .07 + i * (2 * l - .14) / 4, y + .10 + .03 * (i % 2), z - .15 - .04 * (i % 2), g, i)
+        nappe(m, [(x - l, y + h * .52, z - .05), (x + l, y + h * .52, z - .05), (x + l, y + h * .52 + .05, z - .05), (x - l, y + h * .52 + .05, z - .05)], [[3, 2, 1, 0]], 'bois')
 
 
 def eclaire(m, v0, q):
@@ -31,8 +35,13 @@ def eclaire(m, v0, q):
 
 
 def fleur(m, x, y, z, g, i):
-    """Une fleur : une petite pointe à quatre pans."""
-    for te, h, l in ((((1.0, .80, .30), (.98, .94, .88), (.98, .56, .40))[i % 3], .02, .075),): m.t = tuple(np.array(te) * g.uniform(.85, 1.15)); a = g.uniform(0, 1.5); c = [(x + math.cos(a + k * math.pi / 2) * l, y + h, z + math.sin(a + k * math.pi / 2) * l) for k in range(4)]; nappe(m, c + [(x, y + h + l * 1.1, z)], [[k, 4, (k + 1) % 4] for k in range(4)], 'uni')
+    """Une fleur : une petite corolle à plat, un peu penchée vers la rue."""
+    m.t = tuple(np.array(((.92, .42, .36), (.98, .92, .84), (.96, .70, .34))[i % 3]) * g.uniform(.85, 1.1)); a, l = g.uniform(0, 1.5), g.uniform(.034, .048); nappe(m, [(x + math.cos(a + k * math.pi / 2) * l, y + math.sin(a + k * math.pi / 2) * l * .7, z + math.sin(a + k * math.pi / 2) * l * .7) for k in range(4)], [[3, 2, 1, 0]], 'uni')
+
+
+def feuilles(m, x, y, z, g):
+    """Une touffe basse, sous les fleurs."""
+    a, l, h = g.uniform(-.3, .3), g.uniform(.19, .23), g.uniform(.10, .14); b = len(m.V); m.t = (.34, .42, .22); nappe(m, [(x - l, y, z - .06), (x + l, y, z - .06), (x + l, y, z + .06), (x - l, y, z + .06), (x + a * l, y + h, z)], [[0, 4, 1], [1, 4, 2], [2, 4, 3], [3, 4, 0]], 'uni'); m.T[b:b + 4] = [(.20, .27, .16)] * 4
 
 
 def enseigne(m, g, x=-.80, z=-3.75):
@@ -50,7 +59,7 @@ def premiere(m, g):
     x = L - .12; m.t = CHAUX; m.ajoute([(x, H - .05, -PR + .1), (x, H - .05, PR - .1), (x, 5.0, 0)], [[2, 1, 0]], None, 'toile'); m.t = BOIS; x += .03
     for a, b in (((x, H, -PR), (x, 5.05, 0)), ((x, H, PR), (x, 5.05, 0)), ((x, H + .02, -PR), (x, H + .02, PR)), ((x, H, 0), (x, 4.9, 0)), ((x, 3.5, -1.3), (x, 3.5, 1.3))): planche(m, a, b, .14, .10, g, haut=(1, 0, 0))
     m.t = (1, 1, 1); mur(m, (-2.9, .2), (-1.8, .2), .85, lambda t: 6.25, g, cel=(.42, .32), pied=3.6, pierres=0); m.t = (.7, .7, .72); planche(m, (-3.05, 6.36, .2), (-1.65, 6.36, .2), 1.1, .13, g, mat='roche'); m.t = (1, 1, 1)
-    W.toit(m, 4.35, 1.98, 5.42, 3.32, g, 'chaume', (.96, .84, .70), .10, 2 if LOIN[0] else 4, 3 if LOIN[0] else 7, 1., 0, 0); m.t = (.84, .72, .58); tube(m, [(-4.42, 5.44, 0), (-2.0, 5.52, 0), (0, 5.50, 0), (2.2, 5.52, 0), (4.42, 5.44, 0)], .20, 7, 'chaume', g); m.t = (.5, .38, .28)
+    W.toit(m, 4.35, 1.98, 5.42, 3.32, g, 'chaume', (.84, .76, .66), .10, 2 if LOIN[0] else 4, 3 if LOIN[0] else 7, 1., 0, 0); m.t = (.84, .72, .58); tube(m, [(-4.42, 5.44, 0), (-2.0, 5.52, 0), (0, 5.50, 0), (2.2, 5.52, 0), (4.42, 5.44, 0)], .20, 7, 'chaume', g); m.t = (.5, .38, .28)
     for i in range(0 if LOIN[0] else 7): x = -3.9 + i * 1.15; [_tube(m, [(x + (s < 0), 5.18, -.36), (x + .5, 5.70, 0)], .03, 3, 'bois', g, bouts=False) for s in (-1, 1)]
     z = -PR - .27; v0 = len(m.V); m.t = VOLET; [planche(m, (-.40 + i * .245, 0, z + .06), (-.40 + i * .245, 1.93, z + .06), .23, .06, g, haut=(0, 0, 1)) for i in range(4)]; eclaire(m, v0, .6); m.t = (.52, .40, .30); planche(m, (-.75, 2.03, z), (.68, 2.03, z), .20, .16, g); [fenetre(m, u, .94, z + .02, g) for u in (-2.25, 1.95)]
     m.t = (1, 1, 1)
@@ -60,7 +69,7 @@ def premiere(m, g):
 
 
 def table(m, x, z, a, g):
-    m.t = (.98, .80, .60); R = rot([0, 1, 0], -a); w = lambda *q: np.array(q, float) @ R.T + [x, .02, z]
+    m.t = (.80, .65, .49); R = rot([0, 1, 0], -a); w = lambda *q: np.array(q, float) @ R.T + [x, .02, z]
     if not LOIN[0]:
         for k in (-.25, 0, .25): _planche(m, w(-.95, .74, k), w(.95, .74, k), .24, .05, g, seg=1)
         for e in (-.7, .7): _planche(m, w(e, 0, -.3), w(e, .72, .1), .09, .07, g, haut=R @ [1, 0, 0], seg=1); _planche(m, w(e, 0, .3), w(e, .72, -.1), .09, .07, g, haut=R @ [1, 0, 0], seg=1)
@@ -87,6 +96,7 @@ def pan(m, a, b, y0, y1, g, k, bois=(), te=CHAUX):
     for i, (u0, v0, u1, v1) in enumerate(bois[::2] if LOIN[0] else bois): k(.1 + .5 * i / len(bois)); m.t = tuple(np.array(BOIS) * g.uniform(.86, 1.14)); colombe(m, p(u0, v0), p(u1, v1), (n[0], 0, n[1]), g)
 
 
+poteaux = lambda *u: [(0, .03, 1, .03), (0, .97, 1, .97)] + [(q, 0, q, 1) for q in u]
 CADRE = lambda n: [(0, .03, 1, .03), (0, .97, 1, .97)] + [(i / n, 0, i / n, 1) for i in range(n + 1)]
 
 
@@ -104,21 +114,23 @@ def deux(m, g, e, n):
     # l'étage avance un peu sur la rue, porté par des bouts de poutre
     k = e(2); z = AZ0 - .16; m.t = BOIS
     for i in range(3 if LOIN[0] else 7): k(.05); x = AX0 + .12 + (AX1 - AX0 - .24) * i / (2 if LOIN[0] else 6); planche(m, (x, AS + .02, z - GD - .1), (x, AS + .02, AZ0 + .5), .15, .16, g)
-    d = [(.22, .05, .02, .95), (.78, .05, .98, .95)]; pan(m, (AX0 - .05, z), (AX1 + .05, z), AS + .1, AH + .05, g, k, CADRE(4) + d); pan(m, (AX1 + .05, z), (AX1 + .05, AZ1), AS + .1, AH + .05, g, k, CADRE(5)); pan(m, (AX0 - .05, AZ1), (AX0 - .05, z), AS + .1, AH + .05, g, k, CADRE(5) + [(.0, .05, .2, .95), (.8, .95, 1, .05)]); pan(m, (AX1 + .05, AZ1), (AX0 - .05, AZ1), AS + .1, AH + .05, g, k, CADRE(2))
+    d = [(.02, .36, .16, .05), (.98, .36, .84, .05), (.19, .05, .19, .38), (.81, .05, .81, .38)]; pan(m, (AX0 - .05, z), (AX1 + .05, z), AS + .1, AH + .05, g, k, poteaux(0, .385, .625, 1) + d); pan(m, (AX1 + .05, z), (AX1 + .05, AZ1), AS + .1, AH + .05, g, k, CADRE(5)); pan(m, (AX0 - .05, AZ1), (AX0 - .05, z), AS + .1, AH + .05, g, k, CADRE(5) + [(.0, .05, .2, .95), (.8, .95, 1, .05)]); pan(m, (AX1 + .05, AZ1), (AX0 - .05, AZ1), AS + .1, AH + .05, g, k, CADRE(2))
     k(.7); h = lambda x: AH + (AF - AH) * (1 - abs(x - AM) / (AX1 - AM + .05)) - .10; m.t = CHAUX
     for z_, s in ((z, 1), (AZ1, -1)):
         k(.7); m.t = CHAUX; chaux(m, [(AX0 - .05, AH, z_), (AX1 + .05, AH, z_), (AM, h(AM), z_)], [2, 1, 0] if s > 0 else [0, 1, 2], .8, .6)
-        for a, b in (((AM, AH), (AM, h(AM))), ((AM - 1.05, AH), (AM - 1.05, h(AM - 1.05))), ((AM + 1.05, AH), (AM + 1.05, h(AM + 1.05))), ((AM - 1.35, AH + 1.2), (AM + 1.35, AH + 1.2)))[:4 if s > 0 else 1]: k(.8); m.t = BOIS; colombe(m, (a[0], a[1], z_), (b[0], b[1], z_), (0, 0, -s), g)
+        for a, b in (((AM, AH + 1.0 if s > 0 else AH), (AM, h(AM))), ((AM - 1.05, AH), (AM - 1.05, h(AM - 1.05))), ((AM + 1.05, AH), (AM + 1.05, h(AM + 1.05))), ((AM - 1.35, AH + 1.2), (AM + 1.35, AH + 1.2)))[:4 if s > 0 else 1]: k(.8); m.t = BOIS; colombe(m, (a[0], a[1], z_), (b[0], b[1], z_), (0, 0, -s), g)
     # le toit
     k = e(3); zt, zb = z - .62, AZ1 + .38; m.t = PALE; k(.05)
     for z_ in (zt + .10, -1.6, 1.0) if not LOIN[0] else (zt + .10,): [planche(m, (AM + s * 2.72, AH - .22, z_), (AM, AF - .10, z_), .14, .15, g, haut=(0, 0, 1)) for s in (-1, 1)]
     if not LOIN[0]: m.t = (1.20, .92, .66); k(.1); eclairees(m, 4, .8); nappe(m, [(AX0, AH + .02, z), (AX1, AH + .02, z), (AX1, AH + .02, AZ1), (AX0, AH + .02, AZ1)], [[3, 2, 1, 0]], 'bois', [[(0, 0), (4, 0), (4, 6), (0, 6)]])
-    for s in (-1, 1): bardeaux(m, (AM + s * 2.78, AH - .28, zt), (AM + s * 2.78, AH - .28, zb), (AM, AF, zb), (AM, AF, zt), 10, 7, g, (.98, .82, .64), ordre=lambda u: k(.2 + .6 * u))
+    v0 = len(m.V)
+    for s in (-1, 1): bardeaux(m, (AM + s * 2.78, AH - .28, zt), (AM + s * 2.78, AH - .28, zb), (AM, AF, zb), (AM, AF, zt), 10, 7, g, VIEUX, ordre=lambda u: k(.2 + .6 * u))
+    eclaire(m, v0, .62)                                                            # le pan à l'ombre reste lisible
     k(.85); m.t = (.70, .56, .44); planche(m, (AM, AF + .05, zt - .04), (AM, AF + .05, zb + .04), .22, .08, g)
     k(.7); m.t = NEUVE; R = rangs([(4.9, AM - 1.15, 1.75, .46, .40), (8.05, AM - 1.15, 1.75, .40, .35)], .5); souche(m, R, g, lambda y, c: tuple(np.array(NEUVE) * g.uniform(.92, 1.05)), .40); k(.92); m.t = (.7, .7, .72); bloc(m, (AM - 1.15, 8.12, 1.75), (1.02, .13, .90), g, 'roche'); m.t = (.86, .52, .36); [tube(m, [(AM - 1.15 + s * .2, 8.15, 1.75), (AM - 1.15 + s * .2, 8.55, 1.75)], [.13, .10], 7, 'uni', g) for s in (-1, 1)]
     # la galerie : on y arrive par l'escalier, on y secoue les draps
-    k = e(4); zg = z - GD; fl = AS + .13; m.t = (.96, .78, .56)
-    for i in range(3 if LOIN[0] else 5): k(.05); q = z - GD * (i + .5) / (3 if LOIN[0] else 5); m.t = tuple(np.array((.96, .78, .56)) * g.uniform(.86, 1.1)); _planche(m, (AX0 - .12, fl, q), (AX1 + .12, fl, q), GD / (3 if LOIN[0] else 5) - .012, .06, g, seg=1)
+    k = e(4); zg = z - GD; fl = AS + .13; m.t = PALE
+    for i in range(3 if LOIN[0] else 5): k(.05); q = z - GD * (i + .5) / (3 if LOIN[0] else 5); m.t = tuple(np.array((.78, .64, .50)) * g.uniform(.86, 1.1)); _planche(m, (AX0 - .12, fl, q), (AX1 + .12, fl, q), GD / (3 if LOIN[0] else 5) - .012, .06, g, seg=1)
     xc, le = AX0 + .80, .46                                                        # l'escalier descend tout droit vers la place, entre deux poteaux ; la rampe s'ouvre devant lui
     m.t = (.74, .58, .42); [planche(m, (x, Y(x, zg) - .1, zg + .06), (x, fl + 1.0, zg + .06), .15, .15, g, haut=(1, 0, 0)) for x in (AX0 - .04, AM - .55, AX1 + .04)]
     k(.2); m.t = PALE; [planche(m, (a, fl + h_, zg + .06), (b, fl + h_, zg + .06), .09, .07, g) for a, b in ((AX0 - .04, xc - le), (xc + le, AX1 + .04)) for h_ in (.94, .14)]; [planche(m, (x, fl + .94, zg + .06), (x, fl + .94, z), .09, .07, g) for x in (AX0 - .04, AX1 + .04)]
@@ -147,11 +159,11 @@ def porche(m, g, e):
         nq = 2 * n; q = np.linspace(PX0, PX1 + .2, nq + 1); b = lambda x: 1.6 + (math.sqrt(max(0, 1 - ((x - xm) / (r + .2)) ** 2)) * (r + .2) if abs(x - xm) < r + .2 else 0.); zf = z - .28 * (1 if d else -1); k(.8); m.t = NEUVE
         nappe(m, [p for x in q for p in ((x, min(PS, b(x)), zf), (x, PS, zf))], [[2 * i + 1, 2 * i + 3, 2 * i + 2, 2 * i] for i in range(nq) if min(b(q[i]), b(q[i + 1])) < PS - .02], 'mur', [[(q[i], PS), (q[i + 1], PS), (q[i + 1], b(q[i + 1])), (q[i], b(q[i]))] for i in range(nq) if min(b(q[i]), b(q[i + 1])) < PS - .02])
     m.t = (.30, .24, .20); k(.9); nappe(m, [(PX0 + .3, PS - .02, PZ0 + .5), (PX1, PS - .02, PZ0 + .5), (PX1, PS - .02, PZ1 - .5), (PX0 + .3, PS - .02, PZ1 - .5)], [[0, 1, 2, 3]], 'bois')
-    k = e(2); z = PZ0 - .14; pan(m, (PX0 - .08, z), (PX1, z), PS, PH + .05, g, k, CADRE(4) + [(.03, .95, .22, .05), (.97, .95, .78, .05)]); pan(m, (PX0 - .08, PZ1), (PX0 - .08, z), PS, PH + .05, g, k, CADRE(3)); pan(m, (PX1, PZ1), (PX0 - .08, PZ1), PS, PH + .05, g, k, CADRE(2)); k(.8); fenetre(m, xm, PS + .5, z, g, .44, .80)
+    k = e(2); z = PZ0 - .14; pan(m, (PX0 - .08, z), (PX1, z), PS, PH + .05, g, k, poteaux(0, .27, .73, 1) + [(.03, .95, .24, .05), (.97, .95, .76, .05)]); pan(m, (PX0 - .08, PZ1), (PX0 - .08, z), PS, PH + .05, g, k, CADRE(3)); pan(m, (PX1, PZ1), (PX0 - .08, PZ1), PS, PH + .05, g, k, CADRE(2)); k(.8); fenetre(m, xm, PS + .5, z, g, .44, .80)
     zc = (PZ0 + PZ1) / 2 - .07; dz = (PZ1 - PZ0) / 2 + .07; m.t = CHAUX; k(.7); chaux(m, [(PX0 - .08, PH, zc - dz), (PX0 - .08, PH, zc + dz), (PX0 - .08, PF - .12, zc)], [0, 1, 2]); m.t = BOIS; planche(m, (PX0 - .11, PH, zc), (PX0 - .11, PF - .1, zc), .14, .1, g, haut=(1, 0, 0))
     k = e(3); k(.05); m.t = PALE; [planche(m, (x, PH - .25, zc + s * (dz + .42)), (x, PF - .08, zc), .13, .14, g, haut=(1, 0, 0)) for s in (-1, 1) for x in ((PX0 - .42,) if LOIN[0] else (PX0 - .42, xm - .5, xm + .9))]
     if not LOIN[0]: m.t = (1.20, .92, .66); eclairees(m, 4, .8); nappe(m, [(PX0, PH + .02, z), (PX1, PH + .02, z), (PX1, PH + .02, PZ1), (PX0, PH + .02, PZ1)], [[3, 2, 1, 0]], 'bois', [[(0, 0), (4, 0), (4, 4), (0, 4)]])
-    for s in (-1, 1): bardeaux(m, (PX0 - .50, PH - .30, zc + s * (dz + .48)), (PX1 + .15, PH - .30, zc + s * (dz + .48)), (PX1 + 1.35, PF, zc), (PX0 - .50, PF, zc), 9, 5, g, (.80, .74, .68), ordre=lambda u: k(.2 + .65 * u))
+    for s in (-1, 1): bardeaux(m, (PX0 - .50, PH - .30, zc + s * (dz + .48)), (PX1 + .15, PH - .30, zc + s * (dz + .48)), (PX1 + 1.35, PF, zc), (PX0 - .50, PF, zc), 9, 5, g, tuple(np.array(VIEUX) * .92), ordre=lambda u: k(.2 + .65 * u))
     k(.92); m.t = (.60, .50, .42); planche(m, (PX0 - .55, PF + .05, zc), (PX1 + 1.3, PF + .05, zc), .20, .08, g)
     # la charrette attend sous l'arc, ses brancards dehors
     k = e(4); k(.1); y = Y(xm, PZ0) + .62; m.t = (.90, .72, .54); z0, z1 = PZ0 - .55, PZ0 + 1.45; [_planche(m, (xm + u * .23, y, z0), (xm + u * .23, y, z1), .22, .05, g, seg=1) for u in (-2, -1, 0, 1, 2)]
@@ -189,11 +201,13 @@ def treille(m, g, k, k2):
     X, Z = (1.35, 4.55), (-6.0, -3.35); y = 2.46; k(.05); m.t = (.80, .64, .48); [perche(m, (x, Y(x, z) - .2, z), (x, y, z), .07, g, 5) for x in X for z in Z]; k(.35); [perche(m, (X[0] - .3, y + .04, z), (X[1] + .3, y + .04, z), .06, g, 5) for z in Z]
     for i in range(3 if LOIN[0] else 6): k(.55 + .05 * i); x = X[0] + (X[1] - X[0]) * i / (2 if LOIN[0] else 5); perche(m, (x, y + .13, Z[0] - .28), (x, y + .13, Z[1] + .28), .038, g, 4)
     m.t = (.46, .36, .28); k2(.05); [tube(m, [(x + .12, Y(x, z), z + .1), (x + .05, 1.2, z + .05), (x - .1 * s, y + .1, z), (x - .8 * s, y + .2, z + .3)], [.05, .04, .035, .02], 4, 'ecorce', g) for x, z, s in ((X[1], Z[1], 1), (X[0], Z[0], -1))]
-    r = np.random.default_rng(5); N = 19 if LOIN[0] else 130
+    r = np.random.default_rng(5); N = 19 if LOIN[0] else 146; X6 = [X[0] + (X[1] - X[0]) * i / 5 for i in range(6)]
     for i in range(N):                                                            # les feuilles pendent un peu, chacune pliée en deux : la lumière passe entre elles
-        x, z = r.uniform(X[0] - .35, X[1] + .35), r.uniform(Z[0] - .35, Z[1] + .35); t = bruit3(np.array([[x * .9, 3., z * .9]]), 3)[0] + r.uniform(-.25, .25); bord = min(abs(x - X[0]), abs(x - X[1]), abs(z - Z[0]), abs(z - Z[1])) < .3; k2(.15 + .6 * i / N); h = y + .16 + r.uniform(0, .16) - (.45 * r.uniform() if bord else 0); s = r.uniform(.15, .25) * (2.4 if LOIN[0] else 1); a = r.uniform(0, 6.3); u, v = np.array([math.cos(a), -.25, math.sin(a)]) * s, np.array([-math.sin(a), -.30, math.cos(a)]) * s; c = np.array([x, h, z]); v2 = v * [-1, 1, -1]
-        m.t = tuple(np.array((.22, .31, .12) if t < .10 else (.33, .36, .13) if t < .30 else (.50, .33, .13)) * r.uniform(.72, 1.22)); nappe(m, [c - u * .7, c + v, c + u * 1.2, c + v2], [[0, 1, 2], [0, 2, 3]], 'uni')
-    for i in range(0 if LOIN[0] else 9): k2(.85); x, z = r.uniform(*X), Z[0] - .12 + (i % 2) * r.uniform(0, 1.6); m.t = tuple(np.array((.20, .13, .26)) * r.uniform(.8, 1.3)); h = y - .02; nappe(m, [(x - .085, h, z), (x, h, z - .085), (x + .085, h, z), (x, h, z + .085), (x, h - .30, z)], [[0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]], 'uni')
+        x, z = X6[i % 6] + r.normal(0, .13), r.uniform(Z[0] - .40, Z[1] + .40)      # en guirlandes le long des lattes, le jour passe entre elles
+        if i % 4 == 0: x, z = r.uniform(X[0] - .35, X[1] + .35), (Z[0], Z[1])[i % 8 // 4] + r.normal(0, .12)
+        t = bruit3(np.array([[x * .9, 3., z * .9]]), 3)[0] + r.uniform(-.25, .25); bord = min(abs(x - X[0]), abs(x - X[1]), abs(z - Z[0]), abs(z - Z[1])) < .3; k2(.15 + .6 * i / N); h = y + .16 + r.uniform(0, .16) - (.45 * r.uniform() if bord else 0); s = r.uniform(.105, .175) * (3.2 if LOIN[0] else 1); a = r.uniform(0, 6.3); u, v = np.array([math.cos(a), -.25, math.sin(a)]) * s, np.array([-math.sin(a), -.30, math.cos(a)]) * s; c = np.array([x, h, z]); v2 = v * [-1, 1, -1]
+        m.t = tuple(np.array((.21, .28, .14) if t < .16 else (.31, .33, .16) if t < .34 else (.44, .29, .16)) * r.uniform(.72, 1.22)); nappe(m, [c - u * .7, c + v, c + u * 1.2, c + v2], [[0, 1, 2], [0, 2, 3]], 'uni'); b = len(m.V) - 4; m.T[b] = tuple(np.array(m.t) * .55); m.T[b + 2] = tuple(np.array(m.t) * 1.18)
+    for i in range(0 if LOIN[0] else 9): k2(.85); x, z = r.uniform(*X), Z[0] - .12 + (i % 2) * r.uniform(0, 1.6); m.t = tuple(np.array((.20, .13, .26)) * r.uniform(.8, 1.3)); h = y - .02; nappe(m, [(x - .065, h, z), (x, h, z - .065), (x + .065, h, z), (x, h, z + .065), (x, h - .21, z)], [[0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]], 'uni')
 
 
 def niveau(m, g, n):
