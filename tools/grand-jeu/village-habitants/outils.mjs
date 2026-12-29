@@ -7,7 +7,7 @@ export const PORTE = {
   tomaz: deux(["poutre_epaule", "epaule_R"]), odile: deux(["baton_route", "manche_R"], ["panier_pommes", "prise_L"]), sacha: deux(["lanterne", "prise_R"]), gil: { outil: [["rame", "manche_R"]], outil_marche: [["rame_epaule", "manche_R"]] }, anselme: deux(["canne_appui", "manche_R"], ["cahier", "poitrine"]),
   ruben: { ...deux(["perche", "manche_R"]), cor: [["cor", "manche_R"]], longue_vue: [["longue_vue", "manche_R"]], entailler: [["couteau", "manche_R"]] },
   solene: { ...deux(["panier_herbes", "prise_L"]), piler: [["pilon", "manche_R"]], verser: [["cruche", "manche_R"]], cueillir: [["serpe", "manche_R"], ["brins", "manche_L"]], bander: [["bande", "manche_L"]] },
-  basile: { ...deux(["plateau", "prise_L"]), tonneau: [["chope", "manche_L"]], remuer: [["cuillere", "manche_R"]], essuyer: [["chiffon", "prise_R"]], trancher: [["couteau_pain", "manche_R"]] },
+  basile: { ...deux(["plateau", "prise_L"]), tonneau: [["chope", "manche_L"]], remuer: [["cuillere", "manche_R"]], essuyer: [["chiffon", "prise_R"]], trancher: [["couteau_pain", "manche_R"]], enfourner: [["pelle_pain_pleine", "manche_R"]] },
   thais: { ...deux(["masse", "manche_R"], ["pince", "manche_L"]), forger: [["masse", "manche_R"], ["pince_fer", "manche_L"]], tremper: [["pince_fer", "manche_R"]], limer: [["lime", "manche_R"]], attiser: [["tisonnier", "manche_R"]] },
   cyprien: { ...deux(["rouleaux", "epaule_R"]), peser: [["balance", "prise_L"]], deplier: [["etoffe"]] },
   maia: { ...deux(["luth", "luth"]), luth_assis: [["luth", "luth"]], accorder: [["luth", "luth"]], flute: [["flute", "manche_R"]] },
@@ -135,6 +135,8 @@ export const modeles = (T) => {
     // la brosse du cheval : le dos dans la paume, les crins contre le poil (brosser)
     brosse: { pend: 1, f: (o) => { o.bloc(0, 0, 0.012, 0.175, 0.080, 0.022, BOIS).bloc(0, 0, 0.032, 0.162, 0.070, 0.020, [0.74, 0.62, 0.40]); return o.bloc(0, 0, -0.006, 0.050, 0.086, 0.008, [0.36, 0.22, 0.13]); } },
     chiffon: { pend: 1, f: (o) => { for (const [x, y, z, a, b, r] of [[0, -0.034, 0.02, 0.115, 0.014, 0.2], [0.055, -0.030, 0.055, 0.060, 0.018, 0.9], [-0.060, -0.030, 0.045, 0.055, 0.016, -0.7], [0.01, -0.028, -0.055, 0.075, 0.015, 0.1]]) S(o, [0.68, 0.64, 0.55], x, y, z, a, b, 0.055, r, 10, 6); return o.bloc(0.02, -0.037, 0.10, 0.17, 0.007, 0.05, [0.30, 0.38, 0.46], 0.15); } },
+    pelle_pain: { manche: 1, f: (o) => o.tige([0, -0.24, 0], [0, 0.96, 0], 0.015, CLAIR, 0.013).bloc(0, 1.13, 0, 0.27, 0.36, 0.016, CLAIR) },
+    pelle_pain_pleine: { manche: 1, f: (o) => o.tige([0, -0.24, 0], [0, 0.96, 0], 0.015, CLAIR, 0.013).bloc(0, 1.13, 0, 0.27, 0.36, 0.016, CLAIR).pousse(new T.SphereGeometry(1, 12, 8), [0.74, 0.62, 0.43], new T.Matrix4().makeScale(0.115, 0.115, 0.060).setPosition(0, 1.12, 0.045)) },
     couteau_pain: { manche: 1, f: (o) => o.tige([0, -0.060, 0], [0, 0.060, 0], 0.013, BOIS, 0.012).bloc(0, 0.066, 0, 0.018, 0.012, 0.032, FER).bloc(0, 0.185, -0.006, 0.004, 0.235, 0.032, ACIER) },
     plateau: { pend: 1, f: (o) => { o.tige([0.01, 0.036, 0.02], [0.01, 0.050, 0.02], 0.185, BOIS, 0.190, 20); anneau(o, 0.01, 0.054, 0.02, 0.187, 0.009, CLAIR, 20); chope(o, -0.075, 0.050, 0.075, 2.4); chope(o, 0.095, 0.050, 0.080, 0.5); chope(o, 0.03, 0.050, -0.085, -1.2); return miche(o, -0.085, 0.088, -0.045, 0.7, 0.62); } },
     // --- Thaïs

@@ -1,6 +1,6 @@
 # Bâtiments du village vu de haut
 
-Au format demandé par la session du jeu (29/12/2026). Aperçus dans le vrai village : `apercu/<nom>.webp` (ruine, niveau 1, chantier du 2, niveau 2, chantier du 3, niveau 3, toit percé, puis refait ou un second trou).
+Au format demandé par la session du jeu (29/12/2026). Aperçus dans le vrai village : `apercu/<nom>.webp` (ruine, niveau 1, chantier du 2, niveau 2, chantier du 3, niveau 3, toit percé, puis refait ou un second trou ; auberge et tour : à partir du chantier du 2).
 
 - `<nom>-0.glb` : la ruine. `-1` à `-3` : une forme entière par niveau. Écrits par `ecrire()` du village, même `_M`, compressés de la même façon.
 - `<nom>.mjs` : ce que le jeu doit savoir. `LIEUX`, `GESTE` (quand le geste ne porte pas le nom du lieu), `CONTACT`, `pieces(f)`, `FEU`, `FUMEE`, `ETAPES`, `TROU`, `REPARER`. Ils importent `places.mjs`, sauf la forge ; aucune autre dépendance.
@@ -31,6 +31,17 @@ Au format demandé par la session du jeu (29/12/2026). Aperçus dans le vrai vil
 | infirmerie-1 | 2 139 | 486 | 39 Ko |
 | infirmerie-2 | 3 575 | 975 | 70 Ko |
 | infirmerie-3 | 4 908 | 1 271 | 93 Ko |
+| auberge-2 | 3 541 | 1 045 | 57 Ko |
+| auberge-3 | 4 991 | 1 485 | 86 Ko |
+| tour-2 | 2 304 | 792 | 42 Ko |
+| tour-3 | 3 011 | 1 086 | 57 Ko |
+| four-0 | 241 | 183 | 8 Ko |
+| four-1 | 1 124 | 419 | 22 Ko |
+| moulin-0 | 366 | 123 | 11 Ko |
+| moulin-1 | 1 259 | 359 | 23 Ko |
+| moulin-ailes | 716 | 100 | 7 Ko |
+| scene-0 | 318 | 154 | 9 Ko |
+| scene-1 | 1 082 | 323 | 18 Ko |
 
 ## La forge
 
@@ -96,6 +107,32 @@ Au nord du puits, tourné vers la place : x 7,6 ; z 14,2 ; angle 0,1 ; base 0,07
 
 - `peser`, `compter` et `auner` se font au même comptoir : montrer `pieces` ou `etoffe` à la place de `poids`.
 - L'arbre en (12,8 ; 11,6) cache la fontaine : le déplacer aiderait. Les aperçus sont pris sans lui.
+
+## L'auberge, niveaux 2 et 3
+
+Les niveaux 0 et 1 restent ceux du village.
+
+1. Niveau 2 : une aile à colombages, blanche, un étage, une galerie de bois et son escalier ; deux tables dehors.
+2. Niveau 3 : une seconde aile sur un passage voûté, un clocheton de bardeaux, une treille au-dessus des tables, une charrette et ses tonneaux.
+
+- Les volets : `VOLETS` donne les couleurs, `repeindre(objet, "ocre")` change celles d'un bâtiment déjà chargé. Essayé sur les niveaux 2 et 3 seulement.
+- À retirer du décor : la clôture de (-15,0 ; 2,2) à (-18,2 ; 9,8), au pied de l'escalier, et les arbres en (-16,2 ; 6,6) et (-21,6 ; 12,2). Les aperçus sont pris sans eux.
+
+## La tour, niveaux 2 et 3
+
+1. Niveau 2 : une chambre de guet en bois sur la vieille pierre, un balcon devant, une cloche.
+2. Niveau 3 : le balcon fait le tour, une seconde chambre de pierre, un feu sous un petit toit, une poulie.
+
+- Le guetteur se tient au balcon, pas sous le toit : la caméra le voit d'en haut. Ses pieds sont à la hauteur absolue `y` 6,065.
+
+## Le four, le moulin, la petite scène
+
+Une ruine et un seul niveau, en deux journées. Aperçu commun : `apercu/four-moulin-scene.webp`.
+
+- Four : une coupole de terre sur un socle de pierre, une planche à pain. Geste de Basile : `enfourner`. `CONTACT` dit quand passer de la pelle chargée à la pelle vide.
+- Moulin : les ailes sont un fichier à part, `moulin-ailes.glb`, à poser à `AILES` et à tourner autour de z avec `angle(t, vent)`. Pour la vague, qu'elles ralentissent : ne pas les arrêter net.
+- Petite scène : un plancher rond, un rideau rayé, un soleil de bois. Pas de toit : la caméra voit ceux qui jouent. `LIEUX` pour Maïa ou un conteur, `BANCS` pour quatre personnes. Le billot est dans le bâtiment.
+- `BANCS[i].siege` est la hauteur du banc ; les pieds restent au sol.
 
 ## L'arbre à souvenirs
 

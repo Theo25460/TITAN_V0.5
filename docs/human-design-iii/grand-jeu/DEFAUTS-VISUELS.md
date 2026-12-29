@@ -162,4 +162,7 @@ Une image pour une image, mêmes noms, mêmes tailles ; l'ancienne reste en plac
 | Arbre à souvenirs | aucun arbre avant ; écorce grosse pendant la plongée, creux timide de jour | retouché | le feuillage est fait de cartes, visibles de tout près ; une bosse d'écorce garde une arête nette près du creux pendant la plongée | 80d0da8ef |
 | Cerf du brouillard | dans le jeu : facettes, jambes en pointe, pas de sabots | premier rendu | le ventre montre ses facettes de tout près | 0b299abf9 |
 | Chien de berger du brouillard | dans le jeu : un jouet | premier rendu | les mèches du poitrail se lisent comme des triangles de tout près | 0b299abf9 |
-| Personne voûtée du brouillard | dans le jeu : un cône | premier rendu | regard terne de près, bord de cape déchiqueté, un pli fin sur la joue | |
+| Personne voûtée du brouillard | dans le jeu : un cône | premier rendu | regard terne de près, bord de cape déchiqueté, un pli fin sur la joue | 0b1e0449f |
+| Auberge, niveaux 2 et 3 | aucun modèle avant | premier rendu | les tuiles côté gauche sont dans l'ombre une grande partie du jour ; une clôture et deux arbres du décor à retirer | |
+| Tour, niveaux 2 et 3 | aucun modèle avant ; guetteur caché sous le toit au premier essai | premier rendu | le haut sort de l'image de près | |
+| Four, moulin, petite scène | aucun modèle avant | premier rendu | le blanc du moulin est uni de près ; les ailes ne sont pas encore essayées dans le vent du jeu | |

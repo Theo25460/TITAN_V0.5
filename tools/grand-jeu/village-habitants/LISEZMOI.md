@@ -37,7 +37,7 @@ Seize personnes : Isaure, Joren, Marthe, Lison, Tomaz, Odile, Sacha, Gil, Anselm
 |---|---|
 | Ruben, guetteur | `cor`, `longue_vue`, `chauffer` (brasero), `entailler` (poteau) |
 | Solène, guérisseuse | `piler`, `verser` (table), `cueillir` (massif), `bander` |
-| Basile, aubergiste | `tonneau`, `remuer` (marmite), `essuyer`, `trancher` (table) |
+| Basile, aubergiste | `tonneau`, `remuer` (marmite), `essuyer`, `trancher` (table), `enfourner` (au four du village : la pelle est chargée de 0,45 s à 2,92 s, vide le reste du temps, `pelle_pain`) |
 | Thaïs, forgeronne | `forger` (enclume), `tremper` (cuve), `limer` (étau), `attiser` (foyer) |
 | Cyprien, marchand d'étoffes | `peser`, `auner`, `compter` (étal), `deplier` |
 | Maïa, musicienne | `luth_assis`, `flute`, `tambour`, `accorder` |

@@ -338,6 +338,25 @@ def remuer(c, t, al, qui=''):
     return saisir(c, p, 'R', qui, fond, u, (.55, .05, 1), (-1, -.45, -.3), (0, -.63, 0))
 
 
+# la pelle à pain : le bout, la main gauche le long du manche (mesurée depuis le bout), le tour du buste, le penché
+PELLE = Voie((.00, (1.20, .85, .94), 1.02, 37, 15), (.05, (1.335, .82, 1.00), 1.04, 41, 19), (.10, (1.335, .875, 1.00), 1.04, 41, 18), (.27, (.02, 1.02, 1.00), .74, 0, 4), (.31, (.0, .985, 1.00), .74, -2, 5),
+             (.43, (.0, .918, 1.48), .98, 3, 17), (.455, (.0, .905, 1.49), .98, 3, 18), (.49, (.0, .915, 1.24), .88, -2, 8), (.58, (-.02, 1.0, .98), .74, -6, 2), (.72, (-.02, 1.02, .97), .74, -4, 3), (.92, (1.10, .93, .92), 1.02, 34, 13))
+
+
+def enfourner(c, t, al, qui=''):
+    """La pelle glisse sous un pâton de la planche, tourne vers le four, entre d'un long mouvement du dos et ressort d'un coup sec : le pain reste. Il se penche pour voir s'il cuit."""
+    q = PELLE(t)
+    m, a, tour, dos = q[:3], q[3], q[4], q[5]
+    voir = doux((t - .57) / .06) * (1 - doux((t - .72) / .08))
+    p = corps(c, qui, dos=dos + 9 * voir, tete=16 + 8 * voir - 4 * (tour > 20), cote=10 * doux((t - .02) / .04) * (1 - doux((t - .12) / .06)), tourne=tour, bas=.02 + .05 * voir, avance=.02 + .004 * (dos - 10), ecart=.17, pas=.20)
+    L_ = 1.30
+    epaule = rot(Z, tour) @ np.array([-.20, 0, 0])                                 # la main droite part de la hanche, du côté où le buste se tourne
+    butee = np.array([epaule[0], 1.03, -epaule[1]])
+    u = uni(np.array([m[0] - butee[0], (m[1] - butee[1]) * .9, m[2] - butee[2]]))
+    saisir(c, p, 'R', qui, m, u, (.18, -1, .10), (-1, -.15, -.6), (0, L_, 0))
+    return saisir(c, p, 'L', qui, m - u * a, u, (-1, -.15, .1), (.8, -.7, .1), (0, 0, 0))
+
+
 def essuyer(c, t, al, qui=''):
     """Le torchon fait de grands ronds sur la table ; l'autre main s'appuie."""
     a = TAU * t * 2
@@ -783,7 +802,7 @@ COMMUNS = dict(ciel=(ciel, 5.0), ciel_assis=(ciel_assis, 5.0))
 METIERS = dict(joren=dict(brosser=(brosser, 2.8), brosser_ane=(brosser_ane, 2.8)),
                ruben=dict(cor=(cor, 5.0), longue_vue=(longue_vue, 7.0), chauffer=(chauffer, 4.6), entailler=(entailler, 3.6)),
                solene=dict(piler=(piler, 2.8), verser=(verser, 5.0), cueillir=(cueillir, 3.6), bander=(bander, 2.4)),
-               basile=dict(tonneau=(tonneau, 6.4), remuer=(remuer, 4.0), essuyer=(essuyer, 2.6), trancher=(trancher, 3.4)),
+               basile=dict(tonneau=(tonneau, 6.4), remuer=(remuer, 4.0), essuyer=(essuyer, 2.6), trancher=(trancher, 3.4), enfourner=(enfourner, 6.4)),
                thais=dict(forger=(forger, 1.4), tremper=(tremper, 5.0), limer=(limer, 3.0), attiser=(attiser, 4.0)),
                cyprien=dict(peser=(peser, 5.4), auner=(auner, 4.4), compter=(compter, 3.4), deplier=(deplier, 5.0)),
                nine=dict(papillon=(papillon, .7), sauter=(sauter, 2.2), cloche_pied=(cloche_pied, .72), palets=(palets, 4.4), fleurs=(fleurs, 3.4), imiter=(imiter, 1.0), ecouter=(ecouter, 6.0), assis=(assise, 4.2), raconte=(raconte_petite, 3.4), caresser=(caresser, 2.2)),
