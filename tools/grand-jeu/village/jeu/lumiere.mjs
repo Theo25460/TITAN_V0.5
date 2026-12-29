@@ -68,11 +68,12 @@ void main(){
   vec4 P = modelMatrix * vec4(position, 1.); P.y = poser(P.xyz, _m, uPose); vP = P.xyz; vN = mat3(modelMatrix) * normal; vU = uv * 24.;
 #endif
   vT = vec4(_t.rgb * 2., _t.a); vM = int(_m.x * 16. + .5); gl_Position = projectionMatrix * viewMatrix * P; }`;
-const DECOR_F = /* glsl */ `uniform sampler2D uMur, uBois, uRoche, uEcorce, uChaume, uToile, uMurR, uBoisR; uniform float uPose; varying vec2 vU; varying vec3 vN; varying vec4 vT; flat varying int vM;
+const DECOR_F = /* glsl */ `uniform sampler2D uMur, uBois, uRoche, uEcorce, uChaume, uToile, uMurR, uBoisR; uniform float uPose; uniform vec2 uVoile; varying vec2 vU; varying vec3 vN; varying vec4 vT; flat varying int vM;   // uVoile : à partir de quelle hauteur il s'efface, et de combien
 #ifdef TROU
 uniform vec4 uTrou; uniform vec2 uRefait;                                                      // le trou d'un toit : son milieu, sa taille ; ce qui est déjà refait (0 à 1) ; refait avec les moyens du bord (1)
 #endif
 void main(){
+  if (uVoile.y > 0. && vP.y > uVoile.x && fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584)))) < uVoile.y) discard;
 #ifdef TROU
   float dansTrou = 0.; { vec3 q = (vP - uTrou.xyz) * vec3(1., .85, 1.); float b = textureLod(uBruit, vP.xz * .23 + vP.y * .11, 0.).r * .7 + textureLod(uBruit, vP.xz * .71, 0.).r * .3; dansTrou = 1. - step(uTrou.w * (.62 + .76 * b), length(q)); vec2 c = floor(vP.xz * vec2(2.1, 2.6) + vP.y * .3); if (vM != 0 && vM != 2 && dansTrou > .5 && fract(sin(dot(c, vec2(12.9, 78.2))) * 437.5) * .96 + .02 > uRefait.x) discard; }
 #endif
@@ -105,7 +106,7 @@ void main(){
   gl_FragColor = vec4(finir(alb * L), 1.);
 }`;
 export const choses = (im, uPieces) => decor(im, u(1), true, null, { uPieces });
-export function decor(im, uPose = u(1), relief = false, trou = null, plus = null) { return matiere(DECOR_V, DECOR_F, { uMur: u(im.mur), uBois: u(im.bois), uRoche: u(im.roche), uEcorce: u(im.ecorce), uChaume: u(im.chaume), uToile: u(im.toile), uMurR: u(im.murR), uBoisR: u(im.boisR), uPose, ...trou, ...plus }, { ...(plus ? { CHOSES: 1 } : {}), ...(relief ? { RELIEF: 1 } : {}), ...(trou ? { TROU: 1 } : {}) }, { side: T.DoubleSide }); }
+export function decor(im, uPose = u(1), relief = false, trou = null, plus = null) { return matiere(DECOR_V, DECOR_F, { uMur: u(im.mur), uBois: u(im.bois), uRoche: u(im.roche), uEcorce: u(im.ecorce), uChaume: u(im.chaume), uToile: u(im.toile), uMurR: u(im.murR), uBoisR: u(im.boisR), uPose, uVoile: u(new T.Vector2(0, 0)), ...trou, ...plus }, { ...(plus ? { CHOSES: 1 } : {}), ...(relief ? { RELIEF: 1 } : {}), ...(trou ? { TROU: 1 } : {}) }, { side: T.DoubleSide }); }
 
 // ---------------------------------------------------------------- le sol
 const SOL_F = /* glsl */ `uniform sampler2D uHerbe, uTerre, uChemin, uTombees; varying vec3 vN;
@@ -123,7 +124,7 @@ void main(){
   float nu = max(c.r, c.g * .95), roc = smoothstep(.80, .62, n.y), v = nu + (.42 - h.a) * .42 + (b1.z - .5) * .34 + (b2.z - .5) * .20, wp = smoothstep(.36, .47, v), use = smoothstep(.02, .46, nu + (b1.z - .5) * .30) * (1. - wp); vec4 b = vec4(.2), g = vec4(.2, .2, .2, .5); if (wp + roc > .004) { b = lire(uTerre, p, 2.7, fin); g = lire(uChemin, p, 2.3, fin); }                      // chaque matière n'est lue que là où elle se voit
   float coeur = smoothstep(.52, .95, c.r + (g.a - .5) * .35), ourlet = wp * smoothstep(.66, .38, v);
   // de loin le grain s'efface ; près des chemins, de la place et par grandes taches, l'herbe est rase et calme
-  float loin = smoothstep(-6.7, -4.7, fin), calme = clamp(smoothstep(.02, .30, textureLod(uCarte, clamp(q, .02, .98) * vec2(1., .5), 4.6).r) * .8 + smoothstep(.46, .60, textureLod(uBruit, p.yx * .027 + .7, 1.).g) * .7, 0., 1.) * (1. - smoothstep(.10, .5, c.b)), grain = (1. - .62 * loin) * (1. - .52 * calme); vec3 gz = mix(vec3(.41, .42, .33), h.rgb, grain); float hh = mix(.52, h.a, grain);
+  float loin = smoothstep(-6.7, -4.7, fin), calme = clamp(smoothstep(.02, .30, textureLod(uCarte, clamp(q, .02, .98) * vec2(1., .5), 4.6).r) * .8 + smoothstep(.46, .60, textureLod(uBruit, p.yx * .027 + .7, 1.).g) * .7, 0., 1.) * (1. - smoothstep(.10, .5, c.b)), grain = (.86 - .52 * loin) * (1. - .52 * calme); vec3 gz = mix(vec3(.41, .42, .33), h.rgb, grain); float hh = mix(.52, h.a, grain);
   vec3 her = pre(p) * (gz * 2.05 + .16) * (.80 + .40 * hh) * mix(vec3(1.), vec3(1.06, 1.02, 1.0), calme); her = mix(her, vec3(.150, .118, .056) * (.42 + 1.35 * dot(h.rgb, vec3(.4))), use * .72);
   float rive = smoothstep(1.15, .28, vP.y - uEau + (b1.x - .5) * .35), caillou = smoothstep(.55, .80, g.a);
   vec3 ter = b.rgb * vec3(1.95, 1.60, 1.18) * (.74 + .5 * gr), che = g.rgb * vec3(1.86, 1.62, 1.31) * (.82 + .36 * gr); vec3 nue = mix(ter, che, max(coeur, caillou * .8)); nue = mix(nue, g.rgb * vec3(1.80, 1.72, 1.55), rive * .9); nue *= mix(vec3(1.), vec3(.60, .53, .48) * (1. + .16 * cos(rang) + .34 * sin(rang)), jar); nue *= 1. - .52 * ourlet;                     // au bord, l'herbe fait de l'ombre à la terre

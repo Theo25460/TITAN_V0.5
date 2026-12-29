@@ -1,7 +1,9 @@
 // Les ombres d'une vague : elles sortent du brouillard par petits groupes (groupes.mjs), s'arrêtent face au village, et le faisceau de la tour les touche une à une. Le compte est fait d'avance (vagues.mjs) : ce que la phrase du début annonce arrive toujours.
 import { hasard } from "./lieu.mjs"; import { PIEGES } from "./pieges.mjs"; import { PASSAGES, BORD, BANDES, TOUR, COURSE, groupes, places } from "./groupes.mjs";
 // leur allure en mètres par seconde, la longueur d'un pas complet, la hauteur visée par le faisceau
-const FORMES = { cerf: { v: 1.55, l: 2.4, h: 1.5 }, porteur: { v: 1.30, l: 1.6, h: 1.4 }, voutee: { v: 1.18, l: 1.5, h: 1.1 }, chien: { v: 1.95, l: 1.7, h: 0.8 } };
+const FORMES = { cerf: { v: 1.55, l: 2.4, h: 1.5 }, porteur: { v: 1.30, l: 1.6, h: 1.4 }, voutee: { v: 1.18, l: 1.03, h: 1.1 }, chien: { v: 1.95, l: 1.36, h: 0.8 } };
+// le pied ne glisse pas ; mais celle qui se presse allonge le pas au lieu de trottiner
+const marche = (q, f, d, dt) => { const l = f.l * q.taille; q.pas += Math.min(d / l, 1.65 * dt); };
 const borne = (a) => Math.atan2(Math.sin(a), Math.cos(a)), lisse = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export class Horde {
   constructor(ombres, ch, lampes) { this.o = ombres; this.ch = ch; this.lampes = lampes; this.L = []; }
@@ -39,14 +41,17 @@ export class Horde {
       const q = o.q; if (o.grande) continue; o.t += dt; if (o.t < 0 || o.etat === "fini") continue; q.presence = Math.min(1, q.presence + dt / 1.1);
       // touchée : ses couleurs reviennent, elle lève la tête, fait demi-tour, et s'en va dans le brouillard d'où elle vient
       if (o.pris) {
-        o.pris += dt; q.couleur = lisse(0, 0.35, o.pris); q.brume = lisse(1.1, 2.1, o.pris); const va = o.pris > 0.65 ? 1 : 0, k = Math.min(1, dt * 4), l = va * 1.5 * lisse(0.65, 1.3, o.pris); q.cap += va * Math.sign(borne(-q.cap) || 1) * Math.min(Math.abs(borne(-q.cap)), dt * 3.4); q.ampleur += (Math.min(1, l) - q.ampleur) * k;
-        const [sx, sz] = this.ecart(o, 1.5), x = q.x + (Math.sin(q.cap) * l + sx) * dt, z = q.z + (Math.cos(q.cap) * l + sz) * dt; if (!this.ch.ferme(x, z)) { q.x = x; q.z = z; q.pas += (l * dt) / (o.f.l * q.taille); q.y += (this.ch.sol(x, z) - q.y) * Math.min(1, dt * 8); } if (q.brume >= 1) o.etat = "fini"; continue;
+        o.pris += dt; q.couleur = lisse(0, 0.35, o.pris); q.brume = lisse(1.35, 2.35, o.pris); q.leve = Math.min(0.999, o.pris / 1.5); const va = o.pris > 0.9 ? 1 : 0, k = Math.min(1, dt * 4), l = va * 1.5 * lisse(0.9, 1.5, o.pris); q.cap += va * Math.sign(borne(-q.cap) || 1) * Math.min(Math.abs(borne(-q.cap)), dt * 3.4); q.ampleur += (Math.min(1, l) - q.ampleur) * k;
+        const [sx, sz] = this.ecart(o, 1.5), x = q.x + (Math.sin(q.cap) * l + sx) * dt, z = q.z + (Math.cos(q.cap) * l + sz) * dt; if (!this.ch.ferme(x, z)) { q.x = x; q.z = z; marche(q, o.f, l * dt, dt); q.y += (this.ch.sol(x, z) - q.y) * Math.min(1, dt * 8); } if (q.brume >= 1) o.etat = "fini"; continue;
       }
       if (o.etat === "agit") { o.te += dt; q.ampleur *= Math.exp(-dt * 4); if (!o.fait && o.te > 0.4) { o.fait = 1; o.fin.quoi(q); } q.brume = lisse(0.55, 1.5, o.te); q.y += dt * 0.55 * q.brume; if (q.brume >= 1) o.etat = "fini"; continue; }
       this.marcher(o, dt); if (!o.arrive || o.P.length) { o.la = 0; continue; } o.la = (o.la || 0) + dt;
       if (o.fin) { if (o.la > 0.45 && jeu.peutAgir(o.fin)) { o.etat = "agit"; o.te = 0; } } else if (o.piege && o.la > 0.5) { o.pris = 0.001; jeu.touchee(o); }
     }
+    this.decoller(dt);
   }
+  // deux ombres ne se touchent pas : si l'une arrive sur l'autre malgré tout, elles s'écartent d'un pas
+  decoller(dt) { const L = this.L.filter((o) => !o.grande && o.t > 0 && o.etat !== "fini" && o.q.brume < 0.6), fixe = (o) => o.etat !== "vient"; L.forEach((a, i) => L.slice(i + 1).forEach((b) => { const dx = a.q.x - b.q.x, dz = a.q.z - b.q.z, d = Math.hypot(dx, dz) || 0.01; if (d > 1 || (fixe(a) && fixe(b))) return; const l = Math.min(1 - d, dt * 2.4) * (fixe(a) || fixe(b) ? 1 : 0.5); for (const [o, s] of [[a, 1], [b, -1]]) { const x = o.q.x + (dx / d) * l * s, z = o.q.z + (dz / d) * l * s; if (!fixe(o) && !this.ch.ferme(x, z)) { o.q.x = x; o.q.z = z; } } })); }
   // jamais les unes dans les autres
   ecart(o, R) { let sx = 0, sz = 0; const q = o.q; for (const p of this.L) { if (p === o || p.t < 0 || p.q.brume >= 1) continue; const dx = q.x - p.q.x, dz = q.z - p.q.z, d = Math.hypot(dx, dz) || 0.01, r = p.grande ? 3.6 : R; if (d < r) { sx += (dx / d) * (r - d); sz += (dz / d) * (r - d); } } return [sx, sz]; }
   marcher(o, dt) {
@@ -63,9 +68,9 @@ export class Horde {
     o.v += (v - o.v) * Math.min(1, dt * 3); const [sx, sz] = this.ecart(o, o.fin ? 2 : 1.7);
     // elle tourne autour d'un point ou bute contre une barque : elle reprend un chemin d'où elle est, et le suit tout droit sans se laisser pousser
     if (o.sur > 1.2 && o.R.length && !o.droit) { o.droit = true; if (!this.ch.ferme(q.x, q.z)) o.R = this.ch.aller(q.x, q.z, ...o.R.at(-1)); if (!o.R.length) return; }
-    if (o.droit && o.R.length) { const [a, b] = o.R[0], l = Math.hypot(a - q.x, b - q.z) || 1, m = f.v * o.vif * (o.fin ? 0.95 : 0.8), k = Math.min(m, l / Math.max(dt, 1e-3)) * dt; o.v = Math.min(o.v, m); q.cap += borne(Math.atan2(a - q.x, b - q.z) - q.cap) * Math.min(1, dt * 4); const X = q.x + ((a - q.x) / l) * k, Z = q.z + ((b - q.z) / l) * k, F = (x, z) => this.ch.ferme(x, z); const cale = (v) => Math.max(-k, Math.min(k, v)), E = F(X, Z) && !F(q.x, q.z) && [[q.x + cale(a - q.x), q.z], [q.x, q.z + cale(b - q.z)]].find((e) => !F(...e) && Math.abs(e[0] - q.x) + Math.abs(e[1] - q.z) > k * 0.4); [q.x, q.z] = E || [X, Z]; q.pas += k / (f.l * q.taille); q.y += (this.ch.sol(q.x, q.z) - q.y) * Math.min(1, dt * 8); q.ampleur += (0.9 - q.ampleur) * Math.min(1, dt * 4); return; }
+    if (o.droit && o.R.length) { const [a, b] = o.R[0], l = Math.hypot(a - q.x, b - q.z) || 1, m = f.v * o.vif * (o.fin ? 0.95 : 0.8), k = Math.min(m, l / Math.max(dt, 1e-3)) * dt; o.v = Math.min(o.v, m); q.cap += borne(Math.atan2(a - q.x, b - q.z) - q.cap) * Math.min(1, dt * 4); const X = q.x + ((a - q.x) / l) * k, Z = q.z + ((b - q.z) / l) * k, F = (x, z) => this.ch.ferme(x, z); const cale = (v) => Math.max(-k, Math.min(k, v)), E = F(X, Z) && !F(q.x, q.z) && [[q.x + cale(a - q.x), q.z], [q.x, q.z + cale(b - q.z)]].find((e) => !F(...e) && Math.abs(e[0] - q.x) + Math.abs(e[1] - q.z) > k * 0.4); [q.x, q.z] = E || [X, Z]; marche(q, f, k, dt); q.y += (this.ch.sol(q.x, q.z) - q.y) * Math.min(1, dt * 8); q.ampleur += (0.9 - q.ampleur) * Math.min(1, dt * 4); return; }
     let x = q.x + (Math.sin(q.cap) * o.v + sx * 0.7) * dt, z = q.z + (Math.cos(q.cap) * o.v + sz * 0.7) * dt; if (this.ch.ferme(x, z) && !this.ch.ferme(q.x, q.z)) { const [a, b] = o.R[0] || [q.x, q.z], l = Math.hypot(a - q.x, b - q.z) || 1, E = [[q.x + ((a - q.x) / l) * o.v * dt, q.z + ((b - q.z) / l) * o.v * dt], [x, q.z], [q.x, z]].find((e) => !this.ch.ferme(...e)) || [q.x, q.z]; [x, z] = E; }
-    q.pas += (Math.hypot(x - q.x, z - q.z) / (f.l * q.taille)) ; q.x = x; q.z = z; q.y += (this.ch.sol(x, z) - q.y) * Math.min(1, dt * 8); q.ampleur += (Math.min(1, o.v / 0.9) - q.ampleur) * Math.min(1, dt * 4);
+    marche(q, f, Math.hypot(x - q.x, z - q.z), dt); q.x = x; q.z = z; q.y += (this.ch.sol(x, z) - q.y) * Math.min(1, dt * 8); q.ampleur += (Math.min(1, o.v / 0.9) - q.ampleur) * Math.min(1, dt * 4);
   }
 }
 // La tour : un ou deux faisceaux qui balaient, s'arrêtent sur une ombre, puis passent à la suivante
