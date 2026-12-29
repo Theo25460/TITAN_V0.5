@@ -37,8 +37,10 @@
       Un ruban droit ne se prend pas pour un parcours : sans tracé, on n'en montre aucun. `reperes` : où écrire quoi, en parts de la boîte. */
   function distance(km, L, boite) {
     const H = Math.min(boite, Math.round(L > 500 ? 116 : 100)), a = 26, b = L - 26, y = Math.round(H * .4), large = (b - a) / km;
-    const unite = pas(km, km < 3 ? [.1, .5] : [1, 2, 5, 10, 20, 50, 100], 45), ecrit = (km < 3 ? [.5, 1] : [1, 5, 10, 20, 50, 100, 200, 500]).find((p) => p * large >= 58) || 500;
+    const unite = pas(km, km < 3 ? [.1, .5] : [1, 2, 5, 10, 20, 50, 100], 45);
     const marques = (p, fin) => Array.from({ length: Math.floor(km / p + 1e-6) }, (_, i) => (i + 1) * p).filter((k) => (km - k) * large > fin);
+    // Trois nombres au plus : les points disent déjà chaque kilomètre.
+    const larges = (km < 3 ? [.5, 1] : [1, 2, 5, 10, 20, 50, 100, 200, 500]).filter((p) => p * large >= 58), ecrit = larges.find((p) => { const n = marques(p, 14).length; return n > 0 && n < 4; }) || larges[0] || 500;
     const points = marques(unite, 14).map((k) => ({ d: rond(a + k * large, y, Math.min(2.4, unite * large * .22)), plein: "fond" }));
     return { genre: "distance", fond: "terrain", H, compte: r1(km), unite, reperes: marques(ecrit, 14).map((k) => ({ x: (a + k * large) / L, y: (y + 16) / H, km: r1(k) })),
       formes: [trace(`M${a} ${y}H${b}`, "fond", 13), trace(`M${a} ${y}H${b}`, "trace", 8), ...points, ...bouts([a, y], [b, y])] };
