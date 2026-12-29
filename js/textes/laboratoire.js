@@ -117,7 +117,7 @@
       semaines_notees: { un: "Encore {n} semaine notée pour conclure.", plusieurs: "Encore {n} semaines notées pour conclure." },
       type: "Le type de séance n’est pas noté.", mesures: "Aucune séance n’a ces deux mesures.", deux_groupes: "Il faut deux groupes d’au moins {n} séances.",
     },
-    action: { accord: "Donner mon accord", lire: { un: "Lire {n} sortie", plusieurs: "Lire {n} sorties" }, noter: "Noter une séance", planning: "Ouvrir le Planning", arreter: "Arrêter" },
+    action: { accord: "Donner mon accord", lire: { un: "Lire {n} sortie", plusieurs: "Lire {n} sorties" }, noter: "Nouvelle séance", planning: "Ouvrir le Planning", arreter: "Arrêter" },
     /* Sur quoi la réponse repose. */
     base: {
       titre: "Sur quoi ça repose", raison: "Raison",
@@ -145,7 +145,7 @@
       titre: "Contre la période d’avant", ici: { 12: "Ces 12 semaines", 26: "Ces 6 mois", 52: "Cette année" }, avant: { 12: "Les 12 semaines d’avant", 26: "Les 6 mois d’avant", 52: "L’année d’avant" },
       net: "La différence est nette.", pasNet: "La différence peut venir du hasard.", manque: { 12: "Les 12 semaines d’avant ont trop peu de séances comparables.", 26: "Les 6 mois d’avant ont trop peu de séances comparables.", 52: "L’année d’avant a trop peu de séances comparables." },
       manqueIci: "Cette période a trop peu de séances comparables.",
-      mieux: "Mieux sur {durees}.", moins: "Moins bien sur {durees}.", pareil: "Aucune durée ne change nettement.", plus: "TITAN+ compare deux périodes.",
+      mieux: "Mieux sur {durees}.", moins: "Moins bien sur {durees}.", pareil: "Aucune durée ne change nettement.", plus: "TITAN+ compare cette analyse à la période d’avant.",
     },
     options: { choisirExercice: "Quel exercice ?", reps: { un: "{n} répétition", plusieurs: "{n} répétitions" }, choisirReps: "Combien de répétitions ?", vitesse: "Vitesse", puissance: "Puissance", choisirMesure: "Quelle mesure ?", choisirEchelle: "Quelle échelle ?", choisirSeance: "Quelle séance ?", choisirCycle: "Quel programme ?", contre: { apres: "Avant et après", pendant: "Avant et pendant" }, choisirContre: "Que comparer ?" },
     lecture: { encours: "Lecture des sorties : {n} sur {total}", rate: "Des sorties n’ont pas pu être lues.", horsLigne: "Pas de réseau. La lecture reprendra avec lui." },

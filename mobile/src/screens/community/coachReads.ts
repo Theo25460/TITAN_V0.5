@@ -126,7 +126,7 @@ export function useLastSessions(owner: string, enabled: boolean) {
     queryKey: coachingKey(owner, "dernieres"), ...HELD, enabled: enabled && online && signedIn(owner), staleTime: (x) => (x.state.data === null ? Infinity : HELD.staleTime),
     queryFn: async () => { try { const r = await ownerRpc<Record<string, string | null> | null>(owner, "titan_coach_last_sessions_v1", {}); return r && typeof r === "object" && !Array.isArray(r) ? r : null; } catch (e) { if (rpcMissing(e)) return null; throw e; } },
   });
-  return { data: q.data ?? undefined, loading: q.isLoading };
+  return { data: q.data ?? undefined, loading: q.isLoading, /** The server does not have it: useRecentSessions takes over. */ missing: q.data === null };
 }
 /** What is planned with each athlete since the oldest week shown: { link id: sessions }. undefined: not read. */
 export function usePlannedAll(owner: string, links: readonly CoachLink[]) {
@@ -188,6 +188,18 @@ export function usePastWeeks(owner: string, links: readonly CoachLink[], ready: 
       queryFn: () => inTurn(() => portal<Page<SharedSession> | null>(owner, "sessions", { link_id: l.id, from_date: l.since_date && l.since_date > from ? l.since_date : from, to_date: to, offset: 0 })),
     })),
     combine: (all) => Object.fromEntries(all.flatMap((q, i) => (q.data ? [[links[i]!.id, CoachBoard.semaineDe(q.data.rows ?? [], 1, now)]] : []))),
+  });
+}
+/** Without titan_coach_last_sessions_v1, the last shared sessions of these athletes, the newest first (F38, as js/app/coach-lectures.js does):
+    { link id: sessions of the last year }. Athletes that are not read are not in it, and nothing is said of them. */
+export function useRecentSessions(owner: string, links: readonly CoachLink[], enabled: boolean): Record<string, SharedSession[]> {
+  const online = useOnline(), now = Date.now(), to = serverDay(now), ago = serverDay(now - 365 * 86_400_000);
+  return useQueries({
+    queries: links.map((l) => ({
+      queryKey: coachingKey(owner, l.id, "recentes", to), ...HELD, enabled: enabled && online && signedIn(owner) && !l.paused,
+      queryFn: () => inTurn(() => portal<Page<SharedSession> | null>(owner, "sessions", { link_id: l.id, from_date: l.since_date && l.since_date > ago ? l.since_date : ago, to_date: to, offset: 0 })),
+    })),
+    combine: (all) => Object.fromEntries(all.flatMap((q, i) => (q.data ? [[links[i]!.id, q.data.rows ?? []]] : []))),
   });
 }
 /** Every session suggested in a follow, and every session shared over a period, page after page, read now. */

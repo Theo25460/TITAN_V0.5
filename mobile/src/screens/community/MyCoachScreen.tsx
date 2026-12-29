@@ -1,6 +1,6 @@
 /* Profil › Mon coach (L8: COA-01, COA-04, COA-06). One conversation: the last two messages and the field, the session suggested, the week,
-   what the coach sees. Without a coach, the way to invite one. What this account follows itself is behind « Espace coach », only when it
-   follows somebody. The page reads the follows, then the parts of the one it shows; nothing is written on the phone. */
+   what the coach sees. Without a coach, the way to invite one. What this account follows itself is behind « Espace coach », in the
+   profile, once (F39). The page reads the follows, then the parts of the one it shows; nothing is written on the phone. */
 import { useIsFocused } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -26,7 +26,7 @@ import { AcceptSheet, CodeForm, InviteCoach, type Invited } from "./CoachJoin";
 import { sharedLine, Words } from "./CoachParts";
 import { CoachPrograms } from "./CoachPrograms";
 import { CoachProposals } from "./CoachProposals";
-import { type CoachLink, type CoachSnapshot, dayOf, hasCoachSpace, linksOf, nameOf, otherOf, proposalsQuery, refresh, useCheckins, useFollows, useMessages, useTasks } from "./coachReads";
+import { type CoachLink, type CoachSnapshot, dayOf, linksOf, nameOf, otherOf, proposalsQuery, refresh, useCheckins, useFollows, useMessages, useTasks } from "./coachReads";
 import { ShareSheet } from "./CoachShare";
 import { Reply, shownOf, Talk } from "./CoachTalk";
 import { Tasks } from "./CoachTasks";
@@ -54,15 +54,14 @@ function MyCoach({ owner, navigation, route }: Props & { owner: string }) {
   useEffect(() => { if (known && asked) setAsked(""); }, [known, asked]);
   useLayoutEffect(() => { navigation.setOptions({ title: t(known && !mine.length ? "coach.inviter.titre" : "coach.mien") }); }, [navigation, known, mine.length]);
   const list = useRef<TextInput>(null);
-  const space = hasCoachSpace(owner, follows.data) ? <ListRow visual={mark("group")} title={t("coach.espace")} onPress={() => navigation.navigate("Coach")} last testID="coach-open" /> : null;
   const invite = async (c: Invited) => { if (joining) { setJoining(false); await sheetsClosed(); } setInvited(c); };
   const page = guest ? <Txt testID="coach-guest">{t("coach.app.visiteur")}</Txt>
     : !follows.data ? (follows.failed ? <Failed text={t("coach.app.panne")} onRetry={() => { void follows.refetch(); }} /> : online ? <Skeleton rows={5} /> : <Txt testID="coach-offline">{t("coach.app.horsLigne")}</Txt>)
-    : !link ? <><InviteCoach owner={owner} onKnown={invite} />{space}<Ended owner={owner} snapshot={follows.data} /></>
+    : !link ? <><InviteCoach owner={owner} onKnown={invite} /><Ended owner={owner} snapshot={follows.data} /></>
     : (
       <>
         {mine.length > 1 ? <Chips label={t("coach.quelCoach")}>{mine.map((l) => <Chip key={l.id} label={nameOf(l, "athlete")} selected={l === link} onPress={() => setChosen(l.id)} testID={`coach-choose-${l.id}`} />)}</Chips> : null}
-        <Follow key={link.id} owner={owner} link={link} snapshot={follows.data} field={list} share={asked === link.id} navigation={navigation} onJoin={() => setJoining(true)} space={space} />
+        <Follow key={link.id} owner={owner} link={link} snapshot={follows.data} field={list} share={asked === link.id} navigation={navigation} onJoin={() => setJoining(true)} />
       </>
     );
   return (
@@ -80,7 +79,7 @@ const Ended = ({ owner, snapshot }: { owner: string; snapshot: CoachSnapshot }) 
   return snapshot ? <><CoachPrograms owner={owner} online={online} /><CoachCycles owner={owner} online={online} /><CoachProposals owner={owner} online={online} /></> : null;
 };
 
-function Follow({ owner, link, snapshot, field, share, navigation, onJoin, space }: { owner: string; link: CoachLink; snapshot: CoachSnapshot; field: React.RefObject<TextInput | null>; share: boolean; navigation: Props["navigation"]; onJoin: () => void; space: React.ReactNode }) {
+function Follow({ owner, link, snapshot, field, share, navigation, onJoin }: { owner: string; link: CoachLink; snapshot: CoachSnapshot; field: React.RefObject<TextInput | null>; share: boolean; navigation: Props["navigation"]; onJoin: () => void }) {
   const qc = useQueryClient(), online = useOnline(), followup = useServerFlag("screens.coach_followup");
   const talk = useMessages(owner, link, { focused: useIsFocused() }), tasks = useTasks(owner, link, !followup), week = useCheckins(owner, link);
   const [text, setText] = useState(""), [sheet, setSheet] = useState<"" | "week" | "share">(share ? "share" : "");
@@ -116,8 +115,7 @@ function Follow({ owner, link, snapshot, field, share, navigation, onJoin, space
       <View style={styles.rows}>
         {link.paused ? null : <WeekRow read={week} onPress={() => setSheet("week")} />}
         <ListRow visual={mark("eye")} title={t("coach.partage.titre")} detail={sharedLine(link)} onPress={() => setSheet("share")} testID="coach-share-open" />
-        <ListRow visual={mark("userPlus")} title={t("coach.inviter.autre")} onPress={onJoin} last={!space} testID="coach-join-other" />
-        {space}
+        <ListRow visual={mark("userPlus")} title={t("coach.inviter.autre")} onPress={onJoin} last testID="coach-join-other" />
       </View>
       <Words>{t("coach.pied")}</Words>
       <WeekSheet owner={owner} link={link} read={week} visible={sheet === "week"} onClose={() => setSheet("")} />

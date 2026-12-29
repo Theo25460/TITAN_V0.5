@@ -66,6 +66,7 @@ jest.mock("../src/data/hooks", () => {
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const { AdventureScreen } = require("../src/screens/adventure/AdventureScreen");
+const { ToastProvider } = require("../src/components/Toast");
 const { WorldScreen, SentiersScreen } = require("../src/screens/adventure/WorldScreen");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
@@ -181,6 +182,12 @@ test("a start that fails holds nothing back: the session button stays, and the n
   const first = opened(<AdventureScreen />);
   await waitFor(() => expect(textIn("adventure-main")).toMatch(/L’aventure démarrera toute seule, avec ta prochaine séance\./));
   expect(screen.getByTestId("mission-session")).toBeTruthy();
+  await laid();
+  // La première balise est mise en avant avant même le départ, comme sur le site ; elle s'ouvre (F39).
+  expect(screen.getByTestId("beacon-1").props.accessibilityRole).toBe("button");
+  expect(screen.getByTestId("beacon-2").props.accessibilityRole).toBe("image");
+  fireEvent.press(screen.getByTestId("beacon-1"));
+  expect(await screen.findByTestId("beacon-sheet")).toBeTruthy();
   first.unmount(); mockServer.fail = {};
   opened(<AdventureScreen />);
   await screen.findByTestId("mission-depart");
@@ -397,21 +404,21 @@ test("the title, the bell and the portrait stand where they stand on the four ot
   };
   const row = (from: ReactTestInstance) => from.findAll((n) => typeof n.type === "string" && StyleSheet.flatten(n.props.style)?.minHeight === 56)[0]!;
   const phone = jest.spyOn(require("react-native"), "useWindowDimensions").mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 1 });
-  const other = opened(<View testID="other"><ScreenHead title="Progrès">{bell}{portrait}</ScreenHead></View>);
+  const other = opened(<View testID="other"><ScreenHead title="Progrès" before={portrait}>{bell}</ScreenHead></View>);
   const expected = place(row(screen.getByTestId("other")), insets.top);
   other.unmount();
-  const map = await show(<SafeAreaInsetsContext.Provider value={insets}><AdventureScreen tools={<>{bell}{portrait}</>} /></SafeAreaInsetsContext.Provider>);
+  const map = await show(<SafeAreaInsetsContext.Provider value={insets}><AdventureScreen portrait={portrait} bell={bell} /></SafeAreaInsetsContext.Provider>);
   const head = screen.getByTestId("adventure-head");
   expect(place(row(head), Number(StyleSheet.flatten(head.props.style).paddingTop))).toEqual(expected);
-  // Nothing after the portrait: the worlds and the notebook are before the bell.
+  // The portrait first, nothing after the bell: the worlds and the notebook are before it.
   const order = head.findAll((n) => typeof n.type === "string" && /^(map-worlds|map-carnet|tab-inbox-button|tab-profile-button)$/.test(n.props.testID ?? "")).map((n) => n.props.testID);
-  expect([...new Set(order)]).toEqual(["map-worlds", "map-carnet", "tab-inbox-button", "tab-profile-button"]);
+  expect([...new Set(order)]).toEqual(["tab-profile-button", "map-worlds", "map-carnet", "tab-inbox-button"]);
   map.unmount(); phone.mockRestore();
 });
 
 test("the name of the world is never cut in the middle of a word: beside the icons, smaller, then on its own line", async () => {
   const phone = jest.spyOn(require("react-native"), "useWindowDimensions");
-  for (const [lang, width, fontScale, size, line] of [["fr", 390, 1, 28, "beside"], ["fr", 360, 1, 20, "beside"], ["fr", 320, 1, 28, "under"], ["fr", 390, 1.5, 28, "under"], ["de", 390, 1, 28, "under"], ["de", 834, 1, 28, "beside"]] as const) {
+  for (const [lang, width, fontScale, size, line] of [["fr", 390, 1, 24, "beside"], ["fr", 360, 1, 20, "beside"], ["fr", 320, 1, 24, "under"], ["fr", 390, 1.5, 24, "under"], ["de", 390, 1, 24, "under"], ["de", 834, 1, 24, "beside"]] as const) {
     setLocaleForTests(lang);
     phone.mockReturnValue({ width, height: 844, scale: 3, fontScale });
     mockServer.snapshot = snap([part("aube", 10), part("marees", 10), part("forge", 2)], { selected_world: "forge" });
@@ -425,6 +432,36 @@ test("the name of the world is never cut in the middle of a word: beside the ico
     view.unmount();
   }
   phone.mockRestore();
+});
+
+test("F38: a title of more than two lines beside the icons goes under them, on the whole width", async () => {
+  const phone = jest.spyOn(require("react-native"), "useWindowDimensions");
+  // F39: the title went from 28 to 24, so its two lines stand beside the icons at 360; the rule stays and is met on a narrower phone.
+  for (const [width, fontScale, line] of [[320, 1.3, "under"], [360, 1.3, "beside"], [412, 1, "beside"]] as const) {
+    phone.mockReturnValue({ width, height: 844, scale: 3, fontScale });
+    mockServer.snapshot = snap([part("aube", 0)], { selected_world: "aube" });
+    const view = await show();
+    let bar = screen.getByTestId("map-worlds").parent; while (bar && StyleSheet.flatten(bar.props.style)?.minHeight !== 56) bar = bar.parent;
+    expect([width, fontScale, bar!.findAllByProps({ testID: "map-title" }).length > 0 ? "beside" : "under"]).toEqual([width, fontScale, line]);
+    view.unmount();
+  }
+  phone.mockRestore();
+});
+
+test("F36: « Quête gagnée » takes its place inside the sheet of the mission: its title, its sentence and its button stay in view; elsewhere it stays above the bar", async () => {
+  mockServer.quests = { version: 1, week: week({ complete: true, progress: { days: 3, sessions: 3 } }), month: month(), souvenirs: { weeks: 0, months: 0 } };
+  const ui = () => <ToastProvider><AdventureScreen /></ToastProvider>, view = await show(ui());
+  const sheet = screen.getByTestId("adventure-main");
+  const message = await within(sheet).findByTestId("message-placed");
+  expect(within(message).getByText(/^Quête gagnée/)).toBeTruthy();
+  expect(screen.queryByTestId("message-over")).toBeNull();
+  // In the flow of the sheet, before the mission: nothing is laid over it.
+  expect(StyleSheet.flatten(message.props.style).position).toBeUndefined();
+  expect(textIn("adventure-main")).toMatch(/^Quête gagnée[^|]* \| .+ \| /);
+  mockFocused = false;
+  view.rerender(ui());
+  await screen.findByTestId("message-over");
+  expect(screen.queryByTestId("message-placed")).toBeNull();
 });
 
 test("the four worlds have one name in the three languages, everywhere the map says it", async () => {

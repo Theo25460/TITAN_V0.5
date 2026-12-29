@@ -7,6 +7,8 @@ import { findSecrets } from './release-safety.mjs';
 
 const BINARY = /\.(?:png|jpe?g|webp|gif|ico|avif|woff2?|ttf|otf|eot|mp4|webm|mp3|wav|ogg|pdf|zip|gz|br|wasm|mov|heic|aab|apk|keystore|jks)$/i;
 const MAX_BLOB = 5 * 1024 * 1024;
+// The whole history no longer fits in one answer of git (more than 1 GB on 29/12/2026): it is read in batches of this size.
+const BATCH_BYTES = 128 * 1024 * 1024;
 // Files whose job is to quote fake secrets: reported separately, they do not fail the scan.
 const ILLUSTRATIVE = /^(?:tests|docs)\//;
 const ZERO = /^0+$/;
@@ -38,7 +40,7 @@ function collectPaths(cwd) {
   return paths;
 }
 
-export function scanHistory(cwd) {
+export function scanHistory(cwd, { batchBytes = BATCH_BYTES } = {}) {
   if (git(cwd, ['rev-parse', '--is-shallow-repository']).trim() === 'true') {
     throw new Error('shallow clone: the history is incomplete (fetch with full depth)');
   }
@@ -47,15 +49,21 @@ export function scanHistory(cwd) {
   const shas = candidates.map(([sha]) => sha);
   const infos = git(cwd, ['cat-file', '--batch-check'], shas.join('\n') + '\n').split('\n').filter(Boolean);
   if (infos.length !== shas.length) throw new Error('unexpected git cat-file answer');
-  const blobs = [];
+  const batches = [];
+  let filled = Infinity;
   const skipped = [];
   infos.forEach((info, i) => {
     const [, type, size] = info.split(' ');
     if (type === undefined || info.endsWith('missing')) throw new Error('missing object: the repository is incomplete');
     if (type !== 'blob') return;
     const [sha, set] = candidates[i];
-    if (Number(size) > MAX_BLOB) skipped.push({ sha, paths: [...set], reason: 'larger than 5 MB' });
-    else blobs.push(sha);
+    if (Number(size) <= MAX_BLOB) {
+      if (filled + Number(size) > batchBytes) { batches.push([]); filled = 0; }
+      batches.at(-1).push(sha);
+      filled += Number(size);
+    }
+    // A large file is opened on its own: binary by the rule of every other file (a zero byte), whatever its extension; a large text is refused.
+    else if (!git(cwd, ['cat-file', 'blob', sha], undefined, true).includes(0)) skipped.push({ sha, paths: [...set], reason: 'larger than 5 MB' });
   });
   if (skipped.length) {
     const error = new Error(`${skipped.length} text file version(s) larger than 5 MB were not scanned: ${skipped.map((s) => s.paths[0]).join(', ')}`);
@@ -64,7 +72,7 @@ export function scanHistory(cwd) {
   }
   const findings = [];
   let scanned = 0;
-  if (blobs.length) {
+  for (const blobs of batches) {
     const out = git(cwd, ['cat-file', '--batch'], blobs.join('\n') + '\n', true);
     let offset = 0;
     for (const sha of blobs) {
@@ -88,5 +96,5 @@ export function scanHistory(cwd) {
     f.commit = first || (f.illustrative ? 'not searched' : 'unknown');
     f.blob = f.blob.slice(0, 10);
   }
-  return { scannedBlobs: scanned, findings, skipped };
+  return { scannedBlobs: scanned, batches: batches.length, findings, skipped };
 }

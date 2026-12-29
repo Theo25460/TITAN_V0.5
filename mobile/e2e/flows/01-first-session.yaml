@@ -88,7 +88,8 @@ appId: fr.titanapp.app
       - takeScreenshot: 06b-balise-1-allumee
       - tapOn:
           id: "beacon-continue"
-# L4: the first session is on Accueil, with the figure of the week above it.
+# L4: the first session is on Accueil, with the figure of the week above it. F39 (changed on purpose): the latest session is told at length,
+# in its own card; the row « accueil-dernieres » is for the one before it.
 - extendedWaitUntil:
     visible:
       id: "accueil-jours"
@@ -96,6 +97,6 @@ appId: fr.titanapp.app
 - takeScreenshot: 07-accueil
 - scrollUntilVisible:
     element:
-      id: "accueil-dernieres"
+      id: "publication"
     direction: DOWN
 - takeScreenshot: 07b-accueil-seance

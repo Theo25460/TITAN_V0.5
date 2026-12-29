@@ -1,11 +1,10 @@
 import { StyleSheet, View } from "react-native";
 import { useSpace } from "../theme/space";
-import { colors, space, TOUCH } from "../theme/tokens";
+import { space, TOUCH } from "../theme/tokens";
 import { Tap } from "./Pressable";
 import { T } from "./Text";
 
-/* A section opens like a line of a printed programme: a rule across the column, then its title set as a real heading. The rule
-   carries the structure, so the blocks under it do not each need a box. */
+/* A section opens with its title and the room above it: no rule, no box (F39). */
 export function Section({ title, action, onAction, children, rule = true }: { title: string; action?: string; onAction?: () => void; children: React.ReactNode; rule?: boolean }) {
   const theme = useSpace();
   return (
@@ -29,6 +28,6 @@ export function Section({ title, action, onAction, children, rule = true }: { ti
 
 const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", minHeight: 36 },
-  rule: { borderTopWidth: 2, borderTopColor: colors.tx, paddingTop: space.s2, marginTop: space.s3 },
+  rule: { marginTop: space.s5 },
   action: { minHeight: TOUCH, justifyContent: "center", paddingHorizontal: 8 },
 });

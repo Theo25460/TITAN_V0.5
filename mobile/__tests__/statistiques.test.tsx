@@ -14,6 +14,8 @@ import { oublierTotaux, totauxKey } from "../src/lib/totauxChoisis";
 const mockNav = { navigate: jest.fn(), goBack: jest.fn(), setOptions: jest.fn(), setParams: jest.fn(), addListener: () => () => {}, isFocused: () => true };
 const mockState: { logs: TrainingLog[]; isLoading: boolean; abonne: boolean; coverage: object | null } = { logs: [], isLoading: false, abonne: false, coverage: null };
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
+let mockVend = true;
+jest.mock("../src/lib/offreVisible", () => ({ offreVisible: (plus: boolean) => plus || mockVend }));
 let mockOwner = "owner-a";
 jest.mock("../src/data/auth", () => ({ useOwner: () => mockOwner, useAuth: () => ({ owner: "owner-a", status: "signedIn" }) }));
 jest.mock("../src/lib/network", () => ({ ...jest.requireActual("../src/lib/network"), useOnline: () => true, isOnline: () => true }));
@@ -82,6 +84,12 @@ test("ABO-04 : un abonné voit la période d'avant à l'ouverture ; sans TITAN+ 
   mockState.coverage = null; mockState.abonne = false;
   await ouvrir(ProgressScreen);
   expect(screen.queryByTestId("progres-avant")).toBeNull();
+  // F38 : sur 4 semaines, elle est gratuite et ne porte pas « TITAN+ ».
+  fireEvent.press(screen.getByTestId("progres-periode"));
+  fireEvent.press(screen.getByTestId("progres-periode-4s"));
+  expect(screen.getByText("4 semaines entières, contre les 4 d’avant")).toBeTruthy();
+  expect(plat(screen.getByTestId("total-seances").props.accessibilityLabel)).toMatch(/, contre /);
+  expect(screen.queryByText("TITAN+")).toBeNull();
 });
 
 test("NAV-23, PRO-10, PRO-31, PRO-32 : ni sous-onglet, ni aventure, ni méthode, ni maîtrise", async () => {
@@ -147,6 +155,23 @@ test("PRO-37 et les autres mesures : à un toucher, une rangée vers une page ch
   }
 });
 
+test("F39 : le bilan s'ouvre depuis Statistiques, comme sur le site ; un iPhone qui ne vend rien ne le montre qu'à qui a TITAN+", async () => {
+  await ouvrir(ProgressScreen);
+  expect(plat(String(screen.getByTestId("mesure-bilan").props.accessibilityLabel))).toBe("Bilan du mois ou de l’année, TITAN+");
+  fireEvent.press(screen.getByTestId("mesure-bilan"));
+  expect(mockNav.navigate).toHaveBeenLastCalledWith("Analyse", { kind: "report" });
+  screen.unmount();
+  mockVend = false;
+  try {
+    await ouvrir(ProgressScreen);
+    expect(screen.queryByTestId("mesure-bilan")).toBeNull();
+    screen.unmount();
+    mockState.abonne = true;
+    await ouvrir(ProgressScreen);
+    expect(plat(String(screen.getByTestId("mesure-bilan").props.accessibilityLabel))).toBe("Bilan du mois ou de l’année");
+  } finally { mockVend = true; }
+});
+
 test("TXT-01 : tous les sports ensemble, l'écran dit 80 mots au plus, titre et vues compris ; les noms longs s'écrivent court", async () => {
   const autre = (sport: string, recul: number, min: number) => log({ id: `${sport}${++n}`, sport, unit: "min", val: min, date: jour(recul), details: { duration: min } });
   mockState.logs = [...REGULIER(), ...Array.from({ length: 6 }, (_, k) => [autre("bouldering", k * 14 + 4, 90), autre("hiking", k * 14 + 6, 40), autre("swimming", k * 14 + 5, 20)]).flat()];
@@ -179,10 +204,12 @@ test("Comparer : les quatre dernières semaines, l'an dernier et les disciplines
   expect(textes()).not.toMatch(/retrait|médiane|seuil|Méthode|ressenti déclaré/i);
 });
 
-test("trop peu de séances : un exemple marqué, ce qu'il manque, un bouton", async () => {
+// F39 (changé exprès) : dès la première séance, ses vraies barres ; l'exemple reste pour un carnet vide.
+test("trop peu de séances : les vraies barres, ce qu'il manque, un bouton ; un carnet vide garde l'exemple marqué", async () => {
   mockState.logs = [course(1, 5, 30), course(4, 9, 85)];
   await ouvrir(ProgressScreen);
-  expect(screen.getByText("Exemple")).toBeTruthy();
+  expect(screen.queryByText("Exemple")).toBeNull();
+  expect(screen.getByTestId("chart-places")).toHaveTextContent(/1 h 25.*30 min/);
   expect(textes()).toContain("2 séances, 1 h 55");
   expect(textes()).toContain("Encore une séance pour ta première courbe");
   fireEvent.press(screen.getByTestId("progres-noter"));
@@ -193,6 +220,18 @@ test("trop peu de séances : un exemple marqué, ce qu'il manque, un bouton", as
   expect(screen.getByTestId("mesure-comparer")).toBeTruthy();
   fireEvent.press(screen.getByTestId("progres-autres"));
   for (const x of ["mesure-pas", "mesure-discipline", "mesure-moments"]) expect(screen.getByTestId(x)).toBeTruthy();
+});
+
+test("F38 : « Autres mesures » dit sur quelles semaines elle compte ; avec TITAN+, les totaux d'à côté laissent celle en cours", async () => {
+  mockState.logs = REGULIER();
+  for (const [langue, dit] of [["fr", "12 semaines, celle en cours comprise"], ["en", "12 weeks, the current one included"], ["de", "12 Wochen, die laufende mitgezählt"]] as const) {
+    setLocaleForTests(langue);
+    await ouvrir(ProgressScreen);
+    fireEvent.press(screen.getByTestId("progres-autres"));
+    expect(plat(screen.getByTestId("autres-periode").props.children)).toBe(dit);
+    screen.unmount();
+  }
+  setLocaleForTests("fr");
 });
 
 test("une durée estimée se dit, comme sur le site", async () => {

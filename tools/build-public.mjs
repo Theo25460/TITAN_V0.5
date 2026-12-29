@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { allegerFeuille, allegerScript, outilPresent } from './lib/alleger.mjs';
 import { buildContext, previewHeaders } from './lib/build-context.mjs';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -152,10 +153,8 @@ function stampReferences(path, chain) {
         if (target.origin !== ASSET_ORIGIN || !OWN_SHEET.test(target.pathname)) return match;
         return `${prefix}${quote}${stamp(`${href}${query}`, target.pathname)}${quote}`;
       });
-    // Drop indentation before hashing the shared stylesheets. Keep line breaks (selector whitespace)
-    // and leave any sheet with escaped newlines alone, as indenting a continued string can be significant.
-    const compact = (path === '/css/public.css' || path === '/css/ascension.css' || path === '/css/titan/public.css') && !/\\\r?\n/.test(text)
-      ? text.replace(/^[ \t]+/gm, '') : text;
+    // F28: what the browser never runs (comments, indentation) stays out of the published copy, before its digest is taken.
+    const compact = OWN_SCRIPT.test(path) ? allegerScript(text, path) : allegerFeuille(text);
     if (compact !== source) writeFileSync(file, compact);
   }
   runtimeReferences.set(path, references);
@@ -184,7 +183,8 @@ for (const entry of readdirSync(root)) {
   const target = join(dist, entry);
   let html = readFileSync(target, 'utf8');
   // The deferred manager only contacts Google after explicit consent. The offline page has no network to ask for: no banner there (AID-04).
-  if (entry !== 'network-error.html' && html.includes('</head>') && !html.includes('/js/ga4-consent.js')) {
+  // The page that reads a sealed file promises that nothing leaves it (F21): it never holds the manager either.
+  if (!['network-error.html', 'lire-mon-carnet.html'].includes(entry) && html.includes('</head>') && !html.includes('/js/ga4-consent.js')) {
     html = html.replace('</head>', '  <script src="/js/ga4-consent.js?v=300.9" defer></script>\n</head>');
   }
   writeFileSync(target, versionScripts(html));
@@ -209,7 +209,7 @@ if (brokenImages.size) throw new Error(`Image address missing from dist: ${[...b
 
 // Offline shell: every local asset the app pages load, plus the pages themselves.
 // Public help and its assets are available offline even before the first help visit.
-const APP_PAGES = ['aujourdhui', 'training', 'journal', 'stats', 'records', 'objectifs', 'prevoir', 'sortie', 'adventure', 'profile', 'reglages', 'notifications', 'social', 'coaching', 'boutique', 'onboarding', 'login', 'service'];
+const APP_PAGES = ['aujourdhui', 'training', 'journal', 'stats', 'records', 'objectifs', 'prevoir', 'sortie', 'adventure', 'profile', 'reglages', 'notifications', 'social', 'coaching', 'boutique', 'onboarding', 'login', 'service', 'lire-mon-carnet'];
 const precache = new Set(['/', '/network-error.html', '/manifest.json', '/favicon.ico', '/image/logo-192.png', '/css/fonts/archivo-latin-variable.woff2', '/js/vendor/qrcode-generator-1.4.4.js', '/js/vendor/tz-lookup-11.8.0.js']);
 // The GPX worker is started by code (js/app/seance.js), so no page names it. It is precached under the stamped address that code now
 // requests, together with what it loads itself (its importScripts, stamped above), so a GPX import also works offline.
@@ -220,6 +220,8 @@ const withReferences = (url, into = new Set()) => {
   return into;
 };
 for (const url of withReferences(versionScriptUrl('/js/core/gpx-worker.js'))) precache.add(url);
+// F21 : « Mon carnet » se charge à l'ouverture (js/app/migration.js), avec ce qu'il demande lui-même : l'enregistrer et le relire marchent en avion.
+for (const url of withReferences(versionScriptUrl('/js/app/carnet.js?v=1'))) precache.add(url);
 // The offline page is the one shown when nothing else is there: everything it names must be there too.
 for (const page of [...APP_PAGES, 'network-error']) {
   if (page !== 'network-error') precache.add(`/${page}`);
@@ -227,6 +229,8 @@ for (const page of [...APP_PAGES, 'network-error']) {
   for (const [, url] of html.matchAll(/(?:src|href)="(\/(?:css|js)\/[^"]+)"/g)) precache.add(url);
 }
 for (const img of ['scout-s', 'ranger-s', 'keeper-s', 'artisan-s', 'navigator-s', 'sentinel-s', 'guardian-aube-s', 'guardian-marees-s', 'guardian-forge-s', 'guardian-aurores-s', 'valley-small', 'valley-xs', 'archipelago-xs', 'forge-xs', 'aurora-xs']) precache.add(`/assets/renaissance/${img}.webp`);
+// F39 : la vue de l'entrée et de la page sans réseau (css/titan/composants.css, --vue).
+for (const vue of ['entree', 'lac']) precache.add(`/image/relief/${vue}.webp`);
 // F8 : les sept grades et les dessins à plat (js/app/crest.js). Hors ligne, un insigne jamais vu laisse sa place à son dessin à plat.
 precache.add('/assets/insignes/plats.svg');
 for (const rank of ['eclaireur', 'explorateur', 'sentinelle', 'gardien', 'champion', 'titan', 'legende']) precache.add(`/assets/insignes/grade-${rank}-256.webp`);
@@ -283,5 +287,6 @@ if (noindexHeaders) {
 }
 
 failIfBlocked();
+if (!outilPresent) console.warn('TypeScript absent : les scripts publiés gardent leurs commentaires (environ 100 Ko de plus par page). Lancer pnpm install.');
 
 console.log(`TITAN public build ready: ${dist} (${precache.size} fichiers hors ligne, contexte ${build.context}${noindexHeaders ? ', noindex' : ''})`);

@@ -4,18 +4,19 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Alert } from "../../components/Dialog";
+import { Bande, Bravo, CorpsPartage, PartageExemple, Recus, SignePartage } from "../../components/Partage";
 import { Tap } from "../../components/Pressable";
+import { useFilContinu } from "../../components/FilContinu";
 import { Screen } from "../../components/Screen";
-import { Format, Sports } from "../../core";
+import { Format } from "../../core";
 import * as api from "../../data/api";
 import { keys } from "../../data/hooks";
 import { t } from "../../i18n";
 import { layout } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
 import { FilAVenir } from "../../components/AVenir";
-import { Chip } from "../../ui/Controls";
 import { sheetsClosed } from "../../ui/modalTurn";
-import { Empty, ListRow, Section, Sport } from "../../ui/Rows";
+import { Empty, ListRow, Section } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 import { Txt } from "../../ui/Txt";
 import { CircleDigestCard } from "./CircleDigestCard";
@@ -27,7 +28,7 @@ import { useAct } from "./useAct";
 import { emptyFeed, useMoved, WeekOfFriends } from "./WeekOfFriends";
 import { capital } from "./words";
 
-const FIRST = 3, MORE = 6;
+const FIRST = 3;
 /** « Hier, 15:28 », then the day alone when it is older than a week. */
 export function when(iso: string): string {
   const days = Format.daysSince(iso), day = capital(Format.relativeDay(iso));
@@ -43,11 +44,10 @@ export function Feed({ owner, social, refreshing, onRefresh, navigation, onPerso
   const qc = useQueryClient();
   const { act, busy } = useAct(owner);
   const myFace = useMyFace(owner);
-  const [shown, setShown] = useState(FIRST);
   const [mine, setMine] = useState<string | null>(null);
   const list = social.moments, moved = useMoved(owner, social.friends);
   // The week of my friends takes the place of one share.
-  const visible = shown - (moved.length ? 1 : 0);
+  const suite = useFilContinu({ lus: list.length, premiers: FIRST - (moved.length ? 1 : 0) });
 
   async function cheer(m: api.Moment) {
     const r = await act(m.id, () => api.momentCheer(m.id), { social: false });
@@ -61,38 +61,33 @@ export function Feed({ owner, social, refreshing, onRefresh, navigation, onPerso
   const share = (m: api.Moment) => {
     const name = m.mine ? t("community.common.you") : m.author.name;
     const date = m.visibility === "private" ? t("community.shares.private", { when: when(m.created_at) }) : when(m.created_at);
-    const known = m.mine || !!m.author.id, beside = m.sport ? 58 + 46 : 58;
+    const known = m.mine || !!m.author.id, beside = 58 + 46;
     const who = (
       <>
         <Face id={m.mine ? m.author.avatar ?? myFace : m.author.avatar} who={m.mine ? owner : m.author.id} name={m.author.name} />
         <View style={styles.main}><Txt as="row" beside={beside}>{name}</Txt><Txt as="secondary" beside={beside}>{date}</Txt></View>
-        {m.sport ? <Sport icon={Sports.iconOf(m.sport)} family={Sports.familyOf(m.sport)} /> : null}
+        <SignePartage m={m} />
       </>
     );
     return (
-      <View key={m.id} style={styles.share} testID={`moment-${m.id}`}>
+      <Bande key={m.id} testID={`moment-${m.id}`}>
         {known ? (
           <Tap style={styles.who} accessibilityLabel={`${name}, ${date}`} testID={`moment-who-${m.id}`}
             onPress={() => (m.mine ? setMine(m.id) : onPerson({ id: m.author.id, name: m.author.name, avatar: m.author.avatar, about: { kind: "moment", targetId: m.id, where: "moment" } }))}>{who}</Tap>
         ) : <View style={styles.who}>{who}</View>}
-        <View style={styles.said}><Txt as="section">{plain(m.title)}</Txt>{m.detail ? <Txt>{plain(m.detail)}</Txt> : null}</View>
-        {m.mine ? (m.cheers ? <Txt as="secondary" testID={`moment-cheers-${m.id}`}>{t("community.shares.received", { count: m.cheers })}</Txt> : null)
-          : <View style={styles.cheer}><Chip label={m.cheers ? t("community.shares.bravos", { n: Format.number(m.cheers) }) : t("community.shares.bravo")} selected={m.cheered} onPress={busy === m.id ? undefined : () => { void cheer(m); }} testID={`cheer-${m.id}`} /></View>}
-      </View>
+        <CorpsPartage m={m} geste={m.mine ? (m.cheers ? <Recus mot={t("community.shares.received", { count: m.cheers })} testID={`moment-cheers-${m.id}`} /> : null)
+          : <Bravo nombre={m.cheers ? Format.number(m.cheers) : ""} donne={m.cheered} titre={plain(m.title)} onPress={busy === m.id ? undefined : () => { void cheer(m); }} testID={`cheer-${m.id}`} />} />
+      </Bande>
     );
   };
 
   return (
-    <Screen tab padded={false} refreshing={refreshing} onRefresh={onRefresh} testID="community-feed">
+    <Screen tab padded={false} refreshing={refreshing} onRefresh={onRefresh} testID="community-feed" {...suite.defiler}
+      longue={list.length ? { lignes: list.slice(0, suite.montres), cle: (m: api.Moment) => m.id, rendre: (m: api.Moment) => <View style={styles.un}>{share(m)}</View>, pied: suite.pied } : null}>
       <View style={styles.body}>
         <WeekOfFriends owner={owner} friends={social.friends} moved={moved} refreshing={refreshing} onPerson={onPerson} onInvite={onInvite} />
         <CircleDigestCard owner={owner} navigation={navigation} />
-        {list.length ? (
-          <>
-            {list.slice(0, visible).map(share)}
-            {list.length > visible ? <Button kind="secondary" label={t("community.shares.earlier")} onPress={() => setShown((n) => n + MORE)} style={styles.start} testID="moments-more" /> : null}
-          </>
-        ) : social.friends.length ? (
+        {list.length ? null : social.friends.length ? (
           <>
             <Empty sentence={emptyFeed(moved, social.friends)} action={t("community.shares.shareSession")} onAction={() => navigation.navigate("Tabs", { screen: "Progress", params: { tab: "sessions" } })} />
             <ShowMyWeek owner={owner} navigation={navigation} />
@@ -102,9 +97,9 @@ export function Feed({ owner, social, refreshing, onRefresh, navigation, onPerso
           <>
             <Section title={t("community.shares.title")} first>
               <Txt>{t("community.shares.invite")}</Txt>
+              <PartageExemple />
               <Button icon="userPlus" label={t("community.friends.inviteSomebody")} onPress={onInvite} testID="invite-somebody" />
             </Section>
-            <FilAVenir moi={owner} />
             <OpenToAll owner={owner} expedition={social.expedition as Expedition} onOpen={onTogether} onByLink={onByLink} />
           </>
         )}
@@ -159,13 +154,11 @@ export function MySheet({ owner, moment, onClose, onRemoved }: { owner: string; 
 }
 
 const styles = StyleSheet.create({
-  body: { paddingHorizontal: layout.margin, paddingTop: 8, gap: 28 },
-  share: { gap: 8 },
+  body: { paddingHorizontal: layout.margin, paddingTop: 8, gap: 16 },
   who: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 52 },
   main: { flex: 1, gap: 2 },
   said: { gap: 4 },
-  cheer: { flexDirection: "row" },
   showMine: { alignSelf: "flex-start", paddingHorizontal: 0 },
-  start: { alignSelf: "flex-start" },
+  un: { paddingHorizontal: layout.margin },
   sheet: { gap: 16, paddingTop: 8 },
 });

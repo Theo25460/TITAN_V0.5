@@ -22,7 +22,8 @@ function sousLaCloche() {
   if (!h1) return [];
   h1.querySelectorAll(".hors-ecran").forEach((e) => e.remove()); // dit à l'oreille seulement : rien ne se touche
   r.selectNodeContents(h1);
-  const titre = [...r.getClientRects()].filter((q) => q.width > 2), cloche = vus(".asc-topbar a"), commandes = vus("main > header :is(a, button)").filter((e) => !h1.contains(e)), nom = (e) => (e.getAttribute("aria-label") || e.textContent).trim().slice(0, 30);
+  // Le Profil a son nom en titre visible ; « Profil » y est dit à l'oreille seulement (F39) : rogné, il ne se touche pas.
+  const titre = getComputedStyle(h1).clipPath === "inset(50%)" ? [] : [...r.getClientRects()].filter((q) => q.width > 2), cloche = vus(".asc-topbar a"), commandes = vus("main > header :is(a, button)").filter((e) => !h1.contains(e)), nom = (e) => (e.getAttribute("aria-label") || e.textContent).trim().slice(0, 30);
   return [
     ...[...cloche, ...commandes].filter((e) => titre.some((q) => croise(q, e.getBoundingClientRect()))).map((e) => `le titre et « ${nom(e)} »`),
     ...commandes.filter((e) => cloche.some((x) => croise(x.getBoundingClientRect(), e.getBoundingClientRect()))).map((e) => `la cloche et « ${nom(e)} »`),

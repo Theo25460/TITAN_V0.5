@@ -336,7 +336,7 @@
         parties.push(r);
       });
     }
-    return parties.length ? { ok: true, error: "", format: "fit", damaged: lu.damaged, parties, repos } : non("vide");
+    return parties.length ? { ok: true, error: "", format: "fit", damaged: lu.damaged, truncated: lu.truncated, parties, repos } : non("vide");
   }
   /** Les relevés d'un fichier FIT, et les arrêts du chrono. Un arrêt de plus de vingt secondes coupe la trace : on a pu se déplacer sans être mesuré. */
   function coudre(f) {
@@ -394,9 +394,9 @@
   const LIMITE = 15 * 1024 * 1024;
   /** entree : les octets du fichier, ou son texte. maxChars : la limite de cet appareil. trace : rend aussi, dans chaque partie, le tracé prêt à
       être gardé (js/core/trace.js), ou null sans GPS ; sans cette option le tracé n'est pas rendu.
-      Rend { ok, error, message, format, damaged, parties, ensemble }. error est un mot (« zip », « tropLourd », « illisible »…) que l'écran traduit ; message est la phrase déjà écrite de js/core/gpx.js. */
+      Rend { ok, error, message, format, damaged, truncated, parties, ensemble }. truncated : la fin du fichier manque, ce qui est rendu est ce qui a pu être lu (F36). error est un mot (« zip », « tropLourd », « illisible »…) que l'écran traduit ; message est la phrase déjà écrite de js/core/gpx.js. */
   function lire(entree, { maxChars = LIMITE, trace = false } = {}) {
-    const non = (error, message = "") => ({ ok: false, error, message, format: "", damaged: false, parties: [], ensemble: null });
+    const non = (error, message = "") => ({ ok: false, error, message, format: "", damaged: false, truncated: false, parties: [], ensemble: null });
     const octets = typeof entree === "string" ? null : entree instanceof Uint8Array ? entree : new Uint8Array(entree || 0);
     if ((octets ? octets.length : entree.length) > maxChars) return non("tropLourd");
     let lu;
@@ -413,7 +413,7 @@
     }
     if (!lu.ok) return non(lu.error);
     const tout = lu.parties.length > 1 ? ensemble(lu.parties, lu.repos, trace) : null;
-    return { ok: true, error: "", message: "", format: lu.format, damaged: Boolean(lu.damaged), parties: lu.parties.map(({ brut, ...p }) => p), ensemble: tout };
+    return { ok: true, error: "", message: "", format: lu.format, damaged: Boolean(lu.damaged), truncated: Boolean(lu.truncated), parties: lu.parties.map(({ brut, ...p }) => p), ensemble: tout };
   }
 
   const api = { lire, champs, estFit, sportDuMot, motDuGpx, sportDuNumero };

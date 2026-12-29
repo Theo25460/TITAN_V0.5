@@ -58,7 +58,7 @@ export function PathsForm({ line, wish, onWish, sport, fits, status, onCompute }
       {wish.mode === "loop" ? (
         <View>
           <MeasureField label={t("live.planner.loopKm")} unit="km" value={wish.km} onChangeText={(v) => change({ km: v })} keyboardType="decimal-pad" testID="loop-distance" />
-          <View style={{ marginHorizontal: -16 }}>
+          <View>
             <ToggleRow label={t("live.planner.flat")} hint={t("live.planner.flatHint")} value={wish.flat} onChange={(flat) => change({ flat })} testID="loop-flat" />
             <ToggleRow label={t("live.planner.quiet")} hint={t("live.planner.quietHint")} value={wish.quiet} onChange={(quiet) => change({ quiet })} last testID="loop-quiet" />
           </View>

@@ -12,17 +12,17 @@ import { t, useLocale } from "../../i18n";
 import { useOnline } from "../../lib/network";
 import type { RootParams } from "../../navigation/types";
 import { SpaceProvider } from "../../theme/space";
-import { layout } from "../../theme/tokens";
+import { colors, layout } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
-import { Empty } from "../../ui/Rows";
+import { Empty, ListRow } from "../../ui/Rows";
 import { Skeleton } from "../../ui/Skeleton";
 import { Txt } from "../../ui/Txt";
 import { useAgain, WeekSheet } from "./CoachAgain";
 import { AthleteSheet } from "./CoachAthlete";
-import { Words } from "./CoachParts";
+import { sharedLine, Words } from "./CoachParts";
 import { type CoachLink, nameOf, seenSignal, type Side, useFollows, useMessages } from "./coachReads";
 import { Reply, Talk } from "./CoachTalk";
-import { Failed } from "./parts";
+import { Failed, Mark } from "./parts";
 
 type Props = NativeStackScreenProps<RootParams, "CoachTalk">;
 /** What the server takes in one message. */
@@ -51,13 +51,13 @@ export function CoachTalkScreen({ navigation, route }: Props) {
   }
   return (
     <SpaceProvider space="cercle">
-      <Conversation key={`${owner}-${link.id}`} owner={owner} link={link} side={side} mot={side === "coach" ? route.params?.mot : undefined} signal={route.params?.signal} open={open} onClose={() => setOpen(false)} onStopped={back} />
+      <Conversation key={`${owner}-${link.id}`} owner={owner} link={link} side={side} mot={side === "coach" ? route.params?.mot : undefined} signal={route.params?.signal} open={open} onOpen={() => setOpen(true)} onClose={() => setOpen(false)} onStopped={back} />
     </SpaceProvider>
   );
 }
 
 /** open: the coach looks at what the athlete shares, above the conversation. */
-function Conversation({ owner, link, side, mot = "", signal, open, onClose, onStopped }: { owner: string; link: CoachLink; side: Side; /** N9: written from a signal, sent by the coach. */ mot?: string; signal?: string; open: boolean; onClose: () => void; onStopped: () => void }) {
+function Conversation({ owner, link, side, mot = "", signal, open, onOpen, onClose, onStopped }: { owner: string; link: CoachLink; side: Side; /** N9: written from a signal, sent by the coach. */ mot?: string; signal?: string; open: boolean; onOpen: () => void; onClose: () => void; onStopped: () => void }) {
   const talk = useMessages(owner, link, { whole: true, focused: useIsFocused() }), list = useRef<ScrollView>(null), [text, setText] = useState(mot), qc = useQueryClient();
   const coach = side === "coach", again = useAgain(owner, link, coach && talk.open), [facts, setFacts] = useState(mot);
   // The facts go after what is already typed, which stays; asked twice, they are written once.
@@ -67,6 +67,8 @@ function Conversation({ owner, link, side, mot = "", signal, open, onClose, onSt
   const down = () => { if (seen.current === end) return; seen.current = end; list.current?.scrollToEnd({ animated: false }); };
   return (
     <>
+    {/* F38: the sessions have a name, above the messages, and stay there when the conversation is long. */}
+    {coach && !link.paused ? <View style={styles.above}><ListRow visual={<Mark icon="journal" />} title={t("coach.sportif.seances")} detail={sharedLine(link)} onPress={onOpen} testID="coach-talk-sessions" /></View> : null}
     <Screen ref={list} padded={false} space="cercle" keyboard refreshing={false} onRefresh={() => { void talk.refetch(); }} onContentSizeChange={down}
       footer={talk.open && !link.paused ? (
         <View style={styles.foot}>
@@ -85,4 +87,4 @@ function Conversation({ owner, link, side, mot = "", signal, open, onClose, onSt
   );
 }
 
-const styles = StyleSheet.create({ page: { paddingHorizontal: layout.margin, paddingTop: 8, gap: 16 }, foot: { gap: 8 }, start: { alignSelf: "flex-start" } });
+const styles = StyleSheet.create({ above: { paddingHorizontal: layout.margin, backgroundColor: colors.bg }, page: { paddingHorizontal: layout.margin, paddingTop: 8, gap: 16 }, foot: { gap: 8 }, start: { alignSelf: "flex-start" } });

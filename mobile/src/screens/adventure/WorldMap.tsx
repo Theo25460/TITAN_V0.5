@@ -1,7 +1,7 @@
 /* The map of a world (L5, AVE-04, AVE-18): the painting fills the screen, nine beacons on one path, the places found on foot as quiet
    dots. The drawing is the website's (core/web/aventure-carte.js), stretched between the title and the mission; on a low screen the map
    is taller than the screen and scrolls. A beacon is one target of 48 points and never covers another. */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Image, ScrollView, StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { Icon } from "../../components/Icon";
@@ -46,12 +46,12 @@ export function painting(world: string, width: number, tall: number) {
 const round = (size: number) => ({ width: size, height: size, borderRadius: size / 2 });
 const boxAt = ({ x, y }: { x: number; y: number }, size: number) => ({ position: "absolute" as const, left: x - size / 2, top: y - size / 2, width: size, height: size, alignItems: "center" as const, justifyContent: "center" as const });
 
-export function WorldMap({ world, part, journey, frame, onBeacon, onPlaces }: {
-  world: World; part: Campaign | undefined; journey: JourneyModel | null; frame: Frame; onBeacon: (n: number) => void; onPlaces: () => void;
+export function WorldMap({ world, part, fresh = false, journey, frame, onBeacon, onPlaces }: {
+  world: World; part: Campaign | undefined; /** The very first world, about to begin: its first beacon waits, as on the website. */ fresh?: boolean; journey: JourneyModel | null; frame: Frame; onBeacon: (n: number) => void; onPlaces: () => void;
 }) {
   const scroll = useRef<ScrollView>(null);
   const p = useMemo(() => plan(frame), [frame]);
-  const states = Carte.balises(part), lit = Carte.allumees(part), { trouves, prochain } = Carte.lieux<Discovery>(journey, world.id);
+  const states = Carte.balises(fresh ? { chapter: 1 } : part), lit = Carte.allumees(part), { trouves, prochain } = Carte.lieux<Discovery>(journey, world.id);
   const here = states.indexOf("ici"), hidden = p.tall - frame.height;
   const [moved, setMoved] = useState("");
   const key = `${world.id}:${here}`;
@@ -75,7 +75,8 @@ export function WorldMap({ world, part, journey, frame, onBeacon, onPlaces }: {
         <Svg width={Carte.LARGEUR * p.ex} height={Carte.HAUTEUR * p.ey} viewBox={`0 0 ${Carte.LARGEUR} ${Carte.HAUTEUR}`} preserveAspectRatio="none" style={{ position: "absolute", left: p.left, top: p.origin }} pointerEvents="none">
           {Carte.CHEMINS.map((d, i) => i < lit
             ? <Path key={d} d={d} fill="none" stroke={spaces.aventure.accent} strokeWidth={6} strokeLinecap="round" testID={`world-path-earned-${i + 2}`} />
-            : <Path key={d} d={d} fill="none" stroke={colors.tx} strokeWidth={5} strokeLinecap="round" strokeDasharray="2 13" />)}
+            // Un bord sombre : les points blancs se lisent aussi sur la neige.
+            : <Fragment key={d}><Path d={d} fill="none" stroke={colors.bg} strokeOpacity={0.7} strokeWidth={9} strokeLinecap="round" strokeDasharray="2 13" /><Path d={d} fill="none" stroke={colors.tx} strokeWidth={5} strokeLinecap="round" strokeDasharray="2 13" /></Fragment>)}
         </Svg>
         {trouves.map((d, i) => (!prochain && i === trouves.length - 1 ? place(Carte.LIEUX[i]!, t("adventure.places.title")) : <View key={d.id} style={[boxAt(p.at(Carte.LIEUX[i]!), 12), round(12), styles.found]} testID="map-found-place" />))}
         {prochain ? place(Carte.PROCHAIN, t("adventure.places.button", { name: prochain.name })) : null}

@@ -7,7 +7,7 @@ Généré par `node tools/db/build-production-bundle.mjs --bundle v2-42` depuis 
 `node tools/db/v2-canonical.mjs readmes` (ce texte). **Ne pas modifier à la main** : `tests/production-bundle.test.mjs` et
 `tests/v2-migration-map.test.mjs` échouent si un fichier diffère de sa source.
 
-Ordre : v2-01 → v2-02 → v2-03 → v2-04 → v2-05 → v2-06 → v2-07 → v2-08 → v2-09 → v2-09b → v2-09c → v2-10 → v2-11 → v2-12 → v2-13 → v2-14 → v2-15 → v2-16 → v2-17 → v2-18 → v2-19 → v2-20 → v2-21 → v2-22 → v2-23 → v2-24 → v2-25 → v2-26 → v2-27 → v2-28 → v2-30 → v2-31 → v2-32 → v2-34 → v2-35 → v2-37 → v2-38 → **v2-42**. Ce paquet suppose : v2-21 (N4), dont il reprend les zones privées et la coupe commune des tracés, v2-27 (N8), dont il relit les sorties et les défis quand une zone change, et v2-38 (F15), dont il prolonge l'export du compte. Les applications marchent avec et sans ce paquet : sans lui, ou tant que le drapeau screens.traces_amis est fermé, aucune case ne s'affiche et aucun tracé ne se lit. Le fil et le partage d'aujourd'hui ne changent pas.
+Ordre : v2-01 → v2-02 → v2-03 → v2-04 → v2-05 → v2-06 → v2-07 → v2-08 → v2-09 → v2-09b → v2-09c → v2-10 → v2-11 → v2-12 → v2-13 → v2-14 → v2-15 → v2-16 → v2-17 → v2-18 → v2-19 → v2-20 → v2-21 → v2-22 → v2-23 → v2-24 → v2-25 → v2-26 → v2-27 → v2-28 → v2-30 → v2-31 → v2-32 → v2-34 → v2-35 → v2-37 → v2-38 → v2-39 → **v2-42**. Ce paquet suppose : v2-21 (N4), dont il reprend les zones privées et la coupe commune des tracés, v2-27 (N8), dont il relit les sorties et les défis quand une zone change, et v2-38 (F15), dont il prolonge l'export du compte. Les applications marchent avec et sans ce paquet : sans lui, ou tant que le drapeau screens.traces_amis est fermé, aucune case ne s'affiche et aucun tracé ne se lit. Le fil et le partage d'aujourd'hui ne changent pas.
 
 | Fichier | Lot | Origine (fichier et paquet du lot) | SHA du lot | Corps |
 |---|---|---|---|---|
@@ -15,10 +15,10 @@ Ordre : v2-01 → v2-02 → v2-03 → v2-04 → v2-05 → v2-06 → v2-07 → v2
 
 ## Procédure
 
-1. `00-check-before.sql` : chaque ligne `ok = true` (état attendu, registre à la version `20270105320100`) : `private` 418 fonctions, droits `6c386cb129c3`, corps `fdb80b03cf5d` ; `public` 449 fonctions, droits `fe4e4637c9d8`, corps `f8ff3d130fde`.
+1. `00-check-before.sql` : chaque ligne `ok = true` (état attendu, registre à la version `20270105330100`) : `private` 420 fonctions, droits `ee679dfcc99d`, corps `37fb908d38cb` ; `public` 452 fonctions, droits `6179e90dbed5`, corps `bff42d3c85dc`.
 2. Les fichiers `01-…` à `01-…` dans l'ordre, un appel par fichier. Chacun est une transaction gardée : refusé s'il est
    rejoué ou si la migration précédente manque ; un refus ne garde rien et le même fichier peut être rejoué.
-3. `99-check-after.sql` : chaque ligne `ok = true` (`private` 432 fonctions, droits `4bc60a30d39b`, corps `e31ab35f9f08` ; `public` 454 fonctions, droits `3bf9a8dc05a2`, corps `2f51be575692`), puis `tools/db/postflight-v11.sql`, `postflight-v13.sql` et `postflight-v131.sql` : toutes vraies.
+3. `99-check-after.sql` : chaque ligne `ok = true` (`private` 434 fonctions, droits `c9214b5c50cd`, corps `3ce19c36b2cb` ; `public` 457 fonctions, droits `a0c27b4f3539`, corps `ba9babcba2bf`), puis `tools/db/postflight-v11.sql`, `postflight-v13.sql` et `postflight-v131.sql` : toutes vraies.
 
 Empreintes mesurées sur une réplique vierge par `tools/db/measure-v2-fingerprints.sh` (`tools/db/v2-fingerprints.json`).
 Répétition complète : `pnpm run test:db` (base jetable vierge) et `tools/db/v2-replica-rehearsal.sh` (réplique synthétique de l'état actuel).

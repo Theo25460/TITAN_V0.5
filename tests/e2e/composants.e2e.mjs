@@ -34,6 +34,8 @@ async function ouvrir(hash, { largeur = 390, ...options } = {}) {
   await page.waitForSelector("html[data-pret]");
   return { page, contexte, erreurs, dehors };
 }
+/** La couleur d'un espace ; plusieurs espaces partagent celle d'un autre (« comme »). */
+const accent = (espace) => { const e = jetons.espaces[espace]; return (e.comme ? jetons.espaces[e.comme] : e).accent; };
 const couleur = (hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
 
 for (const espace of ESPACES) test(`${espace} : axe ne trouve rien, la couleur est celle de l'espace, un seul bouton plein, sept tailles au plus`, async () => {
@@ -46,7 +48,8 @@ for (const espace of ESPACES) test(`${espace} : axe ne trouve rien, la couleur e
       await page.waitForTimeout(450);
       const violations = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] })).violations.map((v) => `${v.id} : ${v.nodes.map((n) => n.target.join(" ")).slice(0, 4).join(" | ")}`));
       assert.deepEqual(violations, [], `${espace}/${vue}`);
-      const mesures = await page.evaluate(() => {
+      // Les trois rayons de la charte, et le cercle.
+      const mesures = await page.evaluate((permis) => {
         const vus = [...document.querySelectorAll("body *")].filter((e) => e.checkVisibility() && !e.closest(".hors-ecran, svg"));
         const texte = (e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) || e.matches("input:not([type=range])");
         return {
@@ -55,17 +58,17 @@ for (const espace of ESPACES) test(`${espace} : axe ne trouve rien, la couleur e
           pleins: [...document.querySelectorAll(".bt.j")].filter((e) => e.checkVisibility()).map((e) => [e.textContent.trim(), getComputedStyle(e).backgroundColor]),
           bruns: vus.filter(texte).map((e) => getComputedStyle(e).textTransform).filter((t) => t !== "none"),
           deborde: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-          rayons: [...new Set(vus.map((e) => getComputedStyle(e).borderTopLeftRadius))].filter((r) => !["0px", "4px", "8px", "12px", "50%"].includes(r)),
+          rayons: [...new Set(vus.map((e) => getComputedStyle(e).borderTopLeftRadius))].filter((r) => !permis.includes(r)),
           ombres: vus.filter((e) => { const o = getComputedStyle(e).boxShadow; return o !== "none" && !o.includes("inset"); }).map((e) => e.className),
           volets: document.querySelectorAll("details, select").length,
           titres: document.querySelectorAll("h1").length,
         };
-      });
+      }, ["0px", "50%", ...Object.values(jetons.rayons).map((r) => `${r}px`)]);
       assert.ok(mesures.tailles.length <= 7, `${espace}/${vue} : ${mesures.tailles.length} tailles, ${mesures.tailles}`);
       assert.deepEqual(mesures.tailles.filter((t) => !jetons.tailles.includes(t)), [], `${espace}/${vue} : tailles hors de l'échelle`);
       assert.deepEqual(mesures.familles, ["Archivo"]);
       assert.ok(mesures.pleins.length <= 1, `${espace}/${vue} : ${mesures.pleins}`);
-      if (vue === "commandes") assert.equal(mesures.pleins[0][1], couleur(jetons.espaces[espace].accent));
+      if (vue === "commandes") assert.equal(mesures.pleins[0][1], couleur(accent(espace)));
       assert.deepEqual([mesures.deborde, mesures.bruns, mesures.rayons, mesures.ombres, mesures.volets, mesures.titres], [0, [], [], [], 0, 1], `${espace}/${vue}`);
     }
     assert.deepEqual([erreurs, dehors], [[], []]);

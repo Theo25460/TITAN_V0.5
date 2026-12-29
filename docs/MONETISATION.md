@@ -19,7 +19,7 @@ la file hors ligne et le parcours progression/aventure, que ce chantier ne touch
 | Offre | Produit Play | Clé serveur | Prix de référence | Ce que le serveur accorde | Contrôle serveur |
 |---|---|---|---|---|---|
 | Gratuit | — | — | 0 € | Journal, statistiques de base, progression, 4 campagnes, Communauté, Atelier ; 5 routines ; être suivi par un coach. Aucun sportif suivi (décision du 27/12/2026, paquet `v2-28`) | `titan_coach_capacity` (0), plafond routines (v18) |
-| TITAN+ | `titan01` | `titan_plus` | 4,99 €/mois | `is_elite` : comparaisons 4/12/26 sem., bilans + CSV, 10 vues, 20 routines, 4 pièces de l'Atelier en accès temporaire, pas de publicité Android. Aucun sportif suivi (décision du 27/12/2026, voir § 5) | `titan_compare_periods`, `titan_practice_report`, `titan_mutate_analysis_view`, `titan_cosmetic_owned` (lisent `is_elite` + échéance) ; routines : v18 |
+| TITAN+ | `titan01` | `titan_plus` | 4,99 €/mois | `is_elite` : comparaisons 12/26 sem. (4 sem. : gratuit), bilans + CSV, 10 vues, 20 routines, 4 pièces de l'Atelier en accès temporaire, pas de publicité Android. Aucun sportif suivi (décision du 27/12/2026, voir § 5) | `titan_compare_periods`, `titan_practice_report`, `titan_mutate_analysis_view`, `titan_cosmetic_owned` (lisent `is_elite` + échéance) ; routines : v18 |
 | Coach | `titan02` | `coach` | 19,99 €/mois | L'espace coach ; TITAN+ pour le coach ; 5 places, chacune avec TITAN+ inclus pour le sportif rattaché | `titan_coach_plan` (5), places : v18 |
 | Coach Ultra | `titan03` | `coach_pro` | 39,99 €/mois | Même suite ; 15 places | `titan_coach_plan` (15), places : v18 |
 

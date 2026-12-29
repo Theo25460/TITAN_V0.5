@@ -1,5 +1,6 @@
-/* Réglages › Exporter: the sessions as a table (CSV) and the full copy prepared by the server (JSON). Same files, same columns and same
-   warnings as before, on their own page. */
+/* Réglages › Exporter: the carnet (F21, behind screens.carnet), the sessions as a table (CSV) and the full copy prepared by the server (JSON).
+   Same files, same columns and same warnings as before, on their own page. */
+import { useNavigation } from "@react-navigation/native";
 import { useState } from "react";
 import { View } from "react-native";
 import { Alert } from "../../components/Dialog";
@@ -9,6 +10,7 @@ import { useToast } from "../../components/Toast";
 import { Format, Ledger, Sports } from "../../core";
 import { assertOwner, exportOwnData } from "../../data/api";
 import { useAuth } from "../../data/auth";
+import { useServerFlag } from "../../data/flags";
 import { useLogs } from "../../data/hooks";
 import { t, useLocale } from "../../i18n";
 import { errorMessage } from "../../lib/errors";
@@ -27,6 +29,7 @@ export function DataExportScreen() {
   const partial = coverage?.complete === false;
   const count = Ledger.csvRows([...logs, ...archived], "all").length;
   const [busy, setBusy] = useState(false);
+  const navigation = useNavigation<{ navigate: (name: "MonCarnet") => void }>(), carnet = useServerFlag("screens.carnet");
 
   async function run(job: () => Promise<void>) {
     setBusy(true);
@@ -68,6 +71,7 @@ export function DataExportScreen() {
   return (
     <Screen>
       <View>
+        {carnet ? <ListRow visual={<Icon name="shield" size={22} color={colors.tx2} />} title={t("settings.carnet.titre")} detail={t("settings.carnet.rangee")} onPress={() => navigation.navigate("MonCarnet")} testID="account-carnet" /> : null}
         <ListRow visual={<Icon name="download" size={22} color={colors.tx2} />} title={t("settings.account.exportCsv")} chevron={false} onPress={busy ? undefined : askExportCsv} testID="account-export-csv"
           detail={!partial ? t("settings.account.exportCsvHint", { count }) : coverage?.total ? t("settings.account.exportCsvPartial", { count, total: coverage.total }) : t("settings.account.exportCsvPartialUnknown", { count })} />
         <ListRow visual={<Icon name="layers" size={22} color={colors.tx2} />} title={t("settings.account.exportAll")} detail={t("settings.account.exportAllHint")} chevron={false} onPress={busy ? undefined : exportAll} testID="account-export-all" last />

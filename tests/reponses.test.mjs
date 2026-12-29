@@ -159,6 +159,7 @@ test("les totaux ne comptent que la période et le sport choisis", () => {
 test("trop peu de séances : combien il en manque, et aucune courbe", () => {
   const vide = lire([], { sport: "running" });
   assert.deepEqual([vide.manque, vide.reponses.length], [3, 0]);
+  assert.deepEqual(lire([course(1, 8, 44), course(4, 8, 50)], { sport: "running" }).premieres.map((x) => x.minutes), [50, 44], "la plus ancienne d'abord");
   assert.equal(lire([course(1, 8, 44), course(4, 8, 44)], { sport: "running" }).manque, 1);
   const ancien = lire(semaines(5, (r) => course(r + 100, 8, 44)), { sport: "running", periode: "4s" });
   assert.deepEqual([ancien.manque, ancien.periodeVide], [0, true], "le carnet n'est pas vide : seule la période l'est");
@@ -228,12 +229,22 @@ test("le signe d'une rangée et la fiche suivent la même règle : ni une premi�
   assert.deepEqual(ids([muscu(3, 80)], "muscu_gym").length, 1);
 });
 
-test("PRO-26 : un coureur voit 5 km et 10 km en premier, même sans les avoir courus", () => {
+// F39 (changé exprès) : une distance jamais courue ne prend plus une ligne vide ; une boucle à soi garde sa page, sans rangée dans Records.
+test("PRO-26 : 5 km et 10 km en premier quand ils sont courus ; aucune ligne vide, aucune distance que personne ne connaît", () => {
   const r = recordsDe([course(20, 5, 26), course(9, 1, 4.5), course(3, 15.8, 90)]);
-  assert.deepEqual(r.liste.map((x) => [x.id, x.valeur === null]), [["time:running:5", false], ["time:running:10", true], ["time:running:1", false], ["distance:running", false], ["duration:running", false]]);
-  assert.equal(r.liste[1].km, 10);
-  // Une distance jamais courue ne se promet à personne d'autre.
-  assert.ok(recordsDe([{ ...course(3, 30, 70), sport: "cycling" }], "cycling").liste.every((x) => x.valeur !== null));
+  assert.deepEqual(r.liste.map((x) => x.id), ["time:running:5", "time:running:1", "distance:running", "duration:running"]);
+  assert.ok(r.liste.every((x) => x.valeur !== null));
+  const boucle = recordsDe([course(40, 12.2, 66), course(30, 12.2, 65), course(20, 12.2, 64), course(10, 12.2, 63), course(200, 14, 80)]);
+  const sienne = boucle.liste.find((x) => x.km === 12.2);
+  assert.ok(sienne?.avant, "elle est toujours lue, avec ce qu'elle a battu");
+  assert.ok(!boucle.connues.includes(sienne)); assert.equal(boucle.dernier, null);
+  assert.deepEqual(boucle.connues.map((x) => x.kind), ["distance", "duration"]);
+});
+
+test("F39 : un mètre de dénivelé de plus reste une rangée, il ne passe pas en grand", () => {
+  const monte = (recul, m) => { const l = course(recul, 8, 50); l.details.elevation = m; return l; };
+  const r = recordsDe([monte(20, 138), monte(3, 139)]);
+  assert.equal(r.connues.find((x) => x.kind === "elevation").gain, 1); assert.equal(r.dernier, null);
 });
 
 test("records de force et d'escalade : le gain d'une charge est un nombre, une cotation se compare dans son échelle", () => {

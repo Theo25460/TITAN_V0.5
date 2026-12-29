@@ -15,11 +15,11 @@ import { Icon } from "./Icon";
 import { Tap } from "./Pressable";
 
 /* Bar colours: cyan is movement, greys fade with how little happened, amber is the time nothing is known about. */
-const TINT: Record<GpsTimeKind, string> = { moving: colors.cy, stopped: colors.tx2, paused: colors.tx3, interrupted: colors.line3, missing: colors.am };
+const teintes = (): Record<GpsTimeKind, string> => ({ moving: colors.cy, stopped: colors.tx2, paused: colors.tx3, interrupted: colors.line3, missing: colors.am });
 // i18n-dynamic: "live.sum.kind."
 // i18n-dynamic: "live.sum.why."
 // i18n-dynamic: "live.sum.family."
-const KIND = (k: GpsTimeKind) => ({ label: t(`live.sum.kind.${k}`), tint: TINT[k] });
+const KIND = (k: GpsTimeKind) => ({ label: t(`live.sum.kind.${k}`), tint: teintes()[k] });
 const ORDER: GpsTimeKind[] = ["moving", "stopped", "paused", "interrupted", "missing"];
 const WHY_IDS = ["accuracy", "speed", "order", "invalid", "full"] as const;
 const WHY = (k: (typeof WHY_IDS)[number]) => t(`live.sum.why.${k}`);
@@ -72,12 +72,12 @@ export function GpsTimeBar({ analysis: a }: { analysis: GpsAnalysis }) {
   return (
     <View style={{ gap: space.s2 }} testID="gps-timebar">
       <View style={styles.bar} accessible accessibilityRole="image" accessibilityLabel={t("live.sum.timeA11y", { parts: parts.map((p) => `${KIND(p.kind).label} ${GpsText.clock(p.seconds)}`).join(", ") })}>
-        {slices.map((s, i) => <View key={i} style={{ flexGrow: Math.max(s.share, 0.002) * 1000, flexBasis: 0, backgroundColor: TINT[s.kind] }} />)}
+        {slices.map((s, i) => <View key={i} style={{ flexGrow: Math.max(s.share, 0.002) * 1000, flexBasis: 0, backgroundColor: teintes()[s.kind] }} />)}
       </View>
       <View style={styles.legend}>
         {parts.map((p) => (
           <View key={p.kind} style={styles.legendItem}>
-            <View style={[styles.swatch, { backgroundColor: TINT[p.kind] }]} />
+            <View style={[styles.swatch, { backgroundColor: teintes()[p.kind] }]} />
             <Txt as="secondary">{KIND(p.kind).label} {GpsText.clock(p.seconds)}</Txt>
           </View>
         ))}

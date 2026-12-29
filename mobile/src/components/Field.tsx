@@ -1,5 +1,5 @@
 import { forwardRef, useState } from "react";
-import { StyleSheet, TextInput, View, type TextInputProps } from "react-native";
+import { StyleSheet, TextInput, type TextInputProps, View } from "react-native";
 import { colors, fonts, radius, TOUCH } from "../theme/tokens";
 import { Icon } from "./Icon";
 import { Tap } from "./Pressable";

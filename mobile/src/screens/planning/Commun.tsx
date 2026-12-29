@@ -14,8 +14,9 @@ import { getLocale, t, useLocale } from "../../i18n";
 import { dateDe, jourLong, majuscule, septSports } from "../../lib/prevoir";
 import { shortSport } from "../../lib/repeat";
 import { SpaceProvider } from "../../theme/space";
-import { colors, familyColors, fonts, layout, radius } from "../../theme/tokens";
-import { Button, IconButton, TARGET } from "../../ui/Button";
+import { teinte } from "../../theme/teintes";
+import { colors, fonts, layout, radius } from "../../theme/tokens";
+import { BackButton, Button, TARGET } from "../../ui/Button";
 import { Chip, SearchField } from "../../ui/Controls";
 import { ListRow, ScreenHead, Sport } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
@@ -25,7 +26,7 @@ import { searchSports } from "../session/AllSportsScreen";
 /** Un écran du planning et ses feuilles : une feuille est posée hors de la page, elle prend ici la même couleur qu'elle. */
 export const Page = ({ children }: { children: ReactNode }) => <SpaceProvider space="progres"><View style={styles.page}>{children}</View></SpaceProvider>;
 /** L'interrupteur, aligné sur les autres rangées d'une feuille. */
-export const Bascule = (p: ComponentProps<typeof ToggleRow>) => <View style={styles.bascule}><ToggleRow {...p} /></View>;
+export const Bascule = ToggleRow;
 
 /** L'en-tête de ces écrans : le retour, le titre, un ou deux boutons. Il reste en place quand la page défile. */
 export function Tete({ titre, children }: { titre: string; children?: ReactNode }) {
@@ -33,7 +34,7 @@ export function Tete({ titre, children }: { titre: string; children?: ReactNode 
   const retour = () => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate("Tabs", { screen: "QG" }));
   return (
     <View style={{ paddingTop: insets.top, backgroundColor: colors.bg }}>
-      <View style={styles.colonne}><ScreenHead title={titre} before={<IconButton icon="chevronLeft" label={t("common.back")} onPress={retour} testID="retour" />}>{children}</ScreenHead></View>
+      <View style={styles.colonne}><ScreenHead title={titre} before={<BackButton onPress={retour} testID="retour" />}>{children}</ScreenHead></View>
     </View>
   );
 }
@@ -92,7 +93,8 @@ function Confirmation({ visible, d, occupe, onClose }: { visible: boolean; d: De
 }
 
 /** Tous les sports, par famille ou par nom : la même recherche que « Nouvelle séance ». */
-export function TousSports({ visible, onClose, onChoisir }: { visible: boolean; onClose: () => void; onChoisir: (id: string) => void }) {
+/** `phrase`: why the list opens. `autre`: a session is being recorded, so a sport the catalogue does not have is « Autre sport » (F36). */
+export function TousSports({ visible, onClose, onChoisir, phrase, autre = false }: { visible: boolean; onClose: () => void; onChoisir: (id: string, mot?: string) => void; phrase?: string; autre?: boolean }) {
   const langue = useLocale();
   const [mots, setMots] = useState("");
   const cherche = mots.trim(), trouves = useMemo(() => (cherche ? searchSports(cherche) : null), [cherche]);
@@ -102,9 +104,10 @@ export function TousSports({ visible, onClose, onChoisir }: { visible: boolean; 
     return Object.entries(Sports.FAMILY_LABEL).filter(([f]) => m.has(f)).map(([f, nom]) => ({ cle: f, nom, sports: m.get(f)! }));
   }, [langue]); // eslint-disable-line react-hooks/exhaustive-deps
   const groupes = trouves ? [{ cle: "trouves", nom: !trouves.items.length ? t("entry.all.none") : trouves.near ? t("entry.all.near") : "", sports: trouves.items }] : familles;
-  const choisir = (id: string) => { setMots(""); onClose(); onChoisir(id); };
+  const choisir = (id: string, mot?: string) => { setMots(""); onClose(); onChoisir(id, mot); };
   return (
     <LocalSheet visible={visible} onClose={onClose} title={t("planning.sport")} tall>
+      {phrase ? <Txt style={{ paddingBottom: 12 }} testID="pv-phrase">{phrase}</Txt> : null}
       <SearchField label={t("entry.all.search")} value={mots} onChangeText={setMots} testID="pv-recherche" />
       {groupes.map((f) => (
         <View key={f.cle} style={{ marginTop: 20 }}>
@@ -112,6 +115,7 @@ export function TousSports({ visible, onClose, onChoisir }: { visible: boolean; 
           {f.sports.map((s, i) => <ListRow key={s.id} visual={<Sport icon={Sports.iconOf(s.id)} family={s.family} />} title={s.label} chevron={false} last={i === f.sports.length - 1} onPress={() => choisir(s.id)} testID={`pv-tous-${s.id}`} />)}
         </View>
       ))}
+      {autre && trouves && (trouves.near || !trouves.items.length) ? <ListRow visual={<Sport icon={Sports.iconOf(Sports.OTHER)} family={Sports.familyOf(Sports.OTHER)} />} title={Sports.label(Sports.OTHER)} detail={t("entry.all.other", { word: cherche })} chevron={false} last onPress={() => choisir(Sports.OTHER, cherche)} testID="pv-autre" /> : null}
     </LocalSheet>
   );
 }
@@ -127,7 +131,7 @@ export function TuilesSports({ choisi, logs, favoris, onChoisir }: { choisi: str
     <View accessibilityRole="radiogroup" accessibilityLabel={t("planning.sport")} style={styles.tuiles} testID="pv-sports">
       {sept.map((id) => (
         <Tap key={id} onPress={() => onChoisir(id)} accessibilityRole="radio" accessibilityState={{ checked: id === choisi }} accessibilityLabel={Sports.label(id)} style={[styles.tuile, large]} testID={`pv-sport-${id}`}>
-          <View style={[styles.carre, id === choisi && styles.choisi]}><Icon name={Sports.iconOf(id)} size={26} color={familyColors[Sports.familyOf(id)] ?? colors.tx2} /></View>
+          <View style={[styles.carre, { backgroundColor: teinte(Sports.familyOf(id)) ?? colors.bg2 }, id === choisi && styles.choisi]}><Icon name={Sports.iconOf(id)} size={26} color={colors.tx} /></View>
           {nom(shortSport(id), id === choisi)}
         </Tap>
       ))}
@@ -159,13 +163,12 @@ export const ecrit = (v: number | null | undefined): string => (v ? String(v).re
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.bg },
-  bascule: { marginHorizontal: -16 },
   colonne: { width: "100%", maxWidth: 720, alignSelf: "center" },
   signe: { width: 32, height: TARGET, alignItems: "center", justifyContent: "center" },
   tuiles: { flexDirection: "row", flexWrap: "wrap", rowGap: 8 },
   tuile: { minHeight: layout.targetAndroid, alignItems: "center", gap: 6, paddingVertical: 4, borderRadius: radius.r2 },
-  carre: { width: 64, height: 56, borderRadius: radius.r2, borderWidth: 2, borderColor: colors.bg2, backgroundColor: colors.bg2, alignItems: "center", justifyContent: "center" },
+  carre: { width: 64, height: 56, borderRadius: radius.r2, borderWidth: 2, borderColor: "transparent", backgroundColor: colors.bg2, alignItems: "center", justifyContent: "center" },
   choisi: { borderColor: colors.tx },
-  plein: { fontFamily: fonts.textBold },
+  plein: { fontFamily: fonts.textSemi },
   puces: { flexDirection: "row", flexWrap: "wrap", columnGap: 8 },
 });

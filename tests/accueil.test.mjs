@@ -112,6 +112,17 @@ test("une semaine en pause le dit, sauf si elle a déjà des séances", () => {
   assert.deepEqual(tete([...logs, seance(1)], { pauses }), { etat: "jours", jours: 1, cible: null, minutes: 45 });
 });
 
+test("F36, défaut 1 : la séance acceptée d'un coach est celle du jour ; après une séance faite, l'Accueil n'insiste pas", () => {
+  const coach = () => [{ titre: "Footing en côte", sport: "running", coach: "Hélène" }], dit = { etat: "coach", seance: { titre: "Footing en côte", sport: "running", coach: "Hélène" } };
+  assert.deepEqual(dire({ logs: [seance(2)], coach: coach() }), dit);
+  assert.deepEqual(dire({ logs: [seance(30)], coach: coach() }), dit, "elle passe avant une reprise");
+  assert.deepEqual(dire({ logs: [], coach: coach() }), dit, "un compte neuf qui a un coach");
+  assert.equal(dire({ logs: [seance(0, "yoga"), seance(2)], coach: coach() }), null, "une séance est déjà faite aujourd'hui : l'Accueil n'insiste pas");
+  const logs = [seance(2)];
+  assert.equal(dire({ logs, semaine: semaineDe(COURSE, logs), coach: coach() }).etat, "prevue", "la séance du planning garde sa place");
+  assert.equal(dire({ logs, coach: coach(), direct: { sport: "running", statut: "running" } }).etat, "reprendre");
+});
+
 /* ---------- La comparaison ---------- */
 test("la comparaison s'appuie sur douze mois quand ils existent, sinon sur quatre semaines", () => {
   const deux = [seance(0), seance(1), seance(2)];

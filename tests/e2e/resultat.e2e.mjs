@@ -342,12 +342,15 @@ test("partager : une icône, puis l'image ou les amis ; le focus revient sur l'i
 /* ---------- F7 : une réussite se voit avant de se lire ---------- */
 const PETITES = l => l.sport === "running" && Number(l.val) < 8; // 8,2 km battent la plus longue
 const haut = page => ecran(page).evaluate(d => ({
-  reussite: d.dataset.reussite || "", fond: getComputedStyle(d.querySelector(".resultat-haut")).backgroundColor, chiffre: Math.round(parseFloat(getComputedStyle(d.querySelector('[data-zone="mesure"] :is(.t-grand-chiffre, .t-tres-grand-chiffre)')).fontSize)),
+  reussite: d.dataset.reussite || "", fond: getComputedStyle(d.querySelector(".resultat-haut")).backgroundColor, encre: getComputedStyle(d.querySelector('[data-zone="mesure"] :is(.t-grand-chiffre, .t-tres-grand-chiffre)')).color, chiffre: Math.round(parseFloat(getComputedStyle(d.querySelector('[data-zone="mesure"] :is(.t-grand-chiffre, .t-tres-grand-chiffre)')).fontSize)),
   sommets: d.querySelectorAll('[data-zone="sommets"] svg > g').length, derniers: d.querySelectorAll('[data-zone="sommets"] .dernier').length, deborde: d.querySelector(".resultat-corps").scrollHeight - d.querySelector(".resultat-corps").clientHeight,
 }));
-const AMBRE = "rgb(244, 187, 84)";
+// F39 (changé exprès) : le fond reste celui de l’écran ; l’ambre est au chiffre et à la montagne, et à eux seuls.
+const AMBRE = "rgb(244, 187, 84)", AUCUN_FOND = "rgba(0, 0, 0, 0)";
+// F39 (changé exprès) : la tête d’une séance ordinaire garde la couleur de son sport, celle du départ. L’ambre reste réservé au record.
+const ENDURANCE = "rgb(15, 44, 53)";
 
-test("F7 : un record prend le fond ambre, un très grand chiffre et un sommet de plus ; une séance ordinaire et une première, rien", async () => {
+test("F7 : un record prend l’ambre, un très grand chiffre et un sommet de plus ; une séance ordinaire et une première, rien", async () => {
   for (const [width, height] of [[360, 740], [390, 844], [1440, 900]]) {
     const vus = {};
     for (const [nom, journal] of [["record", PETITES], ["ordinaire", null], ["premiere", () => false]]) {
@@ -364,9 +367,9 @@ test("F7 : un record prend le fond ambre, un très grand chiffre et un sommet de
         assert.deepEqual(erreurs, []);
       } finally { await context.close(); }
     }
-    assert.deepEqual([vus.record.reussite, vus.record.fond, vus.record.derniers], ["record", AMBRE, 1]);
+    assert.deepEqual([vus.record.reussite, vus.record.fond, vus.record.encre, vus.record.derniers], ["record", AUCUN_FOND, AMBRE, 1]);
     assert.ok(vus.record.sommets > 1 && vus.record.chiffre > vus.ordinaire.chiffre, JSON.stringify(vus));
-    for (const nom of ["ordinaire", "premiere"]) assert.deepEqual([vus[nom].reussite, vus[nom].fond, vus[nom].sommets], ["", "rgba(0, 0, 0, 0)", 0], nom);
+    for (const nom of ["ordinaire", "premiere"]) assert.deepEqual([vus[nom].reussite, vus[nom].fond, vus[nom].sommets, vus[nom].encre === AMBRE], ["", ENDURANCE, 0, false], nom);
   }
 });
 
@@ -382,7 +385,7 @@ test("F7 : la semaine tenue pose son sommet, sans se faire passer pour un record
     await noter(page, { minutes: "56" });
     await ecran(page).locator('[data-zone="sommets"] .dernier').waitFor({ state: "attached" });
     const vu = await haut(page);
-    assert.deepEqual([vu.reussite, vu.fond, vu.derniers], ["semaine", "rgba(0, 0, 0, 0)", 1]);
+    assert.deepEqual([vu.reussite, vu.fond, vu.derniers], ["semaine", ENDURANCE, 1]);
     assert.match(plat(await ecran(page).innerText()), /Semaine tenue : \d jours? sur \d\./);
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }

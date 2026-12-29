@@ -7,34 +7,33 @@
 [data-netlify-deploy-id] { display: none !important; }
 
 :root {
-  color-scheme: dark;
-  --titan-bg: #0b121b;
-  --titan-bg-deep: #070c10;
-  --titan-surface: #121d29;
-  --titan-surface-2: #17252e;
-  --titan-surface-3: #182c3b;
-  --titan-line: rgba(179, 215, 232, 0.16);
-  --titan-line-strong: rgba(126, 220, 255, 0.38);
-  --titan-text: #f4f8fb;
-  --titan-muted: #a9bdc9;
-  --titan-muted-strong: #c7d5dd;
-  --titan-primary: #83e8e0;
-  --titan-primary-strong: #5fdace;
-  --titan-accent: #c9f27b;
-  --titan-warm: #ffd27a;
-  --titan-danger: #ff8f9b;
-  --titan-shadow: 0 22px 70px rgba(0, 0, 0, 0.28);
+  --titan-bg: var(--fond);
+  --titan-bg-deep: var(--fond);
+  --titan-surface: var(--fond-feuille);
+  --titan-surface-2: var(--creux);
+  --titan-surface-3: var(--creux-2);
+  --titan-line: var(--trait);
+  --titan-line-strong: var(--trait-ctl);
+  --titan-text: var(--encre);
+  --titan-muted: var(--encre-2);
+  --titan-muted-strong: var(--encre-2);
+  --titan-primary: var(--encre);
+  --titan-primary-strong: var(--encre);
+  --titan-accent: var(--citron);
+  --titan-warm: var(--ambre);
+  --titan-danger: var(--erreur);
+  --titan-shadow: none;
   --titan-radius-sm: 10px;
   --titan-radius: 20px;
   --titan-radius-lg: 24px;
   --titan-content: 1180px;
   --bg-dark: var(--titan-bg);
-  --bg-card: rgba(13, 26, 37, 0.9);
+  --bg-card: var(--fond-feuille);
   --surface-strong: var(--titan-surface);
-  --surface-soft: rgba(126, 220, 255, 0.055);
+  --surface-soft: var(--creux);
   --accent: var(--titan-primary);
   --primary: var(--titan-primary);
-  --accent-glow: rgba(126, 220, 255, 0.2);
+  --accent-glow: var(--trait);
   --text-main: var(--titan-text);
   --text-muted: var(--titan-muted);
   --font-ui: "Archivo", "Segoe UI", Helvetica, Arial, sans-serif;
@@ -49,18 +48,7 @@ html {
 
 body {
   min-width: 280px;
-  background:
-    radial-gradient(
-      circle at 12% -8%,
-      rgba(79, 197, 242, 0.13),
-      transparent 32rem
-    ),
-    radial-gradient(
-      circle at 94% 4%,
-      rgba(103, 223, 191, 0.08),
-      transparent 30rem
-    ),
-    linear-gradient(180deg, var(--titan-bg) 0%, var(--titan-bg-deep) 100%) !important;
+  background: var(--fond) !important;
   color: var(--titan-text) !important;
   font-family: var(--font-ui) !important;
   font-size: 16px;
@@ -148,11 +136,11 @@ img {
   border: 1px solid var(--titan-line) !important;
   border-radius: var(--titan-radius-sm) !important;
   color: var(--titan-text) !important;
-  background: rgba(3, 9, 15, 0.72) !important;
+  background: var(--fond-feuille);
 }
 
 :where(input, textarea)::placeholder {
-  color: #7f96a5 !important;
+  color: var(--encre-2) !important;
   opacity: 1;
 }
 

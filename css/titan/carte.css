@@ -1,5 +1,5 @@
 /* TITAN · La carte d'une sortie (mission N4). Le plan, ses repères, le profil et ses trois curseurs, la portion choisie, les listes.
-   Se charge avec js/app/carte.js. Les couleurs du tracé partent de --espace, la couleur de Progrès, dans js/core/carte-sortie.js (rampe). */
+   Se charge avec js/app/carte.js. Les couleurs du tracé partent de l'accent de la charte, dans js/core/carte-sortie.js (rampe). */
 .ct, .ct-hote { --ct-haut: 132px; }
 /* Le plan */
 .ct-plan { position: absolute; inset: 0; overflow: hidden; background: var(--creux); }
@@ -16,11 +16,11 @@
 .ct-plan > .ct-fond { position: absolute; opacity: 0; }
 .ct-plan.avec-fond > .ct-fond { opacity: 1; transition: opacity var(--d-fondu) ease-out; }
 .ct-reperes { pointer-events: none; }
-.ct-repere { position: absolute; font-family: var(--police); left: 0; top: 0; display: grid; place-items: center; box-sizing: border-box; min-width: 24px; height: 24px; margin: -12px 0 0 -12px; padding: 0 5px; border: 2px solid var(--encre); border-radius: var(--r-grand); background: var(--fond); color: var(--encre); font: 700 var(--t-12)/1 var(--police); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ct-repere { position: absolute; font-family: var(--police); left: 0; top: 0; display: grid; place-items: center; box-sizing: border-box; min-width: 24px; height: 24px; margin: -12px 0 0 -12px; padding: 0 5px; border: 2px solid var(--encre); border-radius: var(--r-grand); background: var(--fond); color: var(--encre); font: 600 var(--t-12)/1 var(--police); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ct-repere.bout { min-width: 16px; width: 16px; height: 16px; margin: -8px 0 0 -8px; padding: 0; border-width: 4px; }
 .ct-repere.bout.fin { border-radius: var(--r-petit); }
 .ct-repere.pause { border-color: var(--trait-ctl); border-radius: var(--r-petit); }
-.ct-repere.ici { min-width: 22px; width: 22px; height: 22px; margin: -11px 0 0 -11px; padding: 0; border: 4px solid var(--encre); background: var(--espace); box-shadow: 0 0 0 3px var(--fond); }
+.ct-repere.ici { min-width: 22px; width: 22px; height: 22px; margin: -11px 0 0 -11px; padding: 0; border: 4px solid var(--encre); background: var(--cyan); box-shadow: 0 0 0 3px var(--fond); }
 /* Le crédit de la carte : toujours lisible, jamais recouvert. */
 .ct-plan.ct-plan .maplibregl-ctrl-attrib { margin: 0; padding: 2px 6px; background: var(--fond); color: var(--encre-2); font: 500 var(--t-12)/1.5 var(--police); }
 .ct-plan.ct-plan .maplibregl-ctrl-attrib a { color: var(--encre); text-decoration: underline; }
@@ -47,9 +47,9 @@
 .ct-sans-fond:empty { display: none; }
 .ct-mesures { display: grid; gap: 10px; }
 .ct-mesures > .choix { display: flex; flex-wrap: wrap; gap: 6px; }
-.titan .ct-mesures > .choix button { flex: 1 1 auto; min-height: var(--m-cible); padding: 4px 10px; font-size: var(--t-14); font-weight: 650; font-stretch: 100%; }
+.titan .ct-mesures > .choix button { flex: 1 1 auto; min-height: var(--m-cible); padding: 4px 10px; font-size: var(--t-14); font-weight: 600; font-stretch: 100%; }
 .ct-legende { display: grid; grid-template-columns: auto minmax(40px, 1fr) auto; align-items: center; gap: 10px; font-size: var(--t-14); line-height: 1.3; color: var(--encre-2); font-variant-numeric: tabular-nums; }
-.ct-legende b { font-weight: 650; color: var(--encre); }
+.ct-legende b { font-weight: 600; color: var(--encre); }
 .ct-legende > i { height: 8px; border-radius: var(--r-petit); }
 .ct-ici, .ct-cases { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(5.6rem, 100%), 1fr)); gap: 12px; margin: 0; }
 .ct-ici > div, .ct-cases > div { display: flex; flex-direction: column; min-width: 0; }
@@ -93,7 +93,7 @@
 .ct-rangs > li + li { border-top: 1px solid var(--trait); }
 .titan .ct-ligne, .titan.ct .ct-ligne { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: var(--m-rangee-tableau); padding: 8px 0; text-align: start; }
 .ct-ligne .c { flex: 1; min-width: 0; display: grid; overflow-wrap: anywhere; }
-.ct-ligne .n { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ct-ligne .n { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ct-ligne .n small { font-size: var(--t-12); font-weight: 500; color: var(--encre-2); }
 .ct-ligne[aria-pressed="true"]::before, .ct-ligne.ici::before { content: ""; position: absolute; inset-block: 8px; inset-inline-start: -12px; width: 4px; border-radius: var(--r-petit); background: var(--espace); }
 .ct-ligne.ici::before { background: var(--encre); }
@@ -120,7 +120,7 @@
 
 fieldset.ct-forme { margin: 0; padding: 0; border: 0; }
 .ct-forme > div > .choix, fieldset.ct-forme > .ct-gestes { margin-top: 8px; }
-.titan .ct-forme > div > .choix button { font: 650 var(--t-14)/1.3 var(--police); }
+.titan .ct-forme > div > .choix button { font: 600 var(--t-14)/1.3 var(--police); }
 .ct-zone-plan { position: relative; isolation: isolate; height: min(36dvh, 280px); min-height: 200px; overflow: hidden; border-radius: var(--r-moyen); }
 .ct-zone-plan[hidden] { display: none; }
 /* Le point ne bouge pas : c'est la carte qui glisse dessous. */
@@ -152,3 +152,28 @@ fieldset.ct-forme { margin: 0; padding: 0; border: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .avec-fond > .ct-fond { transition: none; } }
 @media (forced-colors: active) { .ct-poignee::after, .ct-curseur { background: CanvasText; } .ct-ligne[aria-pressed="true"]::before { background: Highlight; } }
+
+/* ---------- Revoir une sortie en 3D (js/app/survol.js) ---------- */
+dialog.sv { position: fixed; inset: 0; width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; overflow: hidden; border: 0; background: var(--creux); color: var(--encre); font-family: var(--police); }
+dialog.sv[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+.sv > .sv-carte { position: relative; inset: auto; grid-area: 1 / 1; }
+.sv-devine { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; overflow: hidden; fill: none; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.sv-devine > .reste { stroke: var(--encre); stroke-width: 3; opacity: .3; }
+.sv-devine > .fait { stroke: var(--cyan); stroke-width: 5; opacity: .45; }
+.sv-haut { position: absolute; z-index: 3; inset-block-start: calc(var(--safe-t, 0px) + 12px); inset-inline-start: 12px; }
+.titan.sv .sv-haut > .ib { border-radius: 50%; background: var(--fond); }
+.sv-attente { position: absolute; z-index: 2; inset-block-start: 38%; inset-inline: 0; margin: 0 auto; width: fit-content; padding: 10px 16px; border-radius: var(--r-moyen); background: var(--fond); }
+.sv-bas { display: grid; gap: 4px; padding: 14px 20px calc(env(safe-area-inset-bottom, 0px) + 12px); background: var(--fond); }
+.sv-lecture { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(6rem, 100%), 1fr)); gap: 8px 16px; margin: 0; }
+.sv-lecture > div { display: flex; flex-direction: column; }
+.sv-lecture dd { margin: 0; white-space: nowrap; }
+.sv-gestes { display: flex; align-items: center; gap: 16px; }
+.titan .sv-lire { display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: 50%; background: var(--cyan); color: var(--sur-cyan); }
+.sv-lire:disabled { opacity: .4; }
+.sv-lire > .i { width: 24px; height: 24px; }
+.sv .curseur { --bouton: 28px; --plein: var(--cyan); }
+@media (min-width: 1000px) { .sv-bas { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 48px; padding-inline: 32px; } .sv-lecture { grid-template-columns: repeat(3, minmax(7rem, auto)); gap: 32px; } }
+
+/* Les photos se prennent hors de l’écran (js/app/carte.js, album). */
+.ct-album { position: fixed; top: 0; inset-inline-start: -200vw; overflow: hidden; pointer-events: none; }
+.ct-album > div { position: absolute; inset: 0; }

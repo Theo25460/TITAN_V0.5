@@ -71,7 +71,6 @@
   let hote = null;
   let demande = ""; // le réglage que l'adresse demande et qui n'a pas encore pu s'ouvrir (voir satisfaire)
   let feuille = null; // { id, corps, dessiner } : la feuille ouverte, redessinée quand ce qu'elle montre change
-  let rubrique = "sport";
 
   /* ---------- Compte, session, époque : la même garde que le Profil ---------- */
   let bitsContext = null;
@@ -580,6 +579,13 @@
     if (!zonesOuvertes()) return;
     try { await chargerParcours(); await root.TitanRoutes.zonesPrivees(); } catch { dire(root.titanTexte("carte.zones.refus.horsLigne")); }
   }
+  /** F21 : le Carnet scellé. Le drapeau peut arriver après la page : la rangée apparaît alors dans la feuille déjà ouverte. */
+  const carnetOuvert = () => root.titanFlags?.enabled?.("screens.carnet", false) === true;
+  async function ouvrirCarnet() {
+    if (!carnetOuvert()) return;
+    const la = memeCompte();
+    try { await root.titanChargerCarnet(); if (la()) await root.TitanCarnet.ouvrir(); } catch { if (la()) dire(t("carnetEchec")); }
+  }
   /** Combien de tracés portent une fréquence cardiaque, null si le compte n'a pas répondu ; effacer : la retire et garde les tracés. Le module se
       charge à cet instant seulement. */
   async function cardioDesTraces(effacer) {
@@ -628,7 +634,7 @@
     cadence: { titre: () => t("jours"), fixe: true, dessiner: () => `${choix({ nom: t("jours"), options: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: n, libelle: n })), actif: D().cadenceSettings().target, attrs: { "data-cadence-choix": true } })}<p class="t-secondaire rg-aide">${ecrire(t("joursAide"))}</p>` },
     sources: { titre: () => t("sources"), dessiner: sourcesHtml },
     importer: { titre: () => t("importer"), dessiner: () => `${rangee({ visuel: icone("route"), titre: t("importerSortie"), detail: t("importerSortieDetail"), href: "/training?mode=import", attrs: { "data-import-sortie": true } })}${guest() ? "" : rangee({ visuel: icone("journal"), titre: t("importerHistorique"), detail: t("importerHistoriqueDetail"), action: true, attrs: { "data-source-import": true } })}` },
-    exporter: { titre: () => t("exporter"), dessiner: () => { const c = csvPortee(), n = c.all; return `${rangee({ visuel: icone("download"), titre: t("exporterTout"), detail: t(guest() ? "exporterToutLocal" : "exporterToutDetail"), action: true, attrs: { "data-export-json": true, disabled: Boolean(exportTask) } })}
+    exporter: { titre: () => t("exporter"), dessiner: () => { const c = csvPortee(), n = c.all; return `${carnetOuvert() ? rangee({ visuel: icone("shield"), titre: t("carnet"), detail: t("carnetDetail"), action: true, attrs: { "data-carnet-ouvrir": true, "aria-haspopup": "dialog" } }) : ""}${rangee({ visuel: icone("download"), titre: t("exporterTout"), detail: t(guest() ? "exporterToutLocal" : "exporterToutDetail"), action: true, attrs: { "data-export-json": true, disabled: Boolean(exportTask) } })}
       ${rangee({ visuel: icone("journal"), titre: t("exporterSeances"), detail: `${n} séance${n > 1 ? "s" : ""}, fichier CSV`, action: true, attrs: { "data-export-csv": true, "data-export-csv-scope": c.complete ? "complete" : "partial" } })}
       ${c.complete ? "" : `<p class="t-secondaire">${ecrire("Ton historique n’est pas entier sur cet appareil. Laisse-le se charger d’abord.")}</p>`}
       ${exportTask ? `<p class="t-secondaire" role="status" data-export-progress>${ecrire(t("exportEnCours"))}</p>` : ""}`; } },
@@ -718,12 +724,10 @@
       prive: !PRIVACY.some(([k]) => privacy[k] === true), nom: root.state.user.name || "",
       plus: s && !s.local && s.owner === root.state.user.id && typeof s.plus === "boolean" ? s.plus : null,
     });
-    poser(hote, `<nav class="rg-rubriques" aria-label="${esc(t("rubriques"))}">${plan.map((g) => `<a href="#${g.id}" data-rubrique="${g.id}"${g.id === rubrique ? ' aria-current="true"' : ""}>${ecrire(g.titre)}</a>`).join("")}</nav>
-      <div class="rg-groupes">${plan.map((g) => `<section id="${g.id}" class="rg-groupe" data-groupe="${g.id}"${g.id === rubrique ? " data-ouvert" : ""} aria-labelledby="rg-${g.id}"><h2 class="t-section" id="rg-${g.id}">${ecrire(g.titre)}</h2>${g.id === "compte" && invite ? `<p class="t-secondaire">${ecrire(t("decouverte"))}</p>` : ""}${g.lignes.map(ligneHtml).join("")}</section>`).join("")}</div>`);
+    poser(hote, `<div class="rg-groupes">${plan.map((g) => `<section id="${g.id}" class="rg-groupe" data-groupe="${g.id}" aria-labelledby="rg-${g.id}"><h2 class="t-section" id="rg-${g.id}">${ecrire(g.titre)}</h2>${g.id === "compte" && invite ? `<p class="t-secondaire">${ecrire(t("decouverte"))}</p>` : ""}${g.lignes.map(ligneHtml).join("")}</section>`).join("")}</div>`);
     hote.setAttribute("aria-busy", "false");
     if (feuille && !feuille.fixe) poser(feuille.corps, feuille.dessiner());
   }
-  const montrer = (id) => { rubrique = id; render(); };
 
   /* ---------- Les gestes ---------- */
   function onSource(b) {
@@ -740,12 +744,6 @@
     }).catch(() => dire("Cette action n’a pas abouti. Réessaie."));
   }
   function onClick(e) {
-    const lien = e.target.closest("a[data-rubrique]");
-    if (lien) {
-      e.preventDefault();
-      history.replaceState(history.state, "", `#${lien.dataset.rubrique}`);
-      return montrer(lien.dataset.rubrique);
-    }
     const ici = e.target.closest("a[href^='/']");
     if (ici && feuille?.corps.contains(ici) && !e.defaultPrevented && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.button) {
       e.preventDefault();
@@ -764,6 +762,7 @@
     if (reglage === "effacer") return eraseDiscovery();
     if (reglage) return ouvrir(reglage);
     if (b.hasAttribute("data-source-import")) { feuille?.d.close(); return root.titanHistoryMigration?.open(); }
+    if (b.hasAttribute("data-carnet-ouvrir")) return void ouvrirCarnet();
     if (b.hasAttribute("data-export-json")) return exportJson();
     if (b.hasAttribute("data-export-csv")) return root.titanExportSessionsCSV?.([...(root.state?.history || []), ...(root.state?.archivedHistory || [])]);
     if (b.hasAttribute("data-export-pending")) return root.titanExportPending?.();
@@ -896,7 +895,6 @@
     if (id === "zones-privees") { zonesVoulues = true; return void satisfaire(); }
     const groupe = { sport: "sport", application: "application", donnees: "donnees", compte: "compte", sports: "sport", cadence: "sport", sources: "sport", importer: "donnees", exporter: "donnees", envois: "donnees", confidentialite: "donnees", identite: "compte", motdepasse: "compte" }[id];
     if (!groupe) return;
-    montrer(groupe);
     demande = FEUILLES[id] ? id : "";
     if (!satisfaire()) document.getElementById(groupe)?.scrollIntoView();
   }

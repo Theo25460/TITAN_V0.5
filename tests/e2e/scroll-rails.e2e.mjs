@@ -131,7 +131,8 @@ test("vertical and diagonal swipes move the page down, never sideways; only a ca
           if (window.scrollX !== 0) out.push(`window.scrollX=${window.scrollX}`);
           if (window.visualViewport && window.visualViewport.offsetLeft !== 0) out.push(`visual viewport moved ${window.visualViewport.offsetLeft}px`);
           document.querySelectorAll("*").forEach((el) => {
-            if (el.scrollLeft !== el.__e5x && ![...el.classList].some((c) => carousels.includes(c))) out.push(`${el.tagName.toLowerCase()}.${[...el.classList].join(".")} slid ${el.__e5x}→${el.scrollLeft}`);
+            // F39 : le Fil s'allonge pendant qu'on descend ; un partage arrivé après le geste n'a pas de départ, il est en faute s'il n'est pas à zéro.
+            if (el.scrollLeft !== (el.__e5x ?? 0) && ![...el.classList].some((c) => carousels.includes(c))) out.push(`${el.tagName.toLowerCase()}.${[...el.classList].join(".")} slid ${el.__e5x ?? 0}→${el.scrollLeft}`);
           });
           return out;
         }, CAROUSELS);

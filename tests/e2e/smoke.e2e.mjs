@@ -654,7 +654,7 @@ test("Titan+ prices: concrete capacities and worlds are readable on mobile and d
     assert.equal(await page.locator("#stats-free").isVisible(), true);
     assert.match(await page.locator("#stats-free").innerText(), /gratuites/);
     await page.getByText("TITAN+ ajoute-t-il des analyses sportives ?", { exact: true }).click();
-    assert.match(await page.locator("details[open]").innerText(), /4, 12 ou 26 semaines/);
+    assert.match(await page.locator("details[open]").innerText(), /12 ou 26 semaines/);
     const expiry = page.locator("details").filter({ has: page.getByText("Que se passe-t-il à la fin de TITAN+ ?", { exact: true }) });
     await expiry.locator("summary").click();
     assert.match(await expiry.innerText(), /pièces acquises avec tes crédits restent à toi/);

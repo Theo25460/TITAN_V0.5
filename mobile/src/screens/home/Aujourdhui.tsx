@@ -74,13 +74,14 @@ export function Aujourdhui({ propose: r }: { propose: Proposition }) {
       { kind: "secondary", label: Format.duration(COURT), accessibilityLabel: t("accueil.courtNom", { sport: minuscule(Sports.label(r.log.sport)) }), onPress: () => demarrer({ sport: r.log.sport, minutes: COURT }), testID: "accueil-court" },
     ]);
   }
-  // Prévue, ou une reprise courte : la même séance se démarre ou se note.
-  const p = r.etat === "retour" ? { sport: r.sport, minutes: r.minutes, km: null, note: "" } : r.prevue, nom = Sports.label(p.sport);
+  // Prévue, par la personne ou par son coach, ou une reprise courte : la même séance se démarre ou se note.
+  const p = r.etat === "retour" ? { sport: r.sport, minutes: r.minutes, km: null, note: "" } : r.etat === "coach" ? { sport: r.seance.sport, minutes: null, km: null, note: r.seance.titre } : r.prevue, nom = Sports.label(p.sport);
   const avec = (dit: string) => [dit, mesureDite(p)].filter(Boolean).join(", ");
   const boutons: ButtonProps[] = [
     { session: true, icon: "play", label: t("accueil.demarrer"), onPress: () => demarrer(p), testID: "accueil-demarrer" },
     { kind: "secondary", label: t("accueil.dejaFait"), onPress: () => dejaFait(p), testID: "accueil-deja" },
   ];
+  const prevue = r.etat === "coach" && r.seance.coach ? t("accueil.prevuePar", { nom: r.seance.coach }) : t("accueil.prevue");
   return r.etat === "retour" ? bloc(p.sport, t("accueil.retour"), avec(nom), boutons)
-    : bloc(p.sport, avec(p.note || nom), p.note ? `${t("accueil.prevue")}, ${minuscule(nom)}` : t("accueil.prevue"), boutons);
+    : bloc(p.sport, avec(p.note || nom), p.note ? `${prevue}, ${minuscule(nom)}` : prevue, boutons);
 }

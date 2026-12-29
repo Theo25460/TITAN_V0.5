@@ -7,6 +7,9 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { TrainingLog } from "../src/core/types";
 import { setLocaleForTests } from "../src/i18n";
+import { Format, Progress } from "../src/core";
+import { Reponses } from "../src/core/reponses";
+import { annee } from "../src/lib/annee";
 import { choisirFiltre, oublierFiltres } from "../src/lib/progresFiltre";
 
 const mockState: { logs: TrainingLog[]; archived: TrainingLog[] } = { logs: [], archived: [] };
@@ -79,6 +82,19 @@ test("PRO-36 : une seule rangée d'outils ; les mois et leur total ; une rangée
   expect(textes()).not.toMatch(/XP|journal|Archives|Mes parcours/i);
   // Le signe d'un record n'est pas qu'une couleur : il a une forme, et un mot pour l'oreille.
   expect(screen.getAllByTestId("row-mark")).toHaveLength(2);
+});
+
+test("F39 : le total du mois est celui de Statistiques et du Profil, même quand une musculation n'a pas de durée notée", async () => {
+  mockState.logs = [
+    row(1, "running", "2026-11-18T08:00:00Z", { unit: "km", val: 8.2, details: { duration: 45.1 } }),
+    row(2, "muscu_gym", "2026-11-16T08:00:00Z", { unit: "kg", val: 1200, details: { exercises: [{ name: "Développé couché", kind: "weighted", volume: 1200, setRows: [{ weight: 80, reps: 8 }, { weight: 80, reps: 8 }] }] } }),
+  ];
+  const total = annee(mockState.logs).total, dit = plat(Format.duration(total));
+  expect(total).toBeGreaterThan(46);
+  await show(nav());
+  expect(textes()).toContain(`2 séances, ${dit}`);
+  const stats = Reponses.construire(Progress.activeLogs(mockState.logs), { sport: "", periode: "3m", now: new Date() });
+  expect(plat(Format.duration(stats.totaux.minutes))).toBe(dit);
 });
 
 test("le signe d'un record reste au jour où la marque est tombée, pas à la dernière séance qui l'égale", async () => {

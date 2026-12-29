@@ -59,6 +59,24 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 844], [768, 1024], 
   });
 }
 
+for (const [width, height] of [[320, 568], [360, 640]]) test(`ENT-03 : la question tient sur une ligne avec de la marge${width >= 360 ? ", même avant que la police du site arrive" : ""}, à ${width} × ${height}`, async (t) => {
+  for (const police of width >= 360 ? [true, false] : [true]) {
+    const { page, context } = await ouvrir(width, height);
+    t.after(() => context.close());
+    if (!police) await context.route(/\.woff2/, (r) => r.abort());
+    await page.goto(BASE + "/onboarding", { waitUntil: "load" });
+    await page.locator(".ob-start").waitFor();
+    if (police) await page.evaluate(() => document.fonts.ready);
+    const [lignes, marge] = await page.locator("h1").evaluate((h) => {
+      const r = document.createRange(); r.selectNodeContents(h);
+      const b = r.getBoundingClientRect(); return [Math.round(b.height / parseFloat(getComputedStyle(h).lineHeight)), h.getBoundingClientRect().width - b.width];
+    });
+    assert.equal(lignes, 1, police ? "avec la police" : "sans la police");
+    if (police) assert.ok(marge >= 4, `${marge} px de marge : pas au pixel près`);
+    if (width >= 360) assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), "tout tient sur un écran");
+  }
+});
+
 test("ENT-03 : les sports, les jours visés et la confidentialité, sortis du premier écran, s'ouvrent dans Réglages", async (t) => {
   const { page, context, errors } = await ouvrir();
   t.after(() => context.close());

@@ -681,7 +681,7 @@
     const draft = ctx.draft && typeof ctx.draft === "object" && ctx.draft.sport ? ctx.draft : draftSport ? { sport: draftSport } : null;
     if (draft) {
       const f = F();
-      const day = draft.date && f.longDate ? f.longDate(new Date(`${draft.date}T12:00:00`)) : "";
+      const day = draft.date && f.fullDay ? f.fullDay(new Date(`${draft.date}T12:00:00`)) : "";
       const edited = Number(draft.updatedAt) > 0 && f.time ? f.time(new Date(Number(draft.updatedAt))) : "";
       return {
         id: "session-draft",

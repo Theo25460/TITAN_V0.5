@@ -42,7 +42,7 @@
             button.type = 'button';
             button.textContent = 'Nouvelle version : recharger';
             // TITAN design (same tokens as the pages); sits above the tab bar when there is one, and above the consent card (z-index below it is never needed: it stacks).
-            button.style.cssText = 'position:fixed;left:50%;bottom:calc(' + (document.querySelector('.asc-tabbar') ? 'var(--tabbar,68px) + ' : '') + '16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:1000;max-width:calc(100% - 32px);min-height:44px;border:1px solid var(--cy,#3dd9e8);background:var(--bg-2,#0e141a);color:var(--tx,#eef3f7);border-radius:999px;padding:0 18px;font:700 14px var(--font-text,system-ui,sans-serif);box-shadow:0 12px 34px rgba(0,0,0,.45);cursor:pointer;';
+            button.style.cssText = 'position:fixed;left:50%;bottom:calc(' + (document.querySelector('.asc-tabbar') ? 'var(--tabbar,68px) + ' : '') + '16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:1000;max-width:calc(100% - 32px);min-height:44px;border:0;background:var(--encre,#13242a);color:var(--fond,#fff);border-radius:var(--r-moyen,12px);padding:0 18px;font:600 14px var(--police,system-ui,sans-serif);cursor:pointer;';
             document.body.appendChild(button);
         }
         button.hidden = false;
@@ -76,6 +76,25 @@
         setTimeout(() => { if (!refreshing && autoApplied && registration.waiting) { autoApplied = false; updateRequested = false; showUpdateButton(registration); } }, 4000);
     }
 
+    // F28: on a first visit the worker downloads the whole offline shell (about 280 files). Started with the page, it took its share of a
+    // slow link from the page itself: its pictures, then every reading of the account, came later. It now starts once the page is loaded
+    // and has asked for nothing new for two seconds, fifteen seconds after its start at most. A device that already has a worker does not
+    // wait: its update must be applied as the page starts.
+    async function firstPageShown() {
+        const sw = navigator.serviceWorker;
+        if (sw.controller || !sw.getRegistration || await sw.getRegistration().catch(() => true)) return;
+        await new Promise(resolve => {
+            let seen = -1;
+            const quiet = setInterval(() => {
+                const count = document.readyState === 'complete' ? performance.getEntriesByType('resource').length : -1;
+                if (count >= 0 && count === seen) done();
+                seen = count;
+            }, 2000);
+            const limit = setTimeout(done, 15000);
+            function done() { clearInterval(quiet); clearTimeout(limit); resolve(); }
+        });
+    }
+
     async function registerServiceWorker() {
         if (!('serviceWorker' in navigator)) return;
         // Development previews must never mix a cached release with edited source.
@@ -88,6 +107,7 @@
             await Promise.all(registrations.map(registration => registration.unregister()));
             return;
         }
+        await firstPageShown();
         try {
             const registration = await navigator.serviceWorker.register(devSw ? '/sw.js?dev=1' : '/sw.js');
             if (registration.waiting) applyWaitingUpdate(registration);

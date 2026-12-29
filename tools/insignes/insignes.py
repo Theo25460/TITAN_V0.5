@@ -32,7 +32,7 @@ def raster(svg, n=N):
     return np.asarray(Image.open(io.BytesIO(bytes(svg_to_bytes(svg_string=svg, width=n, height=n, font_files=POLICES, skip_system_fonts=True)))).convert("L"), np.float32) / 255
 
 
-POLICES = [os.path.join(ICI, "..", "..", "mobile", "assets", "fonts", f) for f in ("TitanDisplay-Heavy.ttf", "TitanFigure-Bold.ttf")]
+POLICES = [os.path.join(ICI, "polices", f) for f in ("TitanDisplay-Heavy.ttf", "TitanFigure-Bold.ttf")]
 
 
 def dessin(corps):

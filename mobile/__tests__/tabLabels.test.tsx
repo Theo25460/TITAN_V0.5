@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen, within } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { AccessibleTabBar, TabLabel, tabLayout } from "../src/navigation/Tabs";
@@ -34,6 +34,15 @@ test("a narrow phone shares the bar by the length of the words, so Â« CommunautÃ
  // The smallest phone has no room left for larger words: they go on several rows instead of being cut.
  expect(tabLayout(320, 1.1, 16).columns).toBeLessThan(5);
  expect(tabLayout(360, 1.1, 16).columns).toBe(5);
+});
+test("F38: enlarged words share the rows evenly, the longest is never alone when three can sit together", () => {
+ const routes = ["QG", "Progress", "Record", "Adventure", "Community"].map(name => ({ key: name, name }));
+ const props = { state: { index: 0, routes }, insets: { top: 0, bottom: 16, left: 0, right: 0 }, descriptors: Object.fromEntries(routes.map(r => [r.key, { options: { title: r.name } }])), navigation: { emit: jest.fn(), navigate: jest.fn() } } as unknown as BottomTabBarProps;
+ for (const [width, fontScale, shape] of [[360, 1.3, [3, 2]], [412, 1.3, [3, 2]], [320, 2, [2, 2, 1]]] as const) {
+  render(<AccessibleTabBar {...props} width={width} fontScale={fontScale} />);
+  expect([width, fontScale, screen.getAllByTestId("tab-row").map(r => within(r).getAllByRole("tab").length)]).toEqual([width, fontScale, shape]);
+  screen.unmount();
+ }
 });
 test("large-text navigation retains selection, labels, badges and preventable events", () => {
  const routes = ["QG", "Progress", "Record", "Adventure", "Community"].map(name => ({ key: name, name }));

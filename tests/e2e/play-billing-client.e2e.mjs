@@ -23,7 +23,12 @@ async function atelier({ flag = true, apis = true, serverReply = { status: 200, 
   const context = await browser.newContext({ viewport: { width: 390, height: 900 }, serviceWorkers: "block" });
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort("internetdisconnected"));
   if (flag) await context.route("**/js/config.js*", async (route) => {
-    await completer(route, (texte) => texte.replace(/(TITAN_PLAY_BILLING = \{\s*enabled:\s*)false/, "$1true"));
+    // The published script has no spare spaces (F28). A flag that is not found must fail here, not thirty seconds later.
+    await completer(route, (texte) => {
+      const opened = texte.replace(/(TITAN_PLAY_BILLING\s*=\s*\{\s*enabled:\s*)false/, "$1true");
+      assert.notEqual(opened, texte, "the purchase flag was found and opened");
+      return opened;
+    });
   });
   const posts = [];
   await context.route("**/functions/play-billing", async (route) => {

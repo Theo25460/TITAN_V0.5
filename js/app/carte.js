@@ -33,16 +33,44 @@
   /* ---------- L'aperçu : le résultat et la page d'une séance ---------- */
   /** Le tracé coloré, sur le fond de carte s'il existe. Rien ne s'y touche : le bouton posé dessus ouvre l'explorateur.
       @returns {any} null quand la trace ne se lit pas */
-  function apercu(hote, { doc, sport = "", nom = "", marge = undefined }) {
+  function apercu(hote, { doc, sport = "", nom = "", marge = undefined, uni = false }) {
     const s = lire(doc);
     if (!s) return null;
     hote.classList.add("ct-hote"); hote.dataset.space = "progres"; hote.replaceChildren();
     const boite = document.createElement("div"); hote.append(boite);
     const mesure = C.disponibles(s)[0] || "altitude", e = C.echelle(s, mesure), plan = P.creer(boite, { suite: s, nom, interactif: false, ...(marge ? { marge } : {}) });
-    plan.peindre(e ? C.morceaux(s, e) : s.tronc.map(([de, a]) => ({ de, a, niveau: 6 })));
+    // `uni` : une seule couleur, l'accent. Dans un fil, la forme compte ; l'effort se lit sur la page de la séance.
+    plan.peindre(e && !uni ? C.morceaux(s, e) : s.tronc.map(([de, a]) => ({ de, a, niveau: uni ? 7 : 6 })));
     plan.reperes(bouts(s));
-    void plan.fond();
-    return { plan, mesure, sport, detruire: () => plan.detruire() };
+    const fond = plan.fond();
+    return { plan, mesure, sport, fond, bouts: bouts(s), detruire: () => plan.detruire() };
+  }
+  /** Plusieurs sorties photographiées par une seule carte, hors de l'écran : ensemble (« grand »), puis chacune (« petites »).
+      @param {any} o { docs: [{ id, doc }], grand: { ids, l, h, faite } | null, petites: { ids, cote, faite }, encore } @returns {Promise<boolean>} */
+  async function album({ docs, grand, petites, encore }) {
+    const points = [], places = new Map();
+    for (const { id, doc } of docs) {
+      const s = lire(doc), de = points.length;
+      if (!s) continue;
+      points.push(...s.points);
+      places.set(id, { points: s.points, tronc: s.tronc.map(([a, b]) => [a + de, b + de]) });
+    }
+    if (!places.size) return false;
+    const choix = (ids) => { const l = ids.map((id) => places.get(id)).filter(Boolean); return { tronc: l.flatMap((x) => x.tronc), points: l.flatMap((x) => x.points) }; };
+    const hote = document.createElement("div"), taille = (l, h) => { hote.style.width = `${l}px`; hote.style.height = `${h}px`; };
+    hote.className = "ct-hote ct-album"; hote.inert = true;
+    taille(grand?.l || petites.cote, grand?.h || petites.cote);
+    document.body.append(hote);
+    const boite = document.createElement("div"); hote.append(boite);
+    const plan = P.creer(boite, { suite: { points, tronc: [...places.values()].flatMap((x) => x.tronc) }, nom: "", interactif: false, marge: { top: 20, right: 20, bottom: 20, left: 20 } });
+    try {
+      if (!(await plan.fond())) return false;
+      const photo = async (ids) => { const c = choix(ids); return c.tronc.length && encore() && (await plan.isoler(c)) ? plan.photo() : null; };
+      if (grand) { const b = await photo(grand.ids); if (b && encore()) await grand.faite(b); }
+      taille(petites.cote, petites.cote);
+      for (const id of petites.ids) { const b = await photo([id]); if (!encore()) return false; if (b) await petites.faite(id, b); }
+      return true;
+    } finally { plan.detruire(); hote.remove(); }
   }
   /** Le départ et l'arrivée : un seul repère quand la sortie revient à son point de départ. */
   function bouts(s) {
@@ -442,5 +470,5 @@
     return mieux ? mieux.m : s.total / 2;
   }
 
-  /** @type {any} */ (root).TitanCarte = { apercu, monter, profil, rythme };
+  /** @type {any} */ (root).TitanCarteTrace = { apercu, album, monter, profil, rythme };
 })(window);

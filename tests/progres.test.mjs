@@ -117,9 +117,12 @@ test("sous une ligne, deux séances voisines de deux mois ne donnent pas deux no
   assert.deepEqual(V.reperesDates(dates).map((r) => r.texte), ["oct.", "nov.", "déc."]);
 });
 
-test("PRO-05 : trop peu de séances, un exemple marqué comme tel et ce qu'il manque, au singulier comme au pluriel", () => {
+// F39 (changé exprès) : dès la première séance, sa vraie barre et la place des suivantes ; l'exemple reste pour qui n'a rien noté.
+test("PRO-05 : trop peu de séances, la vraie barre et ce qu'il manque, au singulier comme au pluriel ; sans séance, un exemple marqué", () => {
   const vide = V.vide(faits([course(2, 5, 30)], { sport: "running" }));
-  assert.match(plat(vide), /Exemple/);
+  assert.doesNotMatch(plat(vide), /Exemple/);
+  assert.match(plat(vide), /30 min/); assert.equal((vide.match(/class="libre"/g) || []).length, 2, "deux places à remplir");
+  assert.match(plat(V.vide(faits([], {}))), /Exemple/);
   assert.match(plat(vide), /Encore 2 séances de course pour ta première courbe/);
   assert.match(plat(V.vide(faits([course(2, 5, 30), course(4, 5, 30)], { sport: "running" }))), /Encore une séance de course pour ta première courbe/);
   assert.match(plat(V.vide(faits([], {}))), /Encore 3 séances pour ta première courbe/);
@@ -185,7 +188,7 @@ test("les courbes de l'écran ne cachent pas un second tableau : leur nom et leu
   assert.doesNotMatch(html, /class="hors-ecran">/);
   assert.equal((html.match(/class="hors-ecran" hidden><table/g) || []).length, 3, "la bulle du graphique y lit toujours ses valeurs");
   assert.equal((html.match(/type="range"/g) || []).length, 2, "la barre et la ligne se lisent au curseur");
-  assert.match(html, /<span class="t-etiquette">Course<\/span><div[^>]* role="img" aria-label="12 semaines sur 12"/, "chaque ligne du programme se lit");
+  assert.match(html, /<span class="sp"[^>]*>(?:(?!<\/span>).)*<\/span><div[^>]* role="img" aria-label="Course, 12 semaines sur 12"/, "chaque ligne du programme se lit : le signe du sport, et son nom pour l'oreille");
   const tous = V.courbes(faits(REGULIER, {}), { tableau: false });
   assert.match(tous, /class="parts"(?! aria-hidden)/, "le nom et la valeur de chaque sport sont écrits, donc lus");
 });
@@ -231,11 +234,12 @@ test("PRO-24 : le dernier record dit quand, ce qu'il est, et ce qu'il a battu, e
   const dernier = (logs, sport) => V.marque.dernier(recordsDe(logs, sport).dernier, NOW);
   const d = dernier([course(80, 14.2, 80), course(3, 15.8, 92)], "running");
   assert.equal(plat(d.quand), "Nouveau, dimanche");
-  assert.equal(plat(d.phrase), "Plus longue distance, +1,6 km. Avant : 14,2 km en octobre.");
+  // F39 (changé exprès) : ce que la marque est, puis son gain en plus petit, sur deux lignes.
+  assert.deepEqual([plat(d.nom), plat(d.suite)], ["Plus longue distance", "+1,6 km. Avant : 14,2 km en octobre."]);
   assert.equal(plat(dernier([course(80, 14.2, 80), course(0, 15.8, 92)], "running").quand), "Nouveau, aujourd’hui");
   assert.equal(plat(dernier([course(80, 14.2, 80), course(30, 15.8, 92)], "running").quand), "Dernier record, 23 nov.");
-  for (const p of d.phrase.split(/(?<=\.) /)) assert.ok(mots(p) <= 12, p);
-  assert.match(plat(dernier([muscu(40, 80), muscu(3, 82.5)], "muscu_gym").phrase), /^.*Squat.*, \+2,5 kg\. Avant : 80 kg le 13 nov\.$/);
+  for (const p of d.suite.split(/(?<=\.) /)) assert.ok(mots(p) <= 12, p);
+  const charge = dernier([muscu(40, 80), muscu(3, 82.5)], "muscu_gym"); assert.match(plat(charge.nom), /Squat/); assert.equal(plat(charge.suite), "+2,5 kg. Avant : 80 kg le 13 nov.");
 });
 
 test("le premier du mois s'écrit « 1er »", () => {
@@ -257,4 +261,9 @@ test("une période plus longue que le programme nomme ses vingt-six semaines", (
   const long = semaines(60, (r) => course(r, 8, 44));
   assert.equal(phrases(faits(long, { periode: "1a" })).at(-1), "Le plus régulier : Course, 26 semaines sur les 26 dernières");
   assert.equal(phrases(faits(long, { periode: "6m" })).at(-1), "Le plus régulier : Course, 26 semaines sur 26");
+});
+
+test("F38 : « Autres mesures » dit sur quoi elle compte, la semaine en cours comprise, à chaque période", () => {
+  const dit = (periode) => plat(V.autresMesures(REGULIER, { sport: "", periode, now: NOW }).match(/<p[^>]*data-compte[^>]*>(.*?)<\/p>/)?.[1] || "");
+  assert.deepEqual(["4s", "3m", "6m", "1a", "tout"].map(dit), ["4 semaines, celle en cours comprise", "12 semaines, celle en cours comprise", "26 semaines, celle en cours comprise", "12 mois, celui en cours compris", "Depuis le début"]);
 });

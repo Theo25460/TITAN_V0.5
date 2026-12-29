@@ -119,8 +119,9 @@
   /* ---------- Tous les sports ---------- */
   const plier = (t) => String(t).normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
   const recevable = (distance) => (s) => !distance || S().formOf(s.id) === "distance";
-  /** Sans recherche, tous de A à Z ; sinon les réponses de la recherche. Un nom trouvé par un autre mot le montre (« footing »). */
-  function resultats(demande, { distance = false } = {}) {
+  /** Sans recherche, tous de A à Z ; sinon les réponses de la recherche. Un nom trouvé par un autre mot le montre (« footing »).
+      autre : la séance s'enregistre, un sport absent du catalogue a donc sa place. Le mot tapé part avec, dans la note. */
+  function resultats(demande, { distance = false, autre = false } = {}) {
     const q = String(demande || "").trim(), ok = recevable(distance);
     const rang = (id, detail = "") => `<li>${UI.rangee({ visuel: visuel(id), titre: S().label(id), detail, href: adresse(id), chevron: false, attrs: { "data-sport": id } })}</li>`;
     if (!q) {
@@ -133,24 +134,28 @@
     }
     const trouves = S().search(q, { limit: 40 }).filter(ok);
     const etat = (t) => `<p class="t-secondaire" role="status">${ecrire(t)}</p>`;
-    if (!trouves.length) return etat(texte("nouvelle.aucun"));
-    const cherche = plier(q);
+    const sinon = autre && !distance && (!trouves.length || trouves[0].approximate)
+      ? `<ul>${`<li>${UI.rangee({ visuel: visuel(S().OTHER), titre: S().label(S().OTHER), detail: texte("nouvelle.autreSport", { mot: q }), href: `${adresse(S().OTHER)}&note=${encodeURIComponent(q)}`, chevron: false, attrs: { "data-sport": S().OTHER, "data-autre": q } })}</li>`}</ul>` : "";
+    if (!trouves.length) return `${etat(texte("nouvelle.aucun"))}${sinon}`;
+    // Un nom écrit avec ou sans trait d'union reste le même nom : « krav maga » ne se répète pas sous « Krav-maga ».
+    const cherche = S().norm(q), dedans = (t) => S().norm(t).includes(cherche);
     return `${etat(trouves[0].approximate ? texte("nouvelle.proches") : texte("nouvelle.trouves", { n: trouves.length }))}<ul>${trouves.map((r) =>
-      rang(r.id, plier(S().label(r.id)).includes(cherche) ? "" : (S().aliasesOf(r.id) || []).find((a) => plier(a).includes(cherche)) || "")).join("")}</ul>`;
+      rang(r.id, dedans(S().label(r.id)) ? "" : (S().aliasesOf(r.id) || []).find(dedans) || "")).join("")}</ul>${sinon}`;
   }
 
-  /** La recherche plein écran. choisir(sport) : la page garde la main ; sans elle, chaque ligne est un lien. */
-  function tous({ choisir = null, distance = false } = {}) {
-    const d = UI.feuille({ titre: texte("nouvelle.tousTitre"), espace: "seance", contenu: `<div class="recherche">${UI.icone("search")}<input type="search" id="sport-q" data-recherche autofocus autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="${esc(texte("nouvelle.chercher"))}" aria-label="${esc(texte("nouvelle.chercher"))}"></div><div class="sports" data-resultats>${resultats("", { distance })}</div>` });
+  /** La recherche plein écran. choisir(sport, mot) : la page garde la main ; sans elle, chaque ligne est un lien. Le mot n'accompagne que
+      « Autre sport ». phrase : pourquoi la liste s'ouvre, quand ce n'est pas la personne qui l'a demandée. */
+  function tous({ choisir = null, distance = false, autre = false, phrase = "" } = {}) {
+    const d = UI.feuille({ titre: texte("nouvelle.tousTitre"), espace: "seance", contenu: `${phrase ? `<p class="recherche-phrase" id="sport-phrase">${ecrire(phrase)}</p>` : ""}<div class="recherche">${UI.icone("search")}<input type="search" id="sport-q" data-recherche autofocus autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="${esc(texte("nouvelle.chercher"))}" aria-label="${esc(texte("nouvelle.chercher"))}"${phrase ? ' aria-describedby="sport-phrase"' : ""}></div><div class="sports" data-resultats>${resultats("", { distance })}</div>` });
     d.classList.add("titan", "pleine");
     const champ = d.querySelector("[data-recherche]"), liste = d.querySelector("[data-resultats]");
     const liens = () => [...liste.querySelectorAll("a[data-sport]")];
     champ.focus();
-    champ.addEventListener("input", () => { liste.innerHTML = resultats(champ.value, { distance }); d.scrollTop = 0; });
+    champ.addEventListener("input", () => { liste.innerHTML = resultats(champ.value, { distance, autre }); d.scrollTop = 0; });
     d.addEventListener("keydown", (e) => {
       if (e.isComposing) return;
       const tousLiens = liens(), i = tousLiens.indexOf(document.activeElement);
-      if (e.key === "Enter" && e.target === champ) { e.preventDefault(); if (champ.value.trim()) tousLiens[0]?.click(); }
+      if (e.key === "Enter" && e.target === champ) { e.preventDefault(); if (champ.value.trim()) tousLiens.find((l) => !l.hasAttribute("data-autre"))?.click(); }
       else if (e.key === "ArrowDown" && (e.target === champ || i >= 0)) { e.preventDefault(); tousLiens[Math.min(i + 1, tousLiens.length - 1)]?.focus(); }
       else if (e.key === "ArrowUp" && i >= 0) { e.preventDefault(); (i ? tousLiens[i - 1] : champ).focus(); }
       else if (e.key === "Escape" && e.target === champ && champ.value) { e.preventDefault(); champ.value = ""; champ.dispatchEvent(new Event("input", { bubbles: true })); }
@@ -160,7 +165,7 @@
       if (!lien) return;
       e.preventDefault();
       d.close();
-      choisir(lien.dataset.sport);
+      choisir(lien.dataset.sport, lien.dataset.autre || "");
     });
     return d;
   }
@@ -257,7 +262,7 @@
   function brancher(zone, actions = {}) {
     zone.addEventListener("click", (e) => {
       if (!clicSimple(e)) return;
-      if (e.target.closest("[data-tous]")) { tous({ choisir: actions.choisir || null }); return; }
+      if (e.target.closest("[data-tous]")) { tous({ choisir: actions.choisir || null, autre: true }); return; }
       const mes = e.target.closest("a[data-mes-modeles]"), choisi = e.target.closest("a[data-modele], a[data-prevue]");
       if (mes) { if (actions.modeles) { e.preventDefault(); actions.modeles(); } return; }
       if (choisi) {

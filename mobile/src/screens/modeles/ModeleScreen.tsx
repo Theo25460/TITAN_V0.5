@@ -13,6 +13,7 @@ import { sportModele, TRANSITION } from "../../lib/structure";
 import type { RootParams } from "../../navigation/types";
 import { Button } from "../../ui/Button";
 import { useMessage } from "../../ui/Message";
+import { Lac } from "../../ui/Lac";
 import { Empty, ListRow } from "../../ui/Rows";
 import { Skeleton } from "../../ui/Skeleton";
 import { Txt } from "../../ui/Txt";
@@ -30,7 +31,7 @@ export function ModeleScreen({ navigation, route }: NativeStackScreenProps<RootP
   const ouvert = useStructure(), lib = useModeles(), changer = useChangerModeles(), say = useMessage();
   const m = lib?.templates.find((x) => x.id === route.params.id) ?? null, titre = m?.title ?? "";
   useEffect(() => { navigation.setOptions({ title: titre }); }, [navigation, titre]);
-  if (!ouvert || !m) return <Screen>{ouvert && !lib ? <Skeleton /> : <Empty sentence={t("modeles.introuvable")} />}</Screen>;
+  if (!ouvert || !m) return <Screen>{ouvert && !lib ? <Skeleton /> : <Empty image={<Lac />} sentence={t("modeles.introuvable")} />}</Screen>;
   const dire = (non: string) => { if (non) say({ text: non }); };
   const dupliquer = async () => {
     const id = randomUUID(), titre = nomLibre(lib!.templates.map((x) => x.title), t("modeles.copie", { nom: m.title.slice(0, TITRE_COPIE).trim() })), non = await changer(garderModele(titre, m.structure, id));

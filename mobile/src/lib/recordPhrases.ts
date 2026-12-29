@@ -46,7 +46,7 @@ export function ecrireGain(r: Marque, gain: number): string {
 /** Un mois suffit pour une date ancienne ; tout près, il faut le jour. */
 const proche = (d: Date, maintenant: Date) => maintenant.getTime() - d.getTime() < 45 * UN_JOUR;
 const mois = (d: Date, maintenant: Date) => formatDate(d, { month: "long", ...(d.getFullYear() === maintenant.getFullYear() ? {} : { year: "numeric" }) });
-const jourAnnee = (d: Date, maintenant: Date) => (d.getFullYear() === maintenant.getFullYear() ? jourMois(d) : premier(formatDate(d, { day: "numeric", month: "short", year: "numeric" })));
+export const jourAnnee = (d: Date, maintenant: Date) => (d.getFullYear() === maintenant.getFullYear() ? jourMois(d) : premier(formatDate(d, { day: "numeric", month: "short", year: "numeric" })));
 
 const depuis = (gain: string, d: Date, maintenant: Date) => (proche(d, maintenant) ? t("progres.marque.depuisJour", { gain, jour: jourMois(d) }) : t("progres.marque.depuis", { gain, moment: mois(d, maintenant) }));
 const avant = (valeur: string, d: Date, maintenant: Date) => (proche(d, maintenant) ? t("progres.marque.avantJour", { valeur, jour: jourMois(d) }) : t("progres.marque.avant", { valeur, moment: mois(d, maintenant) }));
@@ -63,12 +63,12 @@ export function quandEtGain(r: RecordLu, maintenant: Date, jour = jourAnnee): st
 }
 
 /** Les mots du dernier record : quand, puis ce qu'il a battu. */
-export function dernierRecord(r: RecordLu, maintenant: Date): { quand: string; phrase: string } {
+export function dernierRecord(r: RecordLu, maintenant: Date): { quand: string; /** Ce que la marque est. */ nom: string; /** Ce qu'elle a gagné, et ce qu'elle a battu. */ suite: string } {
   const date = r.date!, ecart = Math.round((Format.startOfDay(maintenant).getTime() - Format.startOfDay(date).getTime()) / UN_JOUR);
   const quand = ecart <= 0 ? t("progres.marque.nouveauAujourdhui") : ecart < 7 ? t("progres.marque.nouveau", { jour: formatDate(date, { weekday: "long" }) }) : t("progres.marque.dernier", { jour: jourAnnee(date, maintenant) });
-  if (r.kind === "mesure") return { quand, phrase: `${direRecord(r)} ${t("progres.marque.avantLe", { valeur: ecrireMarque(r, r.avant!.valeur), jour: premier(formatDate(r.avant!.date, { day: "numeric", month: "long", ...(r.avant!.date.getFullYear() === maintenant.getFullYear() ? {} : { year: "numeric" }) })) })}` };
+  if (r.kind === "mesure") return { quand, nom: direRecord(r), suite: `${t("progres.marque.avantLe", { valeur: ecrireMarque(r, r.avant!.valeur), jour: premier(formatDate(r.avant!.date, { day: "numeric", month: "long", ...(r.avant!.date.getFullYear() === maintenant.getFullYear() ? {} : { year: "numeric" }) })) })}` };
   const nom = nomMarque(r);
-  return { quand, phrase: unSeulPoint(`${r.gain ? t("progres.marque.gagne", { nom, gain: ecrireGain(r, r.gain) }) : t("progres.marque.sansGain", { nom })} ${avant(ecrireMarque(r, r.avant!.valeur), r.avant!.date, maintenant)}`) };
+  return { quand, nom, suite: unSeulPoint(`${r.gain ? `${ecrireGain(r, r.gain)}. ` : ""}${avant(ecrireMarque(r, r.avant!.valeur), r.avant!.date, maintenant)}`) };
 }
 
 /** Ce qui distingue deux marques proches, sans la règle : les répétitions et la variante d'une charge, l'échelle d'une cotation. */

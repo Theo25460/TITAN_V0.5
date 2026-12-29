@@ -68,20 +68,20 @@
   "hash": "20b7533f6819cb80"
  },
  "/": {
-  "date": "2026-12-27",
-  "hash": "5ca16aebfa46ed0a"
+  "date": "2026-12-28",
+  "hash": "b35123118b524001"
  },
  "/fonctionnalites": {
   "date": "2026-12-27",
   "hash": "9c16ecda92f7f62f"
  },
  "/titan-plus": {
-  "date": "2026-12-27",
-  "hash": "075f0294b036b04d"
+  "date": "2026-12-28",
+  "hash": "fe1a68f55c732b4f"
  },
  "/niveaux-et-xp": {
-  "date": "2026-12-27",
-  "hash": "d444f3b1d545664c"
+  "date": "2026-12-28",
+  "hash": "e9d34f864576dcda"
  },
  "/aventures-sportives": {
   "date": "2026-12-25",
@@ -144,8 +144,8 @@
   "hash": "063d6313333270a7"
  },
  "/progression-sportive": {
-  "date": "2026-12-25",
-  "hash": "01e7ca3c50b69e26"
+  "date": "2026-12-28",
+  "hash": "14841515e1192899"
  },
  "/motivation-sport": {
   "date": "2026-12-25",
@@ -156,8 +156,8 @@
   "hash": "ed944019b6005603"
  },
  "/changelog": {
-  "date": "2026-12-28",
-  "hash": "ab071e7bdead693a"
+  "date": "2026-12-29",
+  "hash": "55f4d34e3666f9a3"
  },
  "/service": {
   "date": "2026-12-27",
@@ -168,8 +168,8 @@
   "hash": "f5bdaf9862504ee4"
  },
  "/legal_privacy": {
-  "date": "2026-12-28",
-  "hash": "942377cd88063277"
+  "date": "2026-12-29",
+  "hash": "9bacf7d9eabd765f"
  },
  "/legal_cgu": {
   "date": "2026-12-27",
@@ -177,7 +177,7 @@
  },
  "/legal_mentions": {
   "date": "2026-12-28",
-  "hash": "4ec85adae9ae1c94"
+  "hash": "3fd6ecc85ff182a5"
  },
  "/legal_hub": {
   "date": "2026-12-25",
@@ -188,12 +188,12 @@
   "hash": "0f0615c3141665ba"
  },
  "/supprimer-mon-compte": {
-  "date": "2026-12-28",
-  "hash": "e01f92343cd70f2b"
+  "date": "2026-12-29",
+  "hash": "bd4185b1b223d37c"
  },
  "/en/": {
-  "date": "2026-12-27",
-  "hash": "e6886b3f0cb99be5"
+  "date": "2026-12-28",
+  "hash": "6e10c8ad8c7a8421"
  },
  "/en/getting-started": {
   "date": "2026-12-26",
@@ -204,16 +204,16 @@
   "hash": "6da11652f7d7a12b"
  },
  "/en/delete-account": {
-  "date": "2026-12-28",
-  "hash": "c5fafc372beccf68"
+  "date": "2026-12-29",
+  "hash": "381daa1553873762"
  },
  "/en/privacy": {
-  "date": "2026-12-28",
-  "hash": "8a1614e9746768e3"
+  "date": "2026-12-29",
+  "hash": "8843f86a17f465af"
  },
  "/de/": {
-  "date": "2026-12-27",
-  "hash": "436002e2630dd94f"
+  "date": "2026-12-28",
+  "hash": "20aff457097a5028"
  },
  "/de/erste-schritte": {
   "date": "2026-12-26",
@@ -224,11 +224,11 @@
   "hash": "0a9620a0b9af1d3e"
  },
  "/de/konto-loeschen": {
-  "date": "2026-12-28",
-  "hash": "03ec8b88a36ff326"
+  "date": "2026-12-29",
+  "hash": "746bec7320c91603"
  },
  "/de/datenschutz": {
-  "date": "2026-12-28",
-  "hash": "7582d24c67470e10"
+  "date": "2026-12-29",
+  "hash": "8ea944a32a16aa02"
  }
 }

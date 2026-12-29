@@ -8,7 +8,7 @@ import type { ClubMatchView } from "../core/clubMatch";
 import type { ClubSeasonAction, ClubSeasonView } from "../core/clubSeason";
 import { supabase } from "../lib/supabase";
 import type { AdventureSnapshot, Goal, Privacy, Profile, TrainingLog, TrainingPayload } from "../core/types";
-import type { HistoryCoverage, ImportBatch, ImportBatchRow } from "../core";
+import type { HistoryCoverage, ImportBatch, ImportBatchRow, MigrationCall } from "../core";
 import { Accords, Fuseau, HistoryWindow } from "../core";
 import { completionToSend, detailsToSend, patchToSend, trackToSend } from "./accords";
 import { heartRateHere } from "../lib/fileTrace";
@@ -411,6 +411,10 @@ export const importBatchOpen = (owner: string, p: { format: string; hash: string
   ownerRpc<ImportBatch>(owner, "titan_import_batch_open_v1", { p_format: p.format, p_file_hash: p.hash, p_total: p.total, p_file_name: p.name });
 export const importBatchRows = (owner: string, batch: string, items: Record<string, unknown>[]) =>
   ownerRpc<ImportBatch>(owner, "titan_import_batch_rows_v1", { p_batch: batch, p_items: items }, undefined, 60000);
+/** F21: one of the two calls of a carnet (Migration.appels). */
+export const importCall = (owner: string, [name, args]: MigrationCall) => ownerRpc<ImportBatch>(owner, name, args, undefined, 60000);
+/** F21: the number of this account in its carnets. Null: a server without them, or their flag closed; a network failure is thrown as it is. */
+export const carnetMark = (owner: string) => ownerRpc<string>(owner, "titan_carnet_mark_v1", {}).catch((e: unknown) => { if (rpcMissing(e) || /FEATURE_DISABLED/.test(String((e as Error)?.message))) return null; throw e; });
 export const importBatchReport = (owner: string, batch: string, outcome: string | null = null, offset = 0) =>
   ownerRpc<ImportBatch & { rows: ImportBatchRow[] }>(owner, "titan_import_batch_v1", { p_batch: batch, p_outcome: outcome, p_offset: offset, p_limit: 200 });
 export const importBatches = (owner: string) => ownerRpc<ImportBatch[]>(owner, "titan_import_batches_v1", {});

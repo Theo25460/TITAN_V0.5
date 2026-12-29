@@ -1,14 +1,17 @@
 /* Les analyses de TITAN+ (Comparer, Bilan, Mes vues). Le serveur calcule et décide de l'accès : l'application ne devine jamais un droit, elle
-   lit sa réponse. Rien n'est gardé sur le téléphone (data/queryClient.ts) : un accès terminé ne laisse pas d'ancien résultat. */
+   lit sa réponse. Comparer 4 semaines est gratuit (F38) : sans TITAN+ ou sans réseau, le téléphone calcule la même réponse. Rien n'est gardé sur le téléphone (data/queryClient.ts) : un accès terminé ne laisse pas d'ancien résultat. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo } from "react";
+import { HistoryWindow, type HistoryCoverage } from "../core";
 import { Analyses, cleDe, VuesGardees, type BilanLu, type ComparaisonLue, type Demande, type EcritureVue, type Vues } from "../core/analyses";
+import type { TrainingLog } from "../core/types";
 import { isNetworkError } from "../lib/errors";
 import { isOnline } from "../lib/network";
 import { ownerRpc, rpcMissing } from "./api";
 import { useOwner } from "./auth";
 
-/** `acces: false` : le serveur a répondu que TITAN+ est nécessaire. */
-export type Reponse = { acces: true; kind: "comparison"; lu: ComparaisonLue } | { acces: true; kind: "report"; lu: BilanLu } | { acces: false };
+/** `acces: false` : le serveur a répondu que TITAN+ est nécessaire. `ici` : calculée sur ce téléphone, sans TITAN+ ou sans réseau. */
+export type Reponse = { acces: true; kind: "comparison"; lu: ComparaisonLue; ici?: true } | { acces: true; kind: "report"; lu: BilanLu } | { acces: false };
 const illisible = () => new Error("ANALYSIS_UNREADABLE");
 export const fuseau = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 const refuse = (j: { version?: unknown; owner?: unknown; available?: unknown; reason?: unknown } | null, owner: string) => j?.version === 1 && j.owner === owner && j.available === false && j.reason === "premium_required";
@@ -27,10 +30,24 @@ export async function lireAnalyse(owner: string, d: Demande, zone = fuseau()): P
   return { acces: true, kind: "report", lu: j as unknown as BilanLu };
 }
 
-/** Relue à chaque ouverture : une séance notée entre-temps, un accès ouvert ou terminé se voient tout de suite. */
-export function useAnalyse(d: Demande) {
-  const owner = useOwner();
-  return useQuery({ queryKey: ["analyses", owner, cleDe(d)], queryFn: () => lireAnalyse(owner, d), staleTime: 0, gcTime: 5 * 60_000, retry: false });
+export const semainesLibres = (d: Demande) => d.kind === "comparison" && d.options.weeks === Analyses.FREE_WEEKS;
+/** Les 4 semaines gratuites, d'après le journal de ce téléphone. null : il n'y est pas encore pour les deux périodes. */
+export function comparerIci(owner: string, d: Demande, logs: TrainingLog[], coverage: HistoryCoverage | null | undefined, now = new Date()): Reponse | null {
+  if (d.kind !== "comparison") return null;
+  const demande = { p_weeks: d.options.weeks, p_sport: d.options.sport, p_timezone: fuseau() }, j = Analyses.comparison(logs, demande, owner, now);
+  if (!j || !HistoryWindow.covers(coverage ?? null, Date.parse(`${j.previous.from}T00:00:00`))) return null;
+  if (!Analyses.validComparison(j, demande, owner)) throw illisible();
+  return { acces: true, kind: "comparison", lu: j, ici: true };
+}
+
+/** Relue à chaque ouverture : une séance notée entre-temps, un accès ouvert ou terminé se voient tout de suite. Sans TITAN+, 4 semaines se
+    comparent ici, sans rien demander ; un abonné hors ligne, ou dont l'accès vient de finir, les a aussi. */
+export function useAnalyse(d: Demande, journal: { abonne: boolean; logs: TrainingLog[]; coverage?: HistoryCoverage | null; lu: boolean }) {
+  const owner = useOwner(), libre = semainesLibres(d), { abonne, logs, coverage, lu } = journal, cle = cleDe(d);
+  const q = useQuery({ queryKey: ["analyses", owner, cle], queryFn: () => lireAnalyse(owner, d), staleTime: 0, gcTime: 5 * 60_000, retry: false, enabled: !libre || abonne });
+  const ici = libre && (!abonne || q.data?.acces === false || (!q.data && isNetworkError(q.error)));
+  const calcul = useMemo(() => (ici && lu ? comparerIci(owner, d, logs, coverage) : null), [ici, lu, owner, cle, logs, coverage]); // eslint-disable-line react-hooks/exhaustive-deps
+  return ici ? { data: calcul ?? undefined, error: null, isFetching: false, isRefetching: false, refetch: q.refetch, ici, arrive: lu && !calcul } : { data: q.data, error: q.error, isFetching: q.isFetching, isRefetching: q.isRefetching, refetch: q.refetch, ici, arrive: false };
 }
 
 const cleVues = (owner: string) => ["analyses", owner, "vues"] as const;

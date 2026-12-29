@@ -41,14 +41,16 @@ type Mois = { title: string; data: TrainingLog[]; minutes: number };
 const majuscule = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slice(1);
 
 /** Les séances d'un mois, la plus récente d'abord. Chaque date n'est lue qu'une fois (V1.6.6 : dix mille séances). */
-function parMois(logs: TrainingLog[]): Mois[] {
+function parMois(logs: TrainingLog[], archives: boolean): Mois[] {
+  // Le même temps que dans Statistiques et le Profil : les séances comptées, et une durée estimée quand elle manque.
+  const comptees = archives ? null : new Set(Progress.activeLogs(logs)), minutes = (l: TrainingLog) => (!comptees || comptees.has(l) ? Progress.minutesOf(l).minutes || 0 : 0);
   const cetteAnnee = new Date().getFullYear(), groupes = new Map<string, TrainingLog[]>();
   for (const [quand, l] of logs.map((x) => [Date.parse(x.date), x] as const).sort((a, b) => (b[0] || 0) - (a[0] || 0))) {
     const d = Training.at(l), nom = Number.isFinite(quand) ? majuscule(formatDate(d, { month: "long", ...(d.getFullYear() === cetteAnnee ? {} : { year: "numeric" }) })) : t("progres.sansDate");
     if (!groupes.has(nom)) groupes.set(nom, []);
     groupes.get(nom)!.push(l);
   }
-  return [...groupes.entries()].map(([title, data]) => ({ title, data, minutes: data.reduce((n, l) => n + (Number(l.details?.duration || l.details?.val2) || (l.unit === "min" ? Number(l.val) : 0)), 0) }));
+  return [...groupes.entries()].map(([title, data]) => ({ title, data, minutes: data.reduce((n, l) => n + minutes(l), 0) }));
 }
 
 export function JournalScreen({ navigation, route, tab = false }: NativeStackScreenProps<RootParams, "Journal"> & { /** La vue Séances de l'onglet ; sinon, la page d'une semaine ou des archives. */ tab?: boolean }) {
@@ -69,7 +71,7 @@ export function JournalScreen({ navigation, route, tab = false }: NativeStackScr
   const source = useMemo(() => (weekStart != null ? Progress.weekLogs(q.active, new Date(weekStart)) : seances ? q.active.filter((l) => seances.includes(l.id)) : archived ? q.archived : q.logs), [weekStart, seances, archived, q.active, q.archived, q.logs]);
   const sports = useMemo(() => (tab ? Reponses.sports(q.active) : compter(source)), [tab, q.active, source]);
   const visibles = useMemo(() => source.filter((l) => (!sport || contientSport(l, sport)) && correspond(l, recherche ?? "")), [source, sport, recherche]);
-  const mois = useMemo(() => parMois(visibles), [visibles, locale]); // eslint-disable-line react-hooks/exhaustive-deps
+  const mois = useMemo(() => parMois(visibles, archived), [visibles, archived, locale]); // eslint-disable-line react-hooks/exhaustive-deps
   // Le signe d'un record suit la vue Records : des séances comptées, jamais une refusée ni une archivée (V1.6.3).
   // Calculé après la première image : la liste n'attend pas ce petit signe.
   const comptees = useDeferredValue(q.active, AUCUNE);

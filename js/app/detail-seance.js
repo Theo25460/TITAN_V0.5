@@ -61,13 +61,13 @@
   const douteuses = (v) => v.sources.filter((r) => r.needs_review && !r.decision);
   function dessiner(v) {
     const { hote, log: l } = v, actif = document.activeElement, dedans = actif instanceof HTMLElement && hote.contains(actif) ? actif : null;
-    const repere = ["data-action", "data-envoi-action", "data-verifier", "data-refaire", "data-garder-modele", "data-tous-km", "data-trace"].find((a) => dedans?.hasAttribute(a));
+    const repere = ["data-action", "data-envoi-action", "data-verifier", "data-refaire", "data-garder-modele", "data-tous-km", "data-revoir", "data-trace"].find((a) => dedans?.hasAttribute(a));
     const attend = v.trace === undefined && annonce(l), t = v.trace || null;
     hote.dataset.fiche = K.idOf(l);
     hote.dataset.pret = String(v.pret);
     hote.classList.toggle("avec-trace", Boolean(t || attend));
-    const html = `<div class="pg-actions">${partageable(l) ? UI.boutonIcone({ icone: "share", nom: D("partager"), attrs: { "data-action": "partager", "aria-haspopup": "dialog" } }) : ""}${UI.boutonIcone({ icone: "more", nom: texte("progres.menu"), attrs: { "data-action": "menu", "aria-haspopup": "dialog" } })}</div>
-      ${K.corps(l, { logs: logs(), trace: t ? root.TitanRoutes.dessin(t.segs, D("dessin", { distance: F().distance(l.unit === "m" ? l.val / 1000 : l.val) })) : attend ? "attend" : null, points: t, parcours: Boolean(t), carte: Boolean(t?.doc) && root.TitanRoutes.carteOuverte?.() === true, envoi: enAttente(l), verifier: douteuses(v).length > 0, records: records(l), origines: root.TitanCompleter?.provenance(l) || [] })}`;
+    const gestes = `<div class="pg-actions">${partageable(l) ? UI.boutonIcone({ icone: "share", nom: D("partager"), attrs: { "data-action": "partager", "aria-haspopup": "dialog" } }) : ""}${UI.boutonIcone({ icone: "more", nom: texte("progres.menu"), attrs: { "data-action": "menu", "aria-haspopup": "dialog" } })}</div>`, surCarte = Boolean(t || attend);
+    const html = `${surCarte ? gestes : ""}${K.corps(l, { logs: logs(), actions: surCarte ? "" : gestes, trace: t ? root.TitanRoutes.dessin(t.segs, D("dessin", { distance: F().distance(l.unit === "m" ? l.val / 1000 : l.val) })) : attend ? "attend" : null, points: t, parcours: Boolean(t), carte: Boolean(t?.doc) && root.TitanRoutes.carteOuverte?.() === true, revoir: v.survol === true, envoi: enAttente(l), verifier: douteuses(v).length > 0, records: records(l), large: root.matchMedia("(min-width: 1000px)").matches, origines: root.TitanCompleter?.provenance(l) || [] })}`;
     v.surTrace?.(Boolean(t || attend));
     // Rien n'a changé : la page reste telle quelle. Redessinée, elle retirait un bouton sous le doigt qui l'appuyait.
     if (v.ecrit === html) return;
@@ -80,13 +80,15 @@
     const place = v.hote.querySelector("[data-plan]");
     if (!place) return;
     if (v.plan) return void place.replaceWith(v.plan.hote);
-    void root.TitanRoutes.apercu(place, v.trace.doc, { sport: v.log.sport, nom: D("dessin", { distance: F().distance(v.log.unit === "m" ? v.log.val / 1000 : v.log.val) }), marge: { top: 76, right: 32, bottom: 32, left: 32 } }).then((p) => {
+    void root.TitanRoutes.apercu(place, v.trace.doc, { sport: v.log.sport, nom: D("dessin", { distance: F().distance(v.log.unit === "m" ? v.log.val / 1000 : v.log.val) }), uni: true, marge: { top: 72, right: 28, bottom: 40, left: 28 } }).then((p) => {
       if (!p) return;
       if (!la(v) || v.plan || !place.isConnected) return p.detruire();
       v.plan = { ...p, hote: place };
+      // Le survol n'est proposé qu'une fois la carte vraiment là : le bouton ne mène jamais nulle part.
+void p.fond.then((oui) => { if (oui && la(v) && v.plan?.hote === place) { v.survol = true; dessiner(v); } });
     });
   }
-  const ranger = () => { vue?.plan?.detruire(); if (vue) vue.plan = null; };
+  const ranger = () => { vue?.plan?.detruire(); if (vue) { vue.plan = null; vue.survol = false; } };
   /** Affiche une séance. encore() : le compte est toujours le même. ouvrir(id) : une autre séance. retour() : la liste. */
   function afficher(hote, log, { encore, ouvrir, retour, surTrace = null }) {
     const memeSeance = vue && vue.hote === hote && K.idOf(vue.log) === K.idOf(log);
@@ -256,11 +258,12 @@
 
   /** Un toucher dans la page. Rend true si c'était pour elle. @param {Element} cible */
   function toucher(cible) {
-    const v = vue, b = cible.closest("[data-action], button[data-menu], [data-verifier], [data-refaire], [data-garder-modele], [data-tous-km], [data-envoi-action]");
+    const v = vue, b = cible.closest("[data-action], button[data-menu], [data-verifier], [data-refaire], [data-garder-modele], [data-tous-km], [data-envoi-action], [data-revoir]");
     if (!v || !(b instanceof HTMLElement) || !v.hote.contains(b)) return false;
     if (b.dataset.action === "partager") void partager(v);
     else if (b.dataset.action === "menu") menu(v);
     else if (b.dataset.menu) agir(v, b.dataset.menu);
+    else if ("revoir" in b.dataset) void root.TitanRoutes.revoir(v.trace.doc, { sport: v.log.sport, nom: K.nommer(v.log), encore: () => la(v) });
     else if ("verifier" in b.dataset) sources(v);
     else if ("refaire" in b.dataset) X().duplicate(v.log);
     else if ("garderModele" in b.dataset) void garderModele(v);

@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { allegerScript } from "../../tools/lib/alleger.mjs";
 
 const sha256 = bytes => createHash("sha256").update(bytes).digest("hex");
 
 export async function watchScriptRevision(page, pathname, { current, previous }) {
-  const digest = sha256(readFileSync(new URL(`../..${pathname}`, import.meta.url)));
+  // F28: the published copy is the source without its comments. Rebuilt here from today's source, so an older script still cannot pass.
+  const digest = sha256(allegerScript(readFileSync(new URL(`../..${pathname}`, import.meta.url), "utf8"), pathname));
   const requests = [];
   page.on("request", request => {
     if (request.resourceType() === "script" && new URL(request.url()).pathname === pathname) requests.push(request);
@@ -25,6 +27,6 @@ export async function watchScriptRevision(page, pathname, { current, previous })
     assert.deepEqual(requests.map(request => request.url()), [url.href], `${pathname}: only the current URL was requested`);
     const response = await requests[0].response();
     assert.ok(response?.ok(), `${pathname}: script response succeeded`);
-    assert.equal(sha256(await response.body()), digest, `${pathname}: served bytes match the current source`);
+    assert.equal(sha256(await response.body()), digest, `${pathname}: served bytes are the current source, comments aside`);
   };
 }

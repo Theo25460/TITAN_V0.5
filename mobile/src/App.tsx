@@ -46,8 +46,8 @@ const theme: Theme = {
   fonts: {
     regular: { fontFamily: fonts.text, fontWeight: "400" },
     medium: { fontFamily: fonts.textSemi, fontWeight: "600" },
-    bold: { fontFamily: fonts.textBold, fontWeight: "700" },
-    heavy: { fontFamily: fonts.display, fontWeight: "800" },
+    bold: { fontFamily: fonts.textSemi, fontWeight: "700" },
+    heavy: { fontFamily: fonts.textSemi, fontWeight: "800" },
   },
 };
 

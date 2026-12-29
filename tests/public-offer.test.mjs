@@ -39,7 +39,8 @@ test("the real offer distinguishes paid period comparisons from free basic analy
   const html = generated("titan-plus.html");
   const graph = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1])["@graph"];
   const answer = graph.find((x) => x["@type"] === "FAQPage").mainEntity.find((x) => /analyses sportives/.test(x.name)).acceptedAnswer.text;
-  assert.match(answer, /4, 12 ou 26 semaines/);
+  assert.match(answer, /12 ou 26 semaines/);
+  assert.match(answer, /Sur 4 semaines, elle est gratuite/); // F38
   assert.match(answer, /gratuit/);
   assert.doesNotMatch(answer, /mêmes analyses/);
   assert.match(html, /href="\/stats#analyses"/);
@@ -142,7 +143,7 @@ test("generated sitemap uses each public page's own canonical exactly once", () 
 
 test("account, application and shared-card HTML keep noindex and stay out of the generated sitemap", () => {
   const urls = new Set(sitemapUrls());
-  const privatePages = ["404", "admin", "adventure", "athlete", "aujourdhui", "boutique", "coaching", "dynamic-page", "journal", "login", "network-error", "notifications", "objectifs", "onboarding", "prevoir", "profile", "records", "reglages", "social", "sortie", "stats", "training", "update-password"];
+  const privatePages = ["404", "admin", "adventure", "athlete", "aujourdhui", "boutique", "coaching", "dynamic-page", "journal", "lire-mon-carnet", "login", "network-error", "notifications", "objectifs", "onboarding", "prevoir", "profile", "records", "reglages", "social", "sortie", "stats", "training", "update-password"];
   for (const page of privatePages) {
     const html = readFileSync(join(root, page + ".html"), "utf8");
     const genericRobots = headTags(html, "meta").filter(tag => tag.name?.toLowerCase() === "robots")

@@ -40,12 +40,14 @@ const texts = () => screen.UNSAFE_getAllByType(Text).map((n) => ({ said: flat(n.
 beforeEach(async () => { jest.clearAllMocks(); mockAuth.notice = null; mockFlags.mockResolvedValue({}); await AsyncStorage.clear(); });
 afterEach(() => { jest.restoreAllMocks(); setLocaleForTests("fr"); });
 
+const MENTION = "Relief EU-DEM, Copernicus";
 describe("ENT-05: a mountain, a title, two buttons", () => {
   test("the words of the mission, and where each button leads", async () => {
     welcome();
     await act(async () => {});
     expect(screen.getByLabelText("Tous tes sports. Un seul carnet.")).toBeTruthy();
-    expect(texts().map((x) => x.said)).toEqual(["TITAN", "Tous tes sports.\nUn seul carnet.", "Créer mon compte", "J’ai déjà un compte"]);
+    // F39 (changed on purpose): the view is computed from open terrain, whose licence asks for its mention on the image.
+    expect(texts().map((x) => x.said)).toEqual(["TITAN", MENTION, "Tous tes sports.\nUn seul carnet.", "Créer mon compte", "J’ai déjà un compte"]);
     fireEvent.press(screen.getByTestId("welcome-signup"));
     expect(nav.navigate).toHaveBeenLastCalledWith("Signup");
     fireEvent.press(screen.getByTestId("welcome-login"));
@@ -57,7 +59,8 @@ describe("ENT-05: a mountain, a title, two buttons", () => {
     mockFlags.mockResolvedValue({ "auth.anonymous": true });
     welcome();
     await screen.findByTestId("welcome-discovery");
-    const words = texts().map((x) => x.said).join(" ").split(/\s+/).filter((w) => /[\p{L}\d]/u.test(w));
+    // The mention of the terrain is not a word of ours: what TITAN says still holds in twenty.
+    const words = texts().map((x) => x.said).filter((x) => x !== MENTION).join(" ").split(/\s+/).filter((w) => /[\p{L}\d]/u.test(w));
     expect({ lang, words: words.length, ok: words.length <= 20 }).toEqual({ lang, words: words.length, ok: true });
   });
 

@@ -203,6 +203,16 @@ begin
     assert (r #>> '{cairn,stones}')::int = 2 and (select count(*) from jsonb_array_elements(r #> '{cairn,people}') m where m ? 'figure') = 1, 'v2-38: two stones, one figure shown: ' || r::text;
     delete from private.titan_feature_flags where key = 'screens.cairn';
     update private.titan_feature_flags set enabled = false where key = 'screens.cordee_commune';
+  elsif p = 'v2-39' then
+    -- A carnet gives back a strength session with its exercises, and one of this week.
+    insert into private.titan_feature_flags(key, enabled, rollout, description) values ('screens.carnet', true, 100, 'essai') on conflict (key) do update set enabled = true;
+    perform rollback_test.be('1');
+    r := public.titan_carnet_open_v1('00000000000000b1', 2, 'carnet.json');
+    r := public.titan_carnet_rows_v1((r ->> 'id')::uuid, jsonb_build_array(
+      jsonb_build_object('row', 2, 'id', 'titan-retour-1', 'sport', 'muscu_gym', 'startedAt', now() - interval '90 days', 'minutes', 45, 'value', 495, 'unit', 'kg', 'details', jsonb_build_object('structure', rollback_test.structure())),
+      jsonb_build_object('row', 3, 'id', 'titan-retour-2', 'sport', 'yoga', 'startedAt', now() - interval '70 hours', 'minutes', 30, 'value', 30, 'unit', 'min')), public.titan_carnet_mark_v1());
+    assert (r -> 'counts' ->> 'added')::int = 2, 'v2-39: the carnet: ' || r::text;
+    update private.titan_feature_flags set enabled = false where key = 'screens.carnet';
   elsif p = 'v2-42' then
     -- The first outing gets a trace of six kilometres from the private zone of v2-21, then is shared with it, by somebody of 15 or over.
     insert into private.titan_feature_flags(key, enabled, rollout, description) values ('screens.traces_amis', true, 100, 'essai') on conflict (key) do update set enabled = true;
@@ -230,7 +240,7 @@ declare l record; r jsonb; n integer; t text; u text;
     "v2-27": ["titan_crew_workers", "titan_crew_invites", "titan_outings", "titan_outing_guests", "titan_session_proposals", "titan_moment_replies", "titan_sport_profiles", "titan_notice_prefs", "atlas_works", "atlas_marks"],
     "v2-28": ["titan_coach_series", "titan_coach_series_items", "titan_coach_replies", "titan_coach_board_seen"],
     "v2-31": ["atlas_state", "atlas_events", "atlas_elan"], "v2-34": ["titan_week_cheers"], "v2-35": ["atlas_state", "atlas_events", "atlas_elan"],
-    "v2-38": ["titan_cairns", "titan_cairn_members", "titan_cairn_stones", "titan_cairn_shares"],
+    "v2-38": ["titan_cairns", "titan_cairn_members", "titan_cairn_stones", "titan_cairn_shares"], "v2-39": ["titan_carnet_accounts"],
     "v2-42": ["titan_moment_traces", "titan_place_keys"]}';
 begin
   for t in select jsonb_array_elements_text(kept -> p) loop
@@ -257,7 +267,10 @@ begin
   perform public.titan_social_overview(), public.titan_expedition_board(null), public.titan_season_v1(), public.titan_ranking_v1(), public.titan_cadence_week_status_v1(), public.titan_adventure_snapshot();
   -- The zones already written stay with their sessions, and an import still works without them.
   assert p <> 'v2-37' or (select array_agg(x.details ->> 'timezone' order by x.date) = array['Pacific/Tahiti', 'Indian/Reunion'] from public.training_logs x
-    where x.user_id = rollback_test.who('1') and x.details ? 'zoneSource'), 'v2-37: the sessions keep their zone';
+    where x.user_id = rollback_test.who('1') and x.details ? 'zoneSource' and not x.details ? 'restored'), 'v2-37: the sessions keep their zone';
+  -- What a carnet gave back stays, worth nothing, and its file can still be withdrawn.
+  assert p <> 'v2-39' or (select count(*) = 2 and sum(x.xp) = 0 from public.training_logs x where x.user_id = rollback_test.who('1') and x.details ->> 'restored' = 'true')
+    and public.titan_import_batches_v1()::text ~ '00000000000000b1', 'v2-39: the sessions of the carnet stay';
   -- The function that saves a zone is the one of before, and the circles are drawn as before.
   if p = 'v2-42' then
     r := public.titan_private_zone_save_v1(null, 'Ecrit1 encore', 47, 6.25, 300);

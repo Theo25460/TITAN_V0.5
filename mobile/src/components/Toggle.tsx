@@ -33,8 +33,8 @@ export function TitanSwitch({ value, onValueChange, disabled, label, hint, testI
       testID={testID}
       style={styles.hit}
     >
-      <Animated.View style={[styles.track, { backgroundColor: x.interpolate({ inputRange: [0, 1], outputRange: [colors.bg4, colors.bg4] }), borderColor: x.interpolate({ inputRange: [0, 1], outputRange: [colors.line3, colors.tx] }) }]}>
-        <Animated.View style={[styles.knob, { backgroundColor: x.interpolate({ inputRange: [0, 1], outputRange: [colors.tx3, colors.tx] }), transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [3, W - KNOB - 3 - 2] }) }] }]} />
+      <Animated.View style={[styles.track, { backgroundColor: x.interpolate({ inputRange: [0, 1], outputRange: [colors.bg4, colors.cy] }), borderColor: x.interpolate({ inputRange: [0, 1], outputRange: [colors.line3, colors.cy] }) }]}>
+        <Animated.View style={[styles.knob, { backgroundColor: x.interpolate({ inputRange: [0, 1], outputRange: [colors.tx3, colors.bg] }), transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [3, W - KNOB - 3 - 2] }) }] }]} />
       </Animated.View>
     </Tap>
   );
@@ -42,7 +42,7 @@ export function TitanSwitch({ value, onValueChange, disabled, label, hint, testI
 
 /** A labelled row with TITAN's switch. */
 export function ToggleRow({ label, hint, value, onChange, disabled, last, testID }: { label: string; hint?: string; value: boolean; onChange: (v: boolean) => void; disabled?: boolean; last?: boolean; testID?: string }) {
-  const beside = 2 * space.s4 + space.s3 + TOUCH + 8; // the edges of the row, its gap and the switch
+  const beside = space.s3 + TOUCH + 8; // the gap of the row and the switch
   return (
     <View style={[styles.row, !last && styles.border]}>
       <View style={{ flex: 1, gap: 2 }}>
@@ -55,7 +55,7 @@ export function ToggleRow({ label, hint, value, onChange, disabled, last, testID
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: space.s3, minHeight: TOUCH + 16, paddingHorizontal: space.s4, paddingVertical: space.s3 },
+  row: { flexDirection: "row", alignItems: "center", gap: space.s3, minHeight: TOUCH + 16, paddingVertical: space.s3 },
   border: { borderBottomWidth: 1, borderBottomColor: colors.line },
   hit: { minWidth: TOUCH + 8, minHeight: TOUCH, alignItems: "center", justifyContent: "center", borderRadius: 24 },
   track: { width: W, height: H, borderRadius: H / 2, borderWidth: 1, justifyContent: "center" },

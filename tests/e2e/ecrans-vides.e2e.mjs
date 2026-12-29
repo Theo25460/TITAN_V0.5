@@ -48,10 +48,10 @@ test("une fois l'écran prêt, plus aucune forme d'attente ; aucune image cassé
   }
 });
 
-for (const width of [390, 1440]) test(`un nouveau compte à ${width} px : Séances, Records et Communauté montrent la forme de leur contenu, après le bouton`, async (t) => {
+for (const width of [390, 1440]) test(`un nouveau compte à ${width} px : Séances et Records montrent la forme de leur contenu, après le bouton ; la Communauté, un exemple nommé au-dessus du sien`, async (t) => {
   const f = await ouvrir("nouveau", "/journal", { width, height: 844, changer: scout });
   t.after(async () => { await f.context.close(); assert.deepEqual(f.erreurs, []); });
-  for (const chemin of ["/journal", "/records", "/social"]) {
+  for (const chemin of ["/journal", "/records"]) {
     await f.aller(chemin);
     const formes = f.page.locator("main .a-venir").first();
     await formes.waitFor();
@@ -60,6 +60,14 @@ for (const width of [390, 1440]) test(`un nouveau compte à ${width} px : Séanc
     assert.ok(bouton.y + bouton.height <= boite.y || bouton.x >= boite.x + boite.width, `${chemin} : le bouton d'abord`);
     assert.equal(await f.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   }
+  // F39 (changé exprès, avis du 28/12) : un partage d'exemple à la place des trois chemins, puis l'invitation ; les deux se voient sans défiler.
+  await f.aller("/social");
+  const dessin = f.page.locator("[data-exemple-partage]");
+  await dessin.waitFor();
+  assert.match(await dessin.innerText(), /^Exemple/); assert.equal(await dessin.evaluate((e) => e.inert), true);
+  const inviter = await f.page.getByRole("button", { name: "Inviter quelqu’un" }).boundingBox(), image = await dessin.boundingBox();
+  assert.ok(image.height >= 150 && image.y + image.height <= inviter.y && inviter.y + inviter.height < 700, JSON.stringify({ image, inviter }));
+  assert.equal(await f.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
 });
 
 test("sans portrait choisi : la même montagne dans la barre, le profil et Personnaliser ; un portrait choisi la remplace", async (t) => {

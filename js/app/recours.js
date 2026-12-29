@@ -130,7 +130,7 @@
     } catch (error) {
       if (run !== token || !same(ctx, context())) return false;
       const old = /could not find the function|PGRST202/i.test(String(error?.message || "")) || error?.code === "PGRST202";
-      show(`<div role="alert">${UI.vide({ phrase: old ? "Le service de recours n’est pas encore disponible." : "Impossible de charger tes recours pour le moment.", bouton: { libelle: "Réessayer", genre: "second", attrs: { "data-appeal-retry": true } } })}</div>`);
+      show(`${old ? '<div class="vue-lac" aria-hidden="true"></div>' : ""}<div role="alert">${UI.vide({ phrase: old ? "Le service de recours n’est pas encore disponible." : "Impossible de charger tes recours pour le moment.", bouton: { libelle: "Réessayer", genre: "second", attrs: { "data-appeal-retry": true } } })}</div>`);
       return false;
     }
   }

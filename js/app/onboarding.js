@@ -205,7 +205,7 @@
       <ul class="entree-sports" aria-label="${esc(t("sports"))}">${neuf.map(tuile).join("")}</ul>
       <div class="duo">${UI.bouton({ libelle: t("chercher"), genre: "second", icone: "search", attrs: { "data-chercher": true, "aria-haspopup": "dialog", "aria-label": t("chercherTous") } })}${UI.bouton({ libelle: t("importer"), genre: "second", icone: "upload", href: flag("screens.activityhub") ? "/training?mode=import" : "/reglages#importer", attrs: { "data-intent": "import" } })}</div>
       <div class="entree-suite">${UI.bouton({ libelle: t("prevuePlusTard"), genre: "texte", href: `/prevoir?seance=demain${wanted ? `&sport=${encodeURIComponent(wanted)}` : ""}`, attrs: { "data-intent": "plan" } })}
-        ${window.TitanAnalytics && window.TitanAnalytics.consent() !== "denied" ? UI.bouton({ libelle: direConnu(), genre: "texte", attrs: { "data-connu": true, "aria-haspopup": "dialog" } }) : ""}</div>
+        ${window.TitanAnalytics && window.TitanAnalytics.consent() !== "denied" ? UI.bouton({ libelle: direConnu(), genre: "texte", attrs: { "data-connu": true, "aria-haspopup": "dialog" } }) : ""}</div><small class="t-secondaire" translate="no">Relief EU-DEM, Copernicus</small>
       ${!guest() && guestWaiting ? UI.rangee({ titre: t("enAttente", { n: guestWaiting }), detail: t("enAttenteDetail"), href: "/aujourdhui", attrs: { "data-guest-waiting": true } }) : ""}`;
   }
 
@@ -469,7 +469,7 @@
       }
       if (b.hasAttribute("data-chercher")) {
         const asked = view;
-        recherche = N().tous({ choisir: (id) => { recherche = null; if (current(asked)) complete(b, intentHref(id)); else start(); } });
+        recherche = N().tous({ autre: true, choisir: (id, mot) => { recherche = null; if (current(asked)) complete(b, `${intentHref(id)}${mot ? `&note=${encodeURIComponent(mot)}` : ""}`); else start(); } });
       }
     });
   }

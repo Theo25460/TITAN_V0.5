@@ -95,6 +95,7 @@ test("sous le titre de la carte, ni nom de lieu ni chemin : à 390, à 320, et e
     await ecran(page).locator("[data-fin]").click();
     await plein(page, "creation").locator("[data-fin]").click();
     await carte(page);
+    await refermee(page); // la carte est déjà là, derrière le panneau : sans cette attente, la photo du titre pouvait montrer le panneau
     const titre = () => page.evaluate(() => { const r = document.querySelector(".cr-nom").getBoundingClientRect(), n = document.querySelector('.at-lieux [data-lieu="ponton"]').getBoundingClientRect(); return { x: r.x, y: r.y, l: r.width, h: r.height, versX: r.x + 60 - (n.x + n.width / 2), versY: r.bottom - 14 - n.bottom }; });
     /** Les noms que l'on voit encore alors que le titre les coupe. */
     const coupes = () => page.evaluate(() => { const bas = document.querySelector(".asc-page-head").getBoundingClientRect().bottom; return [...document.querySelectorAll(".at-lieux > li")].filter((li) => li.querySelector(".at-nom").getBoundingClientRect().top < bas && Number(getComputedStyle(li).opacity) > 0).map((li) => li.textContent); });
@@ -110,10 +111,16 @@ test("sous le titre de la carte, ni nom de lieu ni chemin : à 390, à 320, et e
         e("pointerdown", 150, y); e("pointermove", 150 + dx / 2, y + dy / 2); e("pointermove", 150 + dx, y + dy); e("pointerup", 150 + dx, y + dy);
       }, { dx: versX, dy: versY, y: sol - 20 });
       await page.waitForFunction(() => { const r = document.querySelector(".cr-nom").getBoundingClientRect(), n = document.querySelector('.at-lieux [data-lieu="ponton"] .at-nom').getBoundingClientRect(); return n.top < r.bottom - 4 && n.bottom > r.top && n.left < r.right && n.right > r.left; });
-      const t = await titre(), clip = { x: t.x, y: t.y, width: t.l, height: t.h }, avec = await page.screenshot({ clip, animations: "disabled" });
+      // Le fond du titre, sans ses lettres : le navigateur les lisse en gris ou en couleur selon ce qui est affiché derrière (Chromium 161), et la
+      // carte pourrait se cacher dessous.
+      const lettresVues = (oui) => page.evaluate((v) => { document.querySelector(".cr-nom").style.visibility = v; }, oui ? "" : "hidden");
+      const t = await titre(), clip = { x: t.x, y: t.y, width: t.l, height: t.h };
+      await lettresVues(false);
+      const avec = await page.screenshot({ clip, animations: "disabled" });
       await page.evaluate(() => { document.querySelector("[data-at-carte]").style.visibility = "hidden"; });
       const sans = await page.screenshot({ clip, animations: "disabled" });
       await page.evaluate(() => { document.querySelector("[data-at-carte]").style.visibility = ""; });
+      await lettresVues(true);
       assert.ok(avec.equals(sans), `${width} px, lettres à ${lettres} : la carte se voit sous le titre`);
       assert.deepEqual(await coupes(), [], `${width} px, lettres à ${lettres} : un nom à moitié sous le titre`);
     }
@@ -349,7 +356,8 @@ test("l'Accueil suit : « Ouvrir la carte » avant la première visite, puis les
   try {
     await ligne.waitFor();
     assert.equal(plat(await ligne.innerText()), "Aventure Ouvrir la carte");
-    assert.equal(await page.locator("#qg-art").getAttribute("data-world"), "atlas");
+    // F39 : l'image peinte de l'Accueil est partie ; le monde se lit sur la rangée de l'Aventure.
+    assert.equal(await ligne.getAttribute("data-aventure"), "atlas");
     await axe(page, "accueil");
     await ligne.click();
     await quitterScene(page, await (await ecran(page).waitFor(), entrer(page)));
@@ -358,7 +366,8 @@ test("l'Accueil suit : « Ouvrir la carte » avant la première visite, puis les
     assert.equal(plat(await ligne.innerText()), "La vallée de l’Aube 9 balises allumées");
     await page.evaluate(() => { const v = window.titanFlags, lire = v.enabled.bind(v); v.enabled = (cle, d) => (cle === "screens.atlas" ? false : lire(cle, d)); dispatchEvent(new CustomEvent("titan:flags-updated")); });
     await page.waitForFunction(() => !["", "atlas"].includes(document.querySelector("#qg [data-aventure]")?.dataset.aventure || ""));
-    assert.notEqual(await page.locator("#qg-art").getAttribute("data-world"), "atlas");
+    assert.notEqual(await ligne.getAttribute("data-aventure"), "atlas");
+    assert.equal(await page.locator("#qg-art").count(), 0);
     assert.deepEqual(f.erreurs, []);
   } finally { await f.context.close(); }
 });
