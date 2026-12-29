@@ -7,11 +7,12 @@ export class Camera {
   constructor(moteur, lieu) {
     this.c = moteur.camera; this.l = lieu; this.m = moteur; this.P = V(0, 1.6, 5); this.R = V(0, 1, 0); this.F = 50; this.t = 0;
     this.plan = null; this.fondu = 0; this.avant = null; this.lacet = 2.6; this.pente = 0.16; this.dist = 3.3; this.reel = 3.3; this.main = 1; this.secousse = 0; this.suivi = null; this.repos = 9; this.biais = 0;
+    this.calme = matchMedia("(prefers-reduced-motion: reduce)").matches;      // animations réduites : des plans fixes, sans glissade, sans main qui tremble
   }
   // un plan : de [position, regard, focale] vers [position, regard, focale] en `s` secondes. `fondu` : on glisse depuis l'image d'avant au lieu de couper.
-  poser(de, vers = null, s = 6, { fondu = 0, courbe = "doux", main = 1 } = {}) { this.plan = { de, vers: vers || de, s, courbe: aise[courbe], t: 0 }; this.main = main; if (fondu) this.glisser(fondu); else { this.fondu = 0; this.m.coupe(); } }
+  poser(de, vers = null, s = 6, { fondu = 0, courbe = "doux", main = 1 } = {}) { this.plan = { de, vers: vers || de, s, courbe: aise[courbe], t: 0 }; this.main = this.calme ? 0 : main; if (fondu && !this.calme) this.glisser(fondu); else { this.fondu = 0; this.m.coupe(); } }
   glisser(s) { this.avant = { P: this.P.clone(), R: this.R.clone(), F: this.F }; this.fondu = s; this.fonduT = 0; }
-  suivre(p, { fondu = 1.6, lacet = null } = {}) { this.suivi = p; if (lacet !== null) this.lacet = lacet; if (fondu) this.glisser(fondu); else this.fondu = 0; this.plan = null; this.reel = this.dist; }
+  suivre(p, { fondu = 1.6, lacet = null } = {}) { this.suivi = p; if (lacet !== null) this.lacet = lacet; if (this.calme) this.main = 0; if (fondu && !this.calme) this.glisser(fondu); else this.fondu = 0; this.plan = null; this.reel = this.dist; }
   tourner(dx, dy) { this.lacet -= dx * 0.0062; this.pente = Math.max(-0.28, Math.min(0.75, this.pente + dy * 0.0045)); this.repos = 0; }
 
   libre(dt, P, R) {
@@ -30,10 +31,10 @@ export class Camera {
   }
   avance(dt) {
     this.t += dt; const P = V(), R = V(); let F;
-    if (this.plan) { const q = this.plan; q.t += dt; const k = q.courbe(Math.min(1, q.t / q.s)); P.copy(lire(q.de[0], q.t)).lerp(lire(q.vers[0], q.t), k); R.copy(lire(q.de[1], q.t)).lerp(lire(q.vers[1], q.t), k); F = q.de[2] + (q.vers[2] - q.de[2]) * k; if (this.m.format > 0.8) F *= 0.72; }
+    if (this.plan) { const q = this.plan; q.t += dt; const k = this.calme ? 0.6 : q.courbe(Math.min(1, q.t / q.s)); P.copy(lire(q.de[0], q.t)).lerp(lire(q.vers[0], q.t), k); R.copy(lire(q.de[1], q.t)).lerp(lire(q.vers[1], q.t), k); F = q.de[2] + (q.vers[2] - q.de[2]) * k; if (this.m.format > 0.8) F *= 0.72; }
     else if (this.suivi) F = this.libre(dt, P, R); else return;
     if (this.fondu > 0) { this.fonduT += dt; const k = aise.doux(Math.min(1, this.fonduT / this.fondu)), a = this.avant; P.lerpVectors(a.P, P, k); R.lerpVectors(a.R, R, k); F = a.F + (F - a.F) * k; if (k >= 1) this.fondu = 0; }
-    this.P.copy(P); this.R.copy(R); this.F = F; const t = this.t, m = this.main * (this.plan ? 1 : 0.35), e = P.distanceTo(R) * 0.0042 * m, s = this.secousse; this.secousse = Math.max(0, s - dt * 0.9);
+    this.P.copy(P); this.R.copy(R); this.F = F; const t = this.t, m = this.main * (this.plan ? 1 : 0.35), e = P.distanceTo(R) * 0.0042 * m, s = this.calme ? 0 : this.secousse; this.secousse = Math.max(0, s - dt * 0.9);
     this.c.position.copy(P); this.c.position.x += Math.sin(t * 0.83) * 0.006 * m; this.c.position.y += Math.sin(t * 1.07 + 1) * 0.006 * m + Math.sin(t * 31) * 0.02 * s * s;
     this.c.lookAt(R.x + (Math.sin(t * 0.61) + Math.sin(t * 1.37 + 2) * 0.5) * e, R.y + (Math.sin(t * 0.73 + 4) + Math.sin(t * 1.61) * 0.5) * e + Math.sin(t * 37) * 0.03 * s * s, R.z + Math.sin(t * 0.67 + 1) * e); this.c.rotateZ(Math.sin(t * 0.37) * 0.004 * m);
     if (Math.abs(this.c.fov - F) > 0.01) { this.c.fov = F; this.c.updateProjectionMatrix(); }

@@ -80,7 +80,7 @@ export class Moteur {
     let av = performance.now(), n = 0, t1 = av;
     const tour = (t) => {
       requestAnimationFrame(tour); if (document.hidden || this.pause || this.perdu) { av = t; return; }
-      const ms = t - av; if (ms < 12) return;   // jamais plus de 60 images par seconde environ : la batterie d'abord
+      const ms = t - av; if (ms < 10) return;   // un écran à 120 images par seconde en reçoit 60 : la batterie d’abord
       av = t; this.piloter(ms);
       this.image(Math.min(ms / 1000, 0.1) * options.vite); n++;
       if (t - t1 > 500) { this.ips = (n * 1000) / (t - t1); n = 0; t1 = t; this.surIps?.(this); }
