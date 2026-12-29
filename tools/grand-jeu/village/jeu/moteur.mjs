@@ -19,7 +19,7 @@ export class Moteur {
   // l'ombre du soleil change : on la redessine en cachette, un morceau par image, puis on échange. Rien ne saccade.
   refaire(fin, TRANCHE = MORCEAU) {
     const L = []; for (const o of this.porteurs) { if (!o.visible && !o.userData.lot) continue; const l = o.userData.lot, t = o.geometry.index.count / 3; if (!l) { const k = Math.ceil(t / TRANCHE), n = Math.ceil(t / k); for (let i = 0; i < k; i++) L.push({ o, de: i * n * 3, nb: Math.min(n, t - i * n) * 3, t: Math.min(n, t - i * n) }); continue; } const pas = Math.max(1, Math.floor(TRANCHE / t)); for (let i = 0; i < l.n; i += pas) L.push({ o, l, i, k: Math.min(pas, l.n - i), t: t * Math.min(pas, l.n - i) }); }
-    const G = []; for (const q of L.sort((a, b) => b.t - a.t)) { const g = G.find((g) => g.t + q.t <= TRANCHE && g.L.length < (TRANCHE > MORCEAU ? 50 : 7) && !g.L.some((x) => x.o === q.o)); if (g) { g.L.push(q); g.t += q.t; } else G.push({ t: q.t, L: [q] }); } this.travail = { G, k: 0, fin, tour: 0 };
+    const G = []; for (const q of L.sort((a, b) => b.t - a.t)) { const g = G.find((g) => g.t + q.t <= TRANCHE && g.L.length < (TRANCHE > MORCEAU ? 50 : 3) && !g.L.some((x) => x.o === q.o)); if (g) { g.L.push(q); g.t += q.t; } else G.push({ t: q.t, L: [q] }); } this.travail = { G, k: 0, fin, tour: 0 };
   }
   tranche() {
     const w = this.travail, r = this.rendu, C = w.tour ? this.creux : null, cible = C ? C.fond : this.carteB, cam = C ? C.cam : this.soleilS; if (!w.k) { r.setRenderTarget(cible); r.clear(); r.setRenderTarget(null); } const g = w.G[w.k++]; for (const q of g.L) if (q.l) { q.l.A.array.set(q.l.a.subarray(q.i * 4, (q.i + q.k) * 4)); q.l.B.array.set(q.l.b.subarray(q.i * 4, (q.i + q.k) * 4)); q.l.A.needsUpdate = q.l.B.needsUpdate = true; q.o.geometry.instanceCount = q.k; q.o.visible = true; } else q.o.geometry.setDrawRange(q.de, q.nb);
@@ -33,11 +33,13 @@ export class Moteur {
   }
   dessiner() {
     const r = this.rendu; r.info.reset(); this.scene.updateMatrixWorld(); this.camera.updateMatrixWorld(); const auto = this.scene.matrixWorldAutoUpdate; this.scene.matrixWorldAutoUpdate = false; this.apresMonde?.();
+    // une image sur deux pendant ce travail : celle-là garde l'ombre des gens de l'image d'avant, pour ne pas faire les deux à la fois
+    const tour = !this.aRefaire && this.travail && (this.demi = !this.demi);
     if (this.aRefaire) { this.viserSoleil(); this.ombrer(this.carteS, this.soleilS, this.porteurs.filter((o) => o.visible)); if (this.creux) { this.ombrer(this.creux.fond, this.creux.cam, this.porteurs.filter((o) => o.visible)); this.creux.finir(); } this.aRefaire = false; }
-    else if (this.travail) this.tranche();
+    else if (tour) this.tranche();
     const fixe = r.info.render.triangles; this.avantTri?.(); const C = this.viseG || new T.Vector3(), R = this.rayonG || 22, y = this.camera.position.y, k = this.peu || y > 16 ? 0 : y > 10 ? 1 : 2, M = this.mobiles.filter((o) => o.visible); for (const o of M) o.userData.choses?.choisir();
     // l'ombre des gens et des choses : les choses ont une forme toute simple pour cela, et seulement celles du rond que l'on regarde
-    const g = [...this.gens.filter((o) => o.visible && (!o.userData.vu || o.userData.vu())), ...M.filter((o) => (o.userData.choses ? o.userData.choses.ombrer(k, C, R) : !o.userData.vu || o.userData.vu()))]; U.uOGF.value = g.length ? 1 : 0;
+    const g = tour ? [] : [...this.gens.filter((o) => o.visible && (!o.userData.vu || o.userData.vu())), ...M.filter((o) => (!o.userData.vu || o.userData.vu()) && (!o.userData.choses || o.userData.choses.ombrer(k, C, R)))]; if (!tour) U.uOGF.value = g.length ? 1 : 0;
     if (g.length) { this.camG ||= new T.PerspectiveCamera(); U.uOGM.value.copy(this.boite(this.camG, C, R, 40)); for (const o of g) o.userData.part?.(true); this.ombrer(this.carteG, this.camG, g); }
     for (const o of this.gens) o.userData.part?.(false);
     // les faces que la caméra ne voit jamais ne partent pas au dessin (lieu.mjs, tailler)

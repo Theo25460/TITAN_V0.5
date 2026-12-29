@@ -14,15 +14,21 @@ export function ronde(choses, lieux, p = RIVE) { const a = (n) => (Math.atan2(li
 export function plan({ ombres, entrent, fuient = 0, coups = [], lieux, route = droit, tentes = [], pieges = [], grand = false, n = 1 }) {
   const g = hasard(n * 71 + ombres), B = coups.length, casses = [], K = pieges.reduce((a, p) => a + p.k, 0), A = ombres - entrent - K, M = [], parmi = (v) => (v < 0.5 ? "rodeur" : v < 0.8 ? "griffu" : "massif");
   // ceux qui arrivent jusqu'aux maisons : chacun court droit au bâtiment qu'il cassera
-  const E = Array.from({ length: entrent }, (_, i) => ({ sorte: grand && !i ? "colosse" : "rodeur", meurt: null, passe: true, part: SORTIE + 0.1 + g() * 0.5, casse: [], ou: RIVE, libre: 0 })), quand = (m, nom, s = SORTES[m.sorte]) => Math.max(m.part, m.libre) + route(m.ou, lieux[nom]) / s.vite + s.cogne;
-  // à chaque tour, tous frappent en même temps ; on les voit céder l'un après l'autre. Le géant est lent : son bâtiment passe quand il y arrive
-  let pas = 0; for (let tour = 1, p = RIVE; casses.length < B; tour++) {
-    const C = coups.filter((c) => c.tour === tour), qui = (nom) => E[C.find((c) => c.chose === nom).ombre - 1], R = ronde(C.map((c) => c.chose), lieux, p); if (!pas) pas = B > 1 ? Math.max(1.45, Math.min(3, ((ombres > 20 ? 20.5 : 11) - quand(qui(R[0]), R[0])) / (B - 1))) : 1;
-    const lent = R.find((nom) => qui(nom).sorte === "colosse"); if (lent) R.splice(R.indexOf(lent), 1);
-    while (R.length || (lent && !casses.some((c) => c.n === lent))) { const t0 = casses.length ? casses.at(-1).t + pas : 0, nom = lent && !casses.some((c) => c.n === lent) && (!R.length || quand(qui(lent), lent) <= t0 + 0.4) ? lent : R.shift(), m = qui(nom), t = Math.max(quand(m, nom), t0); m.casse.push(casses.length); casses.push({ n: nom, t }); m.libre = t + 0.2; p = m.ou = lieux[nom]; }
-  }
+  const E = Array.from({ length: entrent }, (_, i) => ({ sorte: grand && !i ? "colosse" : "rodeur", meurt: null, passe: true, part: SORTIE + 0.1 + g() * 0.5 }));
+  // à chaque tour, tous frappent en même temps ; on les voit céder l'un après l'autre. Le géant est lent : son bâtiment passe quand il y arrive.
+  // but : quand le dernier devrait céder ; tard : le plus tard permis. hate : quand un ou deux monstres ont tout un village à casser, ils courent et frappent plus vite, jamais plus qu'il ne faut
+  const but = 11 + 9.5 * Math.min(1, Math.max(0, (ombres - 12) / 20)), tard = ombres > 12 ? 22.5 : 13, essayer = (hate) => {
+    casses.length = 0; for (const m of E) Object.assign(m, { casse: [], ou: RIVE, libre: 0, hate }); const quand = (m, nom, s = SORTES[m.sorte]) => Math.max(m.part, m.libre) + route(m.ou, lieux[nom]) / (s.vite * hate) + s.cogne / hate;
+    let pas = 0; for (let tour = 1, p = RIVE; casses.length < B; tour++) {
+      const C = coups.filter((c) => c.tour === tour), qui = (nom) => E[C.find((c) => c.chose === nom).ombre - 1], R = ronde(C.map((c) => c.chose), lieux, p); if (!pas) pas = B > 1 ? Math.max(1.2, Math.min(3, (but - quand(qui(R[0]), R[0])) / (B - 1))) : 1;
+      const lent = R.find((nom) => qui(nom).sorte === "colosse"); if (lent) R.splice(R.indexOf(lent), 1);
+      while (R.length || (lent && !casses.some((c) => c.n === lent))) { const t0 = casses.length ? casses.at(-1).t + pas : 0, nom = lent && !casses.some((c) => c.n === lent) && (!R.length || quand(qui(lent), lent) <= t0 + 0.4) ? lent : R.shift(), m = qui(nom), t = Math.max(quand(m, nom), t0, TIR + 0.3); m.casse.push(casses.length); casses.push({ n: nom, t }); m.libre = t + 0.2 / hate; p = m.ou = lieux[nom]; }
+    }
+    return !B || casses[B - 1].t <= Math.max(tard, 4.6 + (B - 1) * 1.2);
+  };
+  let hate = 1; while (!essayer(hate) && hate < 5) hate *= 1.12;
   // celui qui a le temps d'arriver est lourd ; celui qui est pressé court à quatre pattes. Le dernier à casser file vite dans la forêt
-  for (const m of E) { delete m.ou; delete m.libre; if (m.sorte === "colosse") continue; if (!m.casse.length) { m.sorte = parmi(g()); continue; } const tient = (s) => { let t = m.part, ou = RIVE; for (const j of m.casse) { const c = casses[j]; if (t + route(ou, lieux[c.n]) / s.vite + s.cogne > c.t) return false; t = c.t + 0.2; ou = lieux[c.n]; } return true; }, L = ["massif", "griffu"].filter((q) => tient(SORTES[q])); if (L.length && !(fuient && m.casse.includes(B - 1))) m.sorte = L[Math.floor(g() * L.length)]; }
+  for (const m of E) { delete m.ou; delete m.libre; if (m.sorte === "colosse") continue; if (!m.casse.length) { m.sorte = parmi(g()); m.hate = 1; continue; } const tient = (s) => { let t = m.part, ou = RIVE; for (const j of m.casse) { const c = casses[j]; if (t + route(ou, lieux[c.n]) / s.vite + s.cogne > c.t) return false; t = c.t + 0.2; ou = lieux[c.n]; } return true; }, L = ["massif", "griffu"].filter((q) => tient(SORTES[q])); if (L.length && !(fuient && m.casse.includes(B - 1))) { m.sorte = L[Math.floor(g() * L.length)]; m.hate = 1; } }
   const fin = B ? casses[B - 1].t : 0, dernier = B ? fin - 0.5 : TIR + Math.max(0, A - 1) * (A > 12 ? 0.42 : A > 4 ? 0.62 : 1.5), apres = (j) => Array.from({ length: Math.max(0, B - j) }, (_, k) => j + k);
   // ceux que la tour arrête avant : les premiers tirs partent coup sur coup, les suivants pendant que les autres cassent. Ils courent vers le bâtiment que l'on regardera à ce moment-là
   const tirs = Array.from({ length: A }, (_, i) => TIR + (A > 1 ? (dernier - TIR) * (i / (A - 1)) ** (B ? 1.8 : 1) : 0));
@@ -33,7 +39,7 @@ export function plan({ ombres, entrent, fuient = 0, coups = [], lieux, route = d
   pieges.forEach((p, q) => { for (let i = 0; i < p.k; i++) M.push({ sorte: g() < 0.7 ? "rodeur" : "griffu", meurt: null, piege: q, casse: [], suite: [], part: SORTIE + q * 0.12 + g() * 0.25 }); if (!p.k && (E[0] || M[0])) (E.find((m) => m.detour === undefined) || M.find((m) => m.detour === undefined) || {}).detour = q; });
   // après son bâtiment : la tour bat celui qui doit tomber, juste après son dernier coup ; les autres frappent encore ailleurs, puis attendent les derniers à la lisière
   // chacun aide encore ses voisins tant qu'il lui reste de quoi courir à la lisière avant le dernier coup : c'est là, du côté du dernier bâtiment, qu'on les verra tous
-  const der = B ? lieux[casses[B - 1].n] : RIVE, bord = [Math.sign(der[0] || 1) * LISIERE, der[1]], aTemps = (m, k) => casses[k].t + 0.25 + route(lieux[casses[k].n], bord) / SORTES[m.sorte].vite < fin;
+  const der = B ? lieux[casses[B - 1].n] : RIVE, bord = [Math.sign(der[0] || 1) * LISIERE, der[1]], aTemps = (m, k) => casses[k].t + 0.25 + route(lieux[casses[k].n], bord) / (SORTES[m.sorte].vite * m.hate) < fin;
   E.forEach((m, i) => { const j = m.casse.at(-1) ?? -1; if (i >= fuient) m.apres = j < 0 ? B - 1 : j; m.suite = m.apres !== undefined ? (m.casse.length ? [...m.casse] : apres(Math.max(0, B - 1))) : [...m.casse, ...apres(j + 1 + (i % 3)).filter((k) => k < B - 1 && aTemps(m, k))]; M.push(m); });
   for (const m of M) { m.grand = m.sorte === "colosse"; if (!B) { m.suite = []; m.tente = tentes.length ? tentes[Math.floor(g() * Math.min(3, tentes.length))] : "place"; if (m.apres !== undefined) { m.meurt = dernier + 0.6 + g() * 0.6; delete m.apres; } } m.k = g(); }
   M.sort((a, b) => a.part - b.part); const reste = E.filter((m) => m.apres === B - 1).length;

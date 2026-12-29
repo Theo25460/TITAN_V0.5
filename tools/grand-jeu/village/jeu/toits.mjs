@@ -17,15 +17,17 @@ export class Toits {
   entamer(n) { return this.trous[n]?.casse?.frapper(1).map((q) => q.de) || []; }
   // le bâtiment cède, et des morceaux tombent devant. etat : 1, il tient encore ; 2, il s'effondre
   // vite : on ne regarde pas, les morceaux sont déjà par terre
-  abimer(n, vite, etat = 2) { const s = this.jeu.l.sites[n], t = this.trous[n]; if (s.abime) return false; s.abime = true; s.bord = s.laisse = false; if (t.casse) t.cede = t.casse.frapper(etat, vite).map((q) => q.de); else { t.uRefait.value.set(0, 0); this.peindre(n, t.perce); } this.reps[n].tomber(vite); return true; }
+  abimer(n, vite, etat = 2) { const s = this.jeu.l.sites[n], t = this.trous[n]; if (s.abime) return false; s.abime = true; s.bord = s.laisse = false; if (t.casse) { this.peindre(n, t.sain); t.cede = t.casse.frapper(etat, vite).map((q) => q.de); } else { t.uRefait.value.set(0, 0); this.peindre(n, t.perce); } this.reps[n].tomber(vite); return true; }
   // où en est la réparation, de 0 à 1 ; bord : on refait à neuf ce que les habitants avaient seulement bouché
-  refaire(n, k, bord) { const t = this.trous[n]; if (t.casse) t.casse.refaire(k, bord); else t.uRefait.value.set(bord ? 1 : k, bord ? 1 - k : 0); }
+  refaire(n, k, bord) { const t = this.trous[n]; if (t.casse && !bord) t.casse.refaire(k); else t.uRefait.value.set(bord ? 1 : k, bord ? 1 - k : 0); }
   peindre(n, mat) { const o = this.jeu.l.sites[n].la; o.material = mat; for (const q of o.children) if (q.isMesh) q.material = mat; }
   vue(n) { const { x, z, zoom } = this.reps[n].plan.vue; return [x, z, zoom]; }
   // large : plusieurs toits à la fois, la vue ne va pas sur celui-ci
   reparer(n, fin, large) { this.reps[n].commencer(this.jeu.l.sites[n].bord, fin, large); }
+  // « Passer » pendant une réparation : ceux qui sont commencés et ceux qui attendaient leur tour, noms
+  finir(noms) { for (const n of noms) { this.guerir(n, 0); this.reps[n].ranger(); } for (const r of Object.values(this.reps)) r.finir(); }
   // le toit est refait ; « bord » : par les habitants, avec ce qu'ils avaient, en attendant mieux
-  guerir(n, bord) { const s = this.jeu.l.sites[n], t = this.trous[n]; s.abime = false; s.bord = !!bord; if (t.casse) { t.casse.guerir(bord); this.jeu.m.refaire(); } else { t.uRefait.value.set(1, bord); this.peindre(n, bord ? t.perce : t.sain); } if (bord) this.reps[n].attendreNeuf(); }
+  guerir(n, bord) { const s = this.jeu.l.sites[n], t = this.trous[n]; s.abime = false; s.bord = !!bord; if (t.casse?.etat) { t.casse.guerir(); this.jeu.m.refaire(); } t.uRefait.value.set(1, bord); this.peindre(n, bord ? t.perce : t.sain); if (bord) this.reps[n].attendreNeuf(); }
   // dresser : le mât de levage se met en place quand personne ne regarde
   avance(dt, dresser) { for (const t of Object.values(this.trous)) t.casse?.avance(dt); for (const r of Object.values(this.reps)) r.avance(dt); if (!dresser || (this.attente -= dt) > 0) return; this.attente = 0.4; for (const [n, r] of Object.entries(this.reps)) if (this.jeu.l.sites[n].abime && !this.jeu.l.sites[n].laisse) r.dresser(); }
 }
