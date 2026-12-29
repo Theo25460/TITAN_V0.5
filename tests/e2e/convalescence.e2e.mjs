@@ -18,11 +18,16 @@ test("drapeau fermé : le Profil n'en parle pas, et rien n'est demandé", async 
   const { page } = await pret(t, { drapeau: false, chemin: "/profile" });
   await page.locator('[data-rangee="titan-plus"]').waitFor();
   assert.equal(await rangee(page).count(), 0);
+  assert.match(plat(await page.locator('[data-rangee="personnaliser"]').innerText()), /crédits/);
   assert.equal(await page.evaluate(() => performance.getEntriesByType("resource").filter((r) => /convalescence|platre/.test(r.name)).length), 0);
 });
 
 test("du Profil : ce qui s'arrête est dit avant, un seul appui, puis « Je reprends » dit quand les pièces reviennent", async (t) => {
   const { page } = await pret(t, { chemin: "/profile" });
+  await rangee(page).waitFor();
+  const solde = page.locator('[data-rangee="personnaliser"]');
+  await solde.getByText(/pièces/).waitFor();
+  assert.doesNotMatch(await solde.innerText(), /crédits/, "village ouvert, une seule monnaie, un seul mot");
   await rangee(page).click();
   const f = feuille(page), texte = plat(await f.innerText());
   for (const phrase of ["Pas d’attaque, et pas de pièces non plus. Les pièces s’arrêtent cinq jours au moins.", "Si la douleur dure, vois un professionnel de santé.", "TITAN garde la date de début, et rien d’autre.", "En appuyant, tu acceptes que TITAN garde cette date."]) assert.ok(texte.includes(phrase), phrase);

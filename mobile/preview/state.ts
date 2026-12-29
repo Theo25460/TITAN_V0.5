@@ -1,7 +1,7 @@
 /* Preview only: the screen and data state come from the URL hash, e.g. #World?id=aube or #QG&state=empty. */
 const hash = typeof window !== "undefined" ? decodeURIComponent(window.location.hash.slice(1)) : "";
 const [route, query = ""] = hash.split("?");
-const params = Object.fromEntries(new URLSearchParams(query.replace(/&state=[^&]*/, "").replace(/&lang=[^&]*/, "").replace(/&(texte|clavier)=[^&]*/g, "")));
+const params = Object.fromEntries(new URLSearchParams(query.replace(/&state=[^&]*/, "").replace(/&lang=[^&]*/, "").replace(/&soin=[^&]*/, "").replace(/&(texte|clavier)=[^&]*/g, "")));
 const state = (hash.match(/[?&]state=([a-z]+)/) || [])[1] || "full";
 
 export const AUTH_SCREENS = ["Welcome", "Login", "Signup", "Forgot"];
@@ -31,3 +31,5 @@ export const REPERES = previewState.params.carnet === "reperes";
 export const TRACE_AMIS = ["amis", "groupe"].includes(previewState.params.trace ?? "")
   ? { km: [8.2], min: [42], elsewhere: previewState.params.trace === "groupe", whole: { v: 1, km: null, s: null, w: 1000, h: 640, lines: [[60, 640, 30, 560, 90, 470, 160, 455, 240, 380, 300, 402, 372, 300, 430, 312, 520, 190, 610, 170, 660, 80, 742, 0, 830, 42, 900, 28, 980, 120, 1000, 210, 930, 300, 860, 330, 800, 420, 690, 440, 640, 520, 540, 548, 470, 612, 380, 590, 250, 600, 180, 585, 100, 602, 60, 640]] }, cut: { v: 1, km: 7.4, s: 2280, w: 1000, h: 612, lines: [[30, 560, 90, 470, 160, 455, 240, 380, 300, 402, 372, 300, 430, 312, 520, 190, 610, 170, 660, 80, 742, 0, 830, 42, 900, 28, 980, 120, 1000, 210, 930, 300, 860, 330, 800, 420, 690, 440, 640, 520, 540, 548, 470, 612, 380, 590], [250, 600, 180, 585, 100, 602, 0, 590]] } }
   : null;
+/** #Profile&soin=9 : le village ouvert, une convalescence commencée il y a neuf jours ; soin=non : ouvert, sans convalescence (« Une blessure ? », lot K). */
+export const SOIN = (hash.match(/[?&]soin=(\d+|non)/) || [])[1];

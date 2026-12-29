@@ -124,7 +124,7 @@
     // Cet appareil a lu qu'il n'y a pas de coach (js/app/coach-memoire.js) : la ligne propose d'en inviter un. Sans lecture, elle garde son nom.
     const sansCoach = root.TitanCoachMemoire?.lire(root.state?.user?.id)?.coachs.length === 0;
     const ligne = (id, dessin, titre, href, valeur = "") => rangee({ visuel: icone(dessin), titre, complement: valeur, href, attrs: { "data-rangee": id } });
-    const credits = s && Number.isFinite(Number(s.credits)) ? T("credits", { n: Number(s.credits) }).replace(/^-?\d+/, F().number(Number(s.credits))) : "";
+    const credits = s && Number.isFinite(Number(s.credits)) ? T(root.titanFlags?.enabled?.("screens.village", false) === true ? "pieces" : "credits", { n: Number(s.credits) }).replace(/^-?\d+/, F().number(Number(s.credits))) : "";
     const lignes = guest() ? [ligne("personnaliser", "sparkle", T("personnaliser"), "/boutique")]
       : [ligne("coach", "shield", T(sansCoach ? "inviterCoach" : "coach"), "/coaching"), ...(coach ? [ligne("espace-coach", "group", T("espaceCoach"), "/coaching?vue=coach")] : []),
         ligne("personnaliser", "sparkle", T("personnaliser"), "/boutique", credits),
