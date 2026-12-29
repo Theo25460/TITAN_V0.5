@@ -111,6 +111,12 @@ séance » y est prête en 0,9 à 1,0 s au lieu de 0,6 à 0,7 s.
 
 ## Ce qui n'a pas été gagné, et pourquoi
 
+Les points 1, 2 et 4 ont été repris pendant la préparation de la sortie, pour un appareil sans copie du compte : `js/avance.js` envoie les lectures
+ensemble avant les scripts, le client prend ces réponses au lieu de redemander, et les contrôles du compte restent les mêmes. Prêt, en secondes,
+« priorités » / « égal » : Accueil 6,3 / 6,2 → 4,5 / 4,4 ; Aventure 6,9 / 6,9 → 4,4 / 4,4. Avec `--apres-vitrine` (les fichiers sont gardés, pas le
+compte) : Accueil 3,2 → 1,8 ; Aventure 3,8 → 1,9. Une lecture ajoutée au client ou changée d'une lettre se change aussi dans `js/avance.js` :
+`tests/e2e/nouvel-appareil.e2e.mjs` le vérifie. La plus grosse réserve est maintenant le point 3.
+
 1. **Les appels au serveur se suivent un par un.** Sur un appareil neuf : version du catalogue, sports, profil, journal, progression, puis
    aventure. Chacun attend le précédent, soit 2 à 3 secondes. C'est la plus grosse réserve. Les lancer ensemble demande de revoir
    `initSystem` (`js/main.js`), `loadServerData` et `titanReadCloudProfile` (`js/state.js`), là où l'on vérifie à qui sont les données. C'est une

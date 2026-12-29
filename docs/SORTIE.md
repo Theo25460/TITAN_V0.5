@@ -236,12 +236,25 @@ Dans chaque case : site en ligne → branche avant nos corrections → après.
 | Accueil public | 1,5 → 1,4 → 1,4 s | 2,2 → 1,7 → 1,7 s | 0 → 0 → 0 | 281 → 215 → 215 Ko |
 | Page vélo | 1,4 → 1,4 → 1,4 s | 2,2 → 1,4 → 1,4 s | 0 → 0 → 0 | 249 → 169 → 169 Ko |
 | Connexion | 1,6 → 1,3 → 1,3 s | 1,6 → 1,8 → 1,8 s | 0,013 → 0 → 0 | 223 → 163 → 163 Ko |
-| Accueil du compte | 1,7 → 1,7 → 1,8 s | 3,1 → 6,3 → 6,2 s | 0,262 → 0,038 → 0,038 | 1200 → 534 → 534 Ko |
+| Accueil du compte | 1,7 → 1,7 → 1,8 s | 3,1 → 6,3 → **4,5 s** | 0,262 → 0,038 → 0,019 | 1200 → 534 → 536 Ko |
 | Noter une séance | 1,7 → 1,7 → 1,7 s | 3,8 → 1,7 → 1,7 s | 0,302 → 0,036 → 0,036 | 522 → 577 → 577 Ko |
-| Aventure, village fermé | 1,8 → 1,8 → 1,7 s | 12,1 → 4,9 → 4,9 s | 0,025 → 0,088 → 0,088 | 1125 → 779 → 780 Ko |
+| Aventure, village fermé | 1,8 → 1,8 → 1,8 s | 12,1 → 4,9 → 5,3 s | 0,025 → 0,088 → 0,065 | 1125 → 779 → 664 Ko |
 
-Quatre chiffres montent par rapport au site en ligne. Le plus net est l'Accueil du compte : son plus grand élément est maintenant un texte tiré des vraies
-séances, et il attend le serveur. Les trois autres sont petits : le grand élément de la connexion, le poids de la saisie, la stabilité de l'Aventure.
+**L'Accueil du compte et l'Aventure** demandaient leurs données au serveur une par une, après tous les scripts. Elles partent maintenant ensemble, dès le
+début de la page. Moment où le vrai contenu du compte est à l'écran, avant → après :
+
+| Situation | Accueil du compte | Aventure, village fermé |
+|---|---|---|
+| Aucun fichier gardé sur l'appareil (le pire cas) | 6,3 → 4,5 s | 6,9 → 4,4 s |
+| Nouvel appareil, après avoir vu l'accueil public | 3,2 → 1,8 s | 3,8 → 1,9 s |
+
+- **L'objectif de 3 s n'est pas atteint dans le pire cas.** À 1,6 Mbit/s, les scripts seuls prennent presque 4 s. Aller plus loin demande de les réunir :
+  une mission à part (`docs/human-design-iii/F28-PREMIER-AFFICHAGE.md`, point 3).
+- **La grande carte de l'Aventure arrive 0,4 s plus tard** (5,3 s), mais c'est tout de suite la bonne. Avant, la page montrait d'abord celle d'un autre
+  monde, puis en téléchargeait une seconde.
+- **Sur le site en ligne**, les 3,1 s de l'Accueil étaient celles d'un paysage de décor, pas du compte.
+- Quatre chiffres restent plus hauts que sur le site en ligne : le grand élément de l'Accueil et de la connexion, le poids de la saisie, la stabilité de
+  l'Aventure.
 
 - **Le jeu ne charge rien ailleurs.** Huit pages ouvertes avec le drapeau du village ouvert, puis cinq avec le drapeau fermé, Aventure comprise : aucun
   fichier du village demandé. La copie hors ligne n'en contient aucun.
@@ -249,8 +262,6 @@ séances, et il attend le serveur. Les trois autres sont petits : le grand élé
   **5,3 s au lieu de 7,9 s**. La même correction sert à l'Atlas.
 - **À savoir** : les données du jeu pèsent 7 Mo, et 6,6 Mo une fois compressées. Sur un réseau lent, la première visite est longue. L'allègement est
   déjà pris par une autre session.
-- **Peut attendre** : les appels au serveur se suivent un par un, soit 2 à 3 secondes sur un appareil neuf. C'est la plus grosse réserve, et une mission
-  à part (`docs/human-design-iii/F28-PREMIER-AFFICHAGE.md`).
 
 Sources des durées : [Google, examen et testeurs](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en),
 [Google, poids](https://support.google.com/googleplay/android-developer/answer/9859372), [Apple, examen](https://developer.apple.com/distribute/app-review/),
