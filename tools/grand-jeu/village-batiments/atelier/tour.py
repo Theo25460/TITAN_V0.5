@@ -193,6 +193,32 @@ def trois(m, g, e):
     for i in range(3): k(.7 + .05 * i); yy = Y(.55, -2.0 - .42 * i); m.t = tuple(np.array(W.DALLE) * g.uniform(.95, 1.12)); LOIN[0] or pierre(m, (.42, yy + .20 - .07 * i, -1.92 - .36 * i), (.66, .14, .26), g, 1, .10, .05, 'roche')
 
 
+# ---- les dégâts : l'attaque vient du lac, par devant et par la gauche de l'écran
+BO = ('bois', 'ecorce', 'uni', 'toile')
+haut_ = lambda y, x0=-9: lambda c, mat: c[1] > y and c[0] > x0
+DEGATS = {
+    1: {1: [(.75, 7.9, -1.15, 1.05, ('bois',)), (.9, 6.2, -1.8, .7, BO), (1.2, 7.5, -1.35, .2)], 2: [lambda c, mat: c[1] > 7.0 and mat != 'ecorce' or c[1] > 8.2, lambda c, mat: 5.2 < c[1] < 6.9 and c[0] > .35 and mat != 'ecorce' and c[2] < 1.2, lambda c, mat: mat == 'toile']},
+    2: {1: [(.75, 8.7, -1.55, 1.35, ('bois',)), (.95, PL + .4, -2.0, .75, ('bois',)), (-1.2, YG + .6, -GR, .95, ('bois',))], 2: [haut_(CH - .25), lambda c, mat: mat == 'bois' and c[1] > PL - .5 and c[0] > -.3 and c[2] < .6, (.95, 1.5, -1.3, 1.75, ('mur', 'roche', 'uni', 'bois')), (.5, 3.6, -1.3, 1.25, ('mur', 'roche', 'uni')), lambda c, mat: mat == 'toile' or c[0] > 1.9 and c[1] > 3.2 or c[2] < -1.99 and c[1] > 2.4 or c[0] < -3 and c[1] > .4]},
+}
+DEGATS[3] = {1: DEGATS[2][1] + [(1.9, YG + .5, -2.6, .9, ('bois', 'uni'))], 2: DEGATS[2][2] + [lambda c, mat: c[1] > S0 - .8]}
+ECLATS = {1: [(1, (.75, 7.9, -1.15), 9), (1, (.2, 7.6, -1.5), 7), (2, (-.9, 7.9, -1.1), 14), (2, (1.2, 5.4, 0), 3)], 2: [(1, (.6, 8.6, -1.6), 9), (1, (.9, PL + .4, -2.), 4), (2, (-.8, 9., -1.), 16), (2, (-.6, 8., -2.), 12), (2, (.6, 1.6, -1.3), -5)]}; ECLATS[3] = ECLATS[2][:4] + [(2, (0, S1 + 2.3, -.6), 18)]
+
+
+def tombe(d, m, g, n):
+    toit = lambda c, mat, k: k in (1, 2) and mat == 'bois' and c[1] > (7.1 if n == 1 else CH - .2) and (n == 1 or c[1] < TF + .1) and (n < 3 or abs(c[0]) + abs(c[2]) > .0)
+    if n == 1:
+        d.etat(3); d.deplace(lambda c, mat, k: k == 1 and mat == 'bois' and c[1] > 7.2 and c[0] < .9, (.8, 7.3, -2.1), (1, 0, .3), -1.25, (.1, -.25, -.05)); bris(m, g, 1.0, -3.0, .9, 7, ARDOISE, (.3, .6), (.15, .03)); d.etat(4); poutre(m, g, (1.5, 7.22, -1.95), (1.42, 7.75, -1.2), .10)
+        d.etat(5); d.deplace(lambda c, mat, k: k in (1, 2) and mat == 'bois' and c[1] > 7.2 and c[2] < .0, (0, 7.25, -2.12), (1, .1, .12), .42, (.5, -7.0, -1.6), dos=False); bris(m, g, .9, -2.4, 1.7, 13, PALE, (.5, 1.6)); [poutre(m, g, (c[0] * 1.38, 7.3, c[1] * 1.38), (c[0] * 1.36, 7.5 + h, c[1] * 1.36), .17, (.86, .74, .62), .4) for c, h in zip(C4, (.1, .35, .5, .2))]
+        return
+    d.etat(3); d.deplace(lambda c, mat, k: k == 1 and c[1] < 7 and mat == 'bois' and c[0] < 0, (-2.2, YG + .9, -GR), (0, .2, 1), .75, (.1, -.15, -.02))      # la rambarde pend
+    bris(m, g, .4, -3.6, 1.2, 9, ARDOISE, (.3, .7), (.16, .03))
+    d.etat(4); [poutre(m, g, (x, CH - .05, -2.45), (x * .8, CH + h, -2.45 + h * .9), .11, tuple(np.array((1.2, .95, .68)))) for x, h in ((.2, .8), (1.3, .45))]
+    d.etat(5); d.deplace(toit, (0, CH, 0), (1, .0, .35), -.62, (.9, -CH + .55, -4.0), aussi=lambda p: (p[0] * .94, max(p[1] * (.62 if p[0] > .2 else .8), Y(p[0], p[2]) + .05) + .10 * math.sin(p[0] * 5 + p[2] * 3), p[2]), dos=False, trous=.36)                 # le toit, d'un bloc, au pied de la tour
+    gravats(m, g, 1.1, -2.6, 1.5, 15 if n == 2 else 19, NEUVE); bris(m, g, 2.2, -2.2, 1.9, 13, PEINT, (.6, 1.7), (.17, .04), .5); bris(m, g, .2, -5.6, 1.9, 8, PALE, (.6, 1.8), (.15, .05), .7)
+    for c, h in ((C4[0], .35), (C4[1], 1.1), (C4[2], .5), (C4[3], .9)): poutre(m, g, (c[0] * 1.98, CH - .5, c[1] * 1.98), (c[0] * 1.98 * .97, CH - .4 + h * .5, c[1] * 1.98 * .97), .19, (.84, .70, .56), .55)
+    poutre(m, g, (.35, PL - .06, 1.2), (.85, PL - .5, -1.0), .15); poutre(m, g, (-.5, PL - .06, 1.2), (-.45, PL - .2, -1.6), .15)
+
+
 def niveau(m, g, n):
     if n == 1: un(m, g); m.o = 0.; m.t = (1, 1, 1); return
     E2, E3 = Etapes(m, 4), Etapes(m, 7); e2 = (lambda s: lambda u=0.: E2(s, u)) if n == 2 else (lambda s: lambda u=0.: E2.deja()); m.o = 0.; m.t = (1, 1, 1); premiers(m, g); deux(m, g, e2, n)
@@ -201,4 +227,4 @@ def niveau(m, g, n):
 
 
 if __name__ == '__main__':
-    fabriquer('tour', SITE, [int(a) for a in sys.argv[1:]] or [1, 2, 3], niveau, trous(SITE, TROU)); print('trous', trous(SITE, TROU), 'feu', monde(SITE, 0, S1 + 1.1, 0), 'guet', monde(SITE, .5, PL + 1.45, -1.9), 'cloche', monde(SITE, 2.95, 6.3, -1.55))
+    fabriquer('tour', SITE, [int(a) for a in sys.argv[1:]] or [1, 2, 3], niveau, trous(SITE, TROU), (DEGATS, tombe, ECLATS)); print('trous', trous(SITE, TROU), 'feu', monde(SITE, 0, S1 + 1.1, 0), 'guet', monde(SITE, .5, PL + 1.45, -1.9), 'cloche', monde(SITE, 2.95, 6.3, -1.55))

@@ -176,3 +176,7 @@ Une image pour une image, mêmes noms, mêmes tailles ; l'ancienne reste en plac
 | Renard endormi : écharpe | deux bandes détachées | repris | | f48075a3f |
 | Tour, auberge, écurie : la nuit | vitres et lanternes pâles, qui n'éclairaient rien | repris | demande trois lignes et deux lampes du côté du jeu (`nuit-jeu.patch`) | f48075a3f |
 | Écurie, trois niveaux | bois neuf d'une seule couleur, bardeaux réguliers | repris | dessin du bois encore un peu répété sur l'appentis | f48075a3f |
+| Forge, trois niveaux | bois neuf et fer clair, cheminée propre | repris | cour encore à l'ombre ; à voir dans une vraie partie | 4f7143050 |
+| Four | coupole orange, lisse | repris : lauzes en rangs | les pierres de la coupole restent anguleuses de près | 4f7143050 |
+| Moulin | blanc uni, bardeaux trop longs | repris | auvent de l'axe encore fait de longues planches | 4f7143050 |
+| Tour et auberge : dégâts | un trou rond pour tout dégât | deux états par niveau | pignon tombé trop propre ; vus en image fixe, pas dans l'attaque ; les autres bâtiments attendent | voir la branche |

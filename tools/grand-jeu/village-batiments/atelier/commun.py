@@ -1,10 +1,11 @@
 """Les outils des bâtiments : ceux du village (branche claude/vrai-jeu), lus sans y toucher, plus la souche de cheminée, les bardeaux et les étapes de pose.
 JEU_VILLAGE : le dossier tools/grand-jeu/village du jeu (par défaut, le voisin). JEU_TRAVAIL : où vont les fichiers bruts."""
-import contextlib, math, os, sys
+import contextlib, copy, math, os, sys
 ICI = os.path.dirname(os.path.abspath(__file__)); VIL = os.environ.get('JEU_VILLAGE') or os.path.join(ICI, '..', '..', 'village'); sys.path.insert(0, os.path.join(VIL, 'atelier'))
 import bpy                                                                       # avant mathutils
 import numpy as np
 import village as W
+import degats as DG
 from village import P, local, eboulis, rot, bruit3, r_
 from village import mur as _mur, pierre as _pierre, planche as _planche, tube as _tube, tonneau as _tonneau, caisse as _caisse
 P.nappes = None
@@ -212,12 +213,13 @@ def patine(m):
     m.T = [tuple(a) if any(np.allclose(a, c, atol=1e-6) for c in FIXE) else tuple(q) for a, q in zip(m.T, np.clip(T_, 0, 1.99))]
 
 
-def ecrire(nom, site, m, trou=None, suite=''):
+def ecrire(nom, site, m, trou=None, suite='', casse=None):
     """Le fichier brut, au format du jeu : même matière, même tour de pose, ombre des creux par rayons sur le vrai sol.
     Les faces que la caméra ne peut jamais voir ne sont pas écrites : celles qui lui tournent le dos (sauf m.nappes, les feuilles sans épaisseur), et celles que cache une pièce déjà posée.
     trou : (x, y, z, rayon) dans le monde. Ce qu'un toit percé laisserait voir est gardé."""
     from mathutils import Vector; from mathutils.bvhtree import BVHTree
     if PATINE[0]: patine(m)
+    sain = copy.copy(m); sain.F, sain.G, sain.U, sain.m, sain.lisse, sain.V, sain.T, sain.O = ([*L] for L in (m.F, m.G, m.U, m.m, m.lisse, m.V, m.T, m.O)); classe = DG.classer(sain, casse, pose(site)) if casse else None
     ao = W.occlusion([W.sol(), m]); V, K = np.asarray(m.V, float), []; C = [V[f].mean(0) for f in m.F]; ruine = max(m.O) == 0
     if getattr(m, 'franc', None):                                                  # un mur derrière ses colombages : un sommet caché par un bois noircissait tout le panneau
         cle, brut = lambda p: tuple(np.round(np.float32(p), 3)), ao; clair = {cle(m.V[i]): q for i, q in m.franc.items()}
@@ -235,7 +237,9 @@ def ecrire(nom, site, m, trou=None, suite=''):
         q = V[f]; n = sum(np.cross(q[k] - q[0], q[(k + 1) % len(f)] - q[0]) for k in range(len(f))); l = np.linalg.norm(n)
         if l > 1e-7 and (i in getattr(m, 'garde', ()) or (i in m.nappes or (YEUX @ (n / l)).max() > .03) and vue(i, n / l)): K.append(i)
     m.U = [u if max(abs(c) for q in u for c in q) < 20 else [tuple(np.array(q) - np.round(np.mean(u, 0))) for q in u] for u in m.U]      # l'image se répète : on la ramène près de zéro
-    m.F, m.G, m.U, m.m, m.lisse = ([L[i] for i in K] for L in (m.F, m.G, m.U, m.m, m.lisse)); n = W.ecrire(site + nom[-2:], m, ao); f = os.path.join(W.T, 'batiments'); os.makedirs(f, exist_ok=True); os.replace(os.path.join(W.T, site + nom[-2:] + '.glb'), os.path.join(f, nom + suite + '.glb')); return n
+    m.F, m.G, m.U, m.m, m.lisse = ([L[i] for i in K] for L in (m.F, m.G, m.U, m.m, m.lisse))
+    if casse: DG.marquer(m, classe[K])
+    n = W.ecrire(site + nom[-2:], m, ao); f = os.path.join(W.T, 'batiments'); os.makedirs(f, exist_ok=True); os.replace(os.path.join(W.T, site + nom[-2:] + '.glb'), os.path.join(f, nom + suite + '.glb')); return (sain, classe, set(K)) if casse else n
 
 
 # les bâtiments que le plan du jeu ne connaît pas encore : x, z, angle. Leur sol n'est pas aplani, ils suivent le terrain ; la base est la hauteur du sol au milieu.
@@ -251,6 +255,32 @@ class place(local):
     def __exit__(s, *_):
         W.lieu.hauteur = W.hauteur
         for k in range(s.i, len(s.m.V)): x, y, z = s.m.V[k]; X, Z = s.f(x, z); s.m.V[k] = [X, y + s.b, Z]
+
+
+def gravats(m, g, x, z, r, n, te=VIEILLE, t=(.16, .38)):
+    """Des pierres tombées, en tas : les grosses au milieu."""
+    for i in range(n): a, d = g.uniform(0, 6.28), r * g.random() ** .8; k = g.uniform(*t) * (1.1 - .5 * d / r); X, Z = x + math.cos(a) * d, z + math.sin(a) * d; m.t = tuple(np.array(te) * g.uniform(.66, 1.02)); pierre(m, (X, float(W.lieu.hauteur(X, Z)) + k * .22 + max(0, .22 * r - d * .3) * g.random(), Z), (k, k * .62, k * .78), g, 1, .18, .08, 'mur', rot([g.uniform(-.4, .4), 1, g.uniform(-.4, .4)], a))
+
+
+def bris(m, g, x, z, r, n, te, l=(.5, 1.5), e=(.13, .035), haut=.30):
+    """Des planches cassées, jetées les unes sur les autres : le bout éclaté en pointe, plus clair."""
+    for i in range(n):
+        a, d, L, w = g.uniform(0, 6.28), r * math.sqrt(g.random()), g.uniform(*l), g.uniform(0, 5); X, Z = x + math.cos(a) * d, z + math.sin(a) * d; b = g.uniform(0, 6.28); u = np.array([math.cos(b), 0, math.sin(b)]); v = np.array([-u[2], 0, u[0]]) * e[0] * g.uniform(.7, 1.3); p = lambda s: np.array([X, 0, Z]) + u * s; y = lambda q: float(W.lieu.hauteur(q[0], q[2])); h0, h1 = g.uniform(.03, .10), g.uniform(.03, haut)
+        A, B = p(-L / 2), p(L / 2); A[1], B[1] = y(A) + h0, y(B) + h1; t = tuple(np.array(te) * g.uniform(.66, 1.14)); m.t = t; k = B + u * w * .02 + v * g.uniform(-.6, .6) + u * g.uniform(.12, .34); E = np.array([0, e[1], 0]); V = [A - v, A + v, B + v, k, B - v]; V = V + [q_ - E for q_ in V[:2]] + [V[4] - E]; b0 = len(m.V); uv = [(0, w), (0, w + .26), (L, w + .26), (L + .3, w + .13), (L, w)]
+        nappe(m, V, [[0, 1, 2, 3, 4], [5, 7, 4, 0]], 'bois', [uv, [(0, w), (L, w), (L, w + .05), (0, w + .05)]]); m.T[b0 + 3] = tuple(np.array(t) * 1.7)
+
+
+def poutre(m, g, a, b, e=.14, te=(.56, .44, .34), bout=.45):
+    """Une poutre rompue : le bout b éclaté en trois échardes claires."""
+    a, b = np.array(a, float), np.array(b, float); u = (b - a) / np.linalg.norm(b - a); m.t = te; planche(m, a, b, e, e, g); s = np.cross(u, (0, 1, 0) if abs(u[1]) < .9 else (1, 0, 0)); s /= np.linalg.norm(s); h = np.cross(s, u); m.t = tuple(np.array(te) * 1.9)
+    for i in range(3): o = s * e * (i - 1) * .33; k = b + o * 1.2 + u * bout * g.uniform(.4, 1) + h * e * g.uniform(-.4, .4); nappe(m, [b + o - s * e * .18 - h * e * .4, b + o + s * e * .18 + h * e * .4, k], [[0, 1, 2]], 'bois', [[(0, 0), (0, .1), (.4, .05)]])
+
+
+def botte(m, g, x, z, r, n, te=(.84, .76, .66), y=0.):
+    """De la paille tombée, par brassées plates et ébouriffées."""
+    for i in range(n):
+        a, d = g.uniform(0, 6.28), r * math.sqrt(g.random()); X, Z = x + math.cos(a) * d, z + math.sin(a) * d; b, l, w = g.uniform(0, 6.28), g.uniform(.35, .8), g.uniform(.16, .34); u, v = np.array([math.cos(b), 0, math.sin(b)]), np.array([-math.sin(b), 0, math.cos(b)]); h = max(y, float(W.lieu.hauteur(X, Z))) + g.uniform(.03, .22) * (1.2 - d / r); c = np.array([X, h, Z]); k = g.uniform(0, 5); m.t = tuple(np.array(te) * g.uniform(.62, 1.1))
+        nappe(m, [c - u * l * .5 - v * w * .3 - [0, .05, 0], c - u * l * .3 + v * w, c + [0, .06, 0], c + u * l * .6 + v * w * .5 - [0, .06, 0], c + u * l * .5 - v * w * .7 - [0, .05, 0]], [[1, 2, 0], [3, 2, 1], [3, 4, 2], [2, 4, 0]], 'chaume', [[(k + q[0], q[1]) for q in t] for t in (((.3, .1), (.1, .4), (0, 0)), ((.2, .9), (.1, .4), (.3, .1)), ((.2, .9), (0, .9), (.1, .4)), ((.1, .4), (0, .9), (0, 0)))])
 
 
 def monde(site, x, y, z):
@@ -273,12 +303,63 @@ def pieu(m, x, z, h, r, g, te=(.86, .74, .60), y=None):
     p = (x + dx + g.uniform(-.02, .02), y + h, z + dz + g.uniform(-.02, .02)); m.t = tuple(np.array([1.20, 1.0, .76]) * g.uniform(.85, 1.1)); m.ajoute(H + [p], [[i, n, (i + 1) % n] for i in range(n)], [[(u0, v0), (u0 + t, v0 + .05), (u0, v0 + .1)] for i in range(n)], 'bois')
 
 
-def fabriquer(nom, site, niveaux, dessiner, trou=None):
+def fabriquer(nom, site, niveaux, dessiner, trou=None, degats=None):
     """Chaque niveau, de près puis de loin. site : un nom de SITES, sinon on dessine directement dans le monde. trou : le même partout, ou un par niveau."""
-    P.monte = (0, 0)
+    P.monte = (0, 0); W.MAT = DG.Matieres(W.MAT)
     for n in niveaux:
         for LOIN[0] in (0, 1):
             m, g = P(), np.random.default_rng(31); m.nappes = set()
             with place(m, site) if site in NEUFS else local(m, site) if site in W.SITES else contextlib.nullcontext(): dessiner(m, g, n)
-            ecrire('%s-%d' % (nom, n), site, m, trou.get(n) if isinstance(trou, dict) else trou, '-loin' if LOIN[0] else '')
+            r = ecrire('%s-%d' % (nom, n), site, m, trou.get(n) if isinstance(trou, dict) else trou, '-loin' if LOIN[0] else '', degats and degats[0].get(n))
+            if degats and n in degats[0] and not LOIN[0]: casser(nom, site, n, *r, *degats[1:])
     LOIN[0] = 0
+
+
+def pose(site):
+    """Du monde vers le repère du site."""
+    (a, c, t), b = ou_base(site); ca, sa = math.cos(t), math.sin(t); return lambda p: ((p[0] - a) * ca - (p[2] - c) * sa, p[1] - b, (p[0] - a) * sa + (p[2] - c) * ca)
+
+
+def casser(nom, site, n, sain, classe, ecrites, debris, eclats):
+    """Le second fichier d'un niveau : ce que la casse découvre, ce qui est tombé, les morceaux qui volent."""
+    from mathutils import Vector; from mathutils.bvhtree import BVHTree
+    V = np.asarray(sain.V, float); C = [V[f].mean(0) for f in sain.F]; D = [Vector(d) for d in YEUX]; g = np.random.default_rng(77 + n); f_ = os.path.join(W.T, 'batiments'); base = '%s-%d' % (nom, n)
+    def vues(etat):                                                                # les faces absentes du fichier sain que l'on voit quand les pièces de cet état sont parties
+        reste = [i for i in range(len(sain.F)) if not 0 < classe[i] <= etat]; A = BVHTree.FromPolygons([tuple(v) for v in V], [sain.F[i] for i in reste]); r = set()
+        for i in reste:
+            if i in ecrites: continue
+            q = V[sain.F[i]]; w = np.cross(q[1] - q[0], q[-1] - q[0]); w = w / (np.linalg.norm(w) + 1e-9)
+            for p_ in [C[i]] + [C[i] * .25 + v * .75 for v in q]:
+                if any(A.ray_cast(Vector(p_ + w * (.012 if w @ d > 0 else -.012)) + d * .004, d, 40)[0] is None for d in D if abs(w @ d) > .04): r.add(i); break
+        return r
+    V1, V2 = vues(1), vues(2); m = P(); m.nappes = set(); d = DG.Casse(m, sain, classe, site)
+    # les faces découvertes : si un mur entier cachait ses dos, on les prend seulement près d'une brèche
+    near = [np.array([sain.C[i] for i in range(len(sain.F)) if 0 < classe[i] <= e] or [(0, 99, 0)]) for e in (1, 2)]
+    with place(m, site) if site in NEUFS else local(m, site):
+        for i in sorted(V1 | V2):
+            c = 4 if i in V1 and i in V2 else 3 if i in V1 else 5
+            loin = lambda e: np.linalg.norm(near[e] - sain.C[i], axis=1).min()
+            if c == 4 and loin(0) > 2.8: c = 5                                     # visible par le petit trou, mais de trop loin : seulement quand tout est ouvert
+            if loin(0 if c < 5 else 1) > (2.8 if c < 5 else 3.2): continue
+            f = sain.F[i]; d.etat(c); b = len(m.V); m.V += sain.L[f].tolist(); m.T += [sain.T[k] for k in f]; m.O += [0.] * len(f); m.F.append(list(range(b, b + len(f)))); m.m.append(sain.m[i]); m.lisse.append(sain.lisse[i]); m.U.append(sain.U[i]); m.n += 1; m.G.append(m.n)
+        d.fin(); dec = len(m.F); [(DG.levres(d, sain, classe, g, pierre, e), DG.franges(d, sain, classe, g, nappe, e)) for e in (1, 2)]; d.fin(); debris(d, m, g, n); d.fin()
+    m.U = [[tuple(np.array(q) - np.round(np.mean(u, 0))) for q in u] for u in m.U]
+    # l'ombre des creux : le bâtiment ravagé, et ce qui est tombé
+    reste = copy.copy(sain); reste.F = [f for f, k in zip(sain.F, classe) if k == 0]; ao = W.occlusion([W.sol(), reste, m]); DG.marquer(m, d.K); W.ecrire(site + '-%d' % n, m, ao); os.replace(os.path.join(W.T, site + '-%d.glb' % n), os.path.join(f_, base + '-degats.glb')); print(base, 'découvert', dec, 'faces, tombé', len(m.F) - dec)
+    for q in [q for q in os.listdir(f_) if q.startswith(base + '-eclat')]: os.remove(os.path.join(f_, q))
+    table = []; pris = set(); G = {}
+    for i, k in enumerate(sain.G): G.setdefault((k, i) if sain.m[i] in ('mur', 'roche', 'chaume') else k, []).append(i)
+    for r, (etat, ou, combien) in enumerate(eclats.get(n, ())):                    # un morceau : les pièces parties les plus proches d'un point, ensemble
+        pierres = combien < 0; L = [] if pierres else sorted((k for k in G if k not in pris and classe[G[k][0]] == etat and len(G[k]) < 40 and sain.m[G[k][0]] not in ('mur', 'roche')), key=lambda k: np.linalg.norm(sain.C[G[k]].mean(0) - ou))[:combien]; pris |= set(L); e = P(); e.nappes = set()
+        for i in range(-combien if pierres else 0): e.t = tuple(np.array(NEUVE) * g.uniform(.7, 1.05)); pierre(e, np.array(monde(site, *ou)) + g.uniform(-.34, .34, 3) * (i > 0), g.uniform((.26, .18, .22), (.46, .30, .36)), g, 1, .18, .08, 'mur', rot([0, 1, 0], g.uniform(0, 3)))        # un nombre négatif : des pierres entières, un mur n'en a que la peau
+        for i in [i for k in L for i in G[k]]: f = sain.F[i]; b = len(e.V); e.V += V[f].tolist(); e.T += [sain.T[k] for k in f]; e.O += [0.] * len(f); e.F.append(list(range(b, b + len(f)))); e.m.append(sain.m[i]); e.lisse.append(False); u = sain.U[i]; e.U.append([tuple(np.array(q) - np.round(np.mean(u, 0))) for q in u]); e.n += 1; e.G.append(e.n)
+        # par terre, devant : à plat, tourné au hasard ; eclats.mjs garde d'où il part et où il est
+        Q = np.array(e.V); c = (Q.min(0) + Q.max(0)) / 2; l = pose(site)(c); a_ = g.uniform(-.8, .8); R = np.asarray(rot([0, 1, 0], a_)) @ (np.eye(3) if pierres else a_plat(Q)); Q = (Q - c) @ R.T; X, Z = l[0] + (-.9, .8, -.2, .5, 1.3)[r], min(l[2], -2.6) - (1.0, 1.5, 2.3, 1.2, 1.9)[r]
+        fin = np.array(monde(site, X, 0, Z)); fin[1] = float(W.hauteur(fin[0], fin[2])) - Q[:, 1].min() - .03; e.V = (Q + fin).tolist(); table.append(dict(piece=r + 1, de=[round(float(v), 2) for v in c], vers=[round(float(v), 2) for v in fin], etat=etat)); DG.marquer(e, [4 if etat == 1 else 5] * len(e.F))
+        W.ecrire(site + '-%d' % n, e, W.occlusion([W.sol(), e])); os.replace(os.path.join(W.T, site + '-%d.glb' % n), os.path.join(f_, '%s-eclat-%d.glb' % (base, r + 1)))
+    DG.ranger(ICI, nom, n, table)
+
+
+def a_plat(Q):
+    """La rotation qui couche un pan : son plan moyen devient le sol, à quelques degrés près."""
+    n = np.linalg.svd(Q - Q.mean(0))[2][2]; n = n if n[1] > 0 else -n; x = np.cross(n, (0, 0, 1)); x /= np.linalg.norm(x); return np.asarray(rot([1, 0, .4], .13)) @ np.array([x, n, np.cross(x, n)])

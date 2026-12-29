@@ -8,9 +8,9 @@ Au format demandé par la session du jeu (29/12/2026). Aperçus dans le vrai vil
 | Fichier | De près | De loin | Poids |
 |---|---|---|---|
 | forge-0 | 3 934 triangles | 720 | 67 Ko |
-| forge-1 | 3 471 | 769 | 67 Ko |
-| forge-2 | 4 464 | 1 207 | 87 Ko |
-| forge-3 | 4 748 | 1 497 | 97 Ko |
+| forge-1 | 3 440 | 767 | 75 Ko |
+| forge-2 | 4 291 | 1 213 | 99 Ko |
+| forge-3 | 4 043 | 1 443 | 99 Ko |
 | remparts-0 | 3 868 | 614 | 56 Ko |
 | remparts-1 | 4 016 | 1 169 | 73 Ko |
 | remparts-2 | 4 647 | 1 456 | 85 Ko |
@@ -31,19 +31,35 @@ Au format demandé par la session du jeu (29/12/2026). Aperçus dans le vrai vil
 | infirmerie-1 | 2 139 | 486 | 39 Ko |
 | infirmerie-2 | 3 575 | 975 | 70 Ko |
 | infirmerie-3 | 4 908 | 1 271 | 93 Ko |
-| auberge-1 | 3 228 | 617 | 57 Ko |
+| auberge-1 | 3 228 | 617 | 60 Ko |
 | auberge-2 | 3 441 | 1 092 | 67 Ko |
-| auberge-3 | 4 995 | 1 478 | 100 Ko |
+| auberge-3 | 4 865 | 1 466 | 99 Ko |
 | tour-1 | 1 390 | 576 | 31 Ko |
-| tour-2 | 2 586 | 912 | 55 Ko |
+| tour-2 | 2 586 | 912 | 56 Ko |
 | tour-3 | 3 297 | 1 226 | 72 Ko |
 | four-0 | 241 | 183 | 8 Ko |
-| four-1 | 1 124 | 419 | 22 Ko |
+| four-1 | 1 428 | 461 | 31 Ko |
 | moulin-0 | 366 | 123 | 11 Ko |
-| moulin-1 | 2 545 | 359 | 28 Ko |
-| moulin-ailes | 716 | 100 | 7 Ko |
+| moulin-1 | 2 745 | 377 | 34 Ko |
+| moulin-ailes | 716 | 100 | 8 Ko |
 | scene-0 | 318 | 154 | 9 Ko |
 | scene-1 | 1 082 | 323 | 18 Ko |
+
+## Les dégâts (tour et auberge ; les autres suivront)
+
+Aperçu : `apercu/degats.webp`. Deux états par niveau, tirés du modèle sain : 1, abîmé (toit percé, planches arrachées, volet qui pend) ; 2, ravagé (toit tombé, mur ouvert, débris).
+
+- `nom-N.glb` : chaque pièce sait quand elle part. Sa classe (0 tient, 1 part à l'état 1, 2 part à l'état 2) est dans la place libre de l'octet de matière, `_M.x`. Le jeu actuel l'ignore sans dommage.
+- `nom-N-degats.glb` : à charger seulement pour une attaque. Un seul maillage : l'intérieur découvert, les bords de brèche, ce qui est tombé, les morceaux qui volent (`_PIECE`, 1 à 5). Il se montre avec la matière et la place du bâtiment.
+- `eclats.mjs` : pour chaque morceau, d'où il part, où il finit, à quel état.
+- `degats(objet, etat, refait)`, dans `places.mjs` : à appeler sur les deux fichiers. Il ôte de la liste les triangles partis : aucune matière à changer, l'ombre suit. `refait`, de 0 à 1, remet les pièces dans l'ordre du chantier. `classes(geometrie)` donne la même information en attribut.
+
+| Fichier | Triangles | Poids |
+|---|---|---|
+| tour-1, 2, 3 -degats | 547, 1 684, 1 924 | 12, 33, 36 Ko |
+| auberge-1, 2, 3 -degats | 1 418, 1 970, 2 460 | 29, 37, 44 Ko |
+
+Dans un script de bâtiment : `DEGATS`, `tombe` et `ECLATS` (mode d'emploi en tête de `atelier/degats.py`).
 
 ## La forge
 

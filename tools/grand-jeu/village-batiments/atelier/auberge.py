@@ -188,7 +188,7 @@ def porche(m, g, e):
     zc = (PZ0 + PZ1) / 2 - .07; dz = (PZ1 - PZ0) / 2 + .07; m.t = CHAUX; k(.7); chaux(m, [(PX0 - .08, PH, zc - dz), (PX0 - .08, PH, zc + dz), (PX0 - .08, PF - .12, zc)], [0, 1, 2]); m.t = BOIS; planche(m, (PX0 - .11, PH, zc), (PX0 - .11, PF - .1, zc), .14, .1, g, haut=(1, 0, 0))
     k = e(3); k(.05); m.t = PALE; [planche(m, (x, PH - .25, zc + s * (dz + .42)), (x, PF - .08, zc), .13, .14, g, haut=(1, 0, 0)) for s in (-1, 1) for x in ((PX0 - .42,) if LOIN[0] else (PX0 - .42, xm - .5, xm + .9))]
     if not LOIN[0]: m.t = (1.20, .92, .66); eclairees(m, 4, .8); nappe(m, [(PX0, PH + .02, z), (PX1, PH + .02, z), (PX1, PH + .02, PZ1), (PX0, PH + .02, PZ1)], [[3, 2, 1, 0]], 'bois', [[(0, 0), (4, 0), (4, 4), (0, 4)]])
-    for s in (-1, 1): bardeaux(m, (PX0 - .50, PH - .30, zc + s * (dz + .48)), (PX1 + .15, PH - .30, zc + s * (dz + .48)), (PX1 + 1.35, PF, zc), (PX0 - .50, PF, zc), 8, 5, g, tuple(np.array(VIEUX) * .92), ordre=lambda u: k(.2 + .65 * u))
+    for s in (-1, 1): bardeaux(m, (PX0 - .50, PH - .30, zc + s * (dz + .48)), (PX1 + .15, PH - .30, zc + s * (dz + .48)), (PX1 + 1.35, PF, zc), (PX0 - .50, PF, zc), 6, 4, g, tuple(np.array(VIEUX) * .92), ordre=lambda u: k(.2 + .65 * u))
     k(.92); m.t = (.60, .50, .42); planche(m, (PX0 - .55, PF + .05, zc), (PX1 + 1.3, PF + .05, zc), .20, .08, g)
     # la charrette attend sous l'arc, ses brancards dehors
     k = e(4); k(.1); y = Y(xm, PZ0) + .62; m.t = (.90, .72, .54); z0, z1 = PZ0 - .55, PZ0 + 1.45; [_planche(m, (xm + u * .23, y, z0), (xm + u * .23, y, z1), .22, .05, g, seg=1) for u in (-2, -1, 0, 1, 2)]
@@ -235,6 +235,35 @@ def treille(m, g, k, k2):
     for i in range(0 if LOIN[0] else 9): k2(.85); x, z = r.uniform(*X), Z[0] - .12 + (i % 2) * r.uniform(0, 1.6); m.t = tuple(np.array((.20, .13, .26)) * r.uniform(.8, 1.3)); h = y - .02; nappe(m, [(x - .065, h, z), (x, h, z - .065), (x + .065, h, z), (x, h, z + .065), (x, h - .21, z)], [[0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]], 'uni')
 
 
+# ---- les dégâts. La salle : le chaume percé près de la cheminée, puis tombé dedans, la façade ouverte. L'aile : son pan de gauche, puis tout le devant. Le porche : son toit.
+B_, S_ = ('bois',), ('bois', 'uni', 'toile', 'mur', 'roche')
+volet_ = lambda x, y, z: lambda c, mat: mat == 'bois' and abs(c[0] - x) < .12 and abs(c[1] - y) < .12 and abs(c[2] - z) < .2
+VO = (-2.25 - .66, 1.36, -PR - .33); VA = (AM + 1.32 + .54, AS + 1.35, AZ0 - .24)
+salle1 = [(-1.75, 3.55, -1.75, 1.15, ('chaume',)), volet_(*VO)]
+salle2 = [lambda c, mat: mat == 'chaume' and c[0] > -2.7, lambda c, mat: mat == 'bois' and c[1] > 4.9 and c[0] > -2.9, lambda c, mat: .9 < c[1] and abs(c[0] - .15) < 1.3 and c[2] < -1.4 and c[1] < 4.9, (1.55, 1.9, -PR, 1.25, S_), (2.2, .9, -PR, 1.0, S_), (-2.3, 6.1, .2, 1.0, ('mur', 'roche')), lambda c, mat: mat in ('bois', 'toile', 'uni') and 1.2 < c[0] < 3.2 and c[2] < -PR and c[2] > -3.4]
+DEGATS = {1: {1: salle1, 2: salle2},
+          2: {1: salle1 + [(-4.9, 6.2, -1.9, 1.15, B_), volet_(*VA)], 2: salle2 + [lambda c, mat: mat == 'chaume', lambda c, mat: mat == 'bois' and c[1] > AH - .3 and c[2] < 1.2 and c[0] > AX0 - .6 and c[0] < AX1 + .7, lambda c, mat: c[1] > AS - .1 and c[2] < AZ0 - .1 and c[0] > AX0 - .3 and c[0] < AX1 + .8, lambda c, mat: mat == 'toile' and c[1] > AH + .1 and AX0 - .2 < c[0] < AX1 + .2 and c[2] < 0]}}
+DEGATS[3] = {1: DEGATS[2][1] + [(-10.9, 5.7, -1.2, 1.15, B_)], 2: DEGATS[2][2] + [lambda c, mat: c[0] < AX0 - .1 and c[1] > PH - .32, lambda c, mat: c[0] < -11.4 and c[1] > PS - .1 and c[2] < 0, lambda c, mat: c[1] > AF - .2 and c[2] < .9]}
+ECLATS = {1: [(1, VO, 1), (1, (-1.9, 3.5, -1.8), 2), (2, (.4, 4.5, -.9), 3), (2, (1.6, 1.8, -PR), -5), (2, (1.95, 1.3, -PR - .3), 6)]}
+ECLATS[2] = ECLATS[1][1:2] + [(1, (-4.9, 6.2, -1.9), 8), (2, (-5.2, 5.9, -2.6), 14)] + ECLATS[1][3:]; ECLATS[3] = ECLATS[2]
+
+
+def tombe(d, m, g, n):
+    paille = lambda c, mat, k: mat == 'chaume' and k in (1, 2)
+    d.etat(3); [poutre(m, g, (x, 2.55 + .0, -PR - .1), (x + .04, 2.55 + 1.02 * h, -PR - .1 + h), .10, (1.05, .84, .60), .3) for x, h in ((-2.35, 1.5), (-1.15, .9))]; botte(m, g, -1.8, -3.9, .9, 7); bris(m, g, -1.7, -3.7, .7, 3, PALE, (.4, .8))
+    d.deplace(lambda c, mat, k: volet_(*VO)(c, mat), (VO[0] + .17, .98, VO[2]), (0, .12, 1), .42, (0, -.03, -.03))
+    d.etat(5); d.deplace(paille, (0, 1.98, 0), (0, 0, 1), .03, (0, 0, 0), aussi=lambda p: (p[0] * .93, .22 + .20 * max(0, p[1] - 1.98) + .55 * max(0, math.sin(p[0] * 1.7 + .6)) + .12 * math.sin(p[0] * 4 + p[2] * 3), p[2] * .66), dos=False)       # le chaume est tombé dans la salle
+    for x, h, s in ((-2.3, 1.7, -1), (-.9, .5, -1), (3.2, 1.3, -1), (-1.2, 1.5, 1), (.6, 2.1, 1), (2.4, 1.0, 1)): poutre(m, g, (x, 2.32, s * (PR - .05)), (x + .1, 2.32 + 1.05 * h, s * (PR - .05 - h)), .13, (.74, .58, .42))
+    poutre(m, g, (3.4, 2.2, .4), (.3, .9, -.9), .20, (.60, .47, .35)); poutre(m, g, (-.6, 1.6, 1.8), (1.1, .7, -2.2), .17, (.60, .47, .35)); gravats(m, g, 1.7, -3.5, 1.15, 13); botte(m, g, .2, -3.9, 1.5, 8); bris(m, g, 1.3, -3.7, 1.3, 7, PALE)
+    if n == 1: return
+    d.etat(3); d.deplace(lambda c, mat, k: volet_(*VA)(c, mat), (VA[0] - .15, AS + 1.72, VA[2]), (0, .1, 1), -.5, (0, -.04, -.04)); poutre(m, g, (AX1 + .1, AH - .2, -1.6), (AX1 - .55, AH + .55, -1.6), .13, (1.1, .86, .62)); bris(m, g, -4.1, -4.9, .7, 7, VIEUX, (.3, .7), (.16, .03))
+    d.etat(5); d.deplace(lambda c, mat, k: k in (1, 2) and mat == 'bois' and c[1] > AH - .2 and c[2] < .6 and c[0] > AM and c[0] < AX1 + .7, (AX1, AH, -1.6), (0, .3, 1), -.18, (.5, -AH + .75, -2.0), aussi=lambda p: (p[0], max(.10 + Y(p[0], p[2]), p[1] * .55), p[2]), dos=False, trous=.62)
+    for z, h in ((-2.9, 1.0), (-1.6, 1.8), (.2, 2.2)): poutre(m, g, (AX0 + .1, AH - .1, z), (AX0 + .1 + h * .62, AH - .1 + h * .80, z), .14, PALE)
+    poutre(m, g, (AX1 - .1, AH - .1, -.6), (AX1 - .9, AH + .9, -.6), .14, PALE); bris(m, g, AM + .6, AZ0 + .9, 1.1, 7, PALE, (.6, 1.4), (.15, .04), .5) if 0 else None; poutre(m, g, (AX1, AS + .1, AZ0 - .1), (AX1 + .1, AS - .6, AZ0 - 1.3), .15, PALE)
+    if n == 2: return
+    d.etat(3); bris(m, g, -10.8, -3.1, .8, 6, VIEUX, (.3, .7), (.16, .03)); d.etat(5); [poutre(m, g, (x, PH - .1, .1 + s * 1.9), (x, PH - .1 + h * .8, .1 + s * (1.9 - h)), .13, PALE) for x, s, h in ((-12.3, 1, 1.3), (-10.9, 1, .7), (-9.4, -1, 1.2), (-9.3, 1, 1.6))]; bris(m, g, -11.4, -3.2, 1.3, 6, VIEUX, (.4, 1.2), (.16, .035), .5); gravats(m, g, -12.2, -2.6, .7, 6)
+
+
 def niveau(m, g, n):
     if n == 1: salle(m, g); return
     E2, E3 = Etapes(m, 4), Etapes(m, 7); e2 = (lambda s: lambda u=0.: E2(s, u)) if n == 2 else (lambda s: lambda u=0.: E2.deja()); m.o = 0.; m.t = (1, 1, 1); premiere(m, g); m.o = 0.; deux(m, g, e2, n)
@@ -243,4 +272,4 @@ def niveau(m, g, n):
 
 
 if __name__ == '__main__':
-    fabriquer('auberge', SITE, [int(a) for a in sys.argv[1:]] or [1, 2, 3], niveau, trous(SITE, TROU)); print('trous', trous(SITE, TROU))
+    fabriquer('auberge', SITE, [int(a) for a in sys.argv[1:]] or [1, 2, 3], niveau, trous(SITE, TROU), (DEGATS, tombe, ECLATS)); print('trous', trous(SITE, TROU))
