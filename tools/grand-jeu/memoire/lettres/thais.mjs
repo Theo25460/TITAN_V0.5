@@ -1,0 +1,42 @@
+// Thaïs : forgeronne. Elle parle fort et entend de travers. Elle dit ce qu’elle pense, y compris quand elle a eu peur.
+export default {
+  id: "thais",
+  mot: `BONJOUR ! Pardon. Bonjour.
+
+C’est l’enclume, je n’entends pas toujours si je crie. Je l’ai posée là, elle ne bougera plus.`,
+  lettres: [
+    ["crochet", "bati-forge", "tendre", false, `La forge est finie depuis le {date} ! J’ai un vrai foyer.
+
+Avant, je travaillais dehors, et quand il pleuvait, je m’arrêtais. Le premier jour, j’ai fait un crochet, pour voir. Il est tordu. Je l’ai planté près de la porte quand même.
+
+J’en ai forgé de bien plus beaux depuis. Tout le monde pend sa veste au premier.`],
+    ["gertrude", "charge", "drole", true, `En musculation, tu soulevais {a} kg il y a quelques mois. Maintenant, c’est {b} !
+
+Mon plus gros marteau s’appelle Gertrude. C’est la plus lourde de la forge, et elle le sait. Je lui ai annoncé ton chiffre avec beaucoup de précautions.
+
+Elle est tombée de l’étagère. Je suis presque sûre que c’est un hasard.`],
+    ["deux-creux", "an-thais", "tendre", false, `Un an que mon enclume est posée ici. C’était le {date}.
+
+Quand j’étais petite, on changeait de ville chaque hiver. On démontait la forge, on la remontait ailleurs. Je n’avais jamais eu le temps d’user un sol.
+
+Regarde devant l’enclume : il y a deux creux. Ce sont mes pieds.`],
+    ["bonjour-clou", "fois-combat", "drole", true, `Tu as fait {n} séances de sport de combat ! On m’a expliqué qu’on se salue avant, et après aussi.
+
+Moi, mes clous, je leur tape dessus sans prévenir. Ça m’a gênée. Depuis ce matin, je leur dis bonjour.
+
+J’en ai cent douze à faire. Je n’ai pas beaucoup avancé.`],
+    ["un-clou", "allure", "fier", false, `En courant, tu as gagné {n} secondes par kilomètre en quelques mois !
+
+Les gens vont te dire que ce n’est rien, quelques secondes. Moi, je passe ma vie à les attendre. Un clou qu’on sort du feu trop tôt se fend. Trop tard, il coule. Entre les deux, il y a juste ça.
+
+Quand quelqu’un en trouve {n} quelque part, je pose mon marteau.`],
+    ["en-mesure", "geant", "inquiet", false, `Le géant est passé le {date}, et j’ai encore les bras qui tremblent.
+
+J’ai tapé sur l’enclume de toutes mes forces, parce que je ne sais rien faire d’autre. Au bout d’un moment, je me suis aperçue que je tapais en mesure. Et que lui marchait en mesure aussi.
+
+Alors j’ai ralenti, petit à petit. Il a ralenti. Il est parti comme ça.`],
+    ["marteau-prete", "compte-25", "court", false, `Vingt-cinq séances ! Je voulais t’offrir quelque chose en fer, mais tout ce que je fais pèse une tonne.
+
+Alors j’ai gravé un petit trait sur mon marteau préféré. Il le portera pour toi.`],
+  ],
+};
