@@ -13,10 +13,11 @@
   const connu = (id) => Boolean(id && root.SPORTS_CONFIG?.[id]);
 
   /* ---------- La page d'un objectif ---------- */
-  function phraseHtml(g, e) {
+  /** crete : la page montre ses semaines (F20). Ce qu'il reste ne se compte plus en séances d'habitude : la crête dit les vraies. */
+  function phraseHtml(g, e, crete) {
     if (e.etat === "atteint") return T("atteint");
     if (e.etat === "fini") return T("fini", { jour: jour(g.end_date) });
-    return e.etat === "avenir" ? T("avenir", { jour: jour(g.start_date) }) : O().resteConcret(e);
+    return e.etat === "avenir" ? T("avenir", { jour: jour(g.start_date) }) : O().resteConcret(e, { habitude: !crete });
   }
   function courbeHtml(g, e, logs, now) {
     if (e.etat === "avenir") return "";
@@ -30,14 +31,15 @@
   const DERNIERES = 5;
   function compteesHtml(g, logs, now, toutes) {
     const p = root.TitanInsights.goalProgress(g, logs, new Date(now)), liste = [...p.contributors].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)), sans = p.sources.length - p.contributors.length;
-    if (!liste.length) return p.upcoming ? "" : `<p class="t-secondaire">${ecrire(T("aucune"))}</p>`;
+    if (!liste.length) return p.upcoming ? "" : `<section class="oj-comptees"><p class="t-secondaire">${ecrire(T("aucune"))}</p></section>`;
     return `<section class="oj-comptees"><h2 class="t-section">${ecrire(T("comptees"))}</h2><div>${(toutes ? liste : liste.slice(0, DERNIERES)).map((l) => K().rangee(l, { now: new Date(now) })).join("")}</div>${g.metric === "minutes" && sans > 0 ? `<p class="t-secondaire">${ecrire(T("sansDuree", { n: sans }))}</p>` : ""}${!toutes && liste.length > DERNIERES ? UI.bouton({ libelle: T("toutes"), genre: "texte", attrs: { "data-toutes": true } }) : ""}</section>`;
   }
-  function pageHtml(g, logs, { now = new Date(), toutes = false } = {}) {
+  /** crete : la crête du plan, ou sa place pendant qu'elle se lit ; vide, la courbe du rythme. */
+  function pageHtml(g, logs, { now = new Date(), toutes = false, crete = "" } = {}) {
     const e = A().objectif(g, logs, { now }), [, nombre, unite] = O().valeur(g.metric, e.valeur).match(/^(.*?)(?:\s(\D+))?$/) || [], cible = g.metric === "distance" ? F().number(e.cible, 2) : O().valeur(g.metric, e.cible);
     const grand = g.metric === "minutes" ? UI.chiffre({ valeur: O().valeur(g.metric, e.valeur), unite: T("sur", { unite: "", cible }).trim(), taille: "tres-grand" }) : UI.chiffre({ valeur: nombre, unite: g.metric === "distance" ? T("sur", { unite: unite || "km", cible }) : T("sur", { unite: "", cible }).trim(), taille: "tres-grand" });
     const geste = g.archived_at ? ["restaurer", "data-restaurer"] : e.etat === "atteint" ? ["nouvel", "data-nouveau"] : e.etat === "fini" ? ["recommencer", "data-recommencer"] : ["prevoir", "data-prevoir"];
-    return `<div class="oj-page"><p class="oj-chiffre">${grand}</p>${UI.barre({ valeur: e.valeur, max: e.cible, nom: g.title })}<p class="t-texte">${ecrire(g.archived_at ? T("archive") : phraseHtml(g, e))}</p>${UI.bouton({ libelle: T(geste[0]), attrs: { [geste[1]]: true } })}${courbeHtml(g, e, logs, now)}${compteesHtml(g, logs, now, toutes)}</div>`;
+    return `<div class="oj-page"><p class="oj-chiffre">${grand}</p>${UI.barre({ valeur: e.valeur, max: e.cible, nom: g.title })}<p class="t-texte">${ecrire(g.archived_at ? T("archive") : phraseHtml(g, e, crete))}</p>${UI.bouton({ libelle: T(geste[0]), attrs: { [geste[1]]: true } })}${crete || courbeHtml(g, e, logs, now)}${compteesHtml(g, logs, now, toutes)}</div>`;
   }
 
   /* ---------- La liste ---------- */
@@ -104,7 +106,7 @@
   const compte = () => D()?.owner(), visiteur = () => String(compte() || "").startsWith("guest_");
   const courant = (c) => Boolean(c) && contexte === c && c.compte === compte() && c.data === D() && c.client === root.titanClient && c.epoque === root.titanAccountTransition?.epoch && !root.titanAccountTransition?.active;
   function oublier() {
-    contexte = null; sequence++; goals = null; panne = false;
+    contexte = null; sequence++; goals = null; panne = false; suivi = null;
     zone.setAttribute("aria-busy", "true");
     zone.innerHTML = UI.ouverture(zone, { nombre: 3 });
     if (outils) outils.innerHTML = "";
@@ -139,7 +141,34 @@
     if (courant(c) && document.activeElement === document.body) /** @type {HTMLElement | null} */ (zone.querySelector("[data-relire-objectifs]") || h1)?.focus({ preventScroll: true });
   }
 
-  function dessiner() {
+  /* ---------- La crête du plan (F20), drapeau « screens.crete_plan » ---------- */
+  const CRETE = { TitanCretePlan: "/js/core/crete-plan.js?v=1", TitanChaine: "/js/core/chaine.js?v=1", TitanTextesCrete: "/js/textes/crete.js?v=1", TitanCreteVue: "/js/app/crete-vue.js?v=1" }, PATIENCE = 4000;
+  /** Ce que le coach a prévu, lu une fois par compte et par visite, jamais gardé sur l'appareil. etat : "lit", "lu" ou "panne" ; tard : l'attente
+      a assez duré, la courbe prend la place en attendant. */
+  let suivi = null, largeur = 0;
+  const suiviOuvert = () => root.titanFlags?.enabled?.("screens.coach_followup", false) === true;
+  const creteOuverte = () => root.titanFlags?.enabled?.("screens.crete_plan", false) === true;
+  function lireSuivi(c) {
+    const s = suivi = { c, ouvert: suiviOuvert(), etat: "lit", tard: false, lu: null }, finir = (etat, lu = null) => { if (suivi !== s) return; Object.assign(s, { etat, lu }); if (courant(c)) dessiner(); };
+    setTimeout(() => { if (suivi === s && s.etat === "lit") { s.tard = true; if (courant(c)) dessiner(); } }, PATIENCE);
+    Promise.all([N().charger(CRETE), N().style("/css/titan/crete.css?v=1")])
+      .then(() => root.TitanCreteVue.lire({ moi: c.compte, visiteur: visiteur(), client: c.client })).then((lu) => finir("lu", lu), () => finir("panne"));
+  }
+  /** La place de la crête : celle de la barre au-dessus d'elle, à côté des séances sur un ordinateur. */
+  const place = () => zone.querySelector(".oj-page > .bar")?.clientWidth || zone.clientWidth;
+  /** La crête de cet objectif, sa place, ou "" : la page garde alors sa forme d'avant. Une lecture ratée ne montre jamais une crête à moitié. */
+  function creteHtml(g, logs) {
+    if (!creteOuverte()) { suivi = null; return ""; }
+    // Le suivi du coach s'ouvre ou se ferme : ce qui reste lisible change avec lui.
+    if (!suivi || suivi.c !== contexte || suivi.ouvert !== suiviOuvert()) lireSuivi(contexte);
+    if (suivi.etat === "lit") return suivi.tard ? "" : `<div data-crete="attente">${UI.squelette({ forme: "graphique" })}</div>`;
+    largeur = place();
+    return suivi.etat === "lu" ? root.TitanCreteVue.page(g, logs, { lu: suivi.lu, largeur }) : "";
+  }
+  /** Le réseau revient, ou la page sort de la mémoire du navigateur : le coach a pu changer son plan. */
+  const relireSuivi = () => { if (suivi && suivi.etat !== "lit") { suivi = null; dessiner(); } };
+
+  function dessiner(encore = true) {
     if (!courant(contexte)) return;
     if (panne) {
       UI.poser(zone, `<div role="status">${UI.vide({ phrase: T("panne"), bouton: { libelle: texte("commun.reessayer"), genre: "second", attrs: { "data-relire-objectifs": true } } })}</div>`);
@@ -152,7 +181,9 @@
     if (h1) h1.innerHTML = ecrire(titre);
     document.querySelector("[data-retour]")?.setAttribute("href", g || ou.archives ? "/objectifs" : "/prevoir");
     if (outils) UI.poser(outils, g ? UI.boutonIcone({ icone: "more", nom: texte("progres.menu"), attrs: { "data-menu": true, "aria-haspopup": "dialog" } }) : UI.boutonIcone({ icone: "plus", nom: T("nouvel"), attrs: { "data-nouveau": true, "aria-haspopup": "dialog" } }));
-    UI.poser(zone, `${partielle()}${g ? pageHtml(g, logs, { toutes: ou.toutes }) : listeHtml(goals, logs, { archives: ou.archives, favoris: root.state?.user?.favoriteSports })}`);
+    UI.poser(zone, `${partielle()}${g ? pageHtml(g, logs, { toutes: ou.toutes, crete: creteHtml(g, logs) }) : listeHtml(goals, logs, { archives: ou.archives, favoris: root.state?.user?.favoriteSports })}`);
+    // Ouverte depuis la liste, la page n'avait pas encore sa colonne : la crête se redessine à sa taille, avant d'être vue.
+    if (encore && zone.querySelector(".oj-crete") && place() !== largeur) return dessiner(false);
     zone.dataset.vue = g ? "objectif" : ou.archives ? "archives" : "liste";
     zone.setAttribute("aria-busy", "false");
     if (aCreer) { aCreer = false; history.replaceState(history.state, "", "/objectifs"); requestAnimationFrame(() => editer()); }
@@ -329,5 +360,9 @@
   root.addEventListener("titan:history-updated", redemander);
   root.addEventListener("titan:account-changing", oublier);
   root.addEventListener("titan:account-changed", redemander);
+  root.addEventListener("titan:flags-updated", redemander);
+  root.addEventListener("online", () => { if (suivi?.etat === "panne") relireSuivi(); });
+  root.addEventListener("pageshow", (e) => { if (/** @type {PageTransitionEvent} */ (e).persisted) relireSuivi(); });
+  root.addEventListener("resize", () => { if (suivi?.etat === "lu" && zone.querySelector(".oj-crete") && place() !== largeur) redemander(); });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(partir, 0)); else setTimeout(partir, 0);
 })(typeof window === "undefined" ? globalThis : window);

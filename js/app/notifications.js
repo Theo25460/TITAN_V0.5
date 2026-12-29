@@ -7,7 +7,7 @@
   const UI = root.TitanUI;
   const { esc, ecrire, icone, bouton, vide, squelette } = UI;
   const t = (cle, v) => root.titanTexte(`notifications.${cle}`, v);
-  const CORDEE = [["invites", "cordee", "flag", () => "/social?vue=clubs"], ["outings", "sortie", "pin", (x) => `/social?vue=sortie&id=${encodeURIComponent(x.id)}`], ["proposals", "proposition", "calendar", () => "/social"], ["defis", "defiDe", "target", () => "/social?vue=defis"]];
+  const CORDEE = [["invites", "cordee", "flag", () => "/social?vue=clubs"], ["outings", "sortie", "pin", (x) => `/social?vue=sortie&id=${encodeURIComponent(x.id)}`], ["proposals", "proposition", "calendar", () => "/social"], ["defis", "defiDe", "target", () => "/social?vue=defis"], ["shapes", "meme", "group", () => "/social?vue=defis"]];
   const ICONES = { celebrate: "medal", together: "route", circle: "heart", memory: "compass" };
   const UNITES = { distance_km: "km", effort_minutes: "min", active_days: "jours actifs", sessions: "séances" };
   const liste = (v) => (Array.isArray(v) ? v : []);
@@ -23,7 +23,7 @@
       ...(s.length === 1 ? [{ id: `sportif-${s[0].id}`, titre: t("message", { coach: s[0].nom }), href: `${MESSAGES}&sportif=${encodeURIComponent(s[0].id)}` }] : s.length ? [{ id: "sportifs", titre: t("sportifs", { n: s.length }), href: MESSAGES }] : [])];
   }
 
-  /** Ce que la Cordée attend (N8, titan_waiting_v1) : une invitation, une sortie, une séance proposée, un défi. On y répond sur leur page. */
+  /** Ce que la Cordée attend (N8, titan_waiting_v1) : une invitation, une sortie, une séance proposée, un défi, la même séance (F18). On y répond sur leur page. */
   const deLaCordee = (r) => CORDEE.flatMap(([cle, mot, icone, href]) => liste(r?.[cle]).map((x) => ({ id: `${mot}-${x.id || x.crew}`, icone, titre: t(mot, { nom: (x.who || x.from)?.name || t("quelquun"), cordee: x.name || "" }), href: href(x) })));
 
   /** Les lignes, dans l'ordre où l'on y répond : les personnes, la Cordée, les défis, le coach, puis les nouvelles. */

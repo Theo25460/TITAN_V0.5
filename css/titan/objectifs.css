@@ -52,6 +52,12 @@
   .titan .oj-encours > :is(.oj-carte, .lig) { align-content: start; padding: 24px; border: 0; border-radius: var(--r-grand); background: var(--creux); }
   .titan .oj-encours > :is(.oj-carte, .lig):hover { background: var(--creux-2); }
   .oj-encours > .oj-carte .bar { background: var(--fond); }
+  /* La page d'un objectif : où j'en suis à gauche, les séances qui comptent à droite, avec le trait de l'Accueil. La dernière ligne prend le reste : une
+     longue liste n'écarte pas la colonne de gauche. */
+  .oj:has(> .oj-page > .oj-comptees) { max-width: none; }
+  .oj-page:has(> .oj-comptees) { grid-template-columns: minmax(0, 1fr) 320px; grid-template-rows: repeat(5, auto) 1fr; column-gap: 48px; }
+  .oj-page > .oj-comptees { position: relative; grid-column: 2; grid-row: 1 / 7; align-content: start; }
+  .oj-page > .oj-comptees::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: -24px; border-inline-start: 1px solid var(--trait); }
 }
 
 /* ---------- Aucun objectif : quatre départs à toucher ---------- */

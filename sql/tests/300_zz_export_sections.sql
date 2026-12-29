@@ -32,6 +32,8 @@ begin
     'labLayout','labSummaries',
     -- F11 the week of friends
     'weekCheers',
+    -- F18 the same session, each in their own sport
+    'sharedSessions',
     -- F15 the chosen measure and the cairn
     'cairns'
   ]) k where not ex ? k;

@@ -11,16 +11,24 @@
   /** « 72 km », « 3 h 20 », « 6 jours », « 8 séances » */
   const valeur = (mesure, v) => (ECRITURES[mesure] || ((n) => F().number(n)))(v);
 
+  /** « Dernier jour », « Encore 3 jours ». */
+  const quand = (e) => (e.jours <= 1 ? T("dernierJour") : T("joursRestants", { n: e.jours }));
+  /** « 354 km parcourus », « 6 jours actifs ». Un kilomètre et demi reste au singulier. */
+  const fait = (e) => T(`faits.${e.mesure}`, { v: valeur(e.mesure, e.valeur), n: e.mesure === "distance" ? (e.valeur > 0 && e.valeur < 1 ? 2 : Math.floor(e.valeur)) : e.valeur });
+  /** Le reste n'est plus raisonnable (js/core/accueil.js) : la phrase dit où on en est, sans calcul ni reproche. */
+  const bilan = (e) => e.tenable === false || e.jours <= 1;
+
   /** « 72 km, encore 28 en 8 jours ». L'unité n'est écrite qu'une fois quand elle suit le nombre. seul : sans ce qui est fait. */
   function reste(e, { seul = false } = {}) {
-    const jours = T("jours", { n: e.jours }), dernier = e.jours <= 1;
-    if (seul) return T(dernier ? "resteSeulDernier" : "resteSeul", { reste: valeur(e.mesure, e.reste), jours });
+    if (bilan(e)) return seul ? quand(e) : `${quand(e)}, ${fait(e)}`;
+    const jours = T("jours", { n: e.jours });
+    if (seul) return T("resteSeul", { reste: valeur(e.mesure, e.reste), jours });
     const court = e.mesure === "distance" ? F().number(e.reste, e.reste < 10 ? 1 : 0) : e.mesure === "minutes" ? F().duration(e.reste) : F().number(e.reste);
-    return T(dernier ? "resteDernier" : "reste", { fait: valeur(e.mesure, e.valeur), reste: court, jours });
+    return T("reste", { fait: valeur(e.mesure, e.valeur), reste: court, jours });
   }
 
-  /** « Encore 28 km en 8 jours : 3 séances comme d'habitude. » */
-  const resteConcret = (e) => (e.seances ? T("concret", { reste: reste(e, { seul: true }), seances: T("seances", { n: e.seances }) }) : `${reste(e, { seul: true })}.`);
+  /** « Encore 28 km en 8 jours : 3 séances comme d'habitude. », ou « Dernier jour. » : la page écrit déjà en grand ce qui est fait. habitude : faux quand la page montre les vraies séances. */
+  const resteConcret = (e, { habitude = true } = {}) => (bilan(e) ? `${quand(e)}.` : e.seances && habitude ? T("concret", { reste: reste(e, { seul: true }), seances: T("seances", { n: e.seances }) }) : `${reste(e, { seul: true })}.`);
 
   /** Un objectif en une rangée : son nom, sa barre, ce qu'il reste. phrase : une autre phrase que « 72 km, encore 28 en 8 jours ». */
   const rangeeHtml = (o, phrase = reste(o.etat)) => `<a class="lig oj-rangee" href="/objectifs?objectif=${encodeURIComponent(o.objectif.id)}" data-objectif="${esc(o.objectif.id)}"><span class="c"><span class="t-ligne">${ecrire(o.objectif.title)}</span>${UI.barre({ valeur: o.etat.valeur, max: o.etat.cible, nom: o.objectif.title })}<span class="t-secondaire">${ecrire(phrase)}</span></span>${UI.icone("chevron", "fin")}</a>`;

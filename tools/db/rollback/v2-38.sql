@@ -25,7 +25,7 @@ do $titan_guard$ declare r record; mine oid[] := array[]::oid[]; begin
     ('private.titan_cairn_uid(boolean)', 'ab1c95706be42fa5feeced4a22cc9535'),
     ('private.titan_cairn_unshown()', 'a313d9dc6eee3011cdedd7f57b1a2a18'),
     ('private.titan_cairn_view(uuid)', '98b95490af9c1f388f301f9d63a870aa'),
-    ('private.titan_export_extras_before_cairn_v1(uuid)', 'ab9f7e247e6ccc5ddee9d6a454d36a21'),
+    ('private.titan_export_extras_before_cairn_v1(uuid)', 'cf82f20f4bd275474d404cad52a03ac4'),
     ('private.titan_export_extras_v1(uuid)', '5bda6b55ed52547e4b0c67ef2e4ea876'),
     ('public.titan_cairn_act_v1(text,jsonb)', 'e96d14fea6b73d33a89d64ca7dc6a14d'),
     ('public.titan_cairn_note_v1(jsonb)', 'a05d574ca922946bc770bab2f5bc4907'),

@@ -36,6 +36,11 @@ export const partages = () => [
 const membre = (id, name, progress, plus = {}) => ({ id, name, me: id === MOI, status: "joined", progress, day: null, minutes: null, outcome: null, moves: null, ...plus });
 export const defi = (changer = {}) => ({ id: "66666666-6666-4666-8666-666666666666", format: "jours", weeks: 2, target: 6, sport: null, trial: null, distanceM: null, line: null, startsAt: jour(-6), endsAt: jour(8), ended: false, mine: true, me: "joined",
   from: { id: MOI, name: "Camille", me: true }, members: [membre(MOI, "Camille", 4), membre(LINA, "Lina Moreau", 3)], ...changer });
+/** La même séance, chacun son sport (F18) : 45 min dont 5 × 4 min, envoyée par Lina, faite par quatre personnes sur six. */
+export const MEME = "88888888-8888-4888-8888-888888888888";
+export const fait = (id, name, sport) => ({ id, name, me: id === MOI, sport });
+export const meme = (changer = {}) => ({ id: MEME, min: 45, times: 5, seconds: 240, rest: 120, startsAt: jour(-1.2), endsAt: jour(1.8), me: "joined", mine: false, from: { id: LINA, name: "Lina Moreau", me: false }, done: 4, total: 6, iDid: null,
+  people: [fait(LINA, "Lina Moreau", "swimming"), fait(NOE, "Noé Petit", "cycling"), fait(SACHA, "Sacha Roux", "running")], sent: [], ...changer });
 export { membre, jour, LAC };
 
 /** Le serveur, dans la page. absent : les fonctions que ce serveur ne connaît pas encore. */
@@ -79,7 +84,12 @@ function serveur({ modele, absent, detail }) {
     titan_defis_v1: () => copie(m.defis),
     titan_defi_create_v1: ({ p }) => { m.defis.unshift({ ...copie(m.defiNeuf), format: p.format, weeks: p.weeks, target: p.format === "jours" ? p.days * p.weeks : null, trial: p.trial || null, members: [{ ...moi(), status: "joined", progress: 0 }, ...p.friends.map((id) => ({ id, name: m.amis.find((a) => a.id === id)?.name, me: false, status: "invited", progress: 0 }))] }); return copie(m.defis); },
     titan_defi_result_v1: ({ p_challenge, p }) => { const d = m.defis.find((x) => x.id === p_challenge), x = d.members.find((y) => y.me); x.day = new Date().toISOString().slice(0, 10); if (p.moves) x.moves = p.moves; x.minutes = p.showTime ? 61 : null; return copie(m.defis); },
-    titan_challenge_respond: ({ p_id, p_action }) => { const d = m.defis.find((x) => x.id === p_id); if (p_action === "join") { d.me = "joined"; d.members.find((x) => x.me).status = "joined"; } else m.defis = m.defis.filter((x) => x !== d); return true; },
+    // Comme le vrai serveur : une personne invitée lit la forme et qui l'envoie, rien d'autre.
+    titan_meme_seance_v1: () => copie(m.memes).map((d) => { if (d.me === "invited") for (const k of ["total", "done", "people", "iDid", "linked", "sent"]) delete d[k]; return d; }),
+    titan_meme_seance_create_v1: ({ p }) => { m.memes.unshift({ ...copie(m.memeNeuve), id: `99999999-9999-4999-8999-${String(m.memes.length).padStart(12, "0")}`, min: p.min, times: p.times, seconds: p.seconds, rest: !p.times ? 0 : p.seconds <= 120 ? 60 : p.seconds <= 240 ? 120 : 180, sent: p.friends.map((i) => m.amis.find((a) => a.id === i)) }); return copie(m.memes); },
+    titan_meme_seance_done_v1: ({ p_challenge, p_log }) => { const d = m.memes.find((x) => x.id === p_challenge), l = window.state.history.find((x) => x.id === p_log); if (!d || !l) erreur("LOG_NOT_ELIGIBLE");
+      if (!d.iDid) d.done++; d.iDid = l.sport; d.linked = true; d.people = [...d.people.filter((x) => !x.me), { ...moi(), sport: l.sport }]; return copie(m.memes); },
+    titan_challenge_respond: ({ p_id, p_action }) => { const e = m.memes.find((x) => x.id === p_id); if (e) { if (p_action === "join") { e.me = "joined"; e.total++; } else m.memes = m.memes.filter((x) => x !== e); return { status: p_action }; } const d = m.defis.find((x) => x.id === p_id); if (p_action === "join") { d.me = "joined"; d.members.find((x) => x.me).status = "joined"; } else m.defis = m.defis.filter((x) => x !== d); return true; },
     titan_routes_v1: () => copie(m.routes),
     titan_sport_profile_v1: ({ p_user } = {}) => (p_user ? m.profils[p_user] || null : m.profil),
     titan_sport_profile_save_v1: ({ p }) => { m.profil = p; m.regularite.list = p.regularity ? [{ id: "a", ...m.amis[0], me: false, days: 15 }, { ...moi(), days: m.regularite.mine.now }] : null; return m.profil; },
@@ -120,8 +130,8 @@ function serveur({ modele, absent, detail }) {
 /** Une page de la Communauté avec la Cordée commune. modele : ce qui change dans la situation de la maquette ; amis : ses relations. */
 export async function commune(chemin = "/social", { modele = {}, amis = TROIS_AMIS, absent = [], drapeaux = {}, changer = null, ...reste } = {}) {
   const neuf = ouvrage({ stones: 0, inscription: null, startsOn: cle(0), mine: { stones: 0, role: null, pausedUntil: null, week: 0 } });
-  const depart = { crew: cordee(), built: [bati()], invites: [], duo: null, outings: [sortie()], proposals: [], moments: partages(), parPage: 10, defis: [], routes: [], profil: null, profils: {}, saisons: 2, amis,
-    regularite: { mine: { now: 13, before: 11 }, list: null }, avis: { reponse: true, invitation: true, sortie: true, coach: true, ouvrage: true, perDay: 1, devices: 0 }, ouvrageNeuf: neuf, defiNeuf: defi(), cairn: null, cairnNeuf: { id: "88888888-8888-4888-8888-888888888889", alone: false, startsOn: cle(0), endsOn: cle(27), over: false, stones: 0, before: [], mine: null, people: [] },
+  const depart = { crew: cordee(), built: [bati()], invites: [], duo: null, outings: [sortie()], proposals: [], moments: partages(), parPage: 10, defis: [], memes: [], routes: [], profil: null, profils: {}, saisons: 2, amis,
+    regularite: { mine: { now: 13, before: 11 }, list: null }, avis: { reponse: true, invitation: true, sortie: true, coach: true, ouvrage: true, perDay: 1, devices: 0 }, ouvrageNeuf: neuf, defiNeuf: defi(), memeNeuve: meme({ mine: true, from: { id: MOI, name: "Camille", me: true }, startsAt: jour(0), endsAt: jour(3), done: 0, total: 1, people: [] }), cairn: null, cairnNeuf: { id: "88888888-8888-4888-8888-888888888889", alone: false, startsOn: cle(0), endsOn: cle(27), over: false, stones: 0, before: [], mine: null, people: [] },
     crewNeuve: cordee({ id: "c-neuve", count: 1, members: [cordee().members[0]], work: null, messages: [] }), crewInvitante: cordee({ owner: false }), ...modele };
   const f = await servi(chemin, {
     drapeaux: { "screens.cordee_commune": true, ...drapeaux }, donnees: { modele: depart, absent, detail: DETAIL }, serveur,

@@ -51,6 +51,7 @@
     ["screens.cordee_relay", [B], "Grande Cordée : relais de la Sentinelle."],
     ["screens.cordee_reprise", [B], "Grande Cordée : prendre et passer le relais. À ouvrir après screens.cordee_relay."],
     ["screens.cordee_suite", [S, A, B], "Grande Cordée : repartir ensemble après une cordée terminée."],
+    ["screens.crete_plan", [S, A], "Page d'un objectif daté : une montagne par semaine, faite des séances du coach ou du programme. Fermé, la courbe d'avant."],
     ["screens.digest", [S, A], "Nouvelles des amis depuis la dernière visite."],
     ["screens.duels", [S, A], "Inviter à un défi par un lien."],
     ["screens.factions", [S], "Les trois factions."],
@@ -62,6 +63,7 @@
     ["screens.hameau", [S, A], "Aventure : le hameau qui prend vie avec les jours actifs, ses habitants, et sa ligne sur l'Accueil. Ne dépend pas de screens.atlas."],
     ["screens.laboratoire", [S, A], "Laboratoire de performances : une question par analyse, compositions et bilan PDF."],
     ["screens.live", [S, A, B], "Séance en direct et Camp de base."],
+    ["screens.meme_seance", [S, A, B], "Communauté, Défis : la même séance, chacun son sport. À ouvrir après screens.cordee_commune."],
     ["screens.pantheon", [S], "Panthéon des Titans."],
     ["screens.personnage", [S, A], "Le personnage qui grandit avec les jours actifs : fin de séance, Profil et ligne de l'Accueil. Ne dépend pas de screens.atlas."],
     ["screens.ranking", [S, A], "Classement entre amis."],
@@ -69,6 +71,7 @@
     ["screens.seasons", [S, A], "Saisons de 28 jours."],
     ["screens.structure", [S, A], "Séances structurées : modèles, exercices et plusieurs sports dans une séance."],
     ["screens.traces", [S, A], "Garder le tracé d'un fichier de montre, et les pauses d'une sortie GPS. Sur le site, demande aussi screens.routes ou screens.gps."],
+    ["screens.trouvailles", [S, A], "Aventure : le carnet de quatre-vingts trouvailles et le compagnon qui grandit, leur ligne sur l'Accueil et leur scène de fin de séance."],
     ["screens.worldgoal", [S, A], "Objectif mondial."],
   ].map(([cle, ou, texte]) => ({ cle, ou, texte }));
 

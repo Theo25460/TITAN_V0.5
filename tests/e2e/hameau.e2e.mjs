@@ -403,8 +403,9 @@ test("une vraie séance, personnage et hameau ouverts : le personnage en grand, 
   assert.deepEqual(await page.evaluate(async () => { const v = await window.titanHameau(), id = window.state.user.id; return v.nouveau(id, v.lireEtat(id, window.TitanData.logs())); }), { genre: "stade", id: "tour" });
   await page.locator('[data-test="personnage"][open] [data-continuer]').click();
   await page.waitForURL(/aujourdhui/);
-  await page.locator('[data-hameau]').waitFor();
-  await page.locator('[data-personnage="ligne"]').waitFor();
+  // F25 : une seule ligne de jeu à l'Accueil, et la tour n'a pas encore été regardée.
+  await page.locator('[data-hameau="neuf"]').waitFor();
+  assert.equal(await page.locator('[data-partie="jeu"] > .lig').count(), 1);
   assert.equal((await memoire(page)).memoire.vu, 8);
 });
 

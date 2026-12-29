@@ -194,6 +194,8 @@ export function useCardSettings() {
 export function invalidateAfterSession(qc: ReturnType<typeof useQueryClient>, owner: string) {
   for (const k of [keys.logs(owner), keys.profile(owner), keys.adventure(owner), keys.atelier(owner), keys.social(owner), keys.journey(owner)]) qc.invalidateQueries({ queryKey: k });
   atlasApresSeance(owner);
+  // F18 : la séance que l'on vient de faire peut être celle d'un groupe (data/commune.ts).
+  qc.invalidateQueries({ queryKey: ["commune", owner, "memes"] });
   // Read again when the Aventure tab comes back in front, not now (data/periodicQuests.ts).
   qc.invalidateQueries({ queryKey: ["periodic-quests", owner], refetchType: "none" });
 }

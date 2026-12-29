@@ -24,6 +24,7 @@ import { useAtlasBilan, useAtlasOuvert } from "../../data/atlas";
 import { useAdventure, useAdventureAction, useLogs, usePrefs, useProfile } from "../../data/hooks";
 import { dedans, ideeAtlas } from "../atlas/jeu";
 import { useMomentHameau, type MomentHameau } from "../../data/hameauMoment";
+import { LigneTrouvaille, useMomentTrouvaille, type MomentTrouvaille } from "../trouvailles/fin";
 import { useLiveSettlement } from "../../data/live";
 import { usePersonnage } from "../../data/personnage";
 import { useQueue } from "../../data/queue";
@@ -131,6 +132,10 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
   const vie = useMomentHameau(comptee ? log : null, logs), tenu = useRef<MomentHameau | null>(null), [village, setVillage] = useState<MomentHameau | null>(null);
   tenu.current = comptee ? tenu.current ?? vie : null;
   const hameau = tenu.current;
+  // F25: what this session brings back, under the same conditions.
+  const rapporte = useMomentTrouvaille(comptee ? log : null, logs), tenue = useRef<MomentTrouvaille | null>(null), [gain, setGain] = useState<MomentTrouvaille | null>(null);
+  tenue.current = comptee ? tenue.current ?? rapporte : null;
+  const trouvaille = tenue.current;
   const record = useMemo(() => (log && status === "confirmed" ? beatenRecord(logs, log) : null), [logs, log, status]);
   // F7: a success is seen before it is read. Refused, deleted or corrected, the session keeps none: everything follows the journal.
   const { success, sentence, measures } = useMemo(() => {
@@ -247,10 +252,11 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
     busy.current = false;
     // One big scene per session, chosen in a fixed order (core/web/grande-scene.js); what is not shown already has its line here.
     if (celebrated.current || jouee.current) return leave();
-    const { grande } = GrandeScene.choisir({ sommet: !atlas && !!lit.current, personnage: !!personnage?.scene, hameau: !!hameau?.Scene });
+    const { grande } = GrandeScene.choisir({ sommet: !atlas && !!lit.current, personnage: !!personnage?.scene, trouvaille: !!trouvaille, hameau: !!hameau?.Scene });
     if (grande?.quoi === "sommet" && celebrate(true)) return;
     jouee.current = !!grande;
     if (grande?.quoi === "personnage" && personnage?.scene) { vuePersonnage?.retenir({ vue: true, etat: personnage.scene.etat }); setScene(personnage.scene); return; }
+    if (grande?.quoi === "trouvaille" && trouvaille) { trouvaille.vu(); setGain(trouvaille); return; }
     if (grande?.quoi === "hameau" && hameau) { hameau.vu?.(); setVillage(hameau); return; }
     leave();
   }
@@ -325,6 +331,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
                 {xp ? <ListRow visual={<Icon name="ascent" size={24} color={colors.tx} />} title={xp.title} note={xp.note || undefined} last={atlas ? !elan : !beacon} onPress={status === "pending" ? () => navigation.navigate("Pending") : undefined} testID="result-xp" /> : null}
                 {atlas ? elan ? <ListRow visual={<Icon name="compass" size={24} color={colors.tx} />} title={elan.title} note={elan.note} last onPress={() => navigation.navigate("Tabs", { screen: "Adventure" })} testID="result-atlas" /> : null
                   : beacon ? <ListRow visual={claim?.state === "lit" ? <Signe cle={`${claim.step.world}-${claim.step.number}`} /> : <Icon name="compass" size={24} color={colors.tx} />} title={beacon.title} note={beacon.note} last onPress={seeBeacon} testID="result-beacon" /> : null}
+                {trouvaille ? <LigneTrouvaille moment={trouvaille} /> : null}
                 {hameau ? <ListRow visual={<Icon name="home" size={24} color={colors.tx} />} title={hameau.ligne} detail={hameau.detail} last testID="result-hameau" /> : null}
                 {personnage && vuePersonnage ? <BlocPersonnage bilan={jouee.current && scene ? { genre: "gagne", etat: scene.etat, scene } : personnage} look={vuePersonnage.look} attente={vuePersonnage.attente} /> : null}
               </View>
@@ -346,6 +353,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
           <ListRow visual={<Icon name="group" size={24} color={colors.tx} />} title={t("entry.result.friends")} detail={t("entry.result.friendsDetail")} last onPress={async () => { setChoosing(false); if (await nommer()) void shareWithFriends(); }} testID="share-friends" />
         </LocalSheet>
         {scene && vuePersonnage ? <ScenePersonnage scene={scene} look={vuePersonnage.look} onClose={() => setScene(null)} onContinue={() => { setScene(null); leave(); }} /> : null}
+        {gain ? <gain.Scene onClose={() => setGain(null)} onContinue={() => { setGain(null); leave(); }} /> : null}
         {village?.Scene ? <village.Scene onClose={() => setVillage(null)} onContinue={() => { setVillage(null); leave(); }} /> : null}
         {celebrating ? <BeaconMoment beacon={celebrating.beacon} onClose={() => setCelebrating(null)} onContinue={() => { const { leaves } = celebrating; setCelebrating(null); if (leaves) leave(); }} /> : null}
       </View>

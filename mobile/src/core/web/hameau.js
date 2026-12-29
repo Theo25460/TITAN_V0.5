@@ -100,6 +100,11 @@
       habitants: HABITANTS.filter(la).map((h) => h.id), offerts: DECORS.filter((d) => d.stade <= stade).map((d) => d.id), village: ranger(o.village),
     };
   }
+  /** La part du chemin déjà faite entre cet état et le suivant, de 0 à 1 ; null quand rien n'est annoncé. */
+  function part(e) {
+    const avant = STADES[e.stade - 1].points;
+    return e.reste === null ? null : Math.max(0, (e.points - avant) / (STADES[e.stade].points - avant));
+  }
   /** La mémoire à garder : ce qui est acquis le reste. vu : la personne vient de voir le village tel qu'il est. */
   function retenir(memoire, e, { vu = false } = {}) {
     const m = lire(memoire), union = (a, b) => HABITANTS.map((h) => h.id).filter((id) => a.includes(id) || b.includes(id));
@@ -185,6 +190,6 @@
     return habitants.filter((id) => la[`${rang}-${id}`]).map((id) => ({ id, fichier: `${ambiance}-${rang}-${id}`, cadre: la[`${rang}-${id}`] })).sort((a, b) => pied(a.cadre) - pied(b.cadre));
   }
 
-  root.TitanHameau = { STADES, HABITANTS, GESTES, PLACES, DECORS, SAISONS, MOMENTS, NOM_MAX, POIDS_OUVRAGE, etat, retenir, apresScene, mouvement, accueil, parole, lumiere, couches, poses, presents, ranger, poser, accorder, nomPropre };
+  root.TitanHameau = { STADES, HABITANTS, GESTES, PLACES, DECORS, SAISONS, MOMENTS, NOM_MAX, POIDS_OUVRAGE, etat, part, retenir, apresScene, mouvement, accueil, parole, lumiere, couches, poses, presents, ranger, poser, accorder, nomPropre };
   if (typeof module !== "undefined") module.exports = root.TitanHameau;
 })(typeof window === "undefined" ? globalThis : window);
