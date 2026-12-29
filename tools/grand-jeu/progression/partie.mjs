@@ -12,6 +12,8 @@ const copie = (x) => JSON.parse(JSON.stringify(x));
 
 /** La brume et la rancune venaient d'une mauvaise défense choisie : il n'y a plus de choix, donc plus de brume ni de rancune. */
 export const PERMIS = Object.freeze(["arret", "pacte"]);
+/** Pendant un repos, on ne gagne rien, mais ce qui est déjà gagné se dépense : bâtir, réparer, s'habiller. */
+const DEPENSER = ["reparer", "finir", "acheter", "rendre"];
 
 export function nouvelle(o) {
   return { ...Eco.nouvelle({ tarif: REPARER, entraide: ENTRAIDE, permis: PERMIS, ...o }), progres: {
@@ -22,8 +24,12 @@ export function nouvelle(o) {
     dit: null, // le jour où la vague qui approche a été annoncée
     pieges: [], // les pièges posés pour elle
     abime: false, // une vague a-t-elle déjà abîmé quelque chose ?
-    arrets: [], // les arrêts du village : [{ du, au }], sans pièces entre les deux. au : null tant qu'il dure. La raison ne s'écrit nulle part
+    bouge: null, // le dernier jour payé où l'on a bougé
+    repos: [], // les repos du village : [{ le, du, au }]. le : l'appui. Sans pièces de du à la veille de au ; au : null tant qu'il dure. La raison ne s'écrit nulle part
     calme: null, // aucune vague avant ce jour
+    long: false, // le dernier repos a-t-il été long ? Alors une seule vague ensuite, sans rien rattraper
+    normale: null, // la date qu'aurait eue la vague attendue, si un repos l'a fait reculer : elle ne recule qu'une fois
+    suite: null, // la date normale de la vague d'avant, si elle avait reculé : la suivante se compte à partir d'elle
     pacte: null, // un pacte signé attend la fin de l'arrêt
     moments: {}, moment: null, // { habitant: moments vus }, et le jour du dernier vu : voir habitants.mjs
   } };
@@ -35,26 +41,34 @@ export const semainesActives = (s) => Object.values(s.comptes).filter((n) => n >
 /** Les étapes gagnées et pas encore posées. */
 export const etapesEnMain = (s) => Math.max(0, joursComptes(s) - s.progres.etapes);
 
-/** Ce jour-là ne donne aucune pièce, ni au village ni ailleurs dans TITAN (niveau, semaine tenue, pub) : le village est à l'arrêt. Le jour où l'on arrête compte encore, celui où les pièces reviennent aussi. */
-export const sansPieces = (s, jour) => s.progres.arrets.some((a) => jour > a.du && (!a.au || jour < a.au));
+/** Ce jour-là ne donne aucune pièce, ni au village ni ailleurs dans TITAN (niveau, semaine tenue, pub) : le village se repose. Le jour de l'appui compte encore si l'on avait déjà bougé ; celui du retour compte toujours. */
+export const sansPieces = (s, jour) => s.progres.repos.some((a) => jour >= a.du && (!a.au || jour < a.au));
 
 /** Le prix doux de la première attaque ne vaut que pour elle. Modifie l'état donné. */
 const tarif = (s) => { if (!s.degats?.sansSuite) s.tarif = [...REPARER]; return s; };
 
-/** Prévoit la vague suivante : une par semaine active, jamais deux la même semaine du calendrier. Modifie l'état donné. */
+/** Prévoit la vague suivante : une par semaine active, jamais deux la même semaine du calendrier. Modifie l'état donné.
+    Après une vague qui avait reculé, la suivante garde sa date normale : sinon, se reposer à chaque vague en ferait sauter une sur deux. */
 function guetter(s, jour) {
-  const a = s.attaque, p = s.progres, semaine = Object.keys(s.comptes).filter((k) => s.comptes[k] > 0).sort().at(-1);
-  if (s.pause || a.arrive || !semaine || semaine <= (p.semaine || "") || (!a.faites && s.avance < PREMIERE_ATTAQUE)) return;
-  let le = plus(jour, PREAVIS);
-  if (a.finie && le < plus(a.finie, SOUFFLE)) le = plus(a.finie, SOUFFLE);
-  if (a.finie && lundi(le) === lundi(a.finie)) le = plus(lundi(le), 7);
-  a.arrive = p.calme && le < p.calme ? p.calme : le;
-  p.semaine = semaine;
+  const a = s.attaque, p = s.progres, actives = Object.keys(s.comptes).filter((k) => s.comptes[k] > 0 && k > (p.semaine || "")).sort(), semaine = p.suite ? actives[0] : actives.at(-1);
+  if (s.pause || a.arrive || !semaine || (!a.faites && s.avance < PREMIERE_ATTAQUE)) return;
+  const d = p.suite || a.finie, apres = (le) => (d && le < plus(d, SOUFFLE) ? plus(d, SOUFFLE) : le), autre = (le) => (d && lundi(le) === lundi(d) ? plus(lundi(le), 7) : le);
+  let le = autre(apres(plus(jour, PREAVIS)));
+  const normale = p.suite && le > plus(d, 7) ? plus(d, 7) : le;
+  if (p.suite && le < plus(a.finie, REPORT)) le = plus(a.finie, REPORT);
+  const recule = p.calme && le < p.calme;
+  if (recule) le = p.calme;
+  a.arrive = le;
+  p.normale = recule && p.long ? le : le > normale ? normale : null;
+  p.suite = null;
+  p.semaine = recule && p.long && lundi(le) > semaine ? lundi(le) : semaine;
 }
 
 /** Relit le journal, comme l'économie, puis fait venir les habitants et prévoit la vague suivante. */
 export function avancer(etat, toutes, jour, tousPas = []) {
   const seances = toutes.filter((x) => !sansPieces(etat, x.jour)), pas = tousPas.filter((x) => !sansPieces(etat, x.jour)), { etat: s, evenements } = Eco.avancer(etat, seances, jour, pas), p = tarif(s).progres;
+  const bouges = Object.values(Atlas.semaines(seances, { ouvert: s.ouvert, aujourdhui: jour })).flat().sort();
+  p.bouge = bouges.at(-1) || null;
   // La tour et le rempart ne sont jamais à l'arrêt : une vague passée n'affaiblit pas la défense contre la suivante.
   if (["tour", "remparts"].includes(actif(s, "arret")?.id)) s.malus = null;
   // Ce que les habitants ont réparé se finit une seule fois, même après dix vagues : la dette ne monte pas.
@@ -72,7 +86,7 @@ export function avancer(etat, toutes, jour, tousPas = []) {
   guetter(s, jour);
   if (s.attaque.arrive && !s.pause) {
     // Une absence n'attire personne : la vague attend dans le brouillard, puis laisse deux jours au retour. Le jour même ne compte pas : on regarde la dernière fois d'avant.
-    const avant = Object.values(Atlas.semaines(seances, { ouvert: s.ouvert, aujourdhui: jour })).flat().filter((j) => j < jour).sort().at(-1);
+    const avant = [bouges.filter((j) => j < jour).at(-1), p.repos.at(-1)?.au].filter(Boolean).sort().at(-1); // un repos a déjà sa règle : il ne compte pas deux fois
     if (avant && jours(avant, jour) > ABSENCE && s.attaque.arrive < plus(jour, REPIT)) {
       s.attaque.arrive = plus(jour, REPIT);
       p.dit = null;
@@ -106,9 +120,8 @@ export function empeche(s, id, jour) {
   if (!Object.hasOwn(BATIMENTS, id)) return "INCONNU";
   const p = prochain(s, id);
   if (!p) return "FINI";
-  if (s.pause) return "PAUSE";
   if (s.degats?.ferme) return "ABIME";
-  if (s.attaque.arrive && s.attaque.arrive <= jour) return "ATTAQUE";
+  if (!s.pause && s.attaque.arrive && s.attaque.arrive <= jour) return "ATTAQUE"; // pendant un repos, la vague attend, et l'on peut bâtir
   if (!ouvert(s, id)) return "TROP_TOT";
   if (!etapesEnMain(s)) return "BOUGER";
   return s.pieces < p.prix ? "PIECES" : null;
@@ -143,32 +156,41 @@ export function agir(etat, action, o) {
   }
   if (action.v === "poser" || action.v === "retirer") return pieger(etat, action);
   if (action.v === "regarder") return regarder(etat, jour);
-  const r = Eco.agir(etat, action, o);
+  if (action.v === "pause" && !etat.pause && etat.attaque.arrive && etat.attaque.arrive <= jour) { // les ombres sont déjà là : cette vague se termine d'abord
+    const la = regarder(etat, jour), r = agir(la.etat, action, o);
+    return { etat: r.etat, evenements: [...la.evenements, ...r.evenements] };
+  }
+  const depense = etat.pause && DEPENSER.includes(action.v), r = Eco.agir(depense ? { ...etat, pause: null } : etat, action, o);
+  if (depense) r.etat.pause = etat.pause;
   tarif(r.etat);
-  if (action.v === "pause") arreter(r.etat, jour);
+  if (action.v === "pause") reposer(r.etat, jour);
   if (action.v === "reprendre") Object.assign(r.evenements[0], rouvrir(r.etat, etat, jour));
   return r;
 }
 
-/** Le village s'arrête : ni pièce, ni étape, ni vague, ni réparation qui avance, ni pacte qui s'use. Modifie l'état donné, comme rouvrir. */
-function arreter(s, jour) {
-  s.progres.arrets.push({ du: jour, au: null });
-  if (actif(s, "pacte")) { s.progres.pacte = s.malus; s.malus = null; }
+/** Le village se repose : ni pièce, ni vague, ni réparation qui avance, ni pacte qui s'use. Modifie l'état donné, comme rouvrir. */
+function reposer(s, jour) {
+  const p = s.progres;
+  p.repos.push({ le: jour, du: p.bouge === jour ? plus(jour, 1) : jour, au: null });
+  if (actif(s, "pacte")) { p.pacte = s.malus; s.malus = null; }
 }
-/** Rend ce qu'il faut dire : le jour où les pièces reviennent, et le premier jour où une vague peut venir. */
+/** Rend ce qu'il faut dire : le jour où les pièces reviennent, et le jour de la vague ou, si elle n'est pas encore prévue, le premier où elle peut venir. */
 function rouvrir(s, avant, jour) {
-  const p = s.progres, arret = p.arrets.at(-1), duree = jours(arret.du, jour), a = s.attaque;
+  const p = s.progres, r = p.repos.at(-1), duree = jours(r.le, jour), a = s.attaque;
   if (p.pacte) { s.malus = { ...p.pacte, fin: plus(p.pacte.fin, duree) }; p.pacte = null; }
-  if (!duree) { p.arrets.pop(); a.arrive = avant.attaque.arrive; return { pieces: jour }; } // le même jour : rien ne s'est passé
-  const tot = plus(arret.du, SANS_PIECES);
-  arret.au = jour > tot ? jour : tot;
-  p.calme = plus(arret.au, duree > LONG ? REPORT_LONG : REPORT);
-  if (a.arrive) {
-    if (a.arrive < p.calme) a.arrive = p.calme;
-    p.semaine = lundi(a.arrive); // la vague reportée est celle de la semaine où elle vient : jamais deux pour rattraper
-  }
+  a.arrive = avant.attaque.arrive; // l'économie laissait toujours deux jours
+  if (!duree) { p.repos.pop(); return { pieces: jour }; } // le même jour : rien ne s'est passé
+  const tot = plus(r.le, SANS_PIECES);
+  r.au = jour > tot ? jour : tot;
   p.dit = null;
-  return { pieces: arret.au, vague: p.calme };
+  const long = duree > LONG, calme = plus(r.au, long ? REPORT_LONG : REPORT);
+  if (!a.arrive) { p.calme = calme; p.long = long; return { pieces: r.au, vague: calme }; }
+  if (p.normale) { if (a.arrive < r.au) a.arrive = r.au; } // elle a déjà reculé une fois : elle est là dès que les pièces reviennent
+  else if (a.arrive < calme) {
+    p.normale = long ? calme : a.arrive; a.arrive = calme;
+    if (long) p.semaine = lundi(calme); // après un long repos, une seule vague : celle de la semaine où elle vient
+  }
+  return { pieces: r.au, vague: a.arrive };
 }
 
 /** Un piège, pour la vague annoncée. Posé, il peut se reprendre jusqu'à ce qu'on la regarde, et il est rendu à son prix. */
@@ -202,7 +224,7 @@ function regarder(etat, jour) {
   // Les lanternes de la caravane ne brûlent que si elles servent.
   if (offert) s.caravane.renseigne = false;
   s.attaque = { faites: a.faites + 1, depuis: s.avance, arrive: null, finie: jour };
-  Object.assign(p, { dit: null, pieges: [] });
+  Object.assign(p, { dit: null, pieges: [], suite: p.normale, normale: null });
   s.dernier = null;
   if (!s.connus.includes(id)) s.connus.push(id);
   if (actif(s, "pacte")) s.malus.vues = (s.malus.vues || 0) + 1;

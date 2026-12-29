@@ -58,13 +58,17 @@ Rien à choisir. Les ombres sortent du brouillard, les habitants vont au refuge,
 5. Payer : `{ v: "reparer" }`, ou `{ v: "reparer", id }`. Laisser faire : ne rien appeler.
 6. Avant de bâtir : `fragile(s, id)` prévient si les vagues ordinaires passeront. `null` : rien à dire.
 
-## L'arrêt : pause ou blessure
+## Le repos : pause ou blessure
 
 Les deux boutons font le même geste, `{ v: "pause" }` puis `{ v: "reprendre" }`. **Ne pas enregistrer la raison** : c'est une donnée de santé, et le village n'en a pas besoin.
 
-- Avant l'appui, montrer `avantArret()` en entier. Se raviser le jour même n'a aucun effet.
+- Avant l'appui, montrer `avantArret()` en entier. Se raviser le jour même n'a aucun effet. Relire le journal avant l'appui : une séance déjà faite ce jour-là reste payée.
+- Si les ombres sont déjà là, `pause` joue d'abord cette vague : ses `evenements` contiennent alors `regarder`, puis `pause`.
+- Pendant le repos : `batir`, `reparer`, `finir`, `acheter` et `rendre` marchent, avec les pièces déjà gagnées. Les autres gestes sont refusés avec `PAUSE`.
 - `sansPieces(s, jour)` : ce jour-là, **TITAN ne donne aucune pièce non plus** (niveau, semaine tenue, pub ou don de TITAN+), et rien ne se rattrape. Les séances comptent toujours dans les statistiques.
-- `reprendre` rend `pieces` (le jour où elles reviennent) et `vague` (aucune avant ce jour). Phrase : `rouvert(e, jour)`. Relire le journal juste après, pour payer la séance du jour.
+- `reprendre` rend `pieces` (le jour où elles reviennent) et `vague` (sa date, ou le premier jour où elle peut venir). Phrase : `rouvert(e, jour)`. Relire le journal juste après, pour payer la séance du jour.
+
+`temoins.json` : quatre parties entières, geste par geste, avec leur résultat attendu, pour comparer un autre moteur. `rejouer` de `temoins.mjs` montre comment les lire.
 
 Les autres gestes sont ceux de l'économie : `accepter`, `refuser`, `partir`, `choisir`, `finir`, `acheter`, `rendre`, `lever`, `pactiser`, `pause`, `reprendre`.
 

@@ -73,7 +73,8 @@ export const RENSEIGNEMENT = "Un renseignement : la route de la prochaine vague.
 
 /* ---------------------------------------------------------------- l'arrêt : pause ou blessure */
 /** Avant l'appui, toujours en entier : ce qui s'arrête, et pour combien de temps. */
-export const avantArret = () => `Le village s’arrête avec toi. Aucune ombre ne vient, et rien ne se perd. Les pièces s’arrêtent aussi, ${SANS_PIECES} jours au moins. Pour quelques jours de repos, pas besoin d’appuyer.`;
+export const avantArret = () => `Le village se repose avec toi. Aucune ombre ne vient, et rien ne se perd. Aucune pièce ne rentre non plus, pendant ${SANS_PIECES} jours au moins. Celles que tu as se dépensent toujours.`;
 export const arrete = () => "Le village t’attend. Prends le temps qu’il faut.";
-/** Au retour. e : l'événement de « reprendre ». jour : aujourd'hui. */
-export const rouvert = (e, jour) => (e.vague ? `Le village reprend. ${e.pieces > jour ? `Les pièces reviennent le ${date(e.pieces)}. ` : ""}Aucune ombre avant le ${date(e.vague)}.` : "Le village reprend. Rien n’a changé.");
+/** Au retour. e : l'événement de « reprendre ». jour : aujourd'hui. Une vague qui a déjà reculé une fois attend dans le brouillard. */
+export const rouvert = (e, jour) => (!e.vague ? "Le village reprend. Rien n’a changé."
+  : `Le village reprend. ${e.pieces > jour ? `Les pièces reviennent le ${date(e.pieces)}. ` : ""}${e.vague > jour ? `Aucune ombre avant le ${date(e.vague)}.` : "Les ombres attendaient dans le brouillard. Elles sont là."}`);

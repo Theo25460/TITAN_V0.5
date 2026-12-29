@@ -29,6 +29,8 @@ Le code de référence est dans `tools/grand-jeu/economie/`. En cas de doute, c'
 
 ## Bâtir
 
+**Prix remplacés le 29/12/2026** pour les niveaux 2 et 3 : 30 % de plus, dans `progression.md`, B1. Ce tableau reste celui de `economie/`.
+
 Un travail par semaine, une semaine où l'on a bougé. Fini tout de suite, annulable le jour même. Le niveau 2 s'ouvre après 5 travaux, le niveau 3 après 14.
 
 | Bâtiment | Niveau 1 | Niveau 2 | Niveau 3 | Effet |

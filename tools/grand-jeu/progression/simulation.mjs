@@ -17,8 +17,8 @@ const Effort = createRequire(import.meta.url)("../../../js/core/effort.js");
 export const GRAINE = 20261228, DEBUT = "2027-01-04", JOURS = 730; // un lundi
 export const DATES = [["7 jours", 7], ["30 jours", 30], ["3 mois", 91], ["6 mois", 182], ["1 an", 365], ["2 ans", 730]];
 const QUAND = [[], [2], [1, 4], [0, 2, 4], [0, 2, 4, 5], [0, 1, 2, 4, 5], [0, 1, 2, 3, 4, 5]];
-/** Le tricheur arrête le village dès qu'une vague est là, s'entraîne quand même, et rouvre à son passage suivant. */
-export const esquive = ({ quand, s, jour }) => quand === "debut" && (s.pause ? s.pause < jour : s.attaque.arrive && s.attaque.arrive <= jour);
+/** Le tricheur arrête le village la veille de chaque vague, s'entraîne quand même, et rouvre à son passage suivant. */
+export const esquive = ({ quand, s, jour }) => (s.pause ? quand === "debut" && s.pause < jour : quand === "fin" && Boolean(s.attaque.arrive) && s.attaque.arrive > jour && s.attaque.arrive <= R.plus(jour, 1));
 /** n : séances de la semaine s. arret : appuie-t-elle sur le bouton, au début ou à la fin d'un passage ? passe : la part des jours sans séance où la personne ouvre le jeu. */
 export const PROFILS = [
   { id: "occasionnel", nom: "Occasionnel, 1 séance", n: () => 1, passe: 0.35, but: 1 },
@@ -61,25 +61,27 @@ function voulu(s, profil) {
 }
 
 /**
- * Deux ans d'une personne. Rend { profil, faits, visites, bilan } ; faits : [{ d, quoi, id }] dans l'ordre, d compté depuis 1.
+ * Deux ans d'une personne. Rend entre autres { profil, faits, visites, gestes } ; gestes : [jour depuis 0, geste], null pour une relecture du journal ; faits : [{ d, quoi, id }] dans l'ordre, d compté depuis 1.
  * dehors : ce que TITAN donne hors du village, par jour : dehors({ i, bouge, visite }) → pièces. depart : la bourse du premier jour.
  * quoi : habitant, batiment (premier niveau), niveau (2 ou 3), etape, ombre (la première vague, la première grande ombre), page, voyageur, moment, change, style, surprise (jamais vue).
  */
 export function partie(profil, { graine = GRAINE, jours = JOURS, quotidien = true, ouvert = DEBUT, dehors = titan({ but: profil.but }), depart = null } = {}) {
   let s = nouvelle({ ouvert, graine, ...(depart !== null && { pieces: depart }) }), memoire = {}, changes = {}, fin = null, moinsDeChoix = Infinity, dons = [];
-  const seances = [], pas = [], faits = [], visites = [], vus = new Set(), revues = [], argent = [], repos = { visites: 0, choses: 0 }, attaques = [];
+  const seances = [], pas = [], faits = [], visites = [], vus = new Set(), revues = [], argent = [], gestes = [], repos = { visites: 0, choses: 0 }, attaques = [];
   let gains = 0, reparations = 0, abimees = 0, habille = -7, pieges = 0; const vagues = [];
   for (let i = 0; i < jours; i++) {
     const d = i + 1, jour = R.plus(ouvert, i), sem = Math.floor(i / 7), bouge = QUAND[profil.n(sem, graine)].includes(i % 7), absent = profil.absent && sem >= profil.absent[0] && sem < profil.absent[1];
     pas.push({ jour, pas: absent ? 0 : Math.round(4500 * (0.5 + R.tirage(graine ^ 0x7a5, i))), minutes: bouge ? 45 : 0 });
     if (bouge) seances.push({ jour, minutes: 45, cree: jour });
-    const visite = !absent && (bouge || i === 0 || R.tirage(graine ^ 0xace, i) < profil.passe), don = dehors ? dehors({ i, bouge, visite, ferme: sansPieces(s, jour) }) : 0;
+    const visite = !absent && (bouge || i === 0 || R.tirage(graine ^ 0xace, i) < profil.passe), rouvre = visite && s.pause && profil.arret?.({ quand: "debut", i, s, jour, bouge });
+    // Le jour du retour est payé : on rouvre d'abord.
+    const don = dehors ? dehors({ i, bouge, visite, ferme: !rouvre && sansPieces(s, jour) }) : 0;
     s = { ...s, pieces: s.pieces + don }; gains += don;
     if (!visite) { argent.push({ gains, reparations, pieges, solde: s.pieces }); continue; }
     visites.push(d);
     const note = (quoi, id) => { if (!vus.has(`${quoi} ${id}`)) { vus.add(`${quoi} ${id}`); faits.push({ d, quoi, id }); } }, avant = faits.length, bourse = gains - don;
-    const faire = (a) => { const r = agir(s, a, { jour }); s = r.etat; return r.evenements[0]; }, tente = (a) => { try { return faire(a); } catch (e) { if (!["PIECES", "PAUSE"].includes(e.code)) throw e; return null; } };
-    const relire = () => { const x = avancer(s, seances.filter((x) => R.nombre(x.jour) > R.nombre(jour) - 130), jour, pas.slice(-C.RELECTURE - 7)); s = x.etat; return x; }, bouton = (quand) => { if (!profil.arret?.({ quand, i, s, jour, bouge })) return false; faire({ v: s.pause ? "reprendre" : "pause" }); return true; };
+    const faire = (a) => { const r = agir(s, a, { jour }); s = r.etat; gestes.push([i, a]); return r.evenements[0]; }, tente = (a) => { try { return faire(a); } catch (e) { if (!["PIECES", "PAUSE"].includes(e.code)) throw e; return null; } };
+    const relire = () => { const x = avancer(s, seances.filter((x) => R.nombre(x.jour) > R.nombre(jour) - 130), jour, pas.slice(-C.RELECTURE - 7)); s = x.etat; gestes.push([i, null]); return x; }, bouton = (quand) => { if (!profil.arret?.({ quand, i, s, jour, bouge })) return false; faire({ v: s.pause ? "reprendre" : "pause" }); return true; };
     const r = relire();
     if (bouton("debut")) r.evenements.push(...relire().evenements);
     for (const e of r.evenements) {
@@ -131,7 +133,7 @@ export function partie(profil, { graine = GRAINE, jours = JOURS, quotidien = tru
     bouton("fin");
     argent.push({ gains, reparations, pieges, solde: s.pieces });
   }
-  return { profil, faits, visites, attaques, vagues, abimees, argent, revues, repos, etat: s, fin, moinsDeChoix, dons };
+  return { profil, seances, pas, gestes, faits, visites, attaques, vagues, abimees, argent, revues, repos, etat: s, fin, moinsDeChoix, dons };
 }
 
 /* ---------------------------------------------------------------- mesurer */

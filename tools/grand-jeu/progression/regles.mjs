@@ -9,8 +9,9 @@ export const ETAPES_PETIT = 2;
 
 /** Les trois petits bâtiments : un seul niveau. Ils font vivre le village ; ils ne changent ni les pièces, ni les attaques. */
 export const PETITS = Object.freeze({ four: { prix: [320] }, moulin: { prix: [420] }, scene: { prix: [520] } });
-/** Les prix des huit grands ne bougent pas. */
-export const BATIMENTS = Object.freeze({ ...Object.fromEntries(Object.entries(HUIT).map(([id, b]) => [id, { prix: b.prix }])), ...PETITS });
+/** Les huit grands : le niveau 1 garde son prix ; les niveaux 2 et 3 coûtent 30 % de plus, à la dizaine (accord de Théo, 29/12/2026), pour que tout bâtir demande plus d'un an. */
+export const HAUSSE = 1.3;
+export const BATIMENTS = Object.freeze({ ...Object.fromEntries(Object.entries(HUIT).map(([id, b]) => [id, { prix: b.prix.map((x, i) => (i ? Math.round((x * HAUSSE) / 10) * 10 : x)) }])), ...PETITS });
 export const NIVEAUX_TOTAL = Object.values(BATIMENTS).reduce((t, b) => t + b.prix.length, 0);
 export const PRIX_TOTAL = Object.values(BATIMENTS).flatMap((b) => b.prix).reduce((a, b) => a + b, 0);
 
@@ -59,10 +60,12 @@ export const ENTRAIDE = [1, 1, 1, 1];
 export const DETTE = 1 / PLUS_TARD;
 /** La première vague qui abîme : une seule chose, à ce prix au plus. Laissée aux habitants, elle est remise à neuf sans rien à payer plus tard. */
 export const PREMIERE = 80;
-/** L'arrêt du village : le bouton « pause » et le bouton « blessure » font la même chose, et le village ne sait pas lequel. Tout s'arrête ensemble, les pièces comme les vagues.
-    SANS_PIECES : jours sans pièces au moins, même si l'on rouvre plus tôt. À sept jours, une séance suivie d'un arrêt, chaque semaine, évitait toutes les vagues sans rien perdre.
-    La vague annoncée est reportée, une seule : tant de jours au moins après le retour des pièces, davantage après un arrêt de plus de LONG jours. */
-export const SANS_PIECES = 14, REPORT = 3, LONG = 14, REPORT_LONG = 7;
+/** Le repos du village : le bouton « pause » et le bouton « blessure » font la même chose, et le village ne sait pas lequel. Ni vague, ni pièce ; les pièces déjà gagnées se dépensent.
+    SANS_PIECES : les pièces reviennent le jour du retour, mais jamais moins de cinq jours après l'appui. Avec moins, se reposer entre deux séances ne coûtait rien et faisait gagner jusqu'à
+    deux semaines sur soixante-quinze. Un vrai repos de cinq jours ou plus n'en voit rien.
+    La vague attendue recule une fois : tant de jours au moins après le retour des pièces, davantage après un repos de plus de LONG jours. */
+export const SANS_PIECES = 5, REPORT = 3, LONG = 14, REPORT_LONG = 7;
+
 /* ---------------------------------------------------------------- les habitants */
 /** Quand chacun arrive. jours : jours où l'on a bougé. semaine : la énième semaine où l'on a bougé. Les deux : la première des deux conditions remplie. avec : arrive le même jour. */
 export const ARRIVEES = Object.freeze([
