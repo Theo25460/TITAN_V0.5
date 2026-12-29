@@ -46,8 +46,12 @@ ALLURE = dict(joueur=dict(ecart=.080, bras=20, roulis=2.6, rebond=.018, dos=5, o
               lison=dict(ecart=.085, bras=17, roulis=5.0, rebond=.016, dos=2, ouvre=11, coude=30, dehors=.11), sacha=dict(ecart=.060, bras=27, roulis=3.0, rebond=.030, dos=4, ouvre=5, coude=16),
               joren=dict(ecart=.110, bras=14, roulis=3.8, rebond=.014, dos=6, ouvre=14, coude=18),
               marthe=dict(ecart=.095, bras=21, roulis=2.6, rebond=.020, dos=4, ouvre=9, coude=20),
-              gil=dict(ecart=.080, bras=15, roulis=2.2, rebond=.014, dos=6, ouvre=9, coude=18), anselme=dict(ecart=.090, bras=11, roulis=3.4, rebond=.012, dos=12, ouvre=14, coude=26))
-TAILLE = dict(joueur=1.81, isaure=1.66, tomaz=1.75, odile=1.63, lison=1.60, sacha=1.66, joren=1.74, marthe=1.74, gil=1.80, anselme=1.66)      # la hauteur de chacun dans le jeu, coiffe comprise
+              gil=dict(ecart=.080, bras=15, roulis=2.2, rebond=.014, dos=6, ouvre=9, coude=18), anselme=dict(ecart=.090, bras=11, roulis=3.4, rebond=.012, dos=12, ouvre=14, coude=26),
+              ruben=dict(ecart=.075, bras=18, roulis=2.0, rebond=.016, dos=2, ouvre=10, coude=16), zelie=dict(ecart=.060, bras=17, roulis=3.6, rebond=.016, dos=4, ouvre=7, coude=24, dehors=.10),
+              basile=dict(ecart=.125, bras=16, roulis=5.2, rebond=.014, dos=-1, ouvre=17, coude=30, dehors=.10), thais=dict(ecart=.100, bras=24, roulis=2.6, rebond=.020, dos=5, ouvre=10, coude=26, dehors=.05),
+              cyprien=dict(ecart=.070, bras=13, roulis=2.4, rebond=.012, dos=7, ouvre=12, coude=22), maia=dict(ecart=.050, bras=25, roulis=4.4, rebond=.030, dos=2, ouvre=6, coude=18, dehors=.08),
+              nine=dict(ecart=.050, bras=26, roulis=3.0, rebond=.030, dos=1, ouvre=4, coude=22, dehors=.08, pas=.74))
+TAILLE = dict(joueur=1.81, isaure=1.66, tomaz=1.75, odile=1.63, lison=1.60, sacha=1.66, joren=1.74, marthe=1.74, gil=1.80, anselme=1.66, ruben=1.87, zelie=1.70, basile=1.76, thais=1.75, cyprien=1.80, maia=1.58, nine=1.23)      # la hauteur de chacun dans le jeu, coiffe comprise
 REPOS = np.array(((14, 16, 10), (15, 20, 11), (24, 29, 16), (32, 36, 19), (37, 38, 20.)))      # une main qui pend se referme du petit doigt vers l'index
 POING = np.array(((18, 20, 16), (58, 72, 40), (62, 76, 42), (64, 78, 42), (66, 76, 42.)))
 LIBRE = np.array(((6, 8, 6), (4, 11, 6), (11, 20, 11), (19, 29, 15), (26, 33, 17.)))
@@ -147,7 +151,7 @@ class Pied:
 def foulee(c, t, al, genre):
     """Marcher ou courir : le bassin porté par la jambe d'appui, les épaules qui tournent à l'inverse, les bras qui suivent avec un léger retard."""
     court = genre == 'courir'
-    pas = PAS[genre] / getattr(c, 'ech', 1.)                                    # le pas du jeu, à la taille de la personne
+    pas = PAS[genre] * al.get('pas', 1.) / getattr(c, 'ech', 1.)                               # le pas du jeu, à la taille de la personne
     if court:
         appui, avant, talon, leve, haut = .36, .34, 6, 58, .235
     else:
@@ -368,9 +372,10 @@ def modeles():
         G.aplomb = lambda c, bras=.19, tourne=8: droit(c, max(.20, bras * .8))
         G.cousu = V.cousu
         G.finir = lambda s, n: pris.update(s=s)
-        getattr(G, nom)()
+        import gens_neufs
+        getattr(G if hasattr(G, nom) else gens_neufs, nom)()
         if getattr(pris['s'], 'gil', None) not in (None, pris['s'].che):
-            I.sans_lambeaux(pris['s'].gil)
+            I.sans_lambeaux(pris['s'].gil, .45 if nom != 'ruben' else 1.2)
         if nom in ('tomaz', 'joren'):
             rentrer_chemise(pris['s'])
         if nom == 'joren':
@@ -526,17 +531,10 @@ def coudre(nom):
         if vide.all():
             continue
         if o in (getattr(s, 'che', None), getattr(s, 'gil', None)):            # sous l'aisselle, le tronc du vêtement ne suit jamais la main qui pend à côté
-            from scipy.sparse import coo_matrix
-            from scipy.sparse.csgraph import connected_components
-            E = np.array([e.vertices[:] for e in o.data.edges])
-            sous = V[:, 2] < c.T['upperarm01.R'][2] - .15
-            E = E[sous[E].all(1)]
-            _, lot = connected_components(coo_matrix((np.ones(len(E)), (E[:, 0], E[:, 1])), (len(V), len(V))), False)
-            for q in np.unique(lot[sous]):
-                k = lot == q
-                if k.sum() > 40 and np.abs(np.median(V[k, 0])) < .06 and np.ptp(V[k, 0]) > .2:
-                    W[np.ix_(k, bras)] = 0
-                    W[k & (W.sum(1) < 1e-4), rang['spine04']] = 1
+            from gens import en_bas
+            t_ = en_bas(s, o)[0]
+            W[np.ix_(t_, bras)] = 0
+            W[t_ & (W.sum(1) < 1e-4), rang['spine04']] = 1
         refs[o.name] = (cKDTree(V), W / np.maximum(W.sum(1, keepdims=True), 1e-9))
     cou = c.T['neck01'][2]
     D, noms = {}, []

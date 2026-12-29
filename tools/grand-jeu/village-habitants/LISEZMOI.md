@@ -1,12 +1,12 @@
 # Habitants du village vu de haut
 
-Isaure, Joren, Marthe, Lison, Tomaz, Odile, Sacha, Gil et Anselme, au format demandé par la session du jeu (29/12/2026). Aperçus : `apercu/quatre.webp`, `apercu/cinq.webp`, `apercu/neuf-telephone.webp`.
+Seize personnes : Isaure, Joren, Marthe, Lison, Tomaz, Odile, Sacha, Gil, Anselme, puis Ruben, Zélie, Basile, Thaïs, Cyprien, Maïa et Nine, au format demandé par la session du jeu (29/12/2026). Aperçus : `apercu/quatre.webp`, `apercu/cinq.webp`, `apercu/neuf-telephone.webp`, `apercu/seize.webp`, `apercu/nouveaux-telephone.webp`, `apercu/metiers.webp`.
 
-- `<nom>.glb` : un seul maillage, 4 114 à 4 746 triangles, une matière, 28 os (`root hips spine chest neck head`, puis épaules, bras, jambes), 4 poids au plus. En mètres, pieds à l'origine, face à +Z, sans compression.
+- `<nom>.glb` : un seul maillage, 3 725 à 4 985 triangles, une matière, 28 os (`root hips spine chest neck head`, puis épaules, bras, jambes), 4 poids au plus. En mètres, pieds à l'origine, face à +Z, sans compression.
 - `<nom>.png` : 512 x 512, sRGB, couleur seule ; plis et creux déjà peints.
-- Nœuds vides : `prise_R`, `prise_L` au creux des mains ; `manche_R` chez Isaure, Marthe, Odile, Gil et Anselme, dont l'axe y suit un long manche ; `epaule_R` chez Tomaz ; `poitrine` chez Anselme.
-- 23 gestes à 20 images/s, en boucle, sur place : les 21 du jeu, puis `outil` (3,6 s) et `outil_marche` (1,0 s), où chacun tient l'outil qui le fait reconnaître.
-- `outils.mjs` : les outils, pour la classe `Forme` de `village/jeu/outils.mjs`, et `PORTE`, le tableau ci-dessous en données.
+- Nœuds vides : `prise_R`, `prise_L` au creux des mains ; `manche_R` chez Isaure, Marthe, Odile, Gil, Anselme et les sept nouveaux, `manche_L` et `luth` chez les nouveaux qui s'en servent, dont l'axe y suit un long manche ; `epaule_R` chez Tomaz et Cyprien ; `poitrine` chez Anselme.
+- 25 gestes communs à 20 images/s, en boucle, sur place : les 21 du jeu, puis `outil` (3,6 s) et `outil_marche` (1,0 s), où chacun tient l'outil qui le fait reconnaître, puis `ciel` et `ciel_assis` (5 s). Les sept nouveaux ont en plus leurs gestes à eux, plus bas.
+- `outils.mjs` : les outils, pour la classe `Forme` de `village/jeu/outils.mjs`, `PORTE` (ce que chacun tient), `OUVRAGE` (ce qu'il travaille) et `CONTACT` (quand et où l'outil touche).
 
 | Qui | `outil` | `outil_marche` | Où |
 |---|---|---|---|
@@ -19,6 +19,39 @@ Isaure, Joren, Marthe, Lison, Tomaz, Odile, Sacha, Gil et Anselme, au format dem
 | Sacha | lanterne | pareil | `prise_R`, à la verticale |
 | Gil | rame | rame_epaule | `manche_R` |
 | Anselme | canne_appui, cahier | pareil | `manche_R`, `poitrine` |
+| Ruben | perche | pareil | `manche_R` |
+| Zélie | panier_herbes | pareil | `prise_L`, à la verticale |
+| Basile | plateau | pareil | `prise_L` |
+| Thaïs | masse, pince | pareil | `manche_R`, `manche_L` |
+| Cyprien | rouleaux | pareil | `epaule_R` |
+| Maïa | luth | pareil | `luth` |
+| Nine | poupee | pareil | `prise_L`, à la verticale |
+
+## Le salut au joueur
+
+`ciel` part de la première image de `debout` et y revient, `ciel_assis` de même avec `assis`. La tête se lève, la main gauche salue, la droite reste libre de son geste. Ils durent 5 s et se jouent une fois : finir le geste en cours, revenir à `debout` ou `assis`, puis jouer `ciel`.
+
+## Les sept nouveaux et leurs métiers
+
+| Qui | Gestes à eux |
+|---|---|
+| Ruben, guetteur | `cor`, `longue_vue`, `chauffer` (brasero), `entailler` (poteau) |
+| Zélie, guérisseuse | `piler`, `verser` (table), `cueillir` (massif), `bander` |
+| Basile, aubergiste | `tonneau`, `remuer` (marmite), `essuyer`, `trancher` (table) |
+| Thaïs, forgeronne | `forger` (enclume), `tremper` (cuve), `limer` (étau), `attiser` (foyer) |
+| Cyprien, marchand d'étoffes | `peser`, `auner`, `compter` (étal), `deplier` |
+| Maïa, musicienne | `luth_assis`, `flute`, `tambour`, `accorder` |
+| Nine, sept ans | `papillon`, `sauter` (flaque), `cloche_pied` (dalles), `palets`, `fleurs`, `imiter`, `ecouter` (sur le banc), `caresser` (renard) |
+
+- Un geste présent dans `OUVRAGE` ne se joue jamais sans son objet, posé aux pieds de la personne et tourné comme elle : sinon il se fait dans le vide.
+- `CONTACT` donne l'instant et le lieu du contact, en mètres, dans le même repère : l'étincelle, le son ou la gerbe d'eau partent de là.
+- `caresser` demande un renard couché en travers, à 42 cm devant elle, dos à 33 cm du sol. Sans renard, ne pas le jouer.
+- `papillon` et `imiter` se jouent en avançant : `papillon` à la vitesse de `course`, `imiter` à celle de `marche`. Le papillon est à faire battre et voleter.
+- Nine a la vraie silhouette d'une enfant : 1,23 m, tête plus grande, jambes plus courtes. Ses pas sont plus courts et plus rapprochés, sa vitesse est la même que celle des autres : 1,36 m/s en `marche`. Assise, ses pieds ne touchent pas le sol.
+- Pendant l'attaque, Nine court à l'abri la première, avec un adulte (`course`) ; rien ne la touche.
+- Poids : un nouvel habitant pèse environ un tiers de plus qu'un ancien (0,86 à 1,01 Mo avant compression). À charger après le départ.
+
+Refaire une personne : `gens_cousus.py coudre <nom>` (dans `tools/grand-jeu/jouable/rendu`), puis `habitants_village.py cuire <nom>` et `gestes <nom>`. Corps et habits dans `gens_neufs.py`, gestes dans `gestes_metiers.py`.
 
 Le bâton d'Isaure, celui d'Odile et la canne d'Anselme se plantent avec le pied gauche : le bout ne glisse pas à 1,34 m/s. À l'arrêt, il ne bouge pas.
 

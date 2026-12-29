@@ -44,8 +44,8 @@ def repere(d, n):
     return np.c_[d, n, np.cross(d, n)]
 
 
-def charger(age="young", sexe="female", muscle=.5, poids=.5, origines=None, vieux=0., taille=.5, plus=()):
-    """muscle, poids, taille : de 0 à 1, 0,5 au milieu. vieux : part des formes âgées. origines : {"african": .5, …}. plus : autres cibles."""
+def charger(age="young", sexe="female", muscle=.5, poids=.5, origines=None, vieux=0., taille=.5, plus=(), ages=None, ech=1.):
+    """muscle, poids, taille : de 0 à 1, 0,5 au milieu. vieux : part des formes âgées. origines : {"african": .5, …}. plus : autres cibles. ages : un autre partage que jeune et âgé, par exemple {"baby": .3, "child": .7}. ech : un enfant se coud à la taille d'un adulte, puis reprend la sienne."""
     V = []; F = []; G = []; UV = []; FT = []; grp = {}; g = ""
     for l in open(MH + "3dobjs/base.obj"):
         if l[:2] == "v ": V.append([float(x) for x in l.split()[1:4]])
@@ -64,7 +64,7 @@ def charger(age="young", sexe="female", muscle=.5, poids=.5, origines=None, vieu
             i, x, y, z = l.split(); V[int(i)] += w * np.array([float(x), float(y), float(z)])
         return True
     o = origines or {"caucasian": 1.}; t = sum(o.values())
-    ages = {"young": 1 - vieux, "old": vieux}
+    ages = ages or {"young": 1 - vieux, "old": vieux}
     def trio(v, noms): return {noms[0]: max(0, 1 - 2 * v), noms[1]: 1 - abs(2 * v - 1), noms[2]: max(0, 2 * v - 1)}
     M = trio(muscle, ("minmuscle", "averagemuscle", "maxmuscle")); P = trio(poids, ("minweight", "averageweight", "maxweight"))
     for a, wa in ages.items():
@@ -76,7 +76,7 @@ def charger(age="young", sexe="female", muscle=.5, poids=.5, origines=None, vieu
                 pose_cible(f"macrodetails/proportions/{sexe}-{a}-{m}-{p}-idealproportions", wa * wm * wp * .5)
     for nom, w in plus:
         if not pose_cible(nom, w): raise SystemExit("cible absente : " + nom)
-    V = np.c_[V[:, 0], -V[:, 2], V[:, 1]] * .1
+    V = np.c_[V[:, 0], -V[:, 2], V[:, 1]] * .1 * ech
     V[:, 2] -= V[list(grp["body"]), 2].min()
     return Corps(V, F, G, {k: np.array(sorted(v)) for k, v in grp.items()}, np.array(UV), FT)
 

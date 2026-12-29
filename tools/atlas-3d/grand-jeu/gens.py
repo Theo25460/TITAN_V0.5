@@ -379,13 +379,32 @@ def en_bas(s, o):
     """Sous l'aisselle, une chemise est faite de trois morceaux : le tronc, et les deux manches."""
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import connected_components
+    from scipy.spatial import cKDTree
     V = np.array([v.co[:] for v in o.data.vertices])
     E = np.array([e.vertices[:] for e in o.data.edges])
-    sous = V[:, 2] < s.c.T['upperarm01.R'][2] - .15
-    E = E[sous[E].all(1)]
-    _, lot = connected_components(coo_matrix((np.ones(len(E)), (E[:, 0], E[:, 1])), (len(V), len(V))), False)
-    k = np.flatnonzero(sous & (np.abs(V[:, 0] - s.c.T['spine04'][0]) < .04))
-    tronc = lot == np.bincount(lot[k]).argmax()
+    T_ = s.c.T
+    loin = np.full(len(V), 9.)                                                 # la distance à l'avant-bras : aucun point du tronc n'y est collé
+    for k in 'LR':
+        a, d = T_[f'lowerarm01.{k}'], T_[f'wrist.{k}'] - T_[f'lowerarm01.{k}']
+        u = np.clip((V - a) @ d / (d @ d), 0, 1)
+        loin = np.minimum(loin, np.linalg.norm(V - a - u[:, None] * d, axis=1))
+    haut = T_['upperarm01.R'][2]
+    for creux in np.arange(.15, .36, .015):                                    # chez les grands, la manche ne quitte le tronc que plus bas
+        sous = V[:, 2] < haut - creux
+        e = E[sous[E].all(1)]
+        _, lot = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (len(V), len(V))), False)
+        k = np.flatnonzero(sous & (np.abs(V[:, 0] - T_['spine04'][0]) < .04))
+        tronc = lot == np.bincount(lot[k]).argmax()
+        if (loin[tronc] < .045).sum() < max(1, .0006 * len(V)) or (creux < .151 and not (loin[sous] < .045).any()):
+            break
+    else:
+        print('en_bas : manche et tronc restent cousus', o.name, flush=True)
+    bande = ~sous & (V[:, 2] < haut - .15)
+    if bande.any():
+        j = np.flatnonzero(sous)
+        tronc[bande] = tronc[j[cKDTree(V[j]).query(V[bande])[1]]]
+        sous = sous | bande
+        print('en_bas', o.name, 'séparés à', round(float(creux), 3), flush=True)
     return tronc, sous & ~tronc
 
 

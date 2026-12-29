@@ -56,7 +56,7 @@ def masque(N, L, nom):
     return t.outputs[0]
 
 
-def peau(ton=(.36, .185, .115), levres=.62, luisant=.14):
+def peau(ton=(.36, .185, .115), levres=.62, luisant=.14, paume=None):
     """Peau hâlée : le sang aux joues, au nez, aux oreilles et aux doigts ; les pores ; des taches de soleil ; le gras sur le front et le nez."""
     m, N, L, b = nodes('peau')
     tc = N.new('ShaderNodeTexCoord')
@@ -82,6 +82,10 @@ def peau(ton=(.36, .185, .115), levres=.62, luisant=.14):
     a4 = N.new('ShaderNodeAttribute')
     a4.attribute_name = 'cuir'
     c = melange(N, L, rampe(N, L, a4.outputs['Fac'], .25, .95, 0, .92), c, BRUN)
+    if paume:                                                                  # la paume et le dessous des doigts d'une peau foncée sont plus clairs
+        a5 = N.new('ShaderNodeAttribute')
+        a5.attribute_name = 'paume'
+        c = melange(N, L, rampe(N, L, a5.outputs['Fac'], .15, .75, 0, 1), c, paume)
     lev = masque(N, L, 'lips')
     c = melange(N, L, rampe(N, L, lev, .1, .9, 0, levres), c, tuple(t * (.84, .46, .44)))
     c = melange(N, L, rampe(N, L, masque(N, L, 'ears'), .1, .9, 0, .35), c, tuple(t * (1.05, .58, .52)))
@@ -123,7 +127,7 @@ def teinter(s):
     nez = np.array([0, yf - .030, ze - .044])
     sang = 1.0 * g(nez, (.017, .03, .014)) + .55 * g((0, yf - .01, ze - .118), (.02, .04, .012))
     soleil = .8 * g(nez + [0, 0, .010], (.020, .04, .018))
-    creux = np.zeros(len(V))
+    creux, dedans = np.zeros(len(V)), np.zeros(len(V))
     for k, sg in (('l', 1), ('r', -1)):
         j = np.array([sg * .040, yf + .006, ze - .040])
         sang += .85 * g(j, (.021, .035, .019)) + .35 * g(o[k] + [0, -.01, .012], (.016, .03, .006))
@@ -135,6 +139,7 @@ def teinter(s):
         n = unit(np.cross(q[2] - w, q[5] - w))
         n = n * np.sign(n @ (c.bout[f'finger3-3.{m}'] - q[3]) + 1e-9)
         paume = np.clip(c.N[np.array(s.corps['idx'])] @ n * 2.5, 0, 1)
+        dedans = np.maximum(dedans, paume * np.clip((.135 - np.linalg.norm(V - q[3], axis=1)) / .03, 0, 1) * ((V - w) @ unit(q[3] - w) > .012))
         vers = lambda d, k: q[d] + k * (w - q[d])
         for L_ in ((vers(5, .26), vers(4, .24), vers(3, .16), vers(3, .04)), (vers(2, .26), vers(3, .40), vers(4, .52), vers(5, .62)), (vers(2, .26), vers(2, .50) * .6 + vers(3, .50) * .4, vers(3, .78), vers(2, .95))):      # les lignes de la main
             for a, b in zip(L_, L_[1:]):
@@ -149,7 +154,7 @@ def teinter(s):
     me = s.corps.data
     tete_ = (V[:, 2] > ze - .05) & (np.abs(V[:, 0]) < .12)
     cuir = np.where(tete_, s.implante(V + [0, 0, .002], .004), 0)
-    for n, a in (('sang', sang), ('soleil', soleil), ('creux', creux), ('cuir', cuir)):
+    for n, a in (('sang', sang), ('soleil', soleil), ('creux', creux), ('cuir', cuir), ('paume', dedans)):
         me.attributes.new(n, 'FLOAT', 'POINT').data.foreach_set('value', np.clip(a, 0, 1).astype(np.float32))
 
 

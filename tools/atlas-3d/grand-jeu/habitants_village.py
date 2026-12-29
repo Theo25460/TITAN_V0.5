@@ -4,10 +4,9 @@ Le format (jeu, 29/12) : un squelette de 28 os commun à tous, une seule image d
 deux nœuds vides prise_R et prise_L au creux des mains, 20 images par seconde. Les 21 gestes sont ceux du jeu (village/atelier/habitants.py), posés sur le corps de chacun.
 Les corps et les habits sont ceux de gens.py et d'isaure_corps.py, cousus par gens_cousus.py (corps MakeHuman, CC0).
 
-usage : JEU_VILLAGE=<…/tools/grand-jeu/village du jeu> habitants_village.py cuire <nom>…     le maillage léger et l'image ($ATLAS_TRAVAIL/3d/v-<nom>.npz)
-        JEU_VILLAGE=… habitants_village.py gestes <nom>…    <nom>.glb et <nom>.png, dans $VILLAGE_SORTIE
+usage : habitants_village.py cuire <nom>…     le maillage léger et l'image ($ATLAS_TRAVAIL/3d/v-<nom>.npz)
+        habitants_village.py gestes <nom>…    <nom>.glb et <nom>.png, dans $VILLAGE_SORTIE
 """
-import importlib.util
 import math
 import os
 import sys
@@ -20,14 +19,13 @@ from corps import rot, X, Z
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 os.environ.setdefault('FINITION', os.path.join(ICI, '..', '..'))
-_f = importlib.util.spec_from_file_location('habitants_du_jeu', os.path.join(os.environ['JEU_VILLAGE'], 'atelier', 'habitants.py'))
-H_ = importlib.util.module_from_spec(_f)                                       # le squelette et les gestes du jeu : une seule source pour les deux
-_f.loader.exec_module(H_)
+import gestes_metiers as M
+import habitants_du_jeu as H_                                                  # le squelette et les gestes du jeu : une seule source pour les deux
 
 G, NOMS, PARENTS, PRIS, VERS, POING, POUCE = H_.G, H_.NOMS, H_.PARENTS, H_.PRIS, H_.VERS, H_.POING, H_.POUCE
 TAU = math.tau
 SORTIE = os.environ.get('VILLAGE_SORTIE', os.path.join(ICI, '..', '..', 'grand-jeu', 'village-habitants'))
-TAILLE = dict(isaure=1.70, joren=1.80, marthe=1.76, lison=1.58, tomaz=1.84, odile=1.66, sacha=1.60, gil=1.82, anselme=1.63)               # du sol au sommet de la coiffe
+TAILLE = dict(isaure=1.70, joren=1.80, marthe=1.76, lison=1.58, tomaz=1.84, odile=1.66, sacha=1.60, gil=1.82, anselme=1.63, ruben=1.87, zelie=1.70, basile=1.76, thais=1.75, cyprien=1.80, maia=1.58, nine=1.23)               # du sol au sommet de la coiffe
 TEXTURE = 512
 
 
@@ -45,7 +43,7 @@ def bras_(p, k, b, a, paume, q=1., doigts=POING):
 
 
 # Le bâton : la longueur sous la main (m), l'écart sur le côté, et où il se plante devant soi, à l'arrêt puis en marchant.
-BATON = dict(isaure=(1.02, .40, .30, .46), odile=(1.00, .40, .30, .46), anselme=(.89, .36, .27, .40), gil=(1.12, .42, .30, None))
+BATON = dict(isaure=(1.02, .40, .30, .46), odile=(1.00, .40, .30, .46), anselme=(.89, .36, .27, .40), gil=(1.12, .42, .30, None), ruben=(1.16, .42, .30, .46))
 MONDE = {}                                                                     # par personne : combien de mètres vaut une unité, et la hauteur du sol
 
 
@@ -71,6 +69,10 @@ def planter(qui, c, p, t, va):
         y = -arret / ech
         main = y
     d = main - y
+    if qui in M.NEUFS:
+        bout, poing = np.array([x, y, sol + leve]), np.array([x, main, sol + leve + math.sqrt(lg ** 2 - d ** 2)])
+        u_ = (poing - bout) / lg
+        return M.saisir(c, p, 'R', qui, M.en_metres(qui, poing), (u_[0], u_[2], -u_[1]), (.05, -.1, 1), (-.8, -.6, -.8))
     bout, poing = np.array([x, y, sol + leve]), np.array([x, main, sol + leve + math.sqrt(lg ** 2 - d ** 2)])
     u_ = (poing - bout) / lg
     n = np.array([1., 0, 0])
@@ -152,9 +154,20 @@ PIECES = dict(
     odile=dict(haut=(('tee',), ('tee', 'tee-ourlet'), 560), gilet=(('gilet',), ('gilet', 'gilet-ourlet'), 320), jupe=(('jupe',), ('jupe', 'jupe-ourlet'), 900), chale=(('chale',), ('chale', 'chale-frange', 'chale-fibule'), 640), ceinture=(('ceinture',), ('ceinture',), 130)),
     sacha=dict(haut=(('tee',), ('tee', 'tee-ourlet'), 660), revers=(('revers',), ('revers',), 160), pantalon=(('pantalon',), ('pantalon',), 600), ceinture=(('ceinture',), ('ceinture', 'boucle'), 130)),
     gil=dict(haut=(('tee',), ('tee', 'tee-ourlet'), 660), revers=(('revers',), ('revers',), 160), gilet=(('gilet',), ('gilet', 'gilet-ourlet', 'lacet', 'oeillet', 'ceinture'), 480), pantalon=(('pantalon',), ('pantalon',), 560), coiffe=(('chapeau',), ('chapeau', 'chapeau-ruban'), 460)),
+    ruben=dict(haut=(('tee',), ('tee', 'tee-ourlet'), 620), gilet=(('gilet',), ('gilet', 'gilet-ourlet', 'ceinture'), 460), pantalon=(('pantalon',), ('pantalon',), 540), chale=(('chale',), ('chale', 'chale-fibule'), 620)),
+    zelie=dict(haut=(('tee',), ('tee', 'tee-ourlet'), 560), gilet=(('gilet',), ('gilet', 'gilet-ourlet'), 300), jupe=(('jupe',), ('jupe', 'jupe-ourlet'), 820), tablier=(('tablier',), ('tablier', 'tablier-ourlet'), 380), lien=(('lien',), ('lien',), 160), ceinture=(('ceinture',), ('ceinture',), 130), tresse=(('tresse',), ('tresse',), 440)),
+    basile=dict(haut=(('tee',), ('tee', 'tee-ourlet'), 640), revers=(('revers',), ('revers',), 160), pantalon=(('pantalon',), ('pantalon',), 560), tablier=(('tablier',), ('tablier', 'tablier-ourlet'), 460), lien=(('lien',), ('lien',), 160)),
+    thais=dict(haut=(('tee',), ('tee', 'tee-ourlet'), 620), pantalon=(('pantalon',), ('pantalon',), 560), tablier=(('tablier',), ('tablier', 'tablier-ourlet'), 480), bretelle=(('bretelle',), ('bretelle',), 200), lien=(('lien',), ('lien',), 160), foulard=(('foulard',), ('foulard',), 120)),
+    cyprien=dict(haut=(('tee',), ('tee', 'tee-ourlet'), 660), gilet=(('gilet',), ('gilet', 'gilet-ourlet', 'lacet', 'oeillet', 'ceinture'), 500), pantalon=(('pantalon',), ('pantalon',), 560), coiffe=(('chapeau',), ('chapeau', 'chapeau-ruban'), 440)),
+    maia=dict(haut=(('tee',), ('tee', 'tee-ourlet'), 560), gilet=(('gilet',), ('gilet', 'gilet-ourlet'), 320), jupe=(('jupe',), ('jupe', 'jupe-ourlet'), 860), ceinture=(('ceinture',), ('ceinture',), 130)),
+    nine=dict(haut=(('tee',), ('tee', 'tee-ourlet'), 540), gilet=(('gilet',), ('gilet', 'gilet-ourlet'), 280), jupe=(('jupe',), ('jupe', 'jupe-ourlet'), 760), tablier=(('tablier',), ('tablier', 'tablier-ourlet'), 460), lien=(('lien',), ('lien',), 160), ceinture=(('ceinture',), ('ceinture',), 120), tresse=(('tresse',), ('tresse',), 560)),
     anselme=dict(haut=(('tee',), ('tee', 'tee-ourlet'), 680), gilet=(('gilet',), ('gilet', 'gilet-ourlet', 'lacet', 'oeillet', 'ceinture'), 520), pantalon=(('pantalon',), ('pantalon',), 560)))
-CHEVEUX = dict(isaure=(.085, .034, .014), joren=(.250, .085, .022), marthe=(.100, .085, .075), lison=(.105, .052, .024), tomaz=(.062, .034, .018), odile=(.022, .016, .013), sacha=(.018, .014, .013), gil=(.34, .32, .29), anselme=(.60, .58, .54))
-TETE_NUE = ('tomaz', 'odile', 'sacha', 'anselme')                             # ceux-là n'ont rien sur la tête : leurs cheveux sont une vraie masse
+CHEVEUX = dict(isaure=(.085, .034, .014), joren=(.250, .085, .022), marthe=(.100, .085, .075), lison=(.105, .052, .024), tomaz=(.062, .034, .018), odile=(.022, .016, .013), sacha=(.018, .014, .013), gil=(.34, .32, .29), anselme=(.60, .58, .54),
+               ruben=(.115, .110, .105), zelie=(.022, .017, .015), basile=(.085, .066, .055), thais=(.060, .032, .018), cyprien=(.50, .48, .45), maia=(.060, .032, .019), nine=(.270, .160, .078))
+RAS = ('ruben',)                                                               # cheveux et barbe ras : peints sur la peau, sans volume posé dessus
+IRIS = dict(ruben=(.040, .020, .011), zelie=(.036, .018, .010), basile=(.058, .030, .015), thais=(.070, .034, .015), cyprien=(.038, .020, .012), maia=(.075, .040, .018), nine=(.095, .070, .038))
+COUPE = dict(ruben=.15, cyprien=.24, anselme=.20)                                           # la manche retroussée s'arrête là, entre le coude (0) et le poignet (1)
+TETE_NUE = ('tomaz', 'odile', 'sacha', 'anselme', 'ruben', 'zelie', 'basile', 'thais', 'maia', 'nine')                             # ceux-là n'ont rien sur la tête : leurs cheveux sont une vraie masse
 # La lumière du village est forte : chaque pièce est ramenée à sa valeur au soleil, et les quatre personnes n'ont aucune grande tache de la même couleur.
 TEINTES = dict(isaure=dict(cape=(.76, 1.0, 1.25), haut=(.80, .74, .62), gilet=(.9, .9, .8), pantalon=(.9, .9, .85)), joren=dict(haut=(.66, .56, .42), gilet=(.26, .42, .78), pantalon=(1.05, .92, .74), coiffe=(.46, .66, .82), barbe=(.50, .50, .62)),
                marthe=dict(haut=(.60, .64, .66), revers=(.60, .64, .66), tablier=(.46, .40, .38), lien=(.46, .40, .34), coiffe=(.84, .78, .92), pantalon=(.8, .75, .6)),
@@ -163,6 +176,7 @@ TEINTES = dict(isaure=dict(cape=(.76, 1.0, 1.25), haut=(.80, .74, .62), gilet=(.
                odile=dict(chale=(.66, .76, 1.35), haut=(.8, .78, .72), jupe=(.80, .72, .70), gilet=(.80, .72, .70)),
                sacha=dict(haut=(.92, .58, .52), revers=(.92, .58, .52), pantalon=(1.25, 1.05, .90)),
                gil=dict(coiffe=(.40, .44, .62), gilet=(1.00, .80, .46), pantalon=(.95, .78, .66), haut=(.72, .72, .74), revers=(.72, .72, .74)),
+               ruben={}, zelie={}, basile={}, thais={}, cyprien={}, maia={}, nine={},
                anselme=dict(gilet=(.52, .72, 1.05), haut=(.78, .74, .66), cheveux=(.62, .62, .64), barbe=(.62, .62, .64)))
 
 
@@ -170,7 +184,7 @@ def sous_le_chapeau(f):
     """Les chapeaux de Marthe et de Gil sont larges : leurs mains passent devant ou au-dessus du bord, jamais au travers."""
     def g(c, t, al, qui=''):
         p = f(c, t, al, qui)
-        if qui not in ('marthe', 'gil'):
+        if qui not in ('marthe', 'gil', 'cyprien'):
             return p
         c.poser(p)
         o, R = c.T['head'] + c.L['head'] @ np.array([0, -.01, .13]), c.L['head']
@@ -229,7 +243,7 @@ def teinter(nom, c, d):
     return c
 
 
-CARRURE = dict(isaure=(.98, .98), joren=(1.17, 1.16), marthe=(1.02, 1.0), lison=(1.18, 1.16), tomaz=(1.05, 1.0), odile=(1.0, 1.0), sacha=(.95, .94), gil=(.96, .94), anselme=(1.03, 1.08))      # largeur et épaisseur du corps, sous le cou
+CARRURE = dict(isaure=(.98, .98), joren=(1.17, 1.16), marthe=(1.02, 1.0), lison=(1.18, 1.16), tomaz=(1.05, 1.0), odile=(1.0, 1.0), sacha=(.95, .94), gil=(.96, .94), anselme=(1.03, 1.08), ruben=(1., 1.), zelie=(1., 1.), basile=(1., 1.), thais=(1., 1.), cyprien=(1., 1.), maia=(1., 1.), nine=(1., 1.))      # largeur et épaisseur du corps, sous le cou
 
 
 def elargir(nom, Q, cou, ctr):
@@ -289,6 +303,44 @@ def corde(V, F, c):
     return K.reduire('corde', [(np.array(P_), Fq)], 760)
 
 
+def morceaux_bas(o, q, haut, bras):
+    """Sous l'aisselle, chaque morceau de l'étoffe est tout entier manche ou tout entier tronc : celui que dit la majorité de ses points."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    E = np.array([e.vertices[:] for e in o.data.edges])
+    for creux in np.arange(.06, .36, .015):
+        sous = q[:, 2] < haut - creux
+        e = E[sous[E].all(1)]
+        m, lot = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (len(q), len(q))), False)
+        j = np.flatnonzero(sous)
+        part = np.bincount(lot[j], bras[j] > .5, m) / np.maximum(1, np.bincount(lot[j], minlength=m))
+        gros = np.bincount(lot[j], minlength=m) > 12
+        if gros.sum() >= 3 and not ((part > .22) & (part < .78) & gros).any() and (part[gros] > .5).sum() >= 2 and (part[gros] < .5).any():
+            print('   séparés à', round(float(creux), 3), flush=True)
+            return sous & (part[lot] <= .5), sous & (part[lot] > .5)
+    return None
+
+
+def manche_et_tronc(o, W, c, A, Wa):
+    """Là où la manche touche le flanc, le maillage léger confondait les deux : la manche ne prend que les os de la manche, le tronc que ceux du tronc."""
+    from types import SimpleNamespace
+    from gens import en_bas
+    q = np.array([v.co for v in o.data.vertices])
+    bras = np.array([k.startswith(('upper_arm', 'forearm', 'hand', 'thumb', 'fingers')) for k in NOMS])
+    G.droit(c, .22)
+    ba = Wa[:, bras].sum(1)
+    tronc, manche = morceaux_bas(o, q, c.T['upperarm01.R'][2], ba[cKDTree(A).query(q)[1]]) or en_bas(SimpleNamespace(c=c), o)
+    n = 0
+    for ici, la in ((tronc, ba < .5), (manche, ba >= .5)):
+        b = W[ici][:, bras].sum(1)
+        n += int(((b >= .5) == (ici is tronc)).sum())
+        d, j = cKDTree(A[la]).query(q[ici], 4)
+        w = 1 / (d + .002) ** 2
+        W[ici] = np.einsum('vk,vkj->vj', w / w.sum(1, keepdims=True), Wa[la][j])
+    print('   manche et tronc', int(manche.sum()), int(tronc.sum()), 'rendus à leur place', n, flush=True)
+    return W
+
+
 def cuire(nom):
     import bpy
     import cuisson as K
@@ -306,6 +358,10 @@ def cuire(nom):
                 m = W[:, c.os.index(f'lowerleg01.{k}')] * .72
                 W[:, c.os.index(f'lowerleg01.{k}')] -= m
                 W[:, c.os.index(f'upperleg01.{k}')] += m
+            if base(n) == 'tablier' and nom in M.NEUFS:                        # la bavette tient au buste : elle ne monte pas avec les bras
+                b = np.array([k.startswith(('upperarm', 'lowerarm', 'wrist', 'finger', 'metacarpal', 'shoulder', 'clavicle')) for k in c.os])
+                W[:, c.os.index('spine02')] += W[:, b].sum(1)
+                W[:, b] = 0
             Wd[n] = W.astype(np.float32)
     F = {n: [tuple(p.vertices) for p in v.O[n].data.polygons] for n in v.O}
     cl = lambda k: [n for n in v.O if base(n) in k]
@@ -331,6 +387,10 @@ def cuire(nom):
     for _ in range(3):
         gonfle = .5 * gonfle + .5 * np.bincount(E[:, 0], gonfle[E[:, 1]], len(V)) / np.maximum(np.bincount(E[:, 0], minlength=len(V)), 1)
     VS['corps'] = V + N_ * gonfle[:, None]
+    for n in cl(('foulard',)) if nom == 'thais' else []:                       # le bandeau serre les cheveux : il passe devant leur volume
+        q = VS[n] - c.T['head'] - [0, .02, 0]
+        q[:, 2] = 0
+        VS[n] = VS[n] + q / np.linalg.norm(q, axis=1, keepdims=True) * .013
     for n, o in v.O.items():
         o.data.vertices.foreach_set('co', VS[n].astype(np.float32).ravel())
         o.data.update()
@@ -338,12 +398,31 @@ def cuire(nom):
     bpy.context.view_layer.update()
     Wc = Wd['corps'] @ Gg
     qui = lambda *p: Wc[:, [i for i, k in enumerate(NOMS) if k.startswith(p)]].sum(1)
-    main, crane = qui('hand', 'thumb', 'fingers', 'forearm') if nom not in ('joren', 'anselme') else qui('hand', 'thumb', 'fingers'), qui('head', 'neck')
+    main, crane = qui(*('hand', 'thumb', 'fingers') + (() if nom == 'joren' else ('forearm', 'upper_arm') if nom == 'thais' else ('forearm',))), qui('head', 'neck')
+    if nom == 'nine':                                                          # sous ses longues manches, seul le poignet se voit : le coude, lui, perçait la toile
+        for k in 'LR':
+            e, d = c.T[f'lowerarm01.{k}'], c.T[f'wrist.{k}'] - c.T[f'lowerarm01.{k}']
+            q = VS['corps'] - e
+            main[((q @ d) / (d @ d) < .62) & (VS['corps'][:, 0] * e[0] > 0)] = 0
     arb = cKDTree(VS['corps'])
     ze = VS[cl(('oeil',))[0]][:, 2].mean()
     haut = ze + (.075 if nom not in ('isaure', *TETE_NUE) else .5)                              # sous une coiffe, le crâne ne se voit pas
-    etroit = dict(lison=.185).get(nom)                                         # un tablier plus étroit laisse voir la jupe : pas de grande tache blanche
-    lots = [(a, cl(f), cl(b), n, (lambda q, n: abs(q[0]) < etroit) if a == 'tablier' and etroit else None) for a, (f, b, n) in PIECES[nom].items()]
+    etroit = dict(lison=.185, zelie=.165, nine=.150).get(nom)                                         # un tablier plus étroit laisse voir la jupe : pas de grande tache blanche
+    G.droit(c, .22)
+    if nom in COUPE:                                                           # la manche a glissé jusqu'au coude pendant la chute du tissu : une lanière en restait pendue
+        from types import SimpleNamespace
+        from gens import en_bas
+        tee = cl(('tee',))[0]
+        manche_ = en_bas(SimpleNamespace(c=c), v.O[tee])[1]
+        arbre_ = cKDTree(VS[tee])
+
+    def pas_de_laniere(q, n):
+        if not manche_[arbre_.query(q)[1]]:
+            return True
+        k = 'L' if q[0] * c.T['lowerarm01.L'][0] > 0 else 'R'
+        e, d = c.T[f'lowerarm01.{k}'], c.T[f'wrist.{k}'] - c.T[f'lowerarm01.{k}']
+        return (q - e) @ d / (d @ d) < COUPE[nom]
+    lots = [(a, cl(f), cl(b), n, (lambda q, n: abs(q[0]) < etroit) if a == 'tablier' and etroit else pas_de_laniere if a == 'haut' and nom in COUPE else None) for a, (f, b, n) in PIECES[nom].items()]
     lots += [('tete', ['corps'], ['corps'], 620, lambda q, n: crane[arb.query(q)[1]] > .45 and q[2] < haut), ('mains', ['corps'], ['corps'], 520, lambda q, n: main[arb.query(q)[1]] > .5), ('oeil', cl(('oeil',)), cl(('oeil',)), 90, None)]
     for k, sg in (('G', 1), ('D', -1)):
         cote = lambda m: [n for n in cl(m) if VS[n][:, 0].mean() * sg > 0 and VS[n][:, 2].mean() < .4]
@@ -351,9 +430,30 @@ def cuire(nom):
     parts, paires, WL = [], [], []
     for a, b, f, n, g in lots:
         o = K.reduire(a, [(VS[k], F[k]) for k in b], n, g)
+        if a == 'haut' and nom in COUPE:                                       # les miettes de la lanière coupée
+            import bmesh
+            m_ = bmesh.new()
+            m_.from_mesh(o.data)
+            reste = set(m_.verts)
+            while reste:
+                pile, lot = [reste.pop()], []
+                while pile:
+                    w_ = pile.pop()
+                    lot.append(w_)
+                    for e_ in w_.link_edges:
+                        x_ = e_.other_vert(w_)
+                        if x_ in reste:
+                            reste.discard(x_)
+                            pile.append(x_)
+                if len(lot) < 40:
+                    bmesh.ops.delete(m_, geom=lot, context='VERTS')
+            m_.to_mesh(o.data)
+            m_.free()
         A = np.concatenate([VS[k] for k in b])
         NA = np.concatenate([K.normales(VS[k], F[k]) for k in b])
         WL.append(K.verser(o, A, NA, np.concatenate([Wd[k] @ Gg for k in b])))
+        if a == 'haut':
+            WL[-1] = manche_et_tronc(o, WL[-1], c, A, np.concatenate([Wd[k] @ Gg for k in b]))
         parts.append(o)
         paires.append((o, K.reunir([K.fige(v.O[k]) for k in f])))
         K.dit(a, K.triangles(o), 'triangles')
@@ -362,7 +462,7 @@ def cuire(nom):
         W = np.zeros((len(K.pts(o)), len(NOMS)), np.float32)
         W[:, NOMS.index('head')] = 1
         parts.append(o); WL.append(W); paires.append((o, [K.fige(o)]))
-    if 'cheveux' in H and nom in TETE_NUE:
+    if 'cheveux' in H and nom in TETE_NUE and nom not in RAS:
         o = K.reduire('cheveux', [H_.coque('cheveux', H['cheveux'][::3], 0, .0095, 6)], 460)
         W = np.zeros((len(K.pts(o)), len(NOMS)), np.float32)
         W[:, NOMS.index('head')] = 1
@@ -373,7 +473,7 @@ def cuire(nom):
         z = np.clip((K.pts(o)[:, 2] - c.T['spine04'][2] - .06) / .16, 0, 1)
         W[:, NOMS.index('chest')], W[:, NOMS.index('spine')] = z, 1 - z
         parts.append(o); WL.append(W); paires.append((o, [K.fige(o)]))
-    if 'barbe' in H:                                                           # une barbe drue : une vraie masse, qui se voit de haut
+    if 'barbe' in H and nom not in RAS:                                        # une barbe drue : une vraie masse, qui se voit de haut
         q = H['barbe'][::2]
         o = K.reduire('barbe', [H_.coque('barbe', q, 0, .0065, 6)], 300)
         W = np.zeros((len(K.pts(o)), len(NOMS)), np.float32)
@@ -407,15 +507,30 @@ def cuire(nom):
         R['c'] = R['c'] * (1 - h) + h * np.array(couleur) * np.clip(1 + br / br.std() * .30, .4, 1.9)
     ton = CHEVEUX[nom]
     if 'cheveux' in H:
-        peindre('tete', H['cheveux'][::5], .006, ton)
+        peindre('tete', H['cheveux'][::5], .006, ton, .88 if nom in RAS else 1.)
     if 'barbe' in H:
-        peindre('tete', H['barbe'][::5], .006, ton)
+        q = H['barbe'][::5]
+        if nom in RAS:                                                         # rase : la peau se devine dessous, et la bouche reste nette
+            ze_, y_ = ze - .077, VS['corps'][np.abs(VS['corps'][:, 0]) < .01][:, 1].min()
+            q = q[(np.hypot(q[:, 0] / 1.5, q[:, 2] - ze_) > .015) & (q[:, 2] < ze_ + .028)]
+        peindre('tete', q, .0045 if nom in RAS else .006, ton, .34 if nom in RAS else 1.)
     if 'sourcil' in H:
-        peindre('tete', H['sourcil'], .0035, tuple(q * .6 for q in ton), .85)
+        fin = nom in M.NEUFS                        # un trait fin, sinon le visage se durcit de loin
+        peindre('tete', H['sourcil'], .0018 if fin else .0035, tuple(q * .6 for q in ton), .55 if fin else .85)
+    if nom in IRIS:                                                            # l'iris, trop petit pour la cuisson, blanchissait le regard
+        fronts = []
+        for k in cl(('oeil',)):
+            q = VS[k]
+            for sg in (-1, 1):
+                j = q[(q[:, 0] - c.T['head'][0]) * sg > 0]
+                if len(j):
+                    fronts.append(j[j[:, 1] < j[:, 1].min() + .0006].mean(0))
+        peindre('oeil', np.array(fronts), .0062, IRIS[nom])
     if 'chignon' in H:
         peindre('chignon', None, 1, ton)
     if 'barbe' in H:
-        peindre('barbe', None, 1, ton)
+        if 'barbe' in noms:
+            peindre('barbe', None, 1, ton)
     if 'cheveux' in noms:
         peindre('cheveux', None, 1, ton)
     if 'corde' in noms:
@@ -431,6 +546,18 @@ def cuire(nom):
 # ------------------------------------------------------------------ gestes
 IPS = 20
 MANCHE = dict(marthe=(0, 0, 1), isaure=(0, 0, 1), odile=(0, 0, 1), gil=(0, 0, 1), anselme=(0, 0, 1))                            # au repos, le bâton et la bêche sont debout
+
+
+def sans_miettes(d, piece, mini):
+    """Les triangles sans les îlots de moins de mini triangles d'une pièce."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    F = d['F']
+    ici = d['P'][F[:, 0]] == list(d['parts']).index(piece)
+    u, i = np.unique(d['V'].round(5), axis=0, return_inverse=True)
+    f = i.ravel()[F]
+    lot = connected_components(coo_matrix((np.ones(2 * len(f)), (f[:, :2].ravel(), f[:, 1:].ravel())), (len(u), len(u))), False)[1][f[:, 0]]
+    return F[~(ici & (np.bincount(lot)[lot] < mini))]
 
 
 def cape_vivante(d):
@@ -463,15 +590,35 @@ def gestes(nom):
     import isaure_corps as I
     G.TAILLE[nom] = TAILLE[nom]
     v = G.Vivant(nom, False)
-    d = H_.dessous(dict(np.load(TR.dossier(f'v-{nom}.npz'))))                  # ce qui est dessous rentre un peu : rien ne perce
+    d = dict(np.load(TR.dossier(f'v-{nom}.npz')))
+    if nom in COUPE:
+        d['F'] = sans_miettes(d, 'haut', 30)
+    d = H_.dessous(d)                  # ce qui est dessous rentre un peu : rien ne perce
+    if nom == 'thais':                                                         # le bas du tablier se soulève avec la cuisse la plus proche, comme une vraie toile posée dessus
+        pt = lambda k: np.unique(d['F'][d['P'][d['F'][:, 0]] == list(d['parts']).index(k)])
+        ta, pa = pt('tablier'), pt('pantalon')
+        e_, k_ = cKDTree(d['V'][pa]).query(d['V'][ta], 6)
+        fk = np.zeros(len(d['V']), bool)                                       # ce que le cuir cache toujours, le devant des cuisses, s'en va : il le perçait à chaque pas
+        z_, x_ = d['V'][pa][:, 2], np.abs(d['V'][pa][:, 0])
+        fk[pa] = (cKDTree(d['V'][ta][:, [0, 2]]).query(d['V'][pa][:, [0, 2]])[0] < .10) & (z_ > .51) & (z_ < 1.02) & (x_ < .20) & (d["V"][pa][:, 1] < d["V"][pa][:, 1].mean() + .035)
+        d['F'] = d['F'][~fk[d['F']].all(1)]
+        d['V'][ta, 1] -= .042 * np.clip((.66 - d['V'][ta][:, 2]) / .14, 0, 1) * (d['V'][ta][:, 1] < d['V'][pa][:, 1].mean())
+        d['V'][pa, 1] += .035 * np.clip((z_ - .40) / .06, 0, 1) * np.clip((.60 - z_) / .06, 0, 1)
+        m_ = (.88 * np.clip((.80 - d['V'][ta][:, 2]) / .22, 0, 1) * np.clip((.19 - e_.mean(1)) / .06, 0, 1))[:, None]
+        d['W'][ta] = d['W'][ta] * (1 - m_) + d['W'][pa][k_].mean(1) * m_
     if nom == 'odile':                                                         # le châle passe franchement par-dessus les manches
         k = d['P'] == list(d['parts']).index('chale')
         d['V'][k] += TR.normales(d['V'], d['F'])[k] * .011
     if nom == 'isaure':
         d = cape_vivante(d)
     ech, sol = MONDE[nom] = v.c.ech, v.sol
+    v.c.poser(G.droit(v.c))
+    LB, TB = TR.etat(v.c)
+    M.preparer(sys.modules[__name__], v, LB[PRIS], TB[PRIS])
     clips = {}
-    for n, (f, duree) in LISTE.items():
+    for n, (f, duree) in {**LISTE, **M.liste(nom)}.items():
+        if n in ('marche', 'course', 'porte', 'seau', 'papillon', 'imiter', 'outil_marche'):      # des jambes courtes font des pas plus courts, et plus de pas : la vitesse au sol reste celle du jeu
+            duree *= G.ALLURE[nom].get('pas', 1.)
         ni = max(12, int(round(duree * IPS)))
         G.GESTES[n] = f
         L, T_ = [], []
@@ -512,7 +659,11 @@ def gestes(nom):
         x = np.cross([0, -1., 0], u) if abs(u[1]) < .5 else np.cross(Z, u)
         x /= np.linalg.norm(x)
         g.vide('manche_R', 'hand_R', (v.c.L['wrist.R'].T @ (I.poignee(v.c, 'R') - v.c.T['wrist.R'])) * ech, clips['outil'][0][0, NOMS.index('hand_R')].T @ np.stack([x, np.cross(u, x), u], 1))
-    if nom == 'tomaz':                                                         # l'épaule droite, où la poutre se pose
+    for k, R_ in M.FIN[nom]['N'].items():                                      # les six derniers : un nœud par main, dont l'axe vertical suit tout ce qu'elle serre
+        g.vide('manche_' + k, 'hand_' + k, M.FIN[nom]['off'][k] * ech, R_)
+    if 'luth' in M.FIN[nom]:
+        g.vide('luth', 'chest', M.FIN[nom]['luth'][0] * ech, M.FIN[nom]['luth'][1])
+    if nom in ('tomaz', 'cyprien'):                                            # l'épaule droite, où la poutre se pose
         i = NOMS.index('chest')
         g.vide('epaule_R', 'chest', (LB[i].T @ (B1[NOMS.index('upper_arm_R')] * [.80, 1, 1] + [0, 0, .085] - B1[i])) * ech, LB[i].T)
     if nom == 'anselme':
@@ -523,6 +674,9 @@ def gestes(nom):
         g.vide('poitrine', 'chest', (LB[i].T @ (np.array([.045, V[k][:, 1].min() - .020, z]) - B1[i])) * ech, LB[i].T @ rot(X, -8))
     for n, (L, T_, ips) in clips.items():
         g.geste(n, L, T_ * ech, ips=ips)
+    if nom in M.METIERS:
+        import json
+        json.dump({k: [round(float(x), 4) for x in q] for k, q in M.TOUCHE.items()}, open(TR.dossier(f'v-{nom}-touche.json'), 'w'))
     print(nom, g.ecrire(os.path.join(SORTIE, nom + '.glb')), 'octets,', len(F_), 'triangles,', len(NOMS), 'os,', len(clips), 'gestes', flush=True)
 
 
