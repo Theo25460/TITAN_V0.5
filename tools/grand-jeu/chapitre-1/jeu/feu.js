@@ -34,7 +34,7 @@ export class Feu {
     this.braises = new T.Mesh(gb, matiere(/* glsl */ `attribute vec2 aB; varying vec2 vB; varying vec3 vN; void main(){ vB = aB; vN = normal; sortie(position); gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,
       /* glsl */ `uniform float uBraise, uSouffle; uniform sampler2D uGrain; varying vec2 vB; varying vec3 vN; void main(){
         float lit = step(1.5, vB.x), ph = vB.x; vec3 n = normalize(vN); vec2 q = vP.xz * 7. + vP.y * vec2(5., 9.); float a = texture2D(uGrain, q).r, b = texture2D(uGrain, q * 3.1 + ph).r;
-        float bat = .72 + .28 * sin(uTemps * (.7 + fract(ph * 7.) * 1.1) + ph * 40. + a * 5.), chaud = (uBraise * bat + uSouffle * .9);
+        float bat = .72 + .28 * sin(uTemps * (.7 + fract(ph * 7.) * 1.1) + ph * 40. + a * 5.), chaud = (uBraise * bat + uSouffle * .42);
         // la fente : là où le charbon s'ouvre, plus encore dessous et au milieu du tas
         float fente = 1. - smoothstep(.0, .16, abs(a - .5)), creux = mix(clamp(.62 - n.y * .55, 0., 1.), .55, lit), rouge = chaud * (creux * .75 + fente * .95 + (b - .5) * .6) * (1.2 - .75 * vB.y);
         rouge = max(rouge, 0.); rouge *= mix(1., smoothstep(1., .25, vB.y) * .8, lit);

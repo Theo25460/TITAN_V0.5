@@ -173,7 +173,7 @@ void main(){
 #ifdef RELIEF
   float br = .05 + .55 * mouille; vec3 nm = normalize(mix(n, vec3(0., 1., 0.), .55 * mouille));
   vec3 ll = normalize(uLant - vP); float dl = dot(uLant - vP, uLant - vP);
-  c += br * (uFeuC * feu * pow(max(dot(nm, normalize(lf + V)), 0.), 60.) * 1.2 + uLuneC * lune * pow(max(dot(nm, normalize(uLuneD + V)), 0.), 70.) * 3. + uAubeC * aube * pow(max(dot(nm, normalize(uAubeD + V)), 0.), 60.) * 2. + uLantC * pow(max(dot(nm, normalize(ll + V)), 0.), 60.) / (.3 + dl)) + mouille * uCielC * pow(1. - max(dot(V, nm), 0.), 4.) * .5;
+  c += br * (uFeuC * feu * pow(max(dot(nm, normalize(lf + V)), 0.), 60.) * 1.2 + uLuneC * lune * pow(max(dot(nm, normalize(uLuneD + V)), 0.), 70.) * 1.5 + uAubeC * aube * pow(max(dot(nm, normalize(uAubeD + V)), 0.), 60.) * 2. + uLantC * pow(max(dot(nm, normalize(ll + V)), 0.), 60.) / (.3 + dl)) + mouille * uCielC * pow(1. - max(dot(V, nm), 0.), 4.) * .5;
 #endif
   gl_FragColor = vec4(finir(c), 1.);
 }`.replace("void main(){", "#define DET(l, m) ((max(dot(n, l), 0.) + m) / (max(dot(ng, l), 0.) + m))\nvoid main(){");
