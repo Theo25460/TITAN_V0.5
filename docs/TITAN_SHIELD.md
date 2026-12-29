@@ -97,6 +97,9 @@ sauvegarde suivante le signale (`MIGRATION_WITHOUT_BACKUP`).
 Workflow `.github/workflows/shield-restore-drill.yml`, script `tools/shield/drill.sh`. L'exercice est fait dans un environnement
 isolé : le job n'a **pas** l'adresse de la base de production.
 
+**Lire le résultat :** l'étape « Restaurer et vérifier » est verte et son journal finit par « TITAN Shield : exercice de restauration réussi ». Si elle est
+grise, la clé privée ou un autre secret du §3.4 manque : le job est vert, mais rien n'a été restauré.
+
 1. Il vérifie que les outils refusent une restauration vers la production.
 2. Il télécharge la dernière sauvegarde quotidienne, contrôle son empreinte et la déchiffre.
    Une archive de plus de 72 h est un échec : les sauvegardes ne tournent plus.

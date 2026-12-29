@@ -234,6 +234,8 @@ Avant le premier paquet, deux choses obligatoires en plus :
 
 - [ ] Une restauration réussie : GitHub › Actions › « TITAN Shield — exercice de restauration ». Il se lance seul le 9 de chaque mois, ou à la main. Une
   sauvegarde jamais restaurée n'est pas une preuve. Au 29/12/2026 à 10 h (UTC), il n'avait pas encore tourné sur GitHub.
+  **Un résultat vert ne suffit pas** : sans la clé privée, il s'arrête en vert sans rien restaurer. L'étape « Restaurer et vérifier » doit être verte, pas grise,
+  et son journal finir par « TITAN Shield : exercice de restauration réussi ».
 - [ ] Jouer **l'application déjà installée chez les gens** contre une copie de la base modifiée. Les essais automatiques ne jouent que la nouvelle.
   Déjà vérifié sans téléphone le 27/12/2026, avec `v2-10` à `v2-27` sur une base d'essai : les 151 fonctions que nomme l'application signée 2000 existent
   toujours et lui restent ouvertes ; seize réponses comparées n'ont perdu aucun champ. Il reste à ouvrir les écrans sur un vrai téléphone.
