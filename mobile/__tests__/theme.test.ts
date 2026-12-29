@@ -16,9 +16,11 @@ const surfaces = [colors.bg, colors.bg1, colors.bg2, colors.bg3];
 test.each(["tx", "tx2", "tx3", "cy", "cy2", "am", "ok", "warn", "err"] as const)("text colour %s keeps AA contrast on every surface", (name) => {
   for (const s of surfaces) expect(ratio(colors[name], s)).toBeGreaterThanOrEqual(4.5);
 });
-test("dark ink on the cyan and amber buttons keeps AA contrast", () => {
+test("dark ink on the cyan and amber buttons keeps AA contrast, and a record stays readable on its veil", () => {
   expect(ratio(colors.cyInk, colors.cy)).toBeGreaterThanOrEqual(4.5);
-  expect(ratio("#1D1302", colors.am)).toBeGreaterThanOrEqual(4.5);
+  expect(ratio(colors.amInk, colors.am)).toBeGreaterThanOrEqual(4.5);
+  expect(ratio(colors.signalInk, colors.signal)).toBeGreaterThanOrEqual(4.5);
+  for (const ink of [colors.tx, colors.tx2, colors.am]) expect(ratio(ink, colors.amBg)).toBeGreaterThanOrEqual(4.5);
 });
 test("the dimmest tone (decorative only) is never a text or placeholder colour", () => {
   const files: string[] = [];

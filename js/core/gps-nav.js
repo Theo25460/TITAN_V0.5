@@ -8,7 +8,6 @@
   const R = 6371008.8, RAD = Math.PI / 180;
   const haversine = E.haversine;
   const MAX_ROUTE_POINTS = 3000; // ceiling of one stored route (server: private.titan_routes)
-  const SHARE_TRIM_M = 300;
 
   /** Local flat coordinates (metres) around a reference: exact enough over the few hundred metres a projection looks at. */
   const flatXY = (ref, p) => ({ x: (p.lon - ref.lon) * RAD * R * Math.cos(ref.lat * RAD), y: (p.lat - ref.lat) * RAD * R });
@@ -133,23 +132,6 @@
       return `<trkpt lat="${p.lat.toFixed(6)}" lon="${p.lon.toFixed(6)}">${o.ele !== false && ele !== null && ele !== undefined && Number.isFinite(ele) ? `<ele>${ele.toFixed(1)}</ele>` : ""}${o.time !== false && Number.isFinite(p.t) && p.t > 0 ? `<time>${new Date(p.t).toISOString()}</time>` : ""}</trkpt>`;
     }).join("")}</trkseg>`).join("");
     return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="TITAN" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${xml(name || "TITAN")}</name>${body}</trk></gpx>\n`;
-  }
-
-  /** Removes the first and last `meters` along the path (both ends are often a home). Null when the route is too short to hide both. */
-  function trimEnds(segs, meters) {
-    const cut = meters === undefined ? SHARE_TRIM_M : meters;
-    const total = segs.reduce((d, s) => d + lengthOf(s), 0);
-    if (total < cut * 2 + 150) return null;
-    let run = 0; const out = [];
-    for (const s of segs) {
-      const kept = [];
-      for (let i = 0; i < s.length; i++) {
-        if (i > 0) run += haversine(s[i - 1], s[i]);
-        if (run >= cut && run <= total - cut) kept.push(s[i]);
-      }
-      if (kept.length >= 2) out.push(kept);
-    }
-    return out.length ? out : null;
   }
 
   /* ---- Following a route ---- */
@@ -309,7 +291,7 @@
     return out.sort((x, y) => x.alongM - y.alongM);
   }
 
-  const api = { MAX_ROUTE_POINTS, SHARE_TRIM_M, SAME, haversine, bearing, cardinal, toEdge, simplify, lengthOf, climb, makeRoute, importGpx, fit, encode, decode, fromFixes, toGpx, trimEnds,
+  const api = { MAX_ROUTE_POINTS, SAME, haversine, bearing, cardinal, toEdge, simplify, lengthOf, climb, makeRoute, importGpx, fit, encode, decode, fromFixes, toGpx,
     course, startFollow, follow, backtrack, straight, eta, sameRoute, compareEfforts, profile, nearRoute };
   /** @type {any} */ (root).TitanGpsNav = api;
   if (typeof module !== "undefined") module.exports = api;

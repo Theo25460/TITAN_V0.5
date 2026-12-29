@@ -1,12 +1,13 @@
 /* Story cards (« Partager », before V2): the website's rules and layout (src/core/web/share-story.js, an unchanged copy) with their
    types, and the inputs the app builds from what its own screens already show. Nothing here writes: a card is a picture of known
    values, and the route is loaded separately (lib/storyRoute.ts) as a shape without coordinates. */
-import { Format, Sports, Summits, Training, type RecordEntry } from ".";
+import { Format, Sports, Training, type RecordEntry } from ".";
 import { getLocale, getLocaleTag, t } from "../i18n";
 import type { MessageKey } from "../i18n/messages";
 import { kmOf, markDistance, recordLabel } from "../lib/recordBook";
 import { nomSeance } from "../lib/structure";
-import { beatenRecord, METRIC_FR, metricName, recordText, sessionMetrics, type MetricId } from "./moment";
+import type { StoryRoute } from "../lib/storyRoute";
+import { beatenRecord, METRIC_FR, metricName, recordText, sessionMetrics, type Measured, type MetricId } from "./moment";
 import { metricLabel, metricOptionLabel } from "./sportMetrics";
 import { Program } from "./program";
 import type { TrainingLog } from "./types";
@@ -17,9 +18,10 @@ require("./web/sport-contracts.js");
 require("./web/share-story.js");
 
 export type StoryStyle = "champ" | "feuille" | "carnet";
-export type StoryOptions = { style: StoryStyle; name: boolean; date: boolean; route: boolean; week: boolean };
-export type StoryOption = "route" | "week" | "date" | "name";
-export type RouteShapeInput = { segs: number[][][] };
+export type StoryOptions = { style: StoryStyle; name: boolean; date: boolean; route: boolean; start: boolean; week: boolean };
+export type StoryOption = "route" | "start" | "week" | "date" | "name";
+/** `metrics`: the measures of the part shown, when something is hidden; `whole`: the same route when the athlete shows its start. */
+export type RouteShapeInput = { segs: number[][][]; metrics?: [string, string][]; whole?: { segs: number[][][]; metrics?: [string, string][] } };
 export type WeekInput = { rows: { label: string; family: string; cells: (number | { level: number } | null)[] }[]; mark: number; markRow: number };
 
 export type SessionStoryInput = {
@@ -27,10 +29,12 @@ export type SessionStoryInput = {
   sportId?: string;
   metrics: [string, string][];
   extras?: { fields: unknown[]; values: Record<string, unknown> } | null;
-  /** `hero`: its figure as the result screen writes it; `marks`: what the sessions before it were worth (F7). */
-  record?: { label: string; value: string; previous?: string | null; hero?: [string, string]; marks?: number[] } | null;
+  /** `kind`: what the record measures (a hidden start keeps its distance and its time out of the card); `clock`: a time and the one it beat, in minutes. */
+  record?: { label: string; value: string; previous?: string | null; kind?: string; clock?: number[] } | null;
   week?: WeekInput | null;
   route?: RouteShapeInput | null;
+  /** What `metrics` was written from: the part of a route that is shown is written the same way (`withRoute`). */
+  measured?: Measured;
   /** The session's client_event_id: the preview loads its route from it (never drawn, never sent anywhere else). */
   routeEventId?: string | null;
   date?: string | null;
@@ -47,8 +51,8 @@ export type AchievementStoryInput = {
   sportId?: string | null;
   /** The previous value of a record (null: a first mark). */
   previous?: string | null;
-  /** What the sessions before it were worth, the oldest first. */
-  marks?: number[];
+  /** A time and the one it beat, in minutes: the large figure of « Champ ». */
+  clock?: [number, number | null];
   progress?: string | null;
   date?: string | null;
   name?: string | null;
@@ -63,9 +67,9 @@ export type StoryCardModel = {
   sportId: string | null;
   hero: { value: string; label: string; number: string; unit: string } | null;
   facts: [string, string][];
-  record: { label: string; value: string; previous: string | null } | null;
-  /** What a beaten record adds to « Champ »: its own figure over the summits of the sessions before it. */
-  summit: { hero: { value: string; label: string; number: string; unit: string }; marks: number[] } | null;
+  record: { label: string; value: string; previous: string | null; clock?: string[] } | null;
+  /** The time of a record and the one it beat, « 27:10 ». */
+  clock?: string[];
   progress: string | null;
   route: unknown;
   week: unknown;
@@ -85,8 +89,7 @@ export type StoryOp =
   | { t: "route"; segs: number[][][]; color: string; width: number }
   | { t: "mark"; x: number; y: number; size: number; bg: string; fg: string }
   | { t: "icon"; name: string; x: number; y: number; size: number; color: string }
-  | { t: "relief"; x: number; y: number; w: number; h: number; color: string; opacity: number; clip?: { x: number; y: number; w: number; h: number } }
-  | { t: "summit"; x: number; y: number; sx: number; sy: number; last: boolean; faces: [string, string][] };
+  | { t: "relief"; x: number; y: number; w: number; h: number; color: string; opacity: number; clip?: { x: number; y: number; w: number; h: number } };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const g = globalThis as any;
@@ -99,14 +102,16 @@ export const ShareStory = g.TitanShareStory as {
   STYLE_LABELS: Record<StoryStyle, string>;
   DEFAULTS: StoryOptions;
   OPTION_LABELS: Record<StoryOption, string>;
-  OPTION_HINTS: Partial<Record<StoryOption, string>>;
+  OPTION_HINTS: Partial<Record<StoryOption | "startOff", string>>;
+  /** The name of an option's sentence as it is set now, or null. */
+  hintOf(id: StoryOption, choices: Partial<StoryOptions>): StoryOption | "startOff" | null;
   EVENTS: { preview: string; exported: string; failed: string; sheet: string };
   LIMITS: Record<string, number>;
   clip(text: unknown, max: number): string;
   options(raw: unknown): StoryOptions;
   session(input: SessionStoryInput, options?: Partial<StoryOptions>): StoryCardModel;
   achievement(input: AchievementStoryInput, options?: Partial<StoryOptions>): StoryCardModel;
-  availableOptions(input: SessionStoryInput | AchievementStoryInput, style?: StoryStyle): StoryOption[];
+  availableOptions(input: SessionStoryInput | AchievementStoryInput, style?: StoryStyle, choices?: Partial<StoryOptions>): StoryOption[];
   fileName(kind: "session" | "achievement"): string;
   layout(model: StoryCardModel, style: StoryStyle): { width: number; height: number; style: StoryStyle; ops: StoryOp[] };
   /** Estimated width of a text on the 1080 × 1920 grid (the layout's own measure). */
@@ -126,8 +131,10 @@ export const buildStory = (req: StoryRequest, options?: Partial<StoryOptions>): 
 // i18n-dynamic: "session.story."
 export const storyStyleLabel = (style: StoryStyle): string => (getLocale() === "fr" ? ShareStory.STYLE_LABELS[style] : t(`session.story.style.${style}` as MessageKey));
 export const storyOptionLabel = (option: StoryOption): string => (getLocale() === "fr" ? ShareStory.OPTION_LABELS[option] : t(`session.story.option.${option}` as MessageKey));
-export const storyOptionHint = (option: StoryOption): string | undefined =>
-  !ShareStory.OPTION_HINTS[option] || getLocale() === "fr" ? ShareStory.OPTION_HINTS[option] : t(`session.story.hint.${option}` as MessageKey);
+export const storyOptionHint = (option: StoryOption, choices: Partial<StoryOptions>): string | undefined => {
+  const hint = ShareStory.hintOf(option, choices);
+  return !hint ? undefined : getLocale() === "fr" ? ShareStory.OPTION_HINTS[hint] : t(`session.story.hint.${hint}` as MessageKey);
+};
 
 const STORY_WORDS: Record<string, MessageKey> = {
   "Ma semaine": "session.story.week",
@@ -173,6 +180,10 @@ function storyText(text: string, model: StoryCardModel, fields: Map<string, stri
   if (m) return t("session.story.recordLine", { label: named(m[1]!), value: m[2]! });
   m = /^Record personnel, (.+)$/.exec(text);
   if (m) return t("session.story.personalRecordSport", { sport: m[1]! });
+  m = /^Record sur (.+)$/.exec(text);
+  if (m) return t("session.story.recordOver", { distance: m[1]! });
+  m = /^(.+) avant$/.exec(text);
+  if (m) return t("session.story.valueEarlier", { value: m[1]! });
   m = /^Record, (.+)$/.exec(text);
   if (m) return t("session.story.recordLabel", { label: named(m[1]!) });
   m = /^(.+), avant (.+)$/.exec(text);
@@ -239,6 +250,18 @@ const recordHero = (r: RecordEntry): [string, string] => {
   return r.kind === "time" ? [markDistance(kmOf(r.id), r.sport), Format.clock(Number(r.value))] : [named ?? recordName(r), recordText(r)];
 };
 
+/** Only what the measures of a route's session read: neither its note, nor its body signals. */
+const measuredOf = (log: TrainingLog): Measured => {
+  const elevation = Number(log.details?.elevation || (log.details?.gpxStats as { ascent?: number } | undefined)?.ascent);
+  return { sport: log.sport, unit: log.unit, val: log.val, details: elevation > 0 ? { elevation } : {} } as Measured;
+};
+
+/** The route a card receives (lib/storyRoute.ts), with the measures of the part it shows. */
+export function withRoute(input: SessionStoryInput, route: StoryRoute): SessionStoryInput {
+  const view = (v: { segs: number[][][]; part: StoryRoute["part"] }) => ({ segs: v.segs, ...(v.part ? { metrics: input.measured ? sessionMetrics(input.measured, { french: true, part: v.part }) : [] } : {}) });
+  return { ...input, route: { ...view(route), ...(route.whole ? { whole: view(route.whole) } : {}) } };
+}
+
 /** A session as its result screen or its journal sheet shows it: its measures, the discipline's own fields, a record it set,
     its week. No reward: the card is about the sport. */
 export function sessionStory(log: TrainingLog, { logs, name }: { logs: TrainingLog[]; name?: string | null }): SessionStoryInput {
@@ -250,8 +273,9 @@ export function sessionStory(log: TrainingLog, { logs, name }: { logs: TrainingL
     sport: nomSeance(log),
     sportId: log.sport,
     metrics: sessionMetrics(log, { french: true }),
+    measured: measuredOf(log),
     extras: values && typeof values === "object" ? { fields: SportContracts?.entryFields ? SportContracts.entryFields(log.sport, catalog, { values }) : catalog, values } : null,
-    record: record ? { label: recordName(record), value: recordText(record), previous: recordText(record, record.previous!.value), hero: recordHero(record), marks: Summits.marques(record, logs) } : null,
+    record: record ? { label: recordName(record), value: recordText(record), previous: recordText(record, record.previous!.value), kind: record.kind, ...(record.kind === "time" ? { clock: [Number(record.value), Number(record.previous!.value)] } : {}) } : null,
     week: storyWeek(log, logs),
     routeEventId: log.client_event_id || (log.details?.client_event_id as string | undefined) || null,
     date: log.date,
@@ -261,7 +285,7 @@ export function sessionStory(log: TrainingLog, { logs, name }: { logs: TrainingL
 }
 
 /** A record of the Records screen: its value, and the step before it in its own history when there is one. */
-export function recordStory(r: RecordEntry, { previous, marks, name }: { previous?: number | string | null; marks?: number[]; name?: string | null } = {}): AchievementStoryInput {
+export function recordStory(r: RecordEntry, { previous, name }: { previous?: number | string | null; name?: string | null } = {}): AchievementStoryInput {
   const text = (v: number | string) => (typeof v === "number" ? Format.recordValue(r.unit, v) : String(v));
   return {
     type: "record",
@@ -271,7 +295,7 @@ export function recordStory(r: RecordEntry, { previous, marks, name }: { previou
     sport: Sports.label(r.sport),
     sportId: r.sport,
     previous: previous === undefined || previous === null ? null : text(previous),
-    marks,
+    ...(r.kind === "time" ? { clock: [Number(r.value), typeof previous === "number" ? previous : null] as [number, number | null] } : {}),
     date: r.log.date,
     name: name ?? null,
   };

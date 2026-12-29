@@ -11,7 +11,8 @@ import { Txt } from "../../ui/Txt";
 
 type When = Pick<SessionDraft, "when" | "date" | "time" | "zone">;
 const pad = (n: number) => String(n).padStart(2, "0");
-const dayOf = (date: string) => formatDate(new Date(`${date}T12:00:00`), { weekday: "short", day: "numeric", month: "short" }, getLocale() === "fr" ? "fr-FR" : getLocaleTag());
+/** An old day says its year (F36): an imported file can be of any year. */
+const dayOf = (date: string) => formatDate(new Date(`${date}T12:00:00`), { weekday: "short", day: "numeric", month: "short", ...(date.slice(0, 4) === localDateKey(new Date()).slice(0, 4) ? {} : { year: "numeric" }) }, getLocale() === "fr" ? "fr-FR" : getLocaleTag());
 
 export function whenText({ when, date, time, zone }: When): string {
   if (when === "now") return t("session.form.now");

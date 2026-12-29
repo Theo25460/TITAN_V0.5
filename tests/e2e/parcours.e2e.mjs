@@ -92,7 +92,10 @@ test("voir ses records : deux touchers", async () => {
   await page.waitForURL("**/records");
   // Le dernier record en grand, avec son jour : « Nouveau » sa première semaine, « Dernier record » ensuite. Puis les autres marques.
   await page.locator("main [data-dernier]").getByText(/^(Dernier record|Nouveau), /).waitFor();
-  await page.locator("main [data-marques]").getByText("Plus longue distance", { exact: true }).waitFor();
+  // F39 (changé exprès, avis du 28/12) : une course de 3 km, qui n'est pas une distance connue, n'est plus le dernier record. La plus longue
+  // distance l'est donc ; elle ne se répète pas dans la liste du dessous.
+  await page.locator("main [data-dernier]").getByText("Plus longue distance", { exact: true }).waitFor();
+  await page.locator("main [data-marques]").getByText("Plus longue durée", { exact: true }).waitFor();
   await fini(s, 2);
 });
 

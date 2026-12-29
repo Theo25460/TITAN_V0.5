@@ -5,7 +5,7 @@ import { join } from "path";
 import { Reponses, type Faits, type Periode } from "../src/core/reponses";
 import type { TrainingLog } from "../src/core/types";
 import { CATALOGS } from "../src/i18n/messages";
-import { setLocaleForTests } from "../src/i18n";
+import { formatDate, setLocaleForTests } from "../src/i18n";
 import { choisirFiltre, filtreKey, lireFiltre, oublierFiltres } from "../src/lib/progresFiltre";
 import { correspond, jourSeance } from "../src/lib/ligneSeance";
 import { deSport, ecrireValeur, jourLong, jourMois, libelles, phrase, phraseManque, phraseMesure, reperes, reperesDates, sansUnite, traits } from "../src/lib/progresPhrases";
@@ -172,6 +172,13 @@ test("le premier du mois s'écrit « 1er »", () => {
   expect([1, 21].map((j) => plat(jourSeance(new Date(2026, 5, j, 12).toISOString(), new Date(2026, 5, 28))))).toEqual(["Lundi 1er", "Dimanche 21"]);
   setLocaleForTests("en");
   expect(jourSeance(new Date(2026, 5, 1, 12).toISOString(), new Date(2026, 5, 28))).not.toMatch(/1er/);
+});
+
+test("F38 : en anglais, le jour de la semaine passe devant son numéro, quel que soit l'anglais du téléphone", () => {
+  const jour = new Date(2026, 11, 25, 12), dit = (tag: string) => formatDate(jour, { weekday: "long", day: "numeric" }, tag);
+  expect([dit("en-US"), dit("en-GB"), dit("de-DE"), dit("fr-FR")]).toEqual(["Friday 25", "Friday 25", "Freitag, 25.", "vendredi 25"]);
+  setLocaleForTests("en");
+  expect(jourSeance(jour, new Date(2026, 11, 28))).toBe("Friday 25");
 });
 
 test("la première semaine donne son total, jamais « 0 km en moyenne »", () => {

@@ -26,7 +26,7 @@
   const dedans = (d) => (d.members || []).filter((m) => m.status === "joined");
   const moi = (d) => (d.members || []).find((m) => m.me) || {};
   const sport = (d) => (d.sport ? S.sport(d.sport) : "");
-  const nom = (d) => (d.format === "jours" ? T("nom.jours", { n: Math.round(d.target / d.weeks) }) : d.format === "parcours" ? T("nom.parcours", { sport: S.minuscule(sport(d)), distance: F().distance((d.distanceM || 0) / 1000) }) : A(`epreuve.${d.trial}`) || T("nom.epreuve"));
+  const nom = (d) => (d.format === "jours" ? T("nom.jours", { n: Math.round(d.target / d.weeks) }) : d.format === "parcours" ? T("nom.parcours", { sport: S.minuscule(sport(d)), distance: S.environ(d.distanceM) }) : A(`epreuve.${d.trial}`) || T("nom.epreuve"));
   const joursRestants = (d) => Math.max(0, Math.ceil((Date.parse(d.endsAt) - Date.now()) / 86400000));
   const fin = (d) => T("encore", { n: Math.max(1, joursRestants(d)) });
   const jours = (n) => C.T("jours", { n: Number(n) || 0 });

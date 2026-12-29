@@ -39,5 +39,4 @@ png("adaptive-monochrome.png", svg(chevrons({ color: "#ffffff", second: 0.55, sc
 png("splash-mark.png", svg(chevrons({ scale: 1.1 })), 1024);
 // Status bar notification icon: white silhouette only.
 png("notification.png", svg(chevrons({ color: "#ffffff", second: 0.6, scale: 1.25 })), 96);
-// In-app brand mark (rounded square, like the website favicon).
-png("mark.png", svg(chevrons({ scale: 1 }), { bg: BG, radius: 22 }), 256);
+// The in-app mark is drawn by src/components/Brand.tsx.

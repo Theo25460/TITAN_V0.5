@@ -281,7 +281,7 @@
       "name": "v2-21",
       "applied": null,
       "title": "Carte des sorties : zones privées, tracé à partager coupé par le serveur, portions suivies (mission N4)",
-      "requires": "v2-20 et les paquets qui le précèdent. Les applications marchent avec et sans ce paquet : sans lui, il n'y a pas de zone privée et chaque appareil retire lui-même les 300 m du départ et de l'arrivée, comme avant. Drapeau à créer quand la carte pourra s'ouvrir : screens.carte",
+      "requires": "v2-20 et les paquets qui le précèdent. Les applications marchent avec et sans ce paquet : sans lui, il n'y a pas de zone privée et chaque appareil coupe lui-même, avec la même règle, 300 m au moins au départ et à l'arrivée. Drapeau à créer quand la carte pourra s'ouvrir : screens.carte",
       "out": "supabase/release-v2-21",
       "versions": [
         "20270105150100"
@@ -1657,7 +1657,7 @@
         "version": "20270105140100",
         "package": "supabase/release-v2-20",
         "present": true,
-        "sha256": "6f96b2277829c2f822509a324341aff4a023621db1f4ca76e5e8e4ffab1bb900"
+        "sha256": "767f4237eeb859b4c0be1b0d999f372d589cd4f078f2e744a70c338c6d3e50e3"
       },
       "identical": null,
       "written_by_a2": true,
@@ -1680,11 +1680,11 @@
         "version": "20270105150100",
         "package": "supabase/release-v2-21",
         "present": true,
-        "sha256": "fdf02ce0f02a7d5eb02b9321bb46fabffcd8cf9feb7abd41a8528b4056454675"
+        "sha256": "57937763de3bb2a24bd523722735af2668bbd967faaa32db43100ace1168befe"
       },
       "identical": null,
       "written_by_a2": true,
-      "note": "Written by N4: up to five private zones per account, one function that returns a trace already cut (zones, then 300 m at each end, positions only), up to thirty followed stretches and the caller's own routes that pass near one. Two more sections in the account export. The existing routes are only read.",
+      "note": "Written by N4: up to five private zones per account, one function that returns a trace already cut (private zones, then 300 m at least around the start, the end and every long stop, positions only), up to thirty followed stretches and the caller's own routes that pass near one. Two more sections in the account export. The existing routes are only read.",
       "edit": null
     },
     {
@@ -1956,7 +1956,7 @@
         "version": "20270105210100",
         "package": "supabase/release-v2-27",
         "present": true,
-        "sha256": "660eba12b41a73a6ac8e928571a763fac6b6b846bb7acee4b550b1d18bb37170"
+        "sha256": "397883f620f89d0c5515e46d82f2decdaa478876b357d6b0e3d0e6566e2eff70"
       },
       "identical": null,
       "written_by_a2": true,

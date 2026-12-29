@@ -59,7 +59,8 @@ const gymRoutines = [{ id: "haut", label: "Haut du corps", exercises: [
   { name: "Tractions", kind: "weighted", setRows: Array.from({ length: 4 }, () => ({ weight: "", reps: "" })) },
   { name: "Rowing barre", kind: "weighted", setRows: Array.from({ length: 3 }, () => ({ weight: "", reps: "" })) },
 ] }];
-export const profile = { ...baseProfile, is_elite: previewState.params.plus === "1", username: "Camille", level: LEVEL, xp: 1850, credits: CREDITS, game_state: { ...baseProfile.game_state, user: { ...baseProfile.game_state?.user, gymRoutines } } };
+// Sans cadre acheté : le portrait des captures est celui d'un compte qui commence.
+export const profile = { ...baseProfile, appearance: { frame: "frame-standard" }, is_elite: previewState.params.plus === "1", username: "Camille", level: LEVEL, xp: 1850, credits: CREDITS, game_state: { ...baseProfile.game_state, user: { ...baseProfile.game_state?.user, gymRoutines } } };
 export const adventure = {
   ...baseAdventure, level: LEVEL, xp: 1850, next_level_xp: 6275, credits: CREDITS,
   // The archipelago is at chapter 9: its first eight beacons are lit (the test fixture only lights the valley's).

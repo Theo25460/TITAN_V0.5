@@ -185,11 +185,17 @@
       return UI.bilan({ phrase: titre, detail, sens: n > 1 ? T("repere.dernierMatch") : "", famille: f.famille || "", resultats: r.resultats.map((g, k) => ({ genre: g, lettre: T(`repere.lettres.${g}`), dit: k === n - 1 && n > 1 ? T("repere.dernier", { dit: dit(g, k) }) : dit(g, k) })) });
     }
     if (r.forme === "barres") return UI.barres({ ...commun, moyenne: r.mesure === "min" && r.moyenne ? r.moyenne / diviseur(r.valeurs) : r.moyenne, ...(r.mesure === "min" ? enHeures(r.valeurs) : { valeurs: r.valeurs, format: (v) => valeur(r.mesure, v) }) });
-    if (r.forme === "crete") return UI.crete({ ...commun, nom: titre, minutes: r.valeurs, format: (v) => valeur("min", v) });
-    if (r.forme === "parts") return UI.parts({ phrase: titre, detail, tableau: avecTableau, lignes: nommer(r.parts.slice(0, 4)).map((p) => ({ nom: p.nom, famille: p.famille, valeur: p.minutes, texte: valeur("min", p.minutes) })) });
+    if (r.forme === "crete") {
+      // La moyenne des périodes finies : la semaine en cours ne la tire pas vers le bas.
+      const finies = r.valeurs.slice(0, -1).slice(r.valeurs.findIndex((v) => v > 0)), moyenne = finies.length > 1 ? Math.round(finies.reduce((a, b) => a + b, 0) / finies.length) : 0;
+      return UI.crete({ ...commun, nom: titre, minutes: r.valeurs, format: (v) => valeur("min", v), moyenne, detail: moyenne ? T("moyenneCourte", { valeur: valeur("min", moyenne) }) : detail });
+    }
+    if (r.forme === "parts") return UI.parts({ phrase: titre, detail, tableau: avecTableau, lignes: nommer(r.parts.slice(0, 4)).map((p) => ({ nom: p.nom, famille: p.famille, icone: S().iconOf(p.sport), valeur: p.minutes, texte: valeur("min", p.minutes) })) });
     if (r.forme === "programme") {
       const debuts = r.debuts.map(jourDe);
-      return UI.programme({ phrase: titre, detail, tableau: avecTableau, lignes: nommer(r.lignes).map((l) => ({ ...l, dit: `${T("unites.semaine", { n: l.actives })} sur ${surCombien(r, l)}` })), reperes: reperesSemaines(debuts), libelles: debuts.map((d) => libelle(d, "semaine")) });
+      // Deux sports voisins (la musculation en salle et à la maison) ont presque le même signe : leurs noms restent.
+      const signes = r.lignes.map((l) => S().iconOf(l.sport)), distincts = [signes, r.lignes.map((l) => nomCourt(l.sport))].every((x) => new Set(x).size === x.length);
+      return UI.programme({ phrase: titre, detail, tableau: avecTableau, lignes: nommer(r.lignes).map((l, k) => ({ ...l, icone: distincts ? signes[k] : "", dit: `${l.nom}, ${T("unites.semaine", { n: l.actives })} sur ${surCombien(r, l)}` })), reperes: reperesSemaines(debuts), libelles: debuts.map((d) => libelle(d, "semaine")) });
     }
     const dates = r.dates;
     return UI.ligne({ ...commun, reperes: reperesDates(dates), libelles: dates.map((d) => libelleDate(d, r.par)), valeurs: r.valeurs, inverse: r.inverse, sens: r.inverse && r.id === "repere" ? T("repere.plusHaut") : "", format: ecrisLigne(r), court: (v) => ecrisLigne(r)(v).replace(/ (\/km|\/100 m|\/500 m|km\/h|coups|lancers|points|cibles|sauts|W|m\/min)$/, "") });
@@ -247,7 +253,10 @@
   function autresMesures(logs, { sport, periode, now, plus = [] }) {
     const ids = R().mesures(logs, { sport, periode, now });
     const ligne = (id, chiffre, icone) => UI.rangee({ visuel: icone ? UI.sport({ icone }) : "", titre: T(`mesure.${id}`), complement: chiffre, href: adresseMesure(id), chevron: true, attrs: { "data-mesure": id } });
-    return [...ids.map((id) => { const m = R().mesure(logs, id, { sport, periode, now }); return ligne(id, valeur(m.mesure, m.valeurs.reduce((a, b) => a + b, 0)), ""); }), ...plus.map((p) => ligne(p.id, p.valeur || "", ""))].join("");
+    // F38 : avec TITAN+, les totaux d'à côté laissent la semaine en cours ; ici elle compte, et c'est écrit.
+    const { pas, tranches } = R().mesure(logs, "seances", { sport, periode, now });
+    const compte = periode === "tout" ? T("periodes.tout") : T(`compteAvec.${pas}`, { n: tranches.length });
+    return [`<p class="t-secondaire" data-compte>${compte}</p>`, ...ids.map((id) => { const m = R().mesure(logs, id, { sport, periode, now }); return ligne(id, valeur(m.mesure, m.valeurs.reduce((a, b) => a + b, 0)), ""); }), ...plus.map((p) => ligne(p.id, p.valeur || "", ""))].join("");
   }
 
   /* ---------- Une marque : son nom, sa valeur, son gain, et depuis quand (les mêmes mots que l'application) ---------- */
@@ -289,8 +298,8 @@
   function dernier(r, now) {
     const ecart = Math.round((F().startOfDay(now).getTime() - F().startOfDay(r.date).getTime()) / JOUR), nom = nomMarque(r);
     const quand = ecart <= 0 ? T("marque.nouveauAujourdhui") : ecart < 7 ? T("marque.nouveau", { jour: r.date.toLocaleDateString("fr-FR", { weekday: "long" }) }) : T("marque.dernier", { jour: jourAnnee(r.date, now) });
-    if (r.kind === "mesure") return { quand, phrase: `${direRecord(r)} ${T("marque.avantLe", { valeur: ecrireMarque(r, r.avant.valeur), jour: jourDuMois(r.avant.date, now) })}` };
-    return { quand, phrase: `${r.gain ? T("marque.gagne", { nom, gain: ecrireGain(r, r.gain) }) : T("marque.sansGain", { nom })} ${situer("avant", r.avant.date, now, { valeur: ecrireMarque(r, r.avant.valeur) })}` };
+    if (r.kind === "mesure") return { quand, nom: direRecord(r), suite: `${T("marque.avantLe", { valeur: ecrireMarque(r, r.avant.valeur), jour: jourDuMois(r.avant.date, now) })}` };
+    return { quand, nom, suite: `${r.gain ? `${ecrireGain(r, r.gain)}. ` : ""}${situer("avant", r.avant.date, now, { valeur: ecrireMarque(r, r.avant.valeur) })}` };
   }
   /** Ce qui distingue deux marques proches, sans la règle : les répétitions et la variante d'une charge, l'échelle d'une cotation. */
   function precision(r) {
@@ -340,7 +349,9 @@
   const EXEMPLE = [30, 55, 0, 70, 45, 90, 60, 110, 80, 0, 95, 130];
   function vide(f) {
     const nom = f.sport ? ` ${de(nomCourt(f.sport))}` : "";
-    const image = `<p class="t-legende">${ecrire(T("exemple"))}</p>${UI.crete({ nom: T("exemple"), minutes: EXEMPLE })}`;
+    // Dès la première séance, la vraie barre et la place des suivantes ; l'exemple ne sert qu'à qui n'a encore rien noté.
+    const now = new Date(), image = f.premieres?.length ? UI.places({ faites: f.premieres.map((x) => ({ valeur: x.minutes, texte: valeur("min", x.minutes), jour: jourAnnee(x.date, now) })), reste: f.manque })
+      : `<p class="t-legende">${ecrire(T("exemple"))}</p>${UI.crete({ nom: T("exemple"), minutes: EXEMPLE })}`;
     if (!f.manque) return UI.vide({ image, phrase: T("periodeVide", { sport: nom, periode: T(`surPeriode.${f.periode}`) }), bouton: { libelle: T("voirTout"), genre: "second", attrs: { "data-periode": "tout" } } });
     const faites = f.seances ? `<h2 class="t-section">${ecrire(f.totaux.minutes ? T("dejaNotees", { seances: T("seances", { n: f.seances }), duree: valeur("min", f.totaux.minutes) }) : T("seances", { n: f.seances }))}</h2>${estimees(f.estimees)}` : "";
     return `${faites}${UI.vide({ image, phrase: f.manque === 1 ? T("encoreUne", { sport: nom }) : T("encore", { n: f.manque, sport: nom }), bouton: { libelle: T("noter"), seance: true, icone: "plus", href: f.sport ? `/training?sport=${encodeURIComponent(f.sport)}` : "/training" } })}`;

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { allegerFeuille, allegerScript, outilPresent } from './lib/alleger.mjs';
 import { buildContext, previewHeaders } from './lib/build-context.mjs';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -152,10 +153,8 @@ function stampReferences(path, chain) {
         if (target.origin !== ASSET_ORIGIN || !OWN_SHEET.test(target.pathname)) return match;
         return `${prefix}${quote}${stamp(`${href}${query}`, target.pathname)}${quote}`;
       });
-    // Drop indentation before hashing the shared stylesheets. Keep line breaks (selector whitespace)
-    // and leave any sheet with escaped newlines alone, as indenting a continued string can be significant.
-    const compact = (path === '/css/public.css' || path === '/css/ascension.css' || path === '/css/titan/public.css') && !/\\\r?\n/.test(text)
-      ? text.replace(/^[ \t]+/gm, '') : text;
+    // F28: what the browser never runs (comments, indentation) stays out of the published copy, before its digest is taken.
+    const compact = OWN_SCRIPT.test(path) ? allegerScript(text, path) : allegerFeuille(text);
     if (compact !== source) writeFileSync(file, compact);
   }
   runtimeReferences.set(path, references);
@@ -230,6 +229,8 @@ for (const page of [...APP_PAGES, 'network-error']) {
   for (const [, url] of html.matchAll(/(?:src|href)="(\/(?:css|js)\/[^"]+)"/g)) precache.add(url);
 }
 for (const img of ['scout-s', 'ranger-s', 'keeper-s', 'artisan-s', 'navigator-s', 'sentinel-s', 'guardian-aube-s', 'guardian-marees-s', 'guardian-forge-s', 'guardian-aurores-s', 'valley-small', 'valley-xs', 'archipelago-xs', 'forge-xs', 'aurora-xs']) precache.add(`/assets/renaissance/${img}.webp`);
+// F39 : la vue de l'entrée et de la page sans réseau (css/titan/composants.css, --vue).
+for (const vue of ['entree', 'lac']) precache.add(`/image/relief/${vue}.webp`);
 // F8 : les sept grades et les dessins à plat (js/app/crest.js). Hors ligne, un insigne jamais vu laisse sa place à son dessin à plat.
 precache.add('/assets/insignes/plats.svg');
 for (const rank of ['eclaireur', 'explorateur', 'sentinelle', 'gardien', 'champion', 'titan', 'legende']) precache.add(`/assets/insignes/grade-${rank}-256.webp`);
@@ -286,5 +287,6 @@ if (noindexHeaders) {
 }
 
 failIfBlocked();
+if (!outilPresent) console.warn('TypeScript absent : les scripts publiés gardent leurs commentaires (environ 100 Ko de plus par page). Lancer pnpm install.');
 
 console.log(`TITAN public build ready: ${dist} (${precache.size} fichiers hors ligne, contexte ${build.context}${noindexHeaders ? ', noindex' : ''})`);

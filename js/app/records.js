@@ -58,8 +58,8 @@
   const adresse = (r) => `/records?sport=${encodeURIComponent(r.sport)}&record=${encodeURIComponent(r.id)}`;
   const couper = (ecrit) => /^(.*\d)(?: (\D+))?$/.exec(ecrit) || [ecrit, ecrit, ""];
   function dernier(r) {
-    const { quand, phrase } = M.dernier(r, new Date()), ecrit = M.ecrire(r, r.valeur), [, nombre, unite] = couper(ecrit);
-    return `<a class="bloc record pg-dernier" href="${esc(adresse(r))}" data-dernier data-record="${esc(r.id)}"${courant(r)}><span class="t-ligne">${ecrire(quand)}</span>${UI.chiffre({ valeur: nombre, unite, taille: ecrit.length > 8 ? "moyen" : "grand" })}<span class="t-texte">${ecrire(phrase)}</span></a>`;
+    const { quand, nom, suite } = M.dernier(r, new Date()), ecrit = M.ecrire(r, r.valeur), [, nombre, unite] = couper(ecrit);
+    return `<a class="bloc record pg-dernier" href="${esc(adresse(r))}" data-dernier data-record="${esc(r.id)}"${courant(r)}><span class="t-ligne">${ecrire(quand)}</span>${UI.chiffre({ valeur: nombre, unite, taille: ecrit.length > 8 ? "moyen" : "grand" })}<span class="t-texte">${ecrire(nom)}</span>${suite ? `<span class="t-secondaire">${ecrire(suite)}</span>` : ""}</a>`;
   }
   /** Sans aucune marque : le socle du premier record, vide, avec ce qui le remplit, puis la place des suivantes. */
   function socle(sport) {
@@ -72,7 +72,6 @@
   }
   const courant = (r) => (large.matches && montree?.id === r.id ? ' aria-current="true"' : "");
   function ligne(r) {
-    if (r.valeur === null) return UI.rangee({ titre: M.nom(r), detail: T("marque.aucune", { km: r.km }) });
     const [, nombre, unite] = couper(M.ecrire(r, r.valeur));
     return UI.rangee({ titre: M.nom(r), detail: M.quandEtGain(r, new Date()), valeur: nombre, unite, href: adresse(r), chevron: true, attrs: { "data-record": r.id, ...(courant(r) ? { "aria-current": "true" } : {}) } });
   }
@@ -99,10 +98,10 @@
     if (!zone || !root.state?.user) return;
     if (attend || root.titanAccountTransition?.active) return effacer();
     vu = contexte();
-    const sport = lire(), id = demandee(), { liste, dernier: recent } = sport ? R.records(logs(), { sport }) : { liste: [], dernier: null };
-    const marques = liste.filter((r) => r.valeur !== null), choisie = marques.find((r) => r.id === id) || null;
+    const sport = lire(), id = demandee(), { liste, dernier: recent, connues } = sport ? R.records(logs(), { sport }) : { liste: [], dernier: null, connues: [] };
+    const marques = liste, choisie = marques.find((r) => r.id === id) || null;
     const seule = Boolean(id) && !large.matches;
-    montree = choisie || (seule ? null : recent || (large.matches ? marques[0] : null)) || null;
+    montree = choisie || (seule ? null : recent || (large.matches ? connues[0] : null)) || null;
     const actif = document.activeElement, dedans = actif instanceof HTMLElement && zone.contains(actif) ? actif : null;
     const garde = dedans?.dataset.record ? `[data-record="${CSS.escape(dedans.dataset.record)}"]` : dedans?.dataset.filtre ? "[data-filtre]" : dedans ? "[data-marque] a" : "";
     V.entete(page, seule ? { vue: "marque", titre: T("marque.titre"), retour: "/records" } : null);
@@ -110,7 +109,7 @@
     if (seule) poser(choisie ? marque(choisie) : `<p class="t-texte" data-disparu>${ecrire(T("marque.disparu"))}</p>`);
     else if (!marques.length) poser(`${V.couverture()}${sport ? V.etiquettes({ sport }, { periode: false }) : ""}${socle(sport)}`);
     else {
-      const autres = liste.filter((r) => r.id !== recent?.id).map(ligne).join("");
+      const autres = connues.filter((r) => r.id !== recent?.id).map(ligne).join("");
       const vue = `${V.couverture()}${V.etiquettes({ sport }, { periode: false })}${recent ? dernier(recent) : ""}<div data-marques>${autres}</div>`;
       poser(large.matches ? `<div class="pg-deux"><div>${vue}</div><aside aria-label="${esc(T("marque.suite"))}">${marque(montree)}</aside></div>` : vue);
     }
@@ -122,13 +121,12 @@
   const cle = (r) => (r ? JSON.stringify([r.id, r.valeur, r.avant?.valeur, X().idOf(r.log), r.log.syncStatus]) : "");
   function partager() {
     const r = montree, c = vu, avant = r.avant ? M.ecrire(r, r.avant.valeur) : "", ecrit = M.ecrire(r, r.valeur), sport = SP().label(r.sport), nom = r.kind === "climbing" ? M.nom(r) : r.nom;
+    const rec = r.avant ? { id: r.id, kind: r.kind, sens: r.sens, perso: r.perso, log: r.log, previous: { kind: r.kind, value: r.avant.valeur, log: r.avant.log } } : null;
     const actuelle = () => encore(c) && cle(montree) === cle(r);
     const retour = () => { if (encore(c) && !document.querySelector("dialog[open]") && document.activeElement === document.body) /** @type {HTMLElement | null} */ (page.querySelector("[data-partager]"))?.focus({ preventScroll: true }); };
     const apres = (f) => { if (f?.open) f.addEventListener("close", () => setTimeout(retour, 0), { once: true }); else retour(); };
-    /** Le record qui en bat un autre : l'image en tire les sommets des séances d'avant (F7). */
-    const rec = r.avant ? { id: r.id, kind: r.kind, sens: r.sens, perso: r.perso, log: r.log, previous: { kind: r.kind, value: r.avant.valeur, log: r.avant.log } } : null;
     const FAIRE = {
-      story: () => root.TitanStory.open({ kind: "achievement", input: { type: "record", title: nom, value: ecrit, sport, sportId: r.sport, previous: avant || null, rec, date: r.log.date, name: root.titanShell?.user?.()?.guest ? "" : root.titanShell?.user?.()?.name || "" } }, { isCurrent: actuelle }).then(apres),
+      story: () => root.TitanStory.open({ kind: "achievement", input: { type: "record", title: nom, value: ecrit, sport, sportId: r.sport, previous: avant || null, ...(r.kind === "time" ? { clock: [r.valeur, r.avant ? r.avant.valeur : null] } : {}), date: r.log.date, name: root.titanShell?.user?.()?.guest ? "" : root.titanShell?.user?.()?.name || "" } }, { isCurrent: actuelle }).then(apres),
       carte: () => root.TitanCard.open({ kind: "record", eyebrow: T("marque.titreImage", { sport }), title: nom, value: ecrit, detail: avant ? T("marque.avantImage", { valeur: avant }) : T("marque.premierImage"), date: M.jourLong(r.date), context: M.precision(r), rec,
         name: root.TitanCard.userName(), filename: "titan-record", isCurrent: actuelle }).then(apres),
       amis: () => root.TitanShare.open({ kind: "record", title: `${sport} : ${V.minuscule(nom)} ${ecrit}`, detail: avant ? T("marque.avantImage", { valeur: avant }) : "", sport: r.sport, logId: r.log.syncStatus === "confirmed" ? r.log.id : null }).then(retour),

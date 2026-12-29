@@ -79,12 +79,12 @@ beforeEach(() => {
 
 const CINQ = [1, 2, 3, 4, 5].map((k) => course(20 + k, `2026-12-${String(k * 3).padStart(2, "0")}T07:00:00Z`, 11, 61 + 11 * 5 / 60));
 
-test("PRO-16 : le tracé en premier sous le retour et les actions, puis le nom, les mesures, la phrase, le découpage, la note et « Refaire »", async () => {
+test("PRO-16 : le tracé en premier sous le retour et les actions, puis le nom, la note, les mesures, la phrase, le découpage et « Refaire »", async () => {
   mockApi.routeForEvent.mockResolvedValue({ id: "route-1" });
   mockApi.routeGet.mockResolvedValue({ id: "route-1", track: encodeTrack(trace([342, 333, 330])) });
   await show(course(1, "2026-12-22T07:10:00Z", 11.3, 62 + 14 / 60, { elevation: 96, bio: { rpe: 6 }, extras: { avg_hr: 151 }, note: "Bonnes jambes." }));
   await waitFor(() => expect(screen.getByTestId("detail-trace")).toBeTruthy());
-  expect(ordre()).toEqual(["detail-retour", "detail-share", "detail-menu", "detail-trace", "detail-titre", "detail-xp", "detail-mesures", "detail-km", "detail-note", "detail-refaire"]);
+  expect(ordre()).toEqual(["detail-retour", "detail-share", "detail-menu", "detail-trace", "detail-titre", "detail-xp", "detail-note", "detail-mesures", "detail-km", "detail-refaire"]);
   fireEvent.press(screen.getByTestId("detail-trace"));
   expect(nav.navigate).toHaveBeenLastCalledWith("Route", { id: "route-1" });
   fireEvent.press(screen.getByTestId("detail-retour"));
@@ -105,9 +105,11 @@ test("N4, carte ouverte : le tracé en couleur prend la place du dessin, et un t
   } finally { act(() => openCarte(false)); }
 });
 
-test("sans tracé : la figure du sport, le nom, la date, six mesures au plus", async () => {
+// F39 (changé exprès) : une distance sans tracé n'a plus de dessin, le signe du sport suffit ; un trait bleu se prenait pour un parcours.
+test("sans tracé : aucun dessin de parcours, le signe du sport, le nom, la date, six mesures au plus", async () => {
   await show(course(1, "2026-12-22T07:10:00Z", 11.3, 62 + 14 / 60, { elevation: 96, bio: { rpe: 6 }, extras: { avg_hr: 151, stroke_rate: 170 } }));
   expect(screen.queryByTestId("detail-trace")).toBeNull();
+  expect(screen.queryByTestId("detail-image")).toBeNull();
   expect(screen.getByTestId("detail-sport")).toBeTruthy();
   expect(textes()).toMatch(/Course à pied/);
   expect(textes()).toMatch(/Mardi 22 décembre, 07:10/);
@@ -161,7 +163,7 @@ test("PRO-18 : une séance moins bonne ne reçoit aucun commentaire, le chiffre 
   expect(textes()).not.toMatch(/moins|baisse|recul|lent|plus bas|dommage/i);
 });
 
-test("PRO-16, ACS-02 : kilomètre par kilomètre, le temps écrit, le plus rapide nommé, à droite", async () => {
+test("PRO-16, ACS-02 : kilomètre par kilomètre, le temps écrit, le plus rapide nommé, la barre la plus longue", async () => {
   const splits = [342, 333, 330, 324, 321, 326, 318].map((s, k) => ({ index: k + 1, distanceKm: 1, durationSeconds: s }));
   await show(course(1, "2026-12-22T07:10:00Z", 7.3, 40, { gpxStats: { splits: [...splits, { index: 8, distanceKm: 0.3, durationSeconds: 100 }] } }));
   expect(textes()).toMatch(/Kilomètre par kilomètre/);
@@ -170,9 +172,9 @@ test("PRO-16, ACS-02 : kilomètre par kilomètre, le temps écrit, le plus rapid
   expect(lignes[0]).toBe("Kilomètre 1, 5:42");
   expect(lignes[6]).toBe("Kilomètre 7, 5:18, le plus rapide");
   expect(lignes[7]).toBe("0,3 km, 1:40");
-  const gauche = (k: number) => parseFloat(String(StyleSheet.flatten(within(screen.getByTestId(`km-${k}`)).getByTestId("km-point").props.style).left));
-  expect(gauche(7)).toBe(100);
-  expect(gauche(1)).toBeLessThan(gauche(2));
+  const longueur = (k: number) => parseFloat(String(StyleSheet.flatten(within(screen.getByTestId(`km-${k}`)).getByTestId("km-barre").props.style).width));
+  expect(longueur(7)).toBe(100);
+  expect(longueur(1)).toBeLessThan(longueur(2));
 });
 
 test("les kilomètres d'un tracé enregistré, et la liste entière d'une longue sortie en un toucher", async () => {

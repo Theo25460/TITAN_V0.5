@@ -61,7 +61,7 @@
 .titan .co-valeurs-table { width: 100%; border-collapse: collapse; font-size: var(--t-14); }
 .co-valeurs-table caption { padding-bottom: 8px; text-align: start; }
 .titan .co-valeurs-table :is(th, td) { padding: 10px 12px 10px 0; text-align: start; vertical-align: top; font-weight: 400; color: var(--encre); }
-.titan .co-valeurs-table th { font-weight: 650; }
+.titan .co-valeurs-table th { font-weight: 600; }
 .titan .co-valeurs-table thead th { color: var(--encre-2); font-weight: 400; }
 .co-valeurs-table tr + tr > *, .co-valeurs-table tbody > tr:first-child > * { border-top: 1px solid var(--trait); }
 .co-valeurs-table small { display: block; color: var(--encre-2); }
@@ -85,7 +85,7 @@
 .titan .co-table :is(th, td) { height: 76px; padding: 0 24px 0 0; border-bottom: 1px solid var(--trait); text-align: start; vertical-align: middle; font-weight: 400; }
 .titan .co-table thead th { height: 44px; color: var(--encre-2); white-space: normal; }
 .titan .co-table .n { text-align: end; font-variant-numeric: tabular-nums; }
-.co-table td.t-texte { font-weight: 650; }
+.co-table td.t-texte { font-weight: 600; }
 .co-table td > .t-secondaire { display: block; font-weight: 400; }
 .titan .co-table :is(th, td):last-child { padding-inline-end: 0; }
 .titan .co-table th > a { display: flex; align-items: center; gap: 12px; min-height: var(--m-rangee-tableau); color: var(--encre); text-decoration: none; }
@@ -151,7 +151,7 @@
 .co-jauge circle { fill: var(--encre); stroke: var(--fond); stroke-width: 2; }
 .co-jauge.plus circle { fill: var(--attention); }
 .co-temps { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
-.co-temps .t-texte { display: block; font-weight: 650; font-variant-numeric: tabular-nums; }
+.co-temps .t-texte { display: block; font-weight: 600; font-variant-numeric: tabular-nums; }
 .titan .co-tour :is(th, td), .titan .co-tour :is(th, td):is(:nth-child(2), :last-child) { width: auto; }
 .titan .co-tour :is(th, td):not(:last-child) { padding-inline-end: 16px; }
 .titan .co-tour tbody :is(th, td) { height: 68px; }

@@ -2,7 +2,7 @@
 <html lang="fr" data-seule>
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SbJfKfbq5zI4M7nIQXt6rHh4tNomYTzyIqsYGjLi+3s=' 'sha256-rW0gGnkqXX5FeLAyZZIDO5x2eBuc7ynVteTHjx5xhmc=' 'sha256-NK5kmiIgvd3jJuKMaXZQXvDGkNgBRXbrmUNXDFqocF0=' 'sha256-zvr7U8LyCB1f1riHqhKoV/34zTWemIgH4rxCwNyCKqQ=' 'sha256-3qXXgc3Isdn9ZwkZ/uiYu6X3Em055qLEAz0dDhn1xsM=' 'sha256-0AON/Yeqj2DwTQua6mz/sVqb4Boa1H0tAW6oj8g+y0o='; style-src 'sha256-wVG8h5SE2AkOlp5I9z2nz6yHMxIgAHa5lsQP2SpFw3A='; connect-src 'none'; form-action 'none'; base-uri 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SbJfKfbq5zI4M7nIQXt6rHh4tNomYTzyIqsYGjLi+3s=' 'sha256-rW0gGnkqXX5FeLAyZZIDO5x2eBuc7ynVteTHjx5xhmc=' 'sha256-NK5kmiIgvd3jJuKMaXZQXvDGkNgBRXbrmUNXDFqocF0=' 'sha256-zvr7U8LyCB1f1riHqhKoV/34zTWemIgH4rxCwNyCKqQ=' 'sha256-3qXXgc3Isdn9ZwkZ/uiYu6X3Em055qLEAz0dDhn1xsM=' 'sha256-0AON/Yeqj2DwTQua6mz/sVqb4Boa1H0tAW6oj8g+y0o='; style-src 'sha256-GOliqU+1gM41hvKiIr5Te5zm+6qCDEA9sijRVZoPheo='; connect-src 'none'; form-action 'none'; base-uri 'none'" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Lire un carnet TITAN | TITAN</title>
     <meta name="description" content="Ouvre un carnet TITAN sur ton appareil, sans compte et sans réseau, et vérifie qu’il n’a pas changé." />
@@ -24,31 +24,52 @@
   --voile: rgba(2,4,6,0.72);
   --cyan: #3DD9E8;
   --sur-cyan: #02181B;
-  --citron: #D7F25A;
-  --sur-citron: #161C00;
+  --citron: #3DD9E8;
+  --sur-citron: #02181B;
   --ambre: #F4BB54;
   --sur-ambre: #1D1302;
-  --ambre-creux: #D8A549;
+  --ambre-creux: #251D0F;
   --ok: #57D39B;
   --attention: #F0A24A;
   --erreur: #F2665F;
   --erreur-douce: rgba(242,102,95,0.12);
+  --signe: #02181B;
+  --marque: #3DD9E8;
+  --marque-fond: #0B1117;
+  --lac: #9CC3FF;
+  --terrain: #121A20;
+  --eau: #0D2D3A;
+  --bois: #0F242A;
+  --roche: #1C232B;
+  --foret: #6FA9B3;
+  --teinte-endurance: #0F2C35;
+  --teinte-force: #1D2444;
+  --teinte-technique: #2A2142;
+  --teinte-jeu: #12301F;
+  --teinte-mobilite: #222B34;
   --endurance: #3DD9E8;
   --force: #7C93FF;
   --technique: #B693FF;
   --jeu: #57D39B;
   --mobilite: #8EA2B3;
+  --e-qg: #3DD9E8;
+  --e-qg-sur: #02181B;
+  --e-qg-doux: rgba(61,217,232,0.12);
+}
+
+:root {
   --t-12: 0.75rem;
   --t-14: 0.875rem;
   --t-16: 1rem;
   --t-20: 1.25rem;
+  --t-24: 1.5rem;
   --t-28: 1.75rem;
-  --t-44: 2.75rem;
+  --t-44: min(2.75rem, 57.2px);
   --t-72: min(4.5rem, 93.6px);
-  --t-104: min(6.5rem, 135.2px);
-  --r-petit: 4px;
-  --r-moyen: 8px;
-  --r-grand: 12px;
+  --t-104: min(6.5rem, 104px);
+  --r-petit: 6px;
+  --r-moyen: 12px;
+  --r-grand: 16px;
   --m-marge: 20px;
   --m-marge-large: 24px;
   --m-section: 32px;
@@ -72,82 +93,62 @@
   --police: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
-/* Une couleur par espace : elle dit où l'on est et ce qui est actif, rien d'autre. */
+/* Le cyan dit ce qui est actif, partout pareil ; l'Aventure seule garde sa couleur. */
 :root,
 body[data-territory="qg"],
-[data-space="qg"] {
-  --espace: #3DD9E8;
-  --sur-espace: #02181B;
-  --espace-doux: rgba(61,217,232,0.12);
-}
+[data-space="qg"],
 body[data-territory="seance"],
-[data-space="seance"] {
-  --espace: #D7F25A;
-  --sur-espace: #161C00;
-  --espace-doux: rgba(215,242,90,0.12);
-}
+[data-space="seance"],
 body[data-territory="progres"],
-[data-space="progres"] {
-  --espace: #9CC3FF;
-  --sur-espace: #06142E;
-  --espace-doux: rgba(156,195,255,0.13);
-}
+[data-space="progres"],
 body[data-territory="aventure"],
-[data-space="aventure"] {
-  --espace: #7FE0B0;
-  --sur-espace: #032012;
-  --espace-doux: rgba(127,224,176,0.12);
-}
+[data-space="aventure"],
 body[data-territory="communaute"],
 body[data-territory="coaching"],
-[data-space="cercle"] {
-  --espace: #FF9B7A;
-  --sur-espace: #2A0B02;
-  --espace-doux: rgba(255,155,122,0.12);
-}
+[data-space="cercle"],
 body[data-territory="profil"],
 body[data-territory="atelier"],
 body[data-territory="aide"],
 [data-space="profil"] {
-  --espace: #E9EDE8;
-  --sur-espace: #0E1216;
-  --espace-doux: rgba(233,237,232,0.10);
+  --espace: var(--e-qg);
+  --sur-espace: var(--e-qg-sur);
+  --espace-doux: var(--e-qg-doux);
 }
 
-/* Les styles de texte : une famille, trois largeurs, huit tailles. */
+/* Les styles de texte : une famille, deux largeurs. */
 .t-titre {
   font-family: var(--police);
-  font-size: var(--t-28);
-  line-height: 1.107;
-  font-weight: 800;
-  font-stretch: 84%;
+  font-size: var(--t-24);
+  line-height: 1.208;
+  font-weight: 600;
+  font-stretch: 100%;
 }
 .t-ouverture {
   font-family: var(--police);
   font-size: var(--t-44);
-  line-height: 1.023;
-  font-weight: 800;
-  font-stretch: 84%;
+  line-height: 1.091;
+  font-weight: 600;
+  font-stretch: 100%;
 }
 .t-section {
   font-family: var(--police);
   font-size: var(--t-20);
-  line-height: 1.2;
-  font-weight: 750;
-  font-stretch: 84%;
+  line-height: 1.25;
+  font-weight: 600;
+  font-stretch: 100%;
 }
 .t-ligne {
   font-family: var(--police);
   font-size: var(--t-16);
   line-height: 1.375;
-  font-weight: 650;
+  font-weight: 600;
   font-stretch: 100%;
 }
 .t-bouton {
   font-family: var(--police);
   font-size: var(--t-16);
   line-height: 1.375;
-  font-weight: 700;
+  font-weight: 600;
   font-stretch: 100%;
 }
 .t-texte {
@@ -169,7 +170,7 @@ body[data-territory="aide"],
   font-family: var(--police);
   font-size: var(--t-14);
   line-height: 1.429;
-  font-weight: 650;
+  font-weight: 600;
   font-stretch: 100%;
 }
 .t-legende {
@@ -182,34 +183,42 @@ body[data-territory="aide"],
 }
 .t-chiffre-rangee {
   font-family: var(--police);
-  font-size: var(--t-28);
-  line-height: 1;
-  font-weight: 700;
-  font-stretch: 62%;
+  font-size: var(--t-24);
+  line-height: 1.167;
+  font-weight: 560;
+  font-stretch: 92%;
   font-variant-numeric: tabular-nums;
 }
 .t-chiffre {
   font-family: var(--police);
-  font-size: var(--t-44);
-  line-height: 1;
-  font-weight: 300;
-  font-stretch: 62%;
+  font-size: var(--t-28);
+  line-height: 1.143;
+  font-weight: 560;
+  font-stretch: 92%;
   font-variant-numeric: tabular-nums;
 }
 .t-grand-chiffre {
   font-family: var(--police);
-  font-size: var(--t-72);
-  line-height: 1;
-  font-weight: 300;
-  font-stretch: 62%;
+  font-size: var(--t-44);
+  line-height: 1.045;
+  font-weight: 560;
+  font-stretch: 92%;
   font-variant-numeric: tabular-nums;
 }
 .t-tres-grand-chiffre {
   font-family: var(--police);
+  font-size: var(--t-72);
+  line-height: 1.028;
+  font-weight: 560;
+  font-stretch: 92%;
+  font-variant-numeric: tabular-nums;
+}
+.t-chiffre-geant {
+  font-family: var(--police);
   font-size: var(--t-104);
   line-height: 1;
-  font-weight: 300;
-  font-stretch: 62%;
+  font-weight: 560;
+  font-stretch: 92%;
   font-variant-numeric: tabular-nums;
 }
 
@@ -219,9 +228,9 @@ body[data-territory="aide"],
 body { margin: 0; background: var(--fond); color: var(--encre); font: 400 var(--t-16)/1.5 var(--police); overflow-wrap: anywhere; }
 main { max-width: 720px; margin: 0 auto; padding: calc(var(--m-marge) + env(safe-area-inset-top)) max(var(--m-marge), env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom)) max(var(--m-marge), env(safe-area-inset-left)); }
 h1, h2, h4, p, dl, ul { margin: 0; }
-h1 { font-size: var(--t-28); line-height: 1.15; font-weight: 700; margin: 24px 0 12px; }
-h2 { font-size: var(--t-20); line-height: 1.25; font-weight: 700; margin-bottom: var(--m-titre-contenu); }
-h4 { font-size: var(--t-16); font-weight: 700; margin: 16px 0 4px; }
+h1 { font-size: var(--t-28); line-height: 1.15; font-weight: 600; margin: 24px 0 12px; }
+h2 { font-size: var(--t-20); line-height: 1.25; font-weight: 600; margin-bottom: var(--m-titre-contenu); }
+h4 { font-size: var(--t-16); font-weight: 600; margin: 16px 0 4px; }
 section { margin-top: var(--m-section); }
 ul { padding-left: 20px; }
 .maison { display: flex; align-items: center; width: fit-content; min-height: var(--m-cible-android); margin: calc(8px + env(safe-area-inset-top)) 0 -20px max(var(--m-marge), calc((100vw - 720px) / 2 + var(--m-marge))); color: var(--encre); font-weight: 800; letter-spacing: .04em; text-decoration: none; }
@@ -232,8 +241,8 @@ ul { padding-left: 20px; }
 h2:focus-visible { outline: none; }
 .langues { display: flex; flex-wrap: wrap; gap: 4px; margin-left: -12px; }
 .langues button { min-height: var(--m-cible-android); padding: 0 12px; border: 0; background: none; color: var(--encre-2); font: inherit; font-size: var(--t-14); cursor: pointer; }
-.langues [aria-pressed="true"] { color: var(--encre); font-weight: 700; text-decoration: underline; text-underline-offset: 6px; }
-.bouton { display: flex; align-items: center; justify-content: center; min-height: var(--m-bouton); padding: 6px 20px; border: 0; border-radius: var(--r-moyen); background: var(--espace); color: var(--sur-espace); font: inherit; font-weight: 700; text-align: center; text-decoration: none; cursor: pointer; }
+.langues [aria-pressed="true"] { color: var(--encre); font-weight: 600; text-decoration: underline; text-underline-offset: 6px; }
+.bouton { display: flex; align-items: center; justify-content: center; min-height: var(--m-bouton); padding: 6px 20px; border: 0; border-radius: var(--r-moyen); background: var(--espace); color: var(--sur-espace); font: inherit; font-weight: 600; text-align: center; text-decoration: none; cursor: pointer; }
 .second-choix { width: 100%; background: var(--creux); color: var(--encre); }
 .depot { margin-top: 24px; }
 .depot-aide { margin-top: 8px; display: none; }
@@ -252,7 +261,7 @@ summary { display: flex; align-items: center; justify-content: space-between; ga
 summary::-webkit-details-marker { display: none; }
 summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: 0 4px 0 0; border: solid var(--encre-2); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 details[open] > summary::after { transform: rotate(-135deg); }
-.mois > summary > :first-child { flex: 1; font-weight: 700; }
+.mois > summary > :first-child { flex: 1; font-weight: 600; }
 .mois > summary > :first-child::first-letter { text-transform: uppercase; }
 .mois-corps { padding: 0 0 16px 16px; }
 .quoi { flex: 1; display: grid; }

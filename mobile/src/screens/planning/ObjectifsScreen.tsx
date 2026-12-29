@@ -18,13 +18,13 @@ import { reste, resteConcret, valeur } from "../../lib/objectifPhrases";
 import { modeles, type Modele } from "../../lib/objectifsRegles";
 import { jourMois } from "../../lib/prevoir";
 import type { RootParams } from "../../navigation/types";
-import { colors, layout } from "../../theme/tokens";
+import { colors, layout, radius } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
 import { ListRow, Progress, Section } from "../../ui/Rows";
 import { Attente, enPanne } from "../../ui/Panne";
 import { Figure, LARGE, Txt } from "../../ui/Txt";
 import { RangeeSeance } from "../progress/RangeeSeance";
-import { Choisir, Page, Signe, Tete, VisuelSport } from "./Commun";
+import { Choisir, Page, Tete } from "./Commun";
 import { CourbeObjectif, phraseCourbe } from "./CourbeObjectif";
 import { CretePlan, useCrete, type CreteLue } from "./CretePlan";
 import { usePlanning } from "./donnees";
@@ -99,6 +99,12 @@ export function ObjectifsScreen({ navigation, route }: Props) {
   );
 }
 
+/** « 72 » et « km sur 100 » : le fait en grand, l'unité et la cible à côté. */
+function mesureDe(g: Goal, e: EtatObjectif) {
+  const dit = valeur(g.metric, e.valeur), coupe = g.metric === "minutes" ? null : /^(.*?)\s(\D+)$/.exec(dit), cible = g.metric === "distance" ? Format.number(e.cible, 2) : valeur(g.metric, e.cible, { apres: true });
+  return { fait: coupe?.[1] ?? dit, unite: t("objectifs.sur", { unite: g.metric === "distance" ? coupe?.[2] ?? "km" : "", cible }).trim() };
+}
+
 /* ---------- La page d'un objectif ---------- */
 /** crete : les semaines de la préparation (F20). Avec elles, la courbe du rythme et les « séances comme d'habitude » s'effacent. */
 function Detail({ g, e, logs, crete, onSeance }: { g: Goal; e: EtatObjectif; logs: Parameters<typeof Accueil.objectif>[1]; crete: CreteLue; onSeance: (id: string) => void }) {
@@ -107,14 +113,13 @@ function Detail({ g, e, logs, crete, onSeance }: { g: Goal; e: EtatObjectif; log
   const grand = useWindowDimensions().fontScale > LARGE;
   const c = useMemo(() => (e.etat === "avenir" ? null : Accueil.cumul(g, logs)), [g, e.etat, logs]), p = useMemo(() => Insights.goalProgress(g, logs, new Date()), [g, logs]);
   const dire = (v: number) => valeur(g.metric, v), court = (v: number) => (g.metric === "minutes" ? (v > 0 ? Format.duration(v) : "0") : Format.number(v, v < 10 ? 1 : 0));
-  const fait = dire(e.valeur), coupe = g.metric === "minutes" ? null : /^(.*?)\s(\D+)$/.exec(fait), cible = g.metric === "distance" ? Format.number(e.cible, 2) : valeur(g.metric, e.cible, { apres: true });
-  const unite = t("objectifs.sur", { unite: g.metric === "distance" ? coupe?.[2] ?? "km" : "", cible }).trim();
+  const { fait, unite } = mesureDe(g, e);
   const phrase = g.archived_at ? t("objectifs.archive") : e.etat === "atteint" ? t("objectifs.atteint") : e.etat === "fini" ? t("objectifs.fini", { jour: jourMois(g.end_date) }) : e.etat === "avenir" ? t("objectifs.avenir", { jour: jourMois(g.start_date) }) : resteConcret(e, { habitude: !crete.attend && !crete.vue });
   const liste = [...p.contributors].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)), montrees = toutes ? liste : liste.slice(0, DERNIERES), sans = p.sources.length - p.contributors.length;
   return (
     <>
       <View style={{ gap: 12 }}>
-        {grand ? <View accessible accessibilityLabel={`${coupe?.[1] ?? fait} ${unite}`} style={styles.nombre}><Figure value={coupe?.[1] ?? fait} size="huge" /><Txt as="screen" accessibilityRole="text">{unite}</Txt></View> : <Figure value={coupe?.[1] ?? fait} unit={unite} size="huge" />}
+        {grand ? <View accessible accessibilityLabel={`${fait} ${unite}`} style={styles.nombre}><Figure value={fait} size="huge" /><Txt as="screen" accessibilityRole="text">{unite}</Txt></View> : <Figure value={fait} unit={unite} size="huge" />}
         <Progress value={e.valeur} max={e.cible} label={g.title} />
         <Txt testID="objectif-phrase">{phrase}</Txt>
       </View>
@@ -141,6 +146,36 @@ function Rangee({ x, last, onPress }: { x: Lu; last: boolean; onPress: () => voi
     </Tap>
   );
 }
+/** Un objectif en cours : son nombre en grand, comme sur le site. Terminé ou à venir, il reste une rangée. */
+function Grand({ x, last, onPress }: { x: Lu; last: boolean; onPress: () => void }) {
+  const { objectif: g, etat: e } = x, m = mesureDe(g, e), large = useWindowDimensions().fontScale > LARGE;
+  return (
+    <Tap onPress={onPress} accessibilityLabel={`${g.title}, ${reste(e)}`} style={[styles.grand, !last && styles.trait]} testID={`objectif-${g.id}`}>
+      <View style={styles.titre}><Icon name={g.sport ? Sports.iconOf(g.sport) : signeDe(g.metric)} size={24} color={colors.tx} /><Txt as="row" beside={34} style={styles.nom}>{g.title}</Txt></View>
+      {large ? <View style={styles.nombre}><Figure value={m.fait} size="big" /><Txt as="row">{m.unite}</Txt></View> : <Figure value={m.fait} unit={m.unite} size="big" />}
+      <Progress value={e.valeur} max={e.cible} label={g.title} />
+      <Txt as="secondary">{reste(e, { seul: true })}</Txt>
+    </Tap>
+  );
+}
+const signeDe = (metric: string) => (metric === "minutes" ? "clock" : metric === "days" ? "calendar" : "target");
+function Modeles({ liste, onModele }: { liste: Modele[]; onModele: (m: Modele) => void }) {
+  const { width, fontScale } = useWindowDimensions(), une = fontScale > LARGE || width < 340;
+  return (
+    <View style={styles.tuiles}>
+      {liste.map((m, i) => {
+        const duree = m.days % 7 ? t("objectifs.modeleMois", { n: m.days }) : t("objectifs.modeleDetail", { semaines: m.days / 7 });
+        return (
+          <Tap key={i} onPress={() => onModele(m)} accessibilityLabel={`${m.title}, ${duree}`} style={[styles.tuile, { flexBasis: une ? "100%" : "40%" }]} testID={`modele-${i}`}>
+            <Icon name={m.sport ? Sports.iconOf(m.sport) : signeDe(m.metric)} size={26} color={colors.tx} />
+            <Txt as="section" accessibilityRole="text">{m.title}</Txt>
+            <Txt as="secondary">{duree}</Txt>
+          </Tap>
+        );
+      })}
+    </View>
+  );
+}
 function Liste({ buts, logs, favoris, archives, onObjectif, onArchives, onModele }: { buts: Goal[]; logs: Parameters<typeof Accueil.objectif>[1]; favoris: string[]; archives: boolean; onObjectif: (id: string) => void; onArchives: () => void; onModele: (m: Modele) => void }) {
   const tous = useMemo(() => buts.map((g): Lu => ({ objectif: g, etat: Accueil.objectif(g, logs) })), [buts, logs]);
   const par = (a: Lu, b: Lu) => String(a.objectif.end_date).localeCompare(String(b.objectif.end_date)), fini = (x: Lu) => x.etat.etat === "atteint" || x.etat.etat === "fini";
@@ -150,10 +185,10 @@ function Liste({ buts, logs, favoris, archives, onObjectif, onArchives, onModele
   if (archives) return ranges.length ? rangees(ranges) : <Txt as="secondary">{t("objectifs.aucunArchive")}</Txt>;
   return (
     <>
-      {enCours.length ? rangees(enCours) : (
-        <View style={{ gap: 4 }}>
+      {enCours.length ? <View>{enCours.map((x, i) => { const Forme = x.etat.etat === "encours" ? Grand : Rangee; return <Forme key={x.objectif.id} x={x} last={i === enCours.length - 1} onPress={() => onObjectif(x.objectif.id)} />; })}</View> : (
+        <View style={{ gap: 12 }}>
           <Txt as="secondary">{t("objectifs.ajuster")}</Txt>
-          <View>{modeles({ logs, favoris }).map((m, i, liste) => <ListRow key={i} visual={m.sport ? <VisuelSport sport={m.sport} /> : <Signe icone={m.metric === "minutes" ? "clock" : m.metric === "days" ? "calendar" : "target"} />} title={m.title} detail={m.days % 7 ? t("objectifs.modeleMois", { n: m.days }) : t("objectifs.modeleDetail", { semaines: m.days / 7 })} last={i === liste.length - 1} onPress={() => onModele(m)} testID={`modele-${i}`} />)}</View>
+          <Modeles liste={modeles({ logs, favoris })} onModele={onModele} />
         </View>
       )}
       {termines.length ? <Section title={t("objectifs.termines")} first>{rangees(termines)}</Section> : null}
@@ -164,6 +199,11 @@ function Liste({ buts, logs, favoris, archives, onObjectif, onArchives, onModele
 
 const styles = StyleSheet.create({
   nombre: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: 8 },
+  grand: { gap: 10, paddingVertical: 20 },
+  titre: { flexDirection: "row", alignItems: "center", gap: 10 },
+  nom: { flex: 1 },
+  tuiles: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  tuile: { flexGrow: 1, gap: 6, padding: 16, borderRadius: radius.r3, backgroundColor: colors.bg2 },
   rangee: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: layout.row, paddingVertical: 12 },
   trait: { borderBottomWidth: 1, borderBottomColor: colors.line2 },
 });

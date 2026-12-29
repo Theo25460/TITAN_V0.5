@@ -32,9 +32,11 @@ const SHOWN = 4, WEEK = 7 * 86_400_000;
 type Read = ReturnType<typeof useTasks>;
 /** link: the follow it comes from. */
 type Asked = Pick<Task, "id" | "title" | "sport" | "planned_date" | "moved_date" | "revision"> & { link: string };
-/* i18n-dynamic: "coach.etats." (proposee, prevue, faite, refusee, annulee) */
+/* i18n-dynamic: "coach.etats." (proposee, prevue, passee, faite, refusee, annulee) */
 const STATES = { proposed: "proposee", accepted: "prevue", completed: "faite", declined: "refusee", cancelled: "annulee" } as const;
-export const stateOf = (x: Task) => t(`coach.etats.${STATES[x.status] ?? "prevue"}`);
+/** Accepted, and its day went by without anything saying it was done: it is no longer « Prévue ». Nobody is at fault. */
+const gone = (x: Task, today: string) => x.status === "accepted" && dayOf(x) < today;
+const stateOf = (x: Task, today: string) => t(`coach.etats.${gone(x, today) ? "passee" : STATES[x.status] ?? "prevue"}`);
 const byDay = (a: Task, b: Task) => a.planned_date.localeCompare(b.planned_date);
 /** The nearest one to come first, today included; then the past days, the latest first. */
 const waiting = (rows: Task[], today: string) => { const all = rows.filter((x) => x.status === "proposed").sort(byDay); return [...all.filter((x) => x.planned_date >= today), ...all.filter((x) => x.planned_date < today).reverse()]; };
@@ -155,7 +157,7 @@ export function Tasks({ owner, link, read, discuss }: { owner: string; link: Coa
       ) : null}
       {others.length || !next ? (
         <Section title={t("coach.seances.titre")}>
-          {others.length ? <View testID="coach-tasks">{shown.map((x, i) => <Line key={x.id} x={x} plus={stateOf(x)} last={i === shown.length - 1} onPress={() => setOpen(x)} />)}</View> : <Words testID="coach-no-task">{t("coach.seances.aucune")}</Words>}
+          {others.length ? <View testID="coach-tasks">{shown.map((x, i) => <Line key={x.id} x={x} plus={stateOf(x, a.today)} last={i === shown.length - 1} onPress={() => setOpen(x)} />)}</View> : <Words testID="coach-no-task">{t("coach.seances.aucune")}</Words>}
           {more ? <Button kind="text" label={t("coach.seances.avant")} loading={read.loadingMore} onPress={() => { if (all || others.length <= SHOWN) read.next(); setAll(true); }} testID="coach-tasks-more" /> : null}
         </Section>
       ) : null}
@@ -182,7 +184,8 @@ function TaskSheet({ task, link, today, busy, onClose, accept, discuss, decline,
     ) : undefined}>
       {x ? (
         <View style={{ gap: 12 }} testID="coach-task-sheet">
-          <Txt as="label">{stateOf(x)}</Txt>
+          <Txt as="label">{stateOf(x, today)}</Txt>
+          {gone(x, today) && !link.paused ? <Words testID="coach-task-gone">{t("coach.seances.jourPasse")}</Words> : null}
           <Values rows={[[t("coach.seance.jour"), majuscule(jourLong(x.planned_date))], [t("coach.seance.sport"), sportName(x.sport)]]} />
           {x.instructions ? <Txt selectable>{x.instructions}</Txt> : null}
           {x.status === "completed" ? <Words>{t("coach.seances.relieeA")}</Words> : null}

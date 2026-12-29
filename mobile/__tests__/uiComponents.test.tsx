@@ -1,5 +1,7 @@
 /* HUMAN DESIGN III, lot L0 — the shared components: what a person touches, what a screen reader says, in the three languages. */
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import { readdirSync, readFileSync } from "fs";
+import { join } from "path";
 import { useState, type ReactNode } from "react";
 import * as RN from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -9,7 +11,7 @@ import { Icon } from "../src/components/Icon";
 import { T } from "../src/components/Text";
 import { ToastProvider } from "../src/components/Toast";
 import { setLocaleForTests } from "../src/i18n";
-import { Button, ButtonRow, IconButton } from "../src/ui/Button";
+import { BackButton, Button, ButtonRow, IconButton } from "../src/ui/Button";
 import { Chip, DurationField, EffortSlider, effortName, FieldRow, MeasureField, Segmented, SeriesRow, TextField, WeekStrip } from "../src/ui/Controls";
 import { useMessage } from "../src/ui/Message";
 import { Banner, Block, Empty, ListRow, Progress, ScreenHead } from "../src/ui/Rows";
@@ -17,7 +19,7 @@ import { SheetBody, sheetOptions } from "../src/ui/Sheet";
 import { Skeleton } from "../src/ui/Skeleton";
 import { Txt } from "../src/ui/Txt";
 import { SpaceProvider } from "../src/theme/space";
-import { colors, spaces, textStyles } from "../src/theme/tokens";
+import { colors, radius, spaces, textStyles } from "../src/theme/tokens";
 import { readPlace } from "../demo/Demonstration";
 
 const flat = (node: { props: { style?: unknown } }) => RN.StyleSheet.flatten(node.props.style as never) as Record<string, unknown>;
@@ -25,6 +27,23 @@ const Phone = ({ children }: { children: ReactNode }) => <SafeAreaProvider initi
 // The module itself, not the copy that `import *` makes: a spy on the copy never reaches the components.
 const scale = (fontScale: number, width = 412) => jest.spyOn(jest.requireActual<typeof RN>("react-native"), "useWindowDimensions").mockReturnValue({ width, height: 915, scale: 2, fontScale });
 afterEach(() => { jest.restoreAllMocks(); setLocaleForTests("fr"); });
+
+describe("F38: one sign to go back", () => {
+  const { Platform } = RN, os = Platform.OS;
+  afterEach(() => { Platform.OS = os; });
+  it.each([["ios", "chevronLeft"], ["android", "arrow"]] as const)("on %s, the pages that draw their own bar take the sign of the system's bar", (system, icon) => {
+    Platform.OS = system;
+    const back = jest.fn();
+    render(<BackButton onPress={back} testID="retour" />);
+    expect(screen.UNSAFE_getAllByProps({ name: icon, size: 24 }).length).toBeGreaterThan(0);
+    fireEvent.press(screen.getByRole("button", { name: "Retour" }));
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+  it("no page draws another one", () => {
+    const files = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? files(join(d, f.name)) : f.name.endsWith(".tsx") ? [join(d, f.name)] : []));
+    expect(files(join(__dirname, "../src")).filter((f) => !f.endsWith("ui/Button.tsx") && /<IconButton[^>]*common\.back/.test(readFileSync(f, "utf8")))).toEqual([]);
+  });
+});
 
 describe("words", () => {
   it("shows its label above, unless it sits in the bar of a conversation, where it is still named and says its error below", () => {
@@ -79,10 +98,10 @@ describe("the largest text of the phone", () => {
   it("a title stops growing when its longest word fills the line, and a short one follows the setting", () => {
     scale(LARGEST);
     render(<><Txt as="screen">Composants</Txt><Txt as="section">Confidentialité et données</Txt><Txt as="screen">Aide</Txt></>);
-    // Widths of the longest words, read in the font files: « Composants » 0.55 em a letter in a screen title, « Confidentialité » 0.43 in a section title.
-    expect(28 * biggest("Composants") * 10 * 0.55).toBeLessThanOrEqual(412 - 40);
-    expect(28 * biggest("Composants")).toBeGreaterThan(50);
-    expect(20 * biggest("Confidentialité et données") * 15 * 0.43).toBeLessThanOrEqual(412 - 40);
+    // Widths of the longest words, read in the font files: « Composants » 0.60 em a letter in a screen title, « Confidentialité » 0.453 in a section title.
+    expect(24 * biggest("Composants") * 10 * 0.597).toBeLessThanOrEqual(412 - 40);
+    expect(24 * biggest("Composants")).toBeGreaterThan(50);
+    expect(20 * biggest("Confidentialité et données") * 15 * 0.453).toBeLessThanOrEqual(412 - 40);
     expect(biggest("Aide")).toBeGreaterThanOrEqual(LARGEST);
   });
   it("beside a mark and a switch, a name keeps its words whole; at the normal size nothing changes", () => {
@@ -103,8 +122,8 @@ describe("the largest text of the phone", () => {
   it("the older texts stop growing before a word is cut, and stay at 200 % at most", () => {
     scale(2, 320);
     render(<><T variant="bodyStrong">Datenschutzeinstellungen öffnen</T><T variant="bodyStrong" beside={104}>Compétences et classements</T><T variant="body">Un mot court</T></>);
-    // « Datenschutzeinstellungen » : 0.55 em a letter; it does not fit at 200 %. « classements » does, alone on its line, and not beside a mark and a chevron.
-    expect(15.5 * biggest("Datenschutzeinstellungen öffnen") * 24 * 0.55).toBeLessThanOrEqual(280);
+    // « Datenschutzeinstellungen » : 0.51 em a letter; it does not fit at 200 %. « classements » does, alone on its line, and not beside a mark and a chevron.
+    expect(textStyles.row.fontSize * biggest("Datenschutzeinstellungen öffnen") * 24 * 0.508).toBeLessThanOrEqual(280);
     expect(biggest("Compétences et classements")).toBeLessThan(2);
     for (const text of ["Datenschutzeinstellungen öffnen", "Compétences et classements"]) expect(biggest(text)).toBeGreaterThanOrEqual(1.3);
     expect(biggest("Un mot court")).toBe(2);
@@ -137,7 +156,7 @@ describe("the largest text of the phone", () => {
     expect(screen.getByRole("button", { name: "Notifications" })).toBeTruthy();
   });
   it("on a small phone it leaves that line sooner: « Communauté » is never cut in two", () => {
-    for (const [fontScale, width, under] of [[1, 320, false], [1.25, 320, true], [1.25, 412, false]] as const) {
+    for (const [fontScale, width, under] of [[1, 320, false], [1.4, 320, true], [1.25, 412, false]] as const) {
       scale(fontScale, width);
       const head = render(<ScreenHead title="Communauté"><IconButton icon="bell" label="Notifications" testID="i" /><IconButton icon="user" label="Profil" testID="p" /></ScreenHead>);
       expect([fontScale, width, flat(screen.getByText("Communauté")).flex === undefined]).toEqual([fontScale, width, under]);
@@ -160,7 +179,7 @@ describe("rows", () => {
     expect(screen.getByTestId("row-mark")).toBeTruthy();
   });
   it("a long figure is never cut by the edge: the name gives way down to its longest word, then the figure goes under it", () => {
-    // Comparer en allemand : « 8 Std. 36 Min. » fait 122 points, « vorher 3 Std. 10 Min. » 123 ; le signe et les écarts en prennent 72.
+    // Comparer en allemand : « 8 Std. 36 Min. » fait 139 points, « vorher 3 Std. 10 Min. » 131 ; le signe et les écarts en prennent 72.
     const rang = (largeur: number, reglage = 1, title = "Laufen", value = "8\u00a0Std.\u00a036\u00a0Min.", under = "vorher 3\u00a0Std. 10\u00a0Min.") => {
       scale(reglage, largeur);
       const vue = render(<ListRow visual={<RN.View />} title={title} detail="8 Einheiten" value={value} under={under} />);
@@ -168,12 +187,12 @@ describe("rows", () => {
       vue.unmount();
       return { dessous, mini };
     };
-    // 390 points : la place suffit, rien ne change. 360 : le nom cède ce que son mot le plus long n'occupe pas. 320 : le chiffre passe dessous.
-    expect(rang(412)).toEqual({ dessous: false, mini: "45%" });
+    // 430 points : la place suffit, rien ne change. 360 : le nom cède ce que son mot le plus long n'occupe pas. 320 : le chiffre passe dessous.
+    expect(rang(430)).toEqual({ dessous: false, mini: "45%" });
     for (const nom of ["Laufen", "Krafttraining (Studio)"]) {
       const { dessous, mini } = rang(360, 1, nom);
       expect([nom, dessous, typeof mini]).toEqual([nom, false, "number"]);
-      expect(Number(mini)).toBeLessThanOrEqual(320 - 72 - 123);
+      expect(Number(mini)).toBeLessThanOrEqual(320 - 72 - 139);
     }
     expect(rang(320, 1, "Krafttraining (Studio)")).toEqual({ dessous: true, mini: "45%" });
     // Sans signe devant, « 15 Std. 34 Min. » a sa place à 320 points : aucune borne ne le coupe en deux lignes.
@@ -218,9 +237,9 @@ describe("rows", () => {
     expect(fond("dehors")).toBe(colors.bg2);
     expect(fond("dedans")).toBe(colors.bg);
   });
-  it("the text of an amber block takes the dark ink, secondary text included", () => {
+  it("the text of a record keeps the inks of the screen on its veil of amber", () => {
     render(<Block tone="record"><Txt>Un</Txt><Txt as="secondary">Deux</Txt></Block>);
-    for (const x of ["Un", "Deux"]) expect(flat(screen.getByText(x)).color).toBe(colors.bg);
+    expect([flat(screen.getByText("Un")).color, flat(screen.getByText("Deux")).color]).toEqual([colors.tx, colors.tx2]);
   });
   it("a banner and an empty state each offer one action", () => {
     const go = jest.fn();
@@ -284,9 +303,20 @@ describe("controls", () => {
       expect(picked).toHaveBeenCalledTimes(1);
     } finally { Platform.OS = os; }
   });
+  it("F38: what was done last time is fainter than a typed value and than a secondary text, as on the website", () => {
+    render(<><MeasureField label="Distance" unit="km" value="" placeholder="15,8" testID="km" /><DurationField label="Durée" value={{ h: "", m: "", s: "" }} last={{ h: "1", m: "22", s: "" }} onChange={() => {}} /></>);
+    for (const id of ["km", "duration-h", "duration-m"]) expect(screen.getByTestId(id).props.placeholderTextColor).toBe(`${colors.tx2}8C`); // 55 %
+  });
   it("elsewhere the system selects the minutes by itself", () => {
     render(<DurationField label="Durée" value={{ h: "", m: "45", s: "" }} onChange={() => {}} />);
     expect(screen.getByTestId("duration-m").props.selectTextOnFocus).toBe(true);
+  });
+  it("the duration is as wide as its digits, typed or waiting: none is cut (F39)", () => {
+    // TitanNumber, the aligned digit: 543 thousandths of its size, whatever the digit.
+    const width = (id: string) => flat(screen.getByTestId(id)).width as number, digit = textStyles.figureMid.fontSize * 0.543;
+    render(<DurationField label="Durée" value={{ h: "1", m: "", s: "" }} onChange={() => {}} />);
+    expect(width("duration-h")).toBeGreaterThanOrEqual(digit);
+    expect(width("duration-m")).toBeGreaterThanOrEqual(2 * digit);
   });
   it("the ten efforts keep the five names of the charter", () => {
     expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(effortName)).toEqual(["très facile", "très facile", "facile", "facile", "soutenu", "soutenu", "dur", "dur", "maximal", "maximal"]);
@@ -350,7 +380,7 @@ describe("with a very large text", () => {
 
 describe("sheet, message, waiting", () => {
   it("a sheet belongs to the native stack: the back gesture closes it; the cross is always there", () => {
-    expect(sheetOptions()).toMatchObject({ presentation: "formSheet", sheetAllowedDetents: [0.5, 0.92], sheetCornerRadius: 12, sheetGrabberVisible: true, contentStyle: { backgroundColor: "#0D1116" } });
+    expect(sheetOptions()).toMatchObject({ presentation: "formSheet", sheetAllowedDetents: [0.5, 0.92], sheetCornerRadius: radius.r3, sheetGrabberVisible: true, contentStyle: { backgroundColor: colors.bg1 } });
     expect(sheetOptions(true).sheetAllowedDetents).toBe("fitToContents");
     const close = jest.fn();
     render(<Phone><SheetBody title="Choisir un sport" onClose={close}><Txt>Course</Txt></SheetBody></Phone>);

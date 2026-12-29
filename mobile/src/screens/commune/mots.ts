@@ -53,6 +53,8 @@ export const quand = (s: Pick<Sortie, "startsAt">) => capital(`${jourDit(cle(s.s
 // i18n-dynamic: "commune.sorties.allure." (les quatre allures)
 export const allure = (id: string) => t(`commune.sorties.allure.${id}` as "commune.sorties.allure.libre");
 export const km = (m: number | null | undefined) => (m ? Format.distance(m / 1000) : "");
+/** La distance que dit le serveur, comptée sur la partie visible du parcours. */
+export const environ = (m: number | null | undefined) => (m ? `≈ ${km(m)}` : "");
 export const titreSortie = (s: Sortie) => t("commune.sorties.titre", { sport: Sports.label(s.sport), lieu: s.area });
 /** « Lina et Noé viennent. » La personne qui propose vient toujours. */
 export function venus(s: Sortie): string {

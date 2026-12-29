@@ -46,7 +46,7 @@ export function DeleteAccountScreen() {
   const word = t("settings.delete.confirmWord");
   return (
     <Screen keyboard>
-      <Card style={{ gap: space.s2 }}>
+      <Card tone="plain" style={{ gap: space.s2 }}>
         <T>{t("settings.delete.intro")}</T>
         <T variant="small">{t("settings.delete.item1")}</T>
         <T variant="small">{t("settings.delete.item2")}</T>

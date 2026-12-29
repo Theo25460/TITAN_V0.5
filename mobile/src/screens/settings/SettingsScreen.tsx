@@ -3,7 +3,7 @@
 import { useNavigation } from "@react-navigation/native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
-import { Platform, StyleSheet, View } from "react-native";
+import { Platform, View } from "react-native";
 import { Alert } from "../../components/Dialog";
 import { Icon, type IconName } from "../../components/Icon";
 import { Screen } from "../../components/Screen";
@@ -22,9 +22,8 @@ import { loadDevicePrefs, saveDevicePrefs } from "../../lib/prefsLocal";
 import type { ReminderSettings } from "../../lib/reminders";
 import { STEPS_SYNC_SCOPE } from "../../lib/steps";
 import { ownerKey, readJSON } from "../../lib/storage";
-import { colors, radius } from "../../theme/tokens";
+import { colors } from "../../theme/tokens";
 import { ListRow, Section } from "../../ui/Rows";
-import { InsetContext } from "../../ui/Txt";
 
 type OnPhone = { reminders: boolean; counter: boolean; health: boolean; sessions: number | null };
 
@@ -49,7 +48,7 @@ function useOnPhone(owner: string): OnPhone | null {
 }
 
 function Group({ id, title, first, children }: { id: string; title: string; first?: boolean; children: ReactNode }) {
-  return <Section title={title} first={first}><InsetContext.Provider value={2 * styles.group.paddingHorizontal}><View style={styles.group} testID={`settings-${id}`}>{children}</View></InsetContext.Provider></Section>;
+  return <Section title={title} first={first}><View testID={`settings-${id}`}>{children}</View></Section>;
 }
 const mark = (icon: IconName, danger = false) => <Icon name={icon} size={22} color={danger ? colors.err : colors.tx2} />;
 
@@ -133,7 +132,3 @@ export function SettingsScreen() {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  group: { backgroundColor: colors.bg2, borderRadius: radius.r3, paddingHorizontal: 16 },
-});

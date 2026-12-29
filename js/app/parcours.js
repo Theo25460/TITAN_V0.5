@@ -2,8 +2,8 @@
    without a network, and the comparison of outings on one route (V1.7.7).
    PRIVATE: the library is the account's own (titan_routes_v1 / v2 and friends read only the caller's rows), nothing here publishes anything,
    and the map is a plain drawing of the trace — no map server is contacted, so looking at a route reveals nothing about where it is.
-   The GPX download is built in the browser from the trace the account already owns; the "share" download removes the first and last
-   300 m and carries no time or altitude. This file never opens a network connection of its own: it only calls the account's route functions.
+   The GPX download is built in the browser from the trace the account already owns; the "share" download hides 300 m at least at both ends
+   and carries no time or altitude. This file never opens a network connection of its own: it only calls the account's route functions.
    Flags: screens.routes opens the library as it was (read and delete); screens.gps adds import, names, following, the planner, the
    personal points and the comparison. A server that does not know the v2 functions yet is read and written through v1: the name then
    stays in this browser and the screen says so. Following is an indication: a route is never called safe. */
@@ -16,7 +16,6 @@
     const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLon / 2) ** 2;
     return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
   };
-  const SHARE_TRIM_M = 300;
 
   /** {v:1|2, t0, segs:[[lat*1e5, lon*1e5, seconds since t0, altitude in dm|null]...]} -> segments of {lat, lon, t, alt}. Anything malformed is dropped.
       The columns a version 2 adds (heart rate, power, laps…) are read by js/core/trace.js; the positions are at the same place in both. */
@@ -46,20 +45,6 @@
     const time = opts.time !== false, ele = opts.ele !== false;
     const body = segs.filter((s) => s.length).map((s) => `<trkseg>${s.map((f) => `<trkpt lat="${f.lat.toFixed(6)}" lon="${f.lon.toFixed(6)}">${ele && f.alt !== null ? `<ele>${f.alt.toFixed(1)}</ele>` : ""}${time ? `<time>${new Date(f.t).toISOString()}</time>` : ""}</trkpt>`).join("")}</trkseg>`).join("");
     return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="TITAN" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${xml(name)}</name>${body}</trk></gpx>\n`;
-  }
-
-  /** Removes the first and last `meters` along the path; null when the route is too short to hide both ends and still show something. */
-  function trimEnds(segs, meters = SHARE_TRIM_M) {
-    const flat = [], segOf = [];
-    segs.forEach((s, si) => s.forEach((f) => { flat.push(f); segOf.push(si); }));
-    if (flat.length < 4) return null;
-    const cum = [0];
-    for (let i = 1; i < flat.length; i++) cum[i] = cum[i - 1] + (segOf[i] === segOf[i - 1] ? hav(flat[i - 1], flat[i]) : 0);
-    const total = cum[cum.length - 1];
-    if (total < meters * 2 + 150) return null;
-    let k = 0;
-    const out = segs.map((s) => s.filter(() => { const keep = cum[k] >= meters && cum[k] <= total - meters; k++; return keep; })).filter((s) => s.length);
-    return out.reduce((n, s) => n + s.length, 0) >= 2 ? out : null;
   }
 
   /* ---------------- V1.7.7: the rules of the library (pure, tested under Node) ---------------- */
@@ -242,7 +227,7 @@
     return "L’enregistrement n’a pas abouti. Réessaie dans un instant.";
   }
 
-  const api = { decode, project, gpx, trimEnds, SHARE_TRIM_M, ORIGINS, MAX_OFFLINE, CANDIDATES_MAX, missing, unreachable, cleanName, normalize, clientRouteId, digestOf, saveArgs, traceId, routeOfTrace, v1Args, offlineStore, candidates, effortOf, comparison, followKey, handoff, saveError };
+  const api = { decode, project, gpx, ORIGINS, MAX_OFFLINE, CANDIDATES_MAX, missing, unreachable, cleanName, normalize, clientRouteId, digestOf, saveArgs, traceId, routeOfTrace, v1Args, offlineStore, candidates, effortOf, comparison, followKey, handoff, saveError };
   root.TitanRoutes = Object.assign(root.TitanRoutes || {}, api);
   if (typeof module !== "undefined") module.exports = api;
   if (typeof document === "undefined") return;
@@ -414,24 +399,48 @@
     });
   }
 
-  /** N4: what may leave the account. The server cuts: the private zones first, then 300 m at each end. The browser only cuts when no zone can
-      exist: a server without the function, a discovery account, a route that never left this device. Anything else (no network, a refusal)
-      shares nothing. Resolves { segs } or { segs: null, court } or { segs: null, panne }. */
-  async function aPartager(ctx, id, segs) {
-    const ici = () => { const t = trimEnds(segs, SHARE_TRIM_M); return t ? { segs: t } : { segs: null, court: true }; };
+  /** The secret this account cuts with (js/core/coupe-trace.js): the server uses the same one, so a place keeps the same hidden circle. A
+      discovery account draws one at random and keeps it in this browser. Null: nothing leaves. */
+  async function cleDeCoupe(ctx) {
+    if (isGuest(ctx.owner)) {
+      const k = `titan.coupe.cle.v1:${ctx.owner}`;
+      try { const c = localStorage.getItem(k) || crypto.randomUUID(); localStorage.setItem(k, c); return c; } catch { return null; }
+    }
+    const lire = async (quoi) => {
+      try { const { data } = await ctx.client.auth[quoi](), u = data?.session?.user || data?.user; return u?.id === ctx.owner ? window.TitanCoupeTrace.cleDe(u) : null; } catch { return null; }
+    };
+    return (await lire("getSession")) || lire("getUser");
+  }
+
+  /** N4: what may leave the account. The server cuts: the private zones first, then both ends. The browser only cuts, with the same rule, when
+      no zone can exist: a server without the function, a discovery account, a route that never left this device. Anything else (no network,
+      a refusal) shares nothing. `entier`: the athlete asked for the whole trace; the private zones stay hidden all the same. `pauses`: as the
+      route keeps them, in the unit of the points' times. Resolves { segs, partie, ici } or { segs: null, court } or { segs: null, panne }.
+      `partie`: { m, s }, the length and the time of what is shown; null when nothing is hidden. `ici`: the browser decided. */
+  async function aPartager(ctx, id, segs, { entier = false, pauses = [] } = {}) {
+    const rien = () => ({ segs: null, panne: online() ? "panne" : "horsLigne" });
+    const ici = async () => {
+      if (entier) return { segs, partie: null, ici: true };
+      try { if (!window.TitanCoupeTrace) await fichier("/js/core/coupe-trace.js?v=1"); } catch { return rien(); }
+      const cle = await cleDeCoupe(ctx);
+      if (!cle || !alive(ctx)) return rien();
+      const t = window.TitanCoupeTrace.partie(segs, cle, pauses);
+      return t ? { segs: t.segs, partie: { m: t.m, s: t.s }, ici: true } : { segs: null, court: true };
+    };
     if (isGuest(ctx.owner)) return ici();
     if (!same(ctx, context())) return { segs: null, panne: "panne" };
     if (!id || String(id).startsWith("local:")) {
-      // Not on the server yet: it cannot be cut there. Without the zones function, the old rule is the whole rule.
-      return (await zonesPossibles(ctx)) === false ? ici() : { segs: null, panne: online() ? "panne" : "horsLigne" };
+      // Not on the server yet: it cannot be cut there. Without the zones function, the device's rule is the whole rule.
+      return (await zonesPossibles(ctx)) === false ? ici() : rien();
     }
     if (!online()) return { segs: null, panne: "horsLigne" };
     try {
-      const p = await call(ctx, "titan_route_shared_v1", { p_id: id });
+      const p = await call(ctx, "titan_route_shared_v1", { p_id: id, ...(entier ? { p_hide_start: false } : {}) });
       const coupe = (p?.segs || []).map((s) => s.map(([lat, lon]) => ({ lat: lat / 1e5, lon: lon / 1e5, ele: null, t: 0 }))).filter((s) => s.length > 1);
-      return coupe.length ? { segs: coupe } : { segs: null, court: true };
+      return coupe.length ? { segs: coupe, partie: p.cut === false ? null : { m: Number(p.distanceM) || 0, s: Number(p.seconds) || null } } : { segs: null, court: true };
     } catch (e) {
-      if (e.missing) return ici();
+      // The whole trace without the server: only shapeForSession knows whether zones can exist.
+      if (e.missing) return entier ? { segs: null, manque: true } : ici();
       return { segs: null, panne: e.unreachable ? "horsLigne" : "panne" };
     }
   }
@@ -440,9 +449,15 @@
     try { return ((await call(ctx, "titan_private_zones_v1", {})) || []).length > 0; } catch (e) { return e.missing ? false : null; }
   }
 
+  /** Positions → { segs }: planar offsets in metres from the south-west corner. */
+  function enMetres(segs) {
+    const pts = segs.flat(), lats = pts.map((p) => p.lat), lat0 = Math.min(...lats), lon0 = Math.min(...pts.map((p) => p.lon)), k = Math.cos(rad((lat0 + Math.max(...lats)) / 2));
+    return { segs: segs.map((seg) => seg.map((p) => [Math.round((p.lon - lon0) * k * 111320), Math.round((p.lat - lat0) * 110574)])) };
+  }
   /** « Partager » (before V2): the route of a session as a shape for its story card. What the server lets out (aPartager): the private zones
-      and 300 m at each end are gone (null when too little is left), and only planar offsets in metres from the south-west corner leave
-      this function: no coordinate reaches the card. Null when the account has no route for the session or the feature is off. */
+      and both ends are gone (null when too little is left), and only planar offsets in metres from the south-west corner leave
+      this function: no coordinate reaches the card. `partie`: { m, s } of what is shown, when something is hidden; `entier`: the same
+      route when the athlete shows its start, or null. Null when the account has no route for the session or the feature is off. */
   async function shapeForSession(log) {
     if (!enabled() || !log?.client_event_id) return null;
     const ctx = context();
@@ -451,12 +466,11 @@
       const meta = await call(ctx, "titan_route_for_event_v1", { p_event_id: log.client_event_id });
       if (!meta) return null;
       const full = await call(ctx, "titan_route_get_v1", { p_id: meta.id });
-      const trimmed = (await aPartager(ctx, meta.id, decode(full?.track))).segs;
-      if (!trimmed || !same(ctx, context())) return null;
-      const pts = trimmed.flat();
-      const lat0 = Math.min(...pts.map((p) => p.lat)), lon0 = Math.min(...pts.map((p) => p.lon));
-      const k = Math.cos(rad((lat0 + Math.max(...pts.map((p) => p.lat))) / 2));
-      return { segs: trimmed.map((seg) => seg.map((p) => [Math.round((p.lon - lon0) * k * 111320), Math.round((p.lat - lat0) * 110574)])) };
+      const doc = full?.track, points = decode(doc), pauses = (Array.isArray(doc?.pauses) ? doc.pauses : []).map(([a, b]) => [(Number(doc.t0) || 0) + a * 1000, (Number(doc.t0) || 0) + b * 1000]);
+      const [cache, demande] = await Promise.all([aPartager(ctx, meta.id, points, { pauses }), aPartager(ctx, meta.id, points, { entier: true })]);
+      if (!cache.segs || !same(ctx, context())) return null;
+      const tout = demande.manque && cache.ici ? { segs: points, partie: null } : demande;
+      return { ...enMetres(cache.segs), partie: cache.partie, entier: tout.segs ? { ...enMetres(tout.segs), partie: tout.partie } : null };
     } catch { return null; }
   }
 
@@ -587,8 +601,8 @@
     if (!NAV()) await fichier("/js/core/gps-nav.js?v=1");
     if (!window.TitanCarteSortie) await fichier("/js/core/carte-sortie.js?v=1");
     if (!window.TitanPlan) await fichier("/js/app/carte-plan.js?v=1");
-    if (!window.TitanCarte) await fichier("/js/app/carte.js?v=1");
-    return window.TitanCarte;
+    if (!window.TitanCarteTrace) await fichier("/js/app/carte.js?v=1");
+    return window.TitanCarteTrace;
   })().catch((e) => { outils = null; throw e; }));
   /** N4: the private zones of the account in front of the screen (js/app/zones-privees.js). */
   async function zonesPrivees() {
@@ -611,6 +625,21 @@
   async function apercu(hote, doc, o) {
     if (!hote || !doc || !carteOuverte()) return null;
     try { const T = await outilsCarte(); return hote.isConnected ? T.apercu(hote, { doc, ...o }) : null; } catch { return null; }
+  }
+  /** F39: several outings on one map, then each one small. One map opens for all the pictures (js/app/profil-seances.js). */
+  async function album(o) {
+    if (!carteOuverte()) return false;
+    const T = await outilsCarte();
+    return o.encore() ? T.album(o) : false;
+  }
+  /** F39: the outing flown over in 3D. Loads its screen (and the relief tiles) only when someone asks for it. */
+  async function revoir(doc, o) {
+    if (!doc || !carteOuverte()) return null;
+    try {
+      await outilsCarte();
+      if (!window.TitanSurvol) await fichier("/js/app/survol.js?v=1");
+      return o.encore() ? window.TitanSurvol.ouvrir(doc, o) : null;
+    } catch { window.TitanUI?.message?.({ texte: window.TitanUI.texte("carte.survol.panne") }); return null; }
   }
   /** The explorer of one route. Resolves null when it cannot open: the caller draws the bare trace. */
   async function explorer(hote, ctx, r, doc) {
@@ -1007,7 +1036,7 @@
           <div class="asc-actions rt-actions"><button type="button" class="asc-btn asc-btn-secondary rt-tap" data-rt-gpx>${icon("download")} Télécharger en GPX</button>
             <button type="button" class="asc-btn asc-btn-secondary rt-tap" data-rt-share>${icon("share")} GPX à partager</button>
             <button type="button" class="asc-btn asc-btn-ghost rt-tap" data-rt-del>${icon("trash")} Supprimer</button></div>
-          <p class="asc-small asc-faint">Le GPX à partager n’a ni heure ni altitude, et ses 300 premiers et derniers mètres sont retirés pour ne pas révéler ton point de départ${carteOuverte() ? ", avec tes zones privées" : ""}. Rien n’est publié par TITAN.</p>
+          <p class="asc-small asc-faint">Le GPX à partager n’a ni heure ni altitude, et 300 m au moins sont retirés à chaque bout pour cacher ton départ${carteOuverte() ? ", avec tes zones privées" : ""}. Rien n’est publié par TITAN.</p>
           <p class="asc-small" role="status" data-rt-status>${esc(note || "")}</p></div>`);
       const nomme = body.querySelector("[data-rt-title]") || d.querySelector(".asc-sheet-head h2");
       if (nomme instanceof HTMLElement) { nomme.tabIndex = -1; nomme.focus(); }
@@ -1202,5 +1231,5 @@
   const followRoute = (route, id, say, onFollow) => follow(context(), route, id, say, onFollow);
   const ui = { esc, icon, sheet, confirm, guardSheet, askPosition, mapSvg, routeMap, context, alive, isGuest, online, km, when, stamp, store, sportLabel, gpsSports, lastGpsSport, titleOf };
 
-  Object.assign(root.TitanRoutes, { trace, dessin, apercu, carteOuverte, zonesPrivees, documentDe, shapeForSession, openLibrary, enabled, gpsEnabled, saveRecorded, garderTrace, cardio, save, follow: followRoute, catalog, load: loadRoute, offline, flush: () => flush(context()), ui });
+  Object.assign(root.TitanRoutes, { trace, dessin, apercu, album, revoir, carteOuverte, zonesPrivees, documentDe, shapeForSession, openLibrary, enabled, gpsEnabled, saveRecorded, garderTrace, cardio, save, follow: followRoute, catalog, load: loadRoute, offline, flush: () => flush(context()), ui });
 })(typeof window !== "undefined" ? window : globalThis);

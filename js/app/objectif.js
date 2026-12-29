@@ -33,7 +33,16 @@
   /** Un objectif en une rangée : son nom, sa barre, ce qu'il reste. phrase : une autre phrase que « 72 km, encore 28 en 8 jours ». */
   const rangeeHtml = (o, phrase = reste(o.etat)) => `<a class="lig oj-rangee" href="/objectifs?objectif=${encodeURIComponent(o.objectif.id)}" data-objectif="${esc(o.objectif.id)}"><span class="c"><span class="t-ligne">${ecrire(o.objectif.title)}</span>${UI.barre({ valeur: o.etat.valeur, max: o.etat.cible, nom: o.objectif.title })}<span class="t-secondaire">${ecrire(phrase)}</span></span>${UI.icone("chevron", "fin")}</a>`;
 
-  const api = { valeur, reste, resteConcret, rangeeHtml };
+  /** Un objectif en cours, en grand : son sport, où il en est, sa barre, ce qu'il reste. Toute la carte s'ouvre. */
+  function carteHtml(o) {
+    const g = o.objectif, e = o.etat, SP = root.TitanSports, sport = Boolean(g.sport && root.SPORTS_CONFIG?.[g.sport]), F = root.TitanFormat;
+    const [, nombre, unite] = g.metric === "minutes" ? [] : valeur(g.metric, e.valeur).match(/^(.*?)(?:\s(\D+))?$/) || [], cible = g.metric === "distance" ? F.number(e.cible, 2) : valeur(g.metric, e.cible);
+    const signe = `<span class="sp"${sport ? ` data-famille="${UI.famille(SP.familyOf(g.sport))}"` : ""}>${UI.icone(sport ? SP.iconOf(g.sport) : g.metric === "minutes" ? "clock" : g.metric === "days" ? "calendar" : "target")}</span>`;
+    return `<a class="oj-carte" href="/objectifs?objectif=${encodeURIComponent(g.id)}" data-objectif="${esc(g.id)}">${signe}<span class="t-ligne">${ecrire(g.title)}</span>
+      ${UI.chiffre({ valeur: nombre || valeur(g.metric, e.valeur), unite: T("sur", { unite: g.metric === "distance" ? unite || "km" : "", cible }).trim(), taille: "grand" })}${UI.barre({ valeur: e.valeur, max: e.cible, nom: g.title })}<span class="t-secondaire">${ecrire(reste(e, { seul: true }))}</span></a>`;
+  }
+
+  const api = { valeur, reste, resteConcret, rangeeHtml, carteHtml };
   root.TitanObjectif = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window === "undefined" ? globalThis : window);

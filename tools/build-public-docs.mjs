@@ -781,7 +781,7 @@ seoGuide({
   ],
   faqItems: [
     ["TITAN me dit-il comment m’entraîner ?", "Il propose la prochaine action utile et dit toujours pourquoi, sans remplacer un coach ni un avis médical."],
-    ["Sur combien de temps juger une progression ?", "Sur plusieurs semaines : le récap compare tes 4 dernières semaines aux 4 précédentes. TITAN+ ajoute des comparaisons de 4, 12 ou 26 semaines complètes."],
+    ["Sur combien de temps juger une progression ?", "Sur plusieurs semaines. Comparer tes 4 dernières semaines aux 4 précédentes est gratuit. TITAN+ compare aussi 12 ou 26 semaines."],
   ],
   related: ["/journal-entrainement", "/motivation-sport", "/journal-course-a-pied", "/carnet-musculation"],
 });
@@ -870,7 +870,7 @@ writeFileSync(
     description: "Cette page n’existe pas ou plus. Retrouve ton accueil ou le site de TITAN.",
     indexable: false,
     gabarit: "perdu",
-    body: `<div class="pub-page-head"><div class="pub-wrap"><h1>Ce chemin ne mène nulle part.</h1><p class="pub-lead">Tes séances sont à leur place.</p><div class="pub-cta"><a class="asc-btn asc-btn-primary" href="/">Accueil</a></div></div></div>`,
+    body: `<div class="pub-vue" aria-hidden="true"></div><div class="pub-page-head"><div class="pub-wrap"><h1>Ce chemin ne mène nulle part.</h1><p class="pub-lead">Tes séances sont à leur place.</p><div class="pub-cta"><a class="asc-btn asc-btn-primary" href="/">Accueil</a></div></div></div>`,
   }),
 );
 console.log("Public docs v300: confidentialité, CGU, mentions, confiance, aide, nouveautés, sports, partenariats, 9 guides, 404.");

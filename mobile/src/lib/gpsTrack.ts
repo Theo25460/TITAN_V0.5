@@ -233,34 +233,3 @@ export function projectTrack(track: Track, width: number, height: number, pad = 
   const lastSeg = [...track.segs].reverse().find((s) => s.length)!;
   return { segs, start: at(first), end: at(lastSeg[lastSeg.length - 1]!) };
 }
-
-/** For voluntary sharing: removes the first and last `meters` of the trace (measured along the path) so neither the start nor the end, often home, is
-    revealed. Returns null when the route is too short to hide both ends and still show something (never a partial protection). */
-export const SHARE_TRIM_M = 300;
-export function trimEnds(track: Track, meters = SHARE_TRIM_M): Track | null {
-  const pts = track.segs.flat();
-  if (pts.length < 4) return null;
-  const cum: number[] = [0];
-  const flatIdx: Fix[] = [];
-  let seg = -1;
-  const segOf: number[] = [];
-  track.segs.forEach((s, si) => s.forEach((f, i) => { flatIdx.push(f); segOf.push(si); void i; }));
-  for (let i = 1; i < flatIdx.length; i++) cum[i] = cum[i - 1]! + (segOf[i] === segOf[i - 1] ? haversine(flatIdx[i - 1]!, flatIdx[i]!) : 0);
-  void seg;
-  const total = cum[cum.length - 1]!;
-  if (total < meters * 2 + 150) return null;
-  const keepIdx = new Set<number>();
-  for (let i = 0; i < flatIdx.length; i++) if (cum[i]! >= meters && cum[i]! <= total - meters) keepIdx.add(i);
-  if (keepIdx.size < 2) return null;
-  const out: Track = { rejected: 0, segs: [] };
-  let k = 0;
-  for (const s of track.segs) {
-    const kept: Fix[] = [];
-    for (const f of s) {
-      if (keepIdx.has(k)) kept.push(f);
-      k++;
-    }
-    if (kept.length) out.segs.push(kept);
-  }
-  return out;
-}

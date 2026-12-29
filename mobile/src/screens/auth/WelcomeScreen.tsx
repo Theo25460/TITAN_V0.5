@@ -6,7 +6,7 @@ import { Image, Linking, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Brand } from "../../components/Brand";
 import { Shade } from "../../components/Shade";
-import { worldImages } from "../../core/images";
+import { vueEntree } from "../../core/images";
 import { useAuth } from "../../data/auth";
 import { fetchPublicFlags } from "../../data/api";
 import { t } from "../../i18n";
@@ -49,11 +49,13 @@ export function WelcomeScreen({ navigation }: NativeStackScreenProps<RootParams,
   return (
     <ScrollView style={styles.page} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + layout.margin }]}>
       <View style={styles.scene}>
-        <Image source={worldImages.valley} style={styles.art} resizeMode="cover" accessibilityIgnoresInvertColors />
-        <Shade from={0.1} start={0.45} to={1} />
+        <Image source={vueEntree} style={styles.art} resizeMode="cover" accessibilityIgnoresInvertColors />
+        <Shade from={0} start={0.8} to={1} />
         <View style={{ paddingTop: insets.top + layout.margin, paddingHorizontal: layout.margin, alignItems: "flex-start" }}>
           <Brand size={32} />
         </View>
+        {/* La mention que demande la source du relief, comme sur une carte. */}
+        <Txt as="legend" style={styles.credit}>Relief EU-DEM, Copernicus</Txt>
       </View>
       <View style={styles.entry}>
         <Txt as="opening" testID="welcome-title" accessibilityLabel={title}>{title.replace(". ", ".\n")}</Txt>
@@ -76,5 +78,6 @@ const styles = StyleSheet.create({
   scene: { flexGrow: 1, minHeight: 240, overflow: "hidden" },
   // A bundled image carries its own pixel size in its style: without an explicit size the painting is not scaled to its box.
   art: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" },
+  credit: { position: "absolute", right: 12, bottom: 4 },
   entry: { width: "100%", maxWidth: 480, alignSelf: "center", paddingHorizontal: layout.margin, paddingTop: 12, gap: layout.margin },
 });

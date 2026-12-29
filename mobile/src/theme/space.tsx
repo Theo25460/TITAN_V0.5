@@ -2,8 +2,7 @@ import { createContext, useContext, type ReactNode } from "react";
 import { spaces, type SpaceId, type SpaceTheme } from "./tokens";
 
 /* Every screen belongs to one space of the app; the space gives its colour to the header field, the primary button, the selected
-   chip, the links. A screen pushed on the stack keeps the colour of the space it was opened from by its route, so a person always
-   knows where they are: lime is « I record », azure is « I measure », moss is the adventure, chalk is me, coral is the others. */
+   chip, the links. Ink says what is active everywhere; the adventure alone keeps its green (design/jetons.json). */
 const ROUTE_SPACE: Record<string, SpaceId> = {
   QG: "qg", Tabs: "qg", Welcome: "qg", Login: "qg", Signup: "qg", Forgot: "qg", Onboarding: "qg",
   Record: "seance", NewSession: "seance", AllSports: "seance", SessionForm: "seance", Routines: "seance", Modeles: "seance", Modele: "seance", ModeleEdit: "seance", GpsRecord: "seance", LiveSession: "seance", SessionResult: "seance", SessionEdit: "seance", Routes: "seance", Route: "seance", Pending: "seance", RoutePlanner: "seance", Places: "seance", ShareStory: "seance",
@@ -19,11 +18,11 @@ export function spaceOfRoute(name: string | undefined): SpaceTheme {
   return spaces[(name && ROUTE_SPACE[name]) || "qg"];
 }
 
-const SpaceContext = createContext<SpaceTheme>(spaces.qg);
+const SpaceContext = createContext<SpaceTheme | null>(null);
 
 export function SpaceProvider({ space, children }: { space: SpaceTheme | SpaceId; children: ReactNode }) {
   return <SpaceContext.Provider value={typeof space === "string" ? spaces[space] : space}>{children}</SpaceContext.Provider>;
 }
 
-/** The space the component is drawn in (the cyan of Accueil outside any screen: dialogs, toasts). */
-export const useSpace = () => useContext(SpaceContext);
+/** The space the component is drawn in (that of Accueil outside any screen: dialogs, toasts). */
+export const useSpace = () => useContext(SpaceContext) ?? spaces.qg;

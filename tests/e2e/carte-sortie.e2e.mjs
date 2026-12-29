@@ -3,11 +3,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { test } from "node:test";
-import { demarrer, ouvrir } from "./_carte.mjs";
+import { demarrer, IDENTITE, ouvrir } from "./_carte.mjs";
 import M from "../fixtures/fichiers-montre.cjs";
 import { feuille, plat } from "./_progres.mjs";
 import { RESULTAT } from "./_seance.mjs";
 demarrer();
+const Coupe = createRequire(import.meta.url)("../../js/core/coupe-trace.js"), Parcours = createRequire(import.meta.url)("../../js/app/parcours.js");
 
 const explorer = async (page) => {
   await page.locator("[data-trace]").first().click();
@@ -35,7 +36,7 @@ test("drapeau fermé : le dessin d'avant, aucun fichier de la carte, aucun appel
   await feuille(page).locator("[data-rt-gpx]").waitFor();
   assert.equal(await titre(page), `Trail, 14 septembre${AN}`, "la feuille porte le nom de la sortie");
   assert.equal(await page.locator("[data-carte]").count(), 0);
-  assert.equal(await page.evaluate(() => [window.TitanPlan, window.TitanCarte, window.TitanCarteSortie].filter(Boolean).length), 0);
+  assert.equal(await page.evaluate(() => [window.TitanPlan, window.TitanCarteTrace, window.TitanCarteSortie].filter(Boolean).length), 0);
   assert.deepEqual(o.carte, []);
   assert.deepEqual((await page.evaluate(() => window.__carte.appels.map(([n]) => n))).filter((n) => /near|stretch|zone|shared/.test(n)), []);
   etatPropre(o); await o.fermer();
@@ -177,7 +178,7 @@ test("sans la migration : la carte marche, la comparaison et le suivi disent ce 
 });
 
 test("un partage porte ce que le serveur laisse sortir, rien d'autre ; sans réponse, rien ne part", async () => {
-  const partage = { segs: [[[4588000, 613000], [4588500, 613100], [4589000, 613200]]], distanceM: 1120, zone: true };
+  const partage = { segs: [[[4588000, 613000], [4588500, 613100], [4589000, 613200]]], distanceM: 1120 };
   const o = await ouvrir("seance", { fond: "absente", partage }), { page } = o; await explorer(page);
   const recevoir = async () => { const [t] = await Promise.all([page.waitForEvent("download"), page.locator("dialog[open] [data-rt-share]").click()]); return lire(t); };
   const points = (gpx) => [...gpx.matchAll(/<trkpt lat="([\d.]+)" lon="([\d.]+)"/g)].map((m) => [Number(m[1]), Number(m[2])]);
@@ -199,13 +200,84 @@ test("un partage porte ce que le serveur laisse sortir, rien d'autre ; sans rép
   etatPropre(o); await o.fermer();
 });
 
-test("sans zones sur ce serveur, le navigateur retire lui-même 300 m à chaque bout, drapeau fermé compris", async () => {
+/** Ce que l'image écrit et dessine en ce moment : le modèle que la feuille vient de donner au dessin. */
+const image = (page) => page.evaluate(() => {
+  const m = window.__image, textes = window.TitanShareStory.layout(m, "champ").ops.filter((o) => o.t === "text").map((o) => o.text).join(" | ");
+  return { textes, points: m.route ? m.route.segs.flat().length : 0 };
+});
+async function feuilleImage(page) {
+  await page.evaluate(() => {
+    const S = window.TitanShareStory, vrai = S.layout;
+    S.layout = (m, s) => { window.__image = m; return vrai(m, s); };
+    const log = window.state.history.find((l) => l.sport === "trail");
+    void window.TitanStory.open({ kind: "session", input: window.TitanStory.sessionInput(log) }, { route: window.TitanStory.routeOf(log) });
+  });
+  await page.locator("dialog[open] [data-option='start']").waitFor();
+}
+const peinte = (page, n) => page.waitForFunction((x) => (window.__image?.route ? window.__image.route.segs.flat().length : 0) === x && document.querySelector("dialog[open] [data-story-actions]")?.getAttribute("aria-busy") === "false", n);
+
+test("l'image à partager : « Cacher le point de départ » est coché, et l'image dit les chiffres de ce qu'elle montre", async () => {
+  const partage = { segs: [[[4588000, 613000], [4588500, 613100], [4589000, 613200]]], distanceM: 1120, seconds: 601, cut: true };
+  const o = await ouvrir("seance", { fond: "absente", partage }), { page } = o, d = page.locator("dialog[open]"), debut = d.locator("[data-option='start']");
+  const vrais = await page.evaluate(() => Object.fromEntries(window.TitanMoment.metrics(window.state.history.find((l) => l.sport === "trail"))));
+  await feuilleImage(page); await peinte(page, 3);
+  assert.deepEqual(await d.locator("[data-option]").evaluateAll((l) => l.slice(0, 2).map((x) => x.dataset.option)), ["route", "start"], "sous « Afficher le tracé »");
+  assert.equal(await debut.isChecked(), true);
+  assert.match(plat(await d.innerText()), /Cacher le point de départ Au moins 300 m cachés à chaque bout\. L’image donne les chiffres de la partie visible\./);
+  const cachee = await image(page);
+  assert.match(plat(cachee.textes), /1,1 \| km/); assert.match(cachee.textes, /10:01/);
+  for (const k of ["Distance", "Durée", "Allure"]) if (vrais[k]) assert.equal(cachee.textes.includes(vrais[k]), false, `${k} de la séance entière`);
+  // Décochée : tout le tracé, les vrais chiffres, et la feuille le dit.
+  await debut.press("Space");
+  const tout = o.lignes.at(-1).track.segs.flat().length;
+  await page.waitForFunction((n) => (window.__image?.route?.segs.flat().length || 0) > Math.min(n, 900) / 2, tout);
+  assert.match(plat(await d.innerText()), /Le tracé part entier, départ et arrivée compris\./);
+  assert.ok((await image(page)).textes.includes(vrais["Durée"]));
+  assert.equal(await debut.evaluate((x) => x === document.activeElement), true, "le focus reste sur la case");
+  await debut.press("Space"); await peinte(page, 3);
+  // Sans tracé, il n'y a rien à cacher : la case s'en va, les chiffres sont ceux de la séance.
+  await d.locator("[data-option='route']").uncheck(); await peinte(page, 0);
+  assert.equal(await debut.count(), 0);
+  assert.ok((await image(page)).textes.includes(vrais["Durée"]));
+  assert.deepEqual((await o.appels("titan_route_shared_v1")).map((a) => a.p_hide_start ?? null).sort(), [false, null]);
+  etatPropre(o); await o.fermer();
+});
+
+test("l'image à partager, une zone privée au départ : décocher ne la montre pas, et l'image garde les chiffres de ce qu'elle montre", async () => {
+  const partage = { segs: [[[4588000, 613000], [4588500, 613100], [4589000, 613200]]], distanceM: 1120, seconds: 601, cut: true };
+  const o = await ouvrir("seance", { fond: "absente", partage }), { page } = o, d = page.locator("dialog[open]");
+  await page.evaluate(() => { window.__carte.partageEntier = { segs: [[[4588000, 613000], [4588500, 613100], [4589000, 613200], [4589500, 613300]]], distanceM: 1680, seconds: 900, cut: true }; });
+  await feuilleImage(page); await peinte(page, 3);
+  await d.locator("[data-option='start']").uncheck(); await peinte(page, 4);
+  const { textes } = await image(page);
+  assert.match(plat(textes), /1,7 \| km/); assert.match(textes, /15 min/);
+  etatPropre(o); await o.fermer();
+});
+
+test("sans zones sur ce serveur, le navigateur coupe lui-même, avec la règle commune et le secret du compte, drapeau fermé compris", async () => {
   const o = await ouvrir("seance", { drapeaux: { "screens.carte": false }, manquent: ["titan_route_shared_v1"] }), { page } = o;
   await page.locator("[data-trace]").first().click();
   const [t] = await Promise.all([page.waitForEvent("download"), page.locator("dialog[open] [data-rt-share]").click()]);
   const lats = [...(await lire(t)).matchAll(/lat="([\d.]+)"/g)].map((m) => Number(m[1])), tout = o.lignes.at(-1).track.segs.flat().map((p) => p[0] / 1e5);
   const metres = (a, b) => Math.abs(a - b) * 111195;
-  assert.ok(metres(lats[0], tout[0]) >= 295 && metres(lats.at(-1), tout.at(-1)) >= 295);
+  assert.ok(metres(lats[0], tout[0]) >= 299 && metres(lats.at(-1), tout.at(-1)) >= 299);
+  assert.deepEqual(lats, Coupe.coupe(Parcours.decode(o.lignes.at(-1).track), IDENTITE).flat().map((p) => Number(p.lat.toFixed(6))));
+  // L'image à partager suit la même coupe.
+  const forme = await page.evaluate(() => window.TitanRoutes.shapeForSession(window.state.history.find((l) => l.sport === "trail")));
+  assert.equal(forme.segs.flat().length, lats.length);
+  const { m, s } = Coupe.partie(Parcours.decode(o.lignes.at(-1).track), IDENTITE);
+  assert.deepEqual([forme.partie, forme.entier.partie, forme.entier.segs.flat().length], [{ m, s }, null, tout.length], "et le tracé entier, au choix : ce serveur n'a aucune zone");
+  etatPropre(o); await o.fermer();
+});
+
+test("un compte dont l'identité n'est pas lisible ne partage rien : le numéro du compte ne la remplace pas", async () => {
+  const o = await ouvrir("seance", { drapeaux: { "screens.carte": false }, manquent: ["titan_route_shared_v1"], identites: [] }), { page } = o;
+  await page.locator("[data-trace]").first().click();
+  let parti = 0; page.on("download", () => { parti++; });
+  await page.locator("dialog[open] [data-rt-share]").click();
+  await page.waitForFunction(() => /Le partage n’a pas abouti\. Rien n’est parti\./.test(document.querySelector("dialog[open]").innerText));
+  assert.equal(await page.evaluate(() => window.TitanRoutes.shapeForSession(window.state.history.find((l) => l.sport === "trail"))), null);
+  assert.equal(parti, 0);
   etatPropre(o); await o.fermer();
 });
 

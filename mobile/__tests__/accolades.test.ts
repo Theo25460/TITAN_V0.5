@@ -85,6 +85,7 @@ const A_PART: Record<string, string> = {
   "screens/planning/CretePlan.tsx crete.": "les phrases de crete-plan.js : toutes sont écrites, accolades cherchées, par crete.test.tsx",
   "screens/planning/ProgrammeScreen.tsx programme.semaineDetail": "intervalle() rend « du » et « au »",
   "screens/planning/ProgrammeScreen.tsx programme.semaineRepos": "intervalle() rend « du » et « au »",
+  "components/Survol.tsx carte.survol.": "ce qui se dit en route ; le titre, qui attend un nom, a son propre appel",
   "components/GpsDashboard.tsx live.gps.step.": "une sorte d'étape (échauffement, travail…), jamais une étape numérotée",
   "lib/objectifsRegles.ts objectifs.noms.": "une mesure d'objectif : distance, temps, jours, séances",
   "lib/progressionText.ts progress.figure.": "FIGURE_LABELS ne contient aucune des trois mesures nommées",

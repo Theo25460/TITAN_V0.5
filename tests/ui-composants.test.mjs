@@ -158,18 +158,18 @@ test("un format reçoit la valeur seule, jamais le rang de la période", () => {
   assert.deepEqual([...new Set(recus)], [1]);
 });
 
-test("la crête : base de 1,75 intervalle, hauteur en minutes, semaine en cours dessinée en dernier", () => {
+test("la crête : une barre fine par semaine, hauteur en minutes, un point pour une semaine de repos, semaine en cours en dernier", () => {
   const minutes = [100, 200, 0, 50];
   const html = UI.crete({ nom: "Temps actif", minutes, libelles: ["s1", "s2", "s3", "s4"] });
   const chemins = [...html.matchAll(/<path class="(m|m ici)" d="([^"]+)"/g)].map((m) => ({ classe: m[1], n: nombres(m[2]) }));
-  assert.equal(chemins.length, 3, "une semaine de repos laisse un creux");
-  assert.equal(chemins.at(-1).classe, "m ici", "la semaine en cours est au premier plan");
+  assert.equal(chemins.length, 3, "une semaine de repos n'a pas de barre");
+  assert.equal(compte(html, /<path class="v" /g), 1, "elle garde sa place, avec un point");
+  assert.equal(chemins.at(-1).classe, "m ici", "la semaine en cours est la dernière");
   assert.equal(chemins.filter((c) => c.classe === "m ici").length, 1);
-  const pas = 1000 / (4 - 1 + 1.75);
-  const [x0, , , sommet, x1] = chemins[0].n;
-  assert.ok(Math.abs(x1 - x0 - 1.75 * pas) < 0.2, "base de 1,75 intervalle");
-  assert.ok(Math.abs(chemins[1].n[3] - (100 - 100 / 1.04)) < 0.1, "le maximum arrive à 1 / 1,04 de la hauteur");
-  assert.ok(Math.abs(sommet - (100 - 50 / 1.04)) < 0.1, "la moitié du maximum fait la moitié de la hauteur");
+  assert.deepEqual(chemins.map((c) => c.n[0]), [125, 375, 875], "chaque barre est au milieu de sa semaine");
+  assert.ok(chemins.every((c) => c.n[1] === 100), "toutes partent de zéro");
+  assert.equal(chemins[1].n[2], 6, "le maximum prend 94 % de la hauteur : son bout arrondi reste dans le dessin");
+  assert.equal(chemins[0].n[2], 53, "la moitié du maximum fait la moitié de la hauteur");
   assert.equal(compte(html, /<tr>/g), 5, "un tableau de valeurs : quatre semaines et l'en-tête");
 });
 

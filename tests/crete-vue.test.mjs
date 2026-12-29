@@ -61,7 +61,7 @@ test("pas de coach, pas de programme, pas de dates utiles : pas de crête", () =
 test("avec la crête, la courbe et le « comme d'habitude » s'effacent ; sans elle, la page est celle d'avant", () => {
   const avec = O.pageHtml(OBJECTIF, LOGS, { now: NOW, crete: crete() }), sans = O.pageHtml(OBJECTIF, LOGS, { now: NOW });
   assert.doesNotMatch(avec, /oj-courbe/);
-  assert.match(plat(avec), /Encore 64 km en 11 jours\. Semaine 3 sur 4/);
+  assert.match(plat(avec), /Encore 64 km en 11 jours\. Prévoir une séance Semaine 3 sur 4/);
   assert.match(plat(avec), /Séances comptées/);
   assert.match(sans, /oj-courbe/);
   assert.match(plat(sans), /comme d’habitude\./);

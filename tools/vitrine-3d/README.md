@@ -1,6 +1,6 @@
 # Les sportifs et l'année d'exemple de la vitrine
 
-Des images calculées par Blender à partir de ce dossier. Aucune n'est faite par une IA. Elles sortent dans `image/vitrine/` ; l'année d'exemple (`annee-800.webp`) reste ici et part dans la page. TITAN+ montre deux périodes de 26 semaines (`cretes`), et `node tools/render-brand-v300.mjs --partage` refait l'image de partage à partir de l'accueil.
+Des images calculées par Blender à partir de ce dossier. Aucune n'est faite par une IA. Elles sortent dans `image/vitrine/`. L'année d'exemple de l'accueil et les deux périodes de TITAN+ ne sont plus des rendus : `tools/lib/vitrine.mjs` les dessine d'un trait, à partir de `annee.py`. `node tools/render-brand-v300.mjs --partage` refait l'image de partage à partir de l'accueil.
 
 | Fichier | Rôle |
 |---|---|
@@ -27,7 +27,7 @@ Python 3.13 avec `bpy` 5.3.1, `numpy`, `scipy` et `pillow`. Deux sources à clon
 export MPFB2_DATA=…/mpfb2/src/mpfb/data   # corps et squelette
 export CMU_BVH=…/cmu-mocap/data           # captures, au format BVH
 python coureuse.py modeles/coureuse && python grimpeur.py modeles/grimpeur && python tennis.py modeles/tennis
-python scene.py modeles rendus/large.png large 1600 48   # puis haut 780 40, annee 1600 48
+python scene.py modeles rendus/large.png large 1600 48   # puis haut 780 40
 python cycliste.py modeles/cycliste   # trois minutes : le maillot est plus fin que les autres tissus
 python route.py modeles rendus/velo-large.png large 1600 72   # puis velo-haut.png haut 780 72, et silhouette 700 8
 python nageuse.py modeles/nageuse
@@ -38,7 +38,7 @@ python publier.py rendus
 ```
 
 Sans carte graphique : moins d'une minute par sportif, deux minutes pour la grande image.
-Formes de `scene.py` : `large`, `haut`, `annee`, `coureuse`, `grimpeur`, `tennis`. Formes de `route.py` : `large`, `haut`, `silhouette`.
+Formes de `scene.py` : `large`, `haut`, `coureuse`, `grimpeur`, `tennis`. Formes de `route.py` : `large`, `haut`, `silhouette`.
 
 ## Sources et droits
 

@@ -7,6 +7,7 @@ import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 import { t } from "../i18n";
 
+/** The accent of the charter, the same as in app.config.ts: Android tints the small icon with it. */
 export const ACCENT = "#3DD9E8";
 export const GROUP = "titan";
 

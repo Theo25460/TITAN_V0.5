@@ -12,8 +12,8 @@ import { colors, radius, spaces } from "../theme/tokens";
 import { Tap } from "./Pressable";
 import { Txt } from "../ui/Txt";
 
-export const COULEURS = carte().rampe({ fond: colors.bg, accent: spaces.progres.accent, encre: colors.tx });
-export const NEUTRE = colors.tx2;
+export const couleursEffort = () => carte().rampe({ fond: colors.bg, accent: spaces.progres.accent, encre: colors.tx });
+export const neutre = () => colors.tx2;
 export const CREDIT_OSM = "© OpenStreetMap", OSM_URL = "https://www.openstreetmap.org/copyright";
 export type PlanRef = { /** Ce que la carte montre : des points, ou toute la sortie. Sans fond, le dessin montre toujours tout. */ cadrer(points: Lieu[] | null): void };
 type Module = typeof import("@maplibre/maplibre-react-native");
@@ -54,7 +54,7 @@ export function CartePlan({ nom, reperes, curseur = null, fond, marge = MARGE, l
         {M && fond && taille ? <Fonds ref={fonds} M={M} fond={fond} cadre={cadre} marge={marge} libre={libre} relief={relief} rendue={rendue} reperes={reperes} curseur={curseur} onPoint={onPoint} onRendu={vient} onPanne={manque} {...lui} /> : null}
         {rendue || !proj || !taille ? null : (
           <View style={StyleSheet.absoluteFill} onStartShouldSetResponder={() => !!onPoint} onResponderRelease={toucher} testID="carte-toucher">
-            <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg1 }]}>
+            <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.ground }]}>
               <Svg width={taille[0]} height={taille[1]}>
                 <Dessin proj={proj} {...lui} />
                 {reperes.map((r, i) => { const [x, y] = proj.vers(r.lat, r.lon); return <Marque key={i} x={x} y={y} r={r} />; })}
@@ -161,7 +161,7 @@ function Fonds({ ref, M, fond, cadre, marge, libre, relief, rendue, suite, trait
 }
 
 const styles = StyleSheet.create({
-  plan: { ...StyleSheet.absoluteFill, overflow: "hidden", backgroundColor: colors.bg1 },
+  plan: { ...StyleSheet.absoluteFill, overflow: "hidden", backgroundColor: colors.ground },
   borne: { position: "absolute", width: 80, height: 24, alignItems: "center", justifyContent: "center" },
   mot: { minWidth: 24, height: 24, lineHeight: 20, paddingHorizontal: 5, borderWidth: 2, borderRadius: 12, borderColor: colors.tx, backgroundColor: colors.bg, textAlign: "center", overflow: "hidden" },
   motPause: { borderColor: colors.line4, borderRadius: radius.r1 },

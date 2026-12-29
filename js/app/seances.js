@@ -160,12 +160,14 @@
   }
   /** « Décembre », puis « Décembre 2025 ». Le total est celui du mois entier, même quand toutes ses séances ne sont pas encore dessinées. */
   function parMois(toutes) {
-    const mois = new Map(), cetteAnnee = new Date().getFullYear();
+    const mois = new Map(), cetteAnnee = new Date().getFullYear(), P = root.TitanProgress;
+    // Le même temps que dans Statistiques et le Profil : les séances comptées, et une durée estimée quand elle manque.
+    const comptees = liste.archives ? null : new Set(P.activeLogs(toutes));
     toutes.forEach((l, k) => {
       const d = root.TitanTraining.at(l), cle = `${d.getFullYear()}-${d.getMonth() + 1}`;
       if (!mois.has(cle)) mois.set(cle, { cle, nom: majuscule(d.toLocaleDateString("fr-FR", { month: "long", ...(d.getFullYear() === cetteAnnee ? {} : { year: "numeric" }) })), n: 0, minutes: 0, rangs: [] });
       const m = mois.get(cle);
-      m.n += 1; m.minutes += Number(root.TitanTraining.duration(l)) || 0;
+      m.n += 1; if (!comptees || comptees.has(l)) m.minutes += P.minutesOf(l).minutes || 0;
       if (k < montrees) m.rangs.push(l);
     });
     return [...mois.values()].filter((m) => m.rangs.length);

@@ -202,16 +202,16 @@ function Detail({ route, navigation }: NativeStackScreenProps<Params, "Ecran">) 
   );
 }
 
-const theme: Theme = {
+const theme = (): Theme => ({
   ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.bg, card: colors.bg },
-  fonts: { regular: { fontFamily: fonts.text, fontWeight: "400" }, medium: { fontFamily: fonts.textSemi, fontWeight: "600" }, bold: { fontFamily: fonts.textBold, fontWeight: "700" }, heavy: { fontFamily: fonts.display, fontWeight: "800" } },
-};
+  fonts: { regular: { fontFamily: fonts.text, fontWeight: "400" }, medium: { fontFamily: fonts.textSemi, fontWeight: "600" }, bold: { fontFamily: fonts.textSemi, fontWeight: "700" }, heavy: { fontFamily: fonts.textSemi, fontWeight: "800" } },
+});
 
 export function Demonstration({ place }: { place: Place }) {
   return (
     <ToastProvider>
-      <NavigationContainer key={JSON.stringify(place)} theme={theme}>
-        <StatusBar style="light" />
+      <NavigationContainer key={JSON.stringify(place)} theme={theme()}>
+        <StatusBar style="auto" />
         <Stack.Navigator screenOptions={{ headerShown: false }}>
           <Stack.Screen name="Accueil" component={Home} initialParams={place} />
           <Stack.Screen name="Feuille" component={Choices} options={sheetOptions()} />

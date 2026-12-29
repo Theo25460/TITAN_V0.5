@@ -3,7 +3,8 @@
    only gathers the inputs the page already holds, draws the operations on a canvas, and runs the preview sheet. The athlete
    picks a style (Champ, Feuille, Carnet) and what the picture shows (route, week, date, name), then shares the file where the
    browser really supports it, or downloads it. Nothing is uploaded or published by TITAN; no session, reward, visibility or
-   profile setting changes here. The route is a shape without map or coordinates, its first and last 300 m removed. */
+   profile setting changes here. The route is a shape without map or coordinates. Its ends are hidden (300 m at least) unless the
+   athlete asks for the whole trace; the picture then tells the figures of the part it shows. */
 (function () {
   "use strict";
   const UI = () => window.TitanUI;
@@ -58,13 +59,13 @@
   /** A session as the moment and the journal sheet show it: the client's own measures and a record it set. */
   function sessionInput(log) {
     const F = window.TitanFormat;
-    const M = window.TitanMoment, rec = M?.recordBattu?.(log), dit = rec && M.chiffreDuRecord(rec);
+    const rec = window.TitanMoment?.recordBattu?.(log);
     return {
       sport: window.TitanSports?.label?.(log.sport) || log.sport,
       sportId: log.sport,
       metrics: window.TitanMoment?.metrics?.(log) || [],
       extras: extrasOf(log),
-      record: rec ? { label: rec.label, value: F.recordValue(rec.unit, rec.value), previous: F.recordValue(rec.unit, rec.previous.value), hero: [dit.nom, [dit.valeur, dit.unite].filter(Boolean).join(" ")], rec } : null,
+      record: rec ? { label: rec.label, value: F.recordValue(rec.unit, rec.value), previous: F.recordValue(rec.unit, rec.previous.value), kind: rec.kind, ...(rec.kind === "time" ? { clock: [rec.value, rec.previous.value] } : {}) } : null,
       week: weekOf(log),
       date: log.date,
       name: userName(),
@@ -72,25 +73,33 @@
     };
   }
 
-  /** The route of a session, when the account has one (recorded with the Android GPS), as a shape: planar offsets in metres from
-      the south-west corner, first and last 300 m removed. Null otherwise. */
+  /** The route of a session, when the account has one, as the card takes it: { segs, metrics?, whole? }, planar offsets in metres, its
+      ends hidden (300 m at least), with the figures of the part shown; `whole`, the same with its start. Null otherwise. */
   async function routeOf(log) {
-    try { return (await window.TitanRoutes?.shapeForSession?.(log)) || null; } catch { return null; }
+    try {
+      const forme = await window.TitanRoutes?.shapeForSession?.(log);
+      const vue = (v) => ({ segs: v.segs, ...(v.partie ? { metrics: window.TitanMoment?.metrics?.(log, v.partie) || [] } : {}) });
+      return forme ? { ...vue(forme), ...(forme.entier ? { whole: vue(forme.entier) } : {}) } : null;
+    } catch { return null; }
   }
 
   /* ---------- Drawing the operations of TitanShareStory.layout ---------- */
   const CUTS = {
-    display: [800, "condensed"], figure: [300, "extra-condensed"], figureBold: [700, "extra-condensed"],
-    text: [400, "normal"], semi: [600, "normal"], bold: [700, "normal"],
+    display: [600, "normal"], figure: [560, "normal", "TITAN Chiffres"], figureBold: [560, "normal", "TITAN Chiffres"],
+    text: [400, "normal"], semi: [600, "normal"], bold: [600, "normal"],
   };
+  // Un canevas ne connaît que les largeurs nommées (87,5 ou 100 %) : celle des chiffres de la charte, 92 %, lui est donnée comme une police à part, dans le même fichier.
+  let chiffres = null;
   async function fonts() {
     try {
-      await Promise.all(['800 condensed 100px "Archivo"', '300 extra-condensed 100px "Archivo"', '700 extra-condensed 100px "Archivo"', '400 40px "Archivo"', '600 40px "Archivo"', '700 40px "Archivo"'].map((f) => document.fonts.load(f)));
+      if (!chiffres && window.FontFace) document.fonts.add(chiffres = new FontFace("TITAN Chiffres", 'url("/css/fonts/archivo-latin-variable.woff2")', { weight: "560", stretch: "92%" }));
+      await chiffres?.load();
+      await Promise.all(['600 100px "Archivo"', '400 40px "Archivo"'].map((f) => document.fonts.load(f)));
     } catch {}
   }
   function setFont(ctx, font, size, tracking = 0) {
-    const [weight, stretch] = CUTS[font] || CUTS.text;
-    ctx.font = `${weight} ${size}px "Archivo", system-ui, sans-serif`;
+    const [weight, stretch, family = "Archivo"] = CUTS[font] || CUTS.text;
+    ctx.font = `${weight} ${size}px "${family}", "Archivo", system-ui, sans-serif`;
     if ("fontStretch" in ctx) ctx.fontStretch = stretch;
     if ("letterSpacing" in ctx) ctx.letterSpacing = `${tracking}px`;
   }
@@ -222,12 +231,6 @@
         ctx.restore();
       } else if (op.t === "mark") mark(ctx, op);
       else if (op.t === "relief") await relief(ctx, op);
-      else if (op.t === "summit") {
-        ctx.save();
-        ctx.translate(op.x, op.y); ctx.scale(op.sx, op.sy);
-        for (const [d, color] of op.faces) { ctx.fillStyle = color; ctx.fill(new Path2D(d)); }
-        ctx.restore();
-      }
       else if (op.t === "icon") { const img = await glyph(op.name, op.color); if (img) ctx.drawImage(img, op.x, op.y, op.size, op.size); }
       else if (op.t === "text") textOp(ctx, op);
     }
@@ -282,21 +285,14 @@
       retry.hidden = pending || painting || !error.textContent;
     };
     const renderOptions = () => {
-      const available = S().availableOptions(input, choice.style);
+      const available = S().availableOptions(input, choice.style, choice);
       optionsBox.hidden = !available.length;
-optionsBox.innerHTML = available.length ? `<h3 class="t-section">${ecrire(T("seance.montre"))}</h3>${available.map((id) => UI().interrupteur({ libelle: S().OPTION_LABELS[id], detail: S().OPTION_HINTS[id] || "", coche: choice[id], attrs: { "data-option": id } })).join("")}` : "";
+optionsBox.innerHTML = available.length ? `<h3 class="t-section">${ecrire(T("seance.montre"))}</h3>${available.map((id) => UI().interrupteur({ libelle: S().OPTION_LABELS[id], detail: S().OPTION_HINTS[S().hintOf(id, choice)] || "", coche: choice[id], attrs: { "data-option": id } })).join("")}` : "";
     };
     const fail = (message, action) => { failedAction = action; error.textContent = message; error.hidden = false; sync(); };
     const canShareFiles = (f) => Boolean(navigator.share && navigator.canShare && navigator.canShare({ files: [f] }));
     help.innerHTML = ecrire(T(navigator.share && navigator.canShare ? "seance.choix" : "seance.sansPartage"));
 
-    /** The marks before a beaten record: read once, when the drawing of the summits is there. */
-    async function completer() {
-      const porte = [input, input.record].find((x) => x?.rec);
-      if (!porte) return;
-      await sommets();
-      porte.marks ||= marques(porte.rec);
-    }
     async function paint() {
       if (pending || !live()) return;
       const seq = ++sequence;
@@ -305,7 +301,6 @@ optionsBox.innerHTML = available.length ? `<h3 class="t-section">${ecrire(T("sea
       status.textContent = T("creation");
       sync();
       try {
-        await completer();
         const next = await draw(build(), choice.style);
         if (seq !== sequence || !live()) return;
         canvas = next;
@@ -359,7 +354,10 @@ optionsBox.innerHTML = available.length ? `<h3 class="t-section">${ecrire(T("sea
     body.addEventListener("change", (e) => {
       const box = e.target.closest?.("[data-option]");
       if (!box) return;
-      choice[box.dataset.option] = box.checked;
+      const id = box.dataset.option;
+      choice[id] = box.checked;
+      // The start follows the route, and its sentence follows the choice; the focus stays on the switch.
+      if (id === "route" || id === "start") { renderOptions(); optionsBox.querySelector(`[data-option="${id}"]`)?.focus(); }
       void paint();
     });
     body.addEventListener("click", (e) => {

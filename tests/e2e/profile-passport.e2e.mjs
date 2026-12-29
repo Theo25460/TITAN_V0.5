@@ -61,7 +61,8 @@ for (const width of [320, 360, 1280]) {
       const geometry = await page.evaluate(() => ({
         width: innerWidth,
         content: document.documentElement.scrollWidth,
-        offenders: [...document.querySelectorAll("#profil *")]
+        // Le dessin de la couverture dépasse de son cadre, qui le coupe : seul ce qui se lit ou se touche est mesuré.
+        offenders: [...document.querySelectorAll("#profil *:not(svg *)")]
           .filter(element => element.getBoundingClientRect().right > innerWidth + 1)
           .map(element => element.className?.baseVal || element.className).slice(0, 10),
       }));

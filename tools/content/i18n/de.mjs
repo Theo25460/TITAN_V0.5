@@ -52,6 +52,7 @@ export default function de({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
     "Vollständiges Multisport-Trainingstagebuch: 260 Sportarten, Liste, Kalender, Bearbeitung, Export als CSV und JSON",
     "Rekorde mit ihrer Quelleinheit, datierte Ziele, Wochenrückblick",
     "Einfacher Monats- und Jahresrückblick mit einem Bild zum Teilen",
+    "Deine letzten 4 Wochen im Vergleich mit den 4 davor, alle Sportarten oder eine Sportart",
     "Ränge, Level je Sportart, angepeilte aktive Tage, Sammlung",
     "Vier vollständige Kampagnen: 36 Kapitel, 4 Wächter",
     "Community: Freunde mit Einwilligung, Feed, Herausforderungen ohne Einsatz, gemeinsame Herausforderungen, Team",
@@ -60,7 +61,7 @@ export default function de({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
   ];
   const PLUS = [
     "Alles aus Klassisch, mit genau denselben Regeln für XP und Credits",
-    "Vergleiche über 4, 12 oder 26 Wochen, alle Sportarten oder eine Sportart",
+    "Vergleiche über 12 oder 26 Wochen, alle Sportarten oder eine Sportart",
     "Ausführliche Monats- und Jahresrückblicke je Sportart, mit Kalender und zusammengefasster CSV",
     "10 private Analyseansichten, um deine Filter wiederzufinden",
     "20 benannte Routinen statt 5",

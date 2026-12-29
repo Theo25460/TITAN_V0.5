@@ -39,7 +39,7 @@
     const e = A().objectif(g, logs, { now }), [, nombre, unite] = O().valeur(g.metric, e.valeur).match(/^(.*?)(?:\s(\D+))?$/) || [], cible = g.metric === "distance" ? F().number(e.cible, 2) : O().valeur(g.metric, e.cible);
     const grand = g.metric === "minutes" ? UI.chiffre({ valeur: O().valeur(g.metric, e.valeur), unite: T("sur", { unite: "", cible }).trim(), taille: "tres-grand" }) : UI.chiffre({ valeur: nombre, unite: g.metric === "distance" ? T("sur", { unite: unite || "km", cible }) : T("sur", { unite: "", cible }).trim(), taille: "tres-grand" });
     const geste = g.archived_at ? ["restaurer", "data-restaurer"] : e.etat === "atteint" ? ["nouvel", "data-nouveau"] : e.etat === "fini" ? ["recommencer", "data-recommencer"] : ["prevoir", "data-prevoir"];
-    return `<div class="oj-page"><p class="oj-chiffre">${grand}</p>${UI.barre({ valeur: e.valeur, max: e.cible, nom: g.title })}<p class="t-texte">${ecrire(g.archived_at ? T("archive") : phraseHtml(g, e, crete))}</p>${crete || courbeHtml(g, e, logs, now)}${compteesHtml(g, logs, now, toutes)}</div><div class="oj-pied">${UI.bouton({ libelle: T(geste[0]), attrs: { [geste[1]]: true } })}</div>`;
+    return `<div class="oj-page"><p class="oj-chiffre">${grand}</p>${UI.barre({ valeur: e.valeur, max: e.cible, nom: g.title })}<p class="t-texte">${ecrire(g.archived_at ? T("archive") : phraseHtml(g, e, crete))}</p>${UI.bouton({ libelle: T(geste[0]), attrs: { [geste[1]]: true } })}${crete || courbeHtml(g, e, logs, now)}${compteesHtml(g, logs, now, toutes)}</div>`;
   }
 
   /* ---------- La liste ---------- */
@@ -68,7 +68,8 @@
     const total = (x) => (x.etat.mesure === "distance" ? T("compte", { fait: O().valeur("distance", x.etat.valeur), cible: F().number(x.etat.cible, 2) }) : T("compte", { fait: x.etat.mesure === "minutes" ? O().valeur("minutes", x.etat.valeur) : F().number(x.etat.valeur), cible: O().valeur(x.etat.mesure, x.etat.cible) }));
     const rang = (x) => O().rangeeHtml(x, x.etat.etat === "encours" ? undefined : x.etat.etat === "avenir" ? T("avenir", { jour: jour(x.objectif.start_date) }) : total(x));
     if (archives) return ranges.length ? `<div>${ranges.map(rang).join("")}</div>` : `<p class="t-secondaire">${ecrire(T("aucunArchive"))}</p>`;
-    return `${encours.length ? `<div>${encours.map(rang).join("")}</div>` : modelesHtml({ logs, favoris, now })}${termines.length ? `<section><h2 class="t-section">${ecrire(T("termines"))}</h2><div>${termines.map(rang).join("")}</div></section>` : ""}${ranges.length ? `<div>${UI.rangee({ titre: T("archives"), detail: T("nombre", { n: ranges.length }), href: "/objectifs?archives", attrs: { "data-archives": true } })}</div>` : ""}`;
+    const carte = (x) => (x.etat.etat === "encours" ? O().carteHtml(x) : rang(x));
+    return `${encours.length ? `<div class="oj-encours">${encours.map(carte).join("")}</div>` : modelesHtml({ logs, favoris, now })}${termines.length ? `<section><h2 class="t-section">${ecrire(T("termines"))}</h2><div>${termines.map(rang).join("")}</div></section>` : ""}${ranges.length ? `<div>${UI.rangee({ titre: T("archives"), detail: T("nombre", { n: ranges.length }), href: "/objectifs?archives", attrs: { "data-archives": true } })}</div>` : ""}`;
   }
 
   const PERIODES = ["semaine", "mois4", "mois", "trimestre"];

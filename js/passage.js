@@ -4,6 +4,8 @@
    rejection is answered here instead of being reported as an error of the page. */
 (function () {
   "use strict";
+  // TITAN est sombre. Un essai de décembre 2026 gardait un choix clair ou sombre sur l'appareil : il s'oublie, sans rien changer à l'écran.
+  try { localStorage.removeItem("titan_theme_v1"); } catch (e) { /* mémoire fermée */ }
   function quiet(transition) {
     if (!transition) return;
     ["ready", "finished", "updateCallbackDone"].forEach(function (name) {
@@ -40,4 +42,16 @@
     if (next && next !== href) link.setAttribute("href", next);
   }
   if (source) ["click", "auxclick"].forEach(function (name) { document.addEventListener(name, follow, true); });
+
+  /* F36 — /titan-plus is the same page for everyone, but a person whose account is open on this device has neither to sign in nor to start.
+     Nothing is asked to the server: the page reads what the frame of the application remembers (js/app/shell-nav.js), before it is first
+     shown, and css/titan/offre.css shows [data-avec-compte] or [data-sans-compte]. Who is subscribed is not said here: the profile asks the server. */
+  function account() {
+    var seen = null;
+    try { seen = JSON.parse(localStorage.getItem("titan_shell_nav_v1") || "null"); } catch (e) { /* closed or damaged memory: the page of a visitor */ }
+    document.documentElement.toggleAttribute("data-connecte", Boolean(seen && typeof seen === "object" && !seen.guest && typeof seen.name === "string" && seen.name));
+  }
+  account();
+  // A page kept by the browser comes back as it was: the account may have changed in between.
+  window.addEventListener("pageshow", account);
 })();

@@ -50,7 +50,7 @@ export type RootParams = {
       one: what was typed follows. `mode`: the view asked for; without it, the one of the last session of this sport.
       `follow`: a route of « Mes parcours » to follow, live. `prevue`: the measures of a planned session, « Déjà fait »; `cible`: they stay what was planned, the fields are empty (N2).
       `modele`: a template of « Mes modèles » (N2). */
-  SessionForm: { sport: string; routine?: string; from?: string; mode?: "done" | "live"; follow?: string; duplicateOf?: string; prevue?: { minutes: number | null; km: number | null; cible?: boolean }; modele?: string; /** F18 : la séance commune que l'on fait, sa forme dite et ses cibles dans ce sport. */ ensemble?: { id: string; dit: string; structure: Structuree }; replaces?: string; importGpx?: boolean; file?: SharedFile; chrono?: boolean };
+  SessionForm: { sport: string; routine?: string; from?: string; mode?: "done" | "live"; follow?: string; duplicateOf?: string; prevue?: { minutes: number | null; km: number | null; cible?: boolean }; modele?: string; /** F18 : la séance commune que l'on fait, sa forme dite et ses cibles dans ce sport. */ ensemble?: { id: string; dit: string; structure: Structuree }; replaces?: string; importGpx?: boolean; file?: SharedFile; chrono?: boolean; note?: string };
   /** `follow`: id of a route of the private library to follow during this outing (kept on the phone for offline use). */
   GpsRecord: { sport: string; follow?: string; start?: DirectSettings };
   /** `start`: the session starts at once, with these settings. Without it the screen shows the session kept on this phone. */
@@ -83,7 +83,7 @@ export type RootParams = {
   /** Une autre mesure de Progrès, en courbe et en tableau. */
   Measure: { id: MesureId };
   Compare: undefined;
-  /** Les analyses de TITAN+ : comparer sur 4, 12 ou 26 semaines, ou le bilan d'un mois ou d'une année. */
+  /** Comparer sur 4 semaines (gratuit), 12 ou 26 (TITAN+), ou le bilan d'un mois ou d'une année. */
   /** weeks et sport : une comparaison déjà réglée (N10, l'exemple de l'offre). sport null : tous les sports. */
   Analyse: { kind: "comparison" | "report"; weeks?: 4 | 12 | 26; sport?: string | null };
   Discipline: undefined;

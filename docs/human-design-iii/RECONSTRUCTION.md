@@ -21,6 +21,8 @@ L'ordre de mission est [09](09-master-prompt-implementation.md) ; les décisions
 | L9, seconde partie : vraies captures du produit sur le site public, page TITAN+ publique | Terminé, fusionné dans `design/hd3` le 25/12/2026 ; contient `main` du 24/12/2026 (textes sur la publicité Android). Journal : `lots/L9.md` | [186](https://github.com/Theo25460/TITAN_V0.5/pull/186) | `design/hd3-l9b-images` |
 | L10 Finitions | Terminé, fusionné dans `design/hd3` le 25/12/2026, tous les contrôles verts. Relu par un second agent, seize points repris. Contient la PR 188 (droits de la base, chaîne de livraison), fusionnée entre-temps par le propriétaire. Journaux : `lots/L10.md` (première partie), `lots/L10-fin.md` (seconde partie, avec les treize points de « Terminé »). Table des fonctions : `FONCTIONS.md`. Preuves du registre : `PREUVES.md`. Images de tout le chantier : `captures/l10/` | [187](https://github.com/Theo25460/TITAN_V0.5/pull/187) | `design/hd3-l10b-fin` ; `design/hd3-l10-fonctions` prépare le prochain envoi |
 
+**L'apparence change avec F39** (28/12/2026) : nouvelle mise en page, toujours sombre et cyan, liste des écrans et déplacements dans [ALLURE](ALLURE.md).
+
 **`main` avance aussi.** Une autre session y a envoyé, le 24/12/2026, les textes vrais sur la publicité de l'application Android (décision du
 propriétaire : elle reste ouverte ; politique 20, CGU 12, fiche Play). `design/hd3` les reçoit par la seconde partie de L9, mot pour mot ; notre
 politique devient la version 21, pour le seul nom du bouton « Gérer la mesure d'audience ». **Avant chaque fusion d'un lot, et avant la
@@ -30,7 +32,7 @@ Aide : `outils/mots-juridiques.py` compare le texte de deux versions d'une page.
 **Tous les lots sont fusionnés dans `design/hd3`.** Rien n'est en ligne et `main` n'a pas changé. La suite appartient au propriétaire : les essais
 sur de vrais téléphones, puis les accords écrits, action par action. Le guide est dans [PUBLICATION.md](PUBLICATION.md). Aucune action n'y est faite.
 
-**`design/hd3` contient aussi une autre mission**, entrée après L10 : les lots R1 à R12, N2, N3, N4, N5, N7, F1, F2, F3, F4, F5, F7, F13, F9, F14, F6, F12, F8, N8, N9, N6, N10, F11, F22, F23, F24, F27, F15, F37, F21, F18 et F20 (état du 28/12/2026). Ils changent des
+**`design/hd3` contient aussi une autre mission**, entrée après L10 : les lots R1 à R12, N2, N3, N4, N5, N7, F1, F2, F3, F4, F5, F7, F13, F9, F14, F6, F12, F8, N8, N9, N6, N10, F11, F22, F23, F24, F27, F15, F37, F21, F36, F38, F28, F18 et F20 (état du 29/12/2026). Ils changent des
 chiffres affichés, les textes légaux et la règle d'âge de la publicité, et préparent quarante migrations **non appliquées** (`v2-09c`, la première, le blocage dans une équipe ; `v2-30` règle la durée et l'effacement des signalements ; `v2-32`, un groupe qui continue quand quelqu'un part ; `v2-34`, l'encouragement de la semaine ; `v2-35`, le village arrangé qui suit la personne ; `v2-36`, la même séance dans plusieurs sports ; `v2-37`, le jour des séances importées ; `v2-38`, la mesure choisie et le cairn ; `v2-39`, la dernière, les séances qu'un carnet rend). Le guide de publication en tient
 compte. À chaque nouveau lot, relire son tableau « Ce qui change » et sa section « La base de données ». Chaque paquet non appliqué a son retour arrière
 essayé, `tools/db/rollback/` ; un paquet nouveau apporte le sien, sinon les tests échouent.

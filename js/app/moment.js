@@ -18,24 +18,26 @@
   const visiteur = (compte) => String(compte || "").startsWith("guest_");
 
   /* ---------- Les mesures ---------- */
-  function metrics(log) {
+  /** partie : { m, s }, la part d'un tracé qui se montre. Ses chiffres prennent la place de ceux de la séance ; sans temps connu, rien ne le remplace. */
+  function metrics(log, partie = null) {
     const d = log.details || {};
     const out = [];
-    const minutes = root.TitanTraining?.duration(log);
+    const minutes = partie ? (partie.s || 0) / 60 : root.TitanTraining?.duration(log);
+    const val = !partie ? log.val : log.unit === "km" ? (partie.m || 0) / 1000 : log.unit === "m" ? partie.m || 0 : log.val;
     if (log.unit === "km") {
-      out.push(["Distance", F().distance(log.val)]);
+      out.push(["Distance", F().distance(val)]);
       if (minutes) {
         out.push(["Durée", F().clock(minutes)]);
-        out.push(S().paceMode(log.sport) === "pace" ? ["Allure", F().pace(log.val, minutes)] : ["Vitesse", F().speed(log.val, minutes)]);
+        out.push(S().paceMode(log.sport) === "pace" ? ["Allure", F().pace(val, minutes)] : ["Vitesse", F().speed(val, minutes)]);
       }
       const elev = Number(d.elevation || d.gpxStats?.ascent);
       if (elev > 0) out.push(["Dénivelé", `+${F().number(elev)} m`]);
     } else if (log.unit === "m") {
-      out.push(["Distance", `${F().number(log.val)} m`]);
+      out.push(["Distance", `${F().number(val)} m`]);
       if (minutes) out.push(["Durée", F().clock(minutes)]);
       // Une allure aux 100 m est celle d'une nage : une charge portée sur 200 m n'en a pas.
       if (minutes && root.TitanInsights?.swims?.(log.sport) !== false) {
-        const sec = Math.round((minutes * 60) / (Number(log.val) / 100));
+        const sec = Math.round((minutes * 60) / (Number(val) / 100));
         out.push(["Allure", `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")} /100 m`]);
       }
     } else if (Array.isArray(d.exercises) && d.exercises.length) {
@@ -51,7 +53,7 @@
       const sauts = log.unit === "saut" && Number(log.val) > 0;
       if (sauts) out.push(["Sauts", F().number(log.val)]);
       if (minutes) out.push(["Durée", F().duration(minutes)]);
-      else if (!sauts) out.push(["Valeur", F().quantity(log.val, log.unit)]);
+      else if (!sauts && !partie) out.push(["Valeur", F().quantity(log.val, log.unit)]);
       const x = d.extras || {};
       if (x.max_done) out.push(["Meilleure", x.max_done]);
       if (Number.isFinite(Number(x.successful_routes)) && x.successful_routes !== undefined) out.push(["Réussites", x.attempts ? `${x.successful_routes}/${x.attempts}` : String(x.successful_routes)]);
@@ -296,7 +298,7 @@
   }
   function ecran(m) {
     const u = UI();
-    return `<div class="resultat-corps"><div class="resultat-haut">
+    return `<div class="resultat-corps"><div class="resultat-haut" data-famille="${u.esc(m.famille || "")}">
         <header class="resultat-tete${m.trace ? " avec-trace" : ""}">${m.trace ? `<div class="trace">${m.trace}</div>` : u.sport({ icone: m.icone, famille: m.famille, cadre: true })}
           ${m.partage ? u.boutonIcone({ icone: "share", nom: t("partager"), attrs: { "data-resultat": "partager", "aria-haspopup": "dialog" } }) : ""}</header>
         <h2 class="t-secondaire" id="resultat-titre" tabindex="-1" autofocus>${u.ecrire(m.titre)}</h2>

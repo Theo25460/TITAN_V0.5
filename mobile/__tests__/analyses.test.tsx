@@ -9,6 +9,7 @@ import { CATALOGS } from "../src/i18n/messages";
 import { shouldPersist } from "../src/data/queryClient";
 import { COMPTE, remettre, serveur, vue } from "../test-fixtures/analyses";
 
+const mockLogs = { active: [] as unknown[], coverage: null as unknown, isLoading: false, refetch: jest.fn() };
 const mockMessage = jest.fn(), mockProfil = { data: { is_elite: true } as { is_elite: boolean } };
 let mockVend = true;
 jest.mock("expo-crypto", () => ({ randomUUID: () => require("node:crypto").randomUUID() }));
@@ -17,7 +18,7 @@ jest.mock("../src/lib/supabase", () => ({ supabase: {
   rpc: (nom: string, p: Record<string, unknown>) => ({ setHeader: async () => jest.requireActual("../test-fixtures/analyses").repondre(nom, p) }),
 } }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => jest.requireActual("../test-fixtures/analyses").COMPTE, useAuth: () => ({ owner: "x", status: "signedIn" }) }));
-jest.mock("../src/data/hooks", () => ({ useLogs: () => ({ active: [] }), useProfile: () => mockProfil }));
+jest.mock("../src/data/hooks", () => ({ useLogs: () => mockLogs, useProfile: () => mockProfil }));
 jest.mock("../src/lib/network", () => ({ ...jest.requireActual("../src/lib/network"), isOnline: () => jest.requireActual("../test-fixtures/analyses").serveur.enLigne }));
 jest.mock("../src/lib/offreVisible", () => ({ offreVisible: (plus: boolean) => plus || mockVend }));
 jest.mock("../src/ui/Message", () => ({ ...jest.requireActual("../src/ui/Message"), useMessage: () => mockMessage }));
@@ -38,7 +39,7 @@ const dit = () => lire(screen.toJSON()).replace(/[\u00a0\u202f]/g, " ").replace(
 const toucher = async (id: string) => { await act(async () => { fireEvent.press(screen.getByTestId(id)); }); };
 const demandes = (nom: string) => serveur.appels.filter(([n]) => n === nom).map(([, p]) => p);
 
-beforeEach(() => { remettre(); mockVend = true; mockProfil.data = { is_elite: true }; mockAller.mockClear(); mockMessage.mockClear(); qc = new QueryClient({ defaultOptions: { queries: { networkMode: "offlineFirst" } } }); });
+beforeEach(() => { remettre(); Object.assign(mockLogs, { active: [], coverage: null, isLoading: false }); mockVend = true; mockProfil.data = { is_elite: true }; mockAller.mockClear(); mockMessage.mockClear(); qc = new QueryClient({ defaultOptions: { queries: { networkMode: "offlineFirst" } } }); });
 afterEach(() => { qc.clear(); setLocaleForTests("fr"); });
 
 test("quatre semaines contre les quatre d'avant : la phrase, les nombres, l'écart, les semaines une à une", async () => {
@@ -103,7 +104,7 @@ test("aucune séance : une phrase, sans tableau de zéros", async () => {
 
 test("hors ligne : rien n'est demandé, la phrase le dit, et « Réessayer » reprend une fois en ligne", async () => {
   serveur.enLigne = false;
-  montrer();
+  montrer("comparison", { weeks: 12 });
   await screen.findByTestId("analyse-panne");
   expect(dit()).toContain("Pas de réseau. Le calcul reprendra avec lui.");
   expect(serveur.appels).toEqual([]);
@@ -115,7 +116,7 @@ test("hors ligne : rien n'est demandé, la phrase le dit, et « Réessayer » re
 test("le réseau revient : le calcul reprend seul, comme la phrase le dit", async () => {
   serveur.enLigne = false;
   onlineManager.setOnline(false);
-  montrer();
+  montrer("comparison", { weeks: 12 });
   await screen.findByTestId("analyse-panne");
   serveur.enLigne = true;
   await act(async () => { onlineManager.setOnline(true); });
@@ -139,10 +140,9 @@ test("une panne se réessaie, une réponse qui ne se tient pas n'est jamais mont
 
 test("sans TITAN+ : le refus vient du serveur, une phrase et le chemin de l'offre ; un iPhone qui ne vend rien ne mène à aucun achat", async () => {
   serveur.plus = false;
-  montrer();
+  montrer("comparison", { weeks: 12 });
   await screen.findByTestId("analyse-refus");
-  expect(dit()).toContain("TITAN+ compare tes périodes, sport par sport.");
-  expect(screen.queryByTestId("analyse-semaines")).toBeNull();
+  expect(dit()).toContain("TITAN+ compare 12 et 26 semaines. Sur 4 semaines, c’est gratuit.");
   expect(screen.queryByTestId("analyse-garder")).toBeNull();
   await toucher("analyse-plus");
   expect(mockAller).toHaveBeenCalledWith("TitanPlus");
@@ -155,7 +155,7 @@ test("sans TITAN+ : le refus vient du serveur, une phrase et le chemin de l'offr
 
 test("l'abonnement finit : l'ancien résultat disparaît dès la relecture, les vues se lisent et se suppriment, aucune ne s'ouvre", async () => {
   serveur.vues = [vue(1, "comparison", { weeks: 12, sport: "running" }, "Ma course"), vue(2, "report", { period: "year", offset: 0 })];
-  montrer();
+  montrer("comparison", { weeks: 12 });
   await screen.findByTestId("analyse-comparaison");
   serveur.plus = false;
   await act(async () => { await qc.refetchQueries({ queryKey: ["analyses"] }); });
@@ -229,21 +229,77 @@ test("renommer une vue changée ailleurs : la liste à jour, rien d'écrasé", a
   expect(serveur.vues[0]!.name).toBe("Du site");
 });
 
-test("Comparer mène aux deux analyses ; un iPhone qui ne vend rien ne les montre qu'à qui a TITAN+", async () => {
+/** Une séance le mercredi, n semaines avant celle en cours. */
+const seance = (n: number, sport = "running", minutes = 60) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + 2 - 7 * n); return { id: `${sport}${n}`, client_event_id: `${sport}${n}`, date: d.toISOString(), sport, val: 10, unit: "km", details: { duration: minutes } }; };
+test("F38 : sans TITAN+, 4 semaines se comparent sur ce téléphone, sans rien demander ; 12 et 26 portent « TITAN+ » et mènent à l'offre, sans impasse", async () => {
+  serveur.plus = false; mockProfil.data = { is_elite: false };
+  mockLogs.active = [seance(0), seance(1), seance(2), seance(3, "yoga", 45), seance(5), seance(9)];
+  montrer();
+  await screen.findByTestId("analyse-comparaison");
+  expect(demandes("titan_compare_periods")).toEqual([]);
+  expect(dit()).toContain("3 séances, contre 1 avant");
+  expect(screen.queryByTestId("analyse-garder")).toBeNull();
+  await toucher("progres-sport");
+  await toucher("progres-sport-running");
+  expect(dit()).toContain("2 séances, contre 1 avant");
+  await toucher("analyse-semaines");
+  expect(["4", "12", "26"].map((n) => lire(screen.getByTestId(`analyse-semaines-${n}`)).includes("TITAN+"))).toEqual([false, true, true]);
+  await toucher("analyse-semaines-12");
+  await screen.findByTestId("analyse-refus");
+  expect(screen.queryByTestId("analyse-panne")).toBeNull();
+  expect(screen.getByTestId("analyse-plus")).toBeTruthy();
+  await toucher("analyse-semaines");
+  await toucher("analyse-semaines-4");
+  expect(screen.getByTestId("analyse-comparaison")).toBeTruthy();
+});
+test("F38 : hors ligne, les 4 semaines d'un abonné viennent du téléphone ; un journal incomplet ne donne pas une comparaison fausse", async () => {
+  serveur.enLigne = false;
+  mockLogs.active = [seance(1), seance(5)];
+  montrer();
+  await screen.findByTestId("analyse-comparaison");
+  expect(dit()).toContain("1 séance, contre 1 avant");
+  screen.unmount(); qc.clear();
+  serveur.enLigne = true; mockProfil.data = { is_elite: false };
+  mockLogs.coverage = { complete: false, count: 1, total: 40, oldest: new Date(Date.now() - 20 * 86_400_000).toISOString(), newest: null, checkedAt: null };
+  montrer();
+  expect(screen.queryByTestId("analyse-comparaison")).toBeNull();
+  expect(screen.getByTestId("coverage-partial")).toBeTruthy();
+  expect(demandes("titan_compare_periods")).toEqual([]);
+});
+test("F38 : TITAN+ fini, ou un iPhone qui ne vend rien : les 4 semaines restent, sans nommer l'offre sur cet iPhone", async () => {
+  serveur.plus = false;
+  mockLogs.active = [seance(1), seance(5)];
+  montrer();
+  await screen.findByTestId("analyse-comparaison");
+  expect(demandes("titan_compare_periods")).toHaveLength(1);
+  expect(screen.queryByTestId("analyse-garder")).toBeNull();
+  screen.unmount(); qc.clear();
+  mockVend = false; mockProfil.data = { is_elite: false };
+  montrer();
+  await screen.findByTestId("analyse-comparaison");
+  expect(screen.queryByTestId("analyse-semaines")).toBeNull();
+  expect(dit()).not.toContain("TITAN+");
+});
+
+// F39 : le bilan a quitté Comparer pour Statistiques, comme sur le site ; ses règles sont tenues dans statistiques.test.tsx.
+test("Comparer mène aux périodes, et le bilan n'y est plus", async () => {
   const comparer = () => render(<QueryClientProvider client={qc}><SafeAreaProvider initialMetrics={metrics}><CompareScreen /></SafeAreaProvider></QueryClientProvider>);
   mockProfil.data = { is_elite: false };
   comparer();
   await toucher("comparer-periodes");
-  await toucher("comparer-bilan");
-  expect(mockAller.mock.calls).toEqual([["Analyse", { kind: "comparison" }], ["Analyse", { kind: "report" }]]);
+  expect(mockAller.mock.calls).toEqual([["Analyse", { kind: "comparison" }]]);
   screen.unmount();
   mockVend = false;
   comparer();
-  expect(screen.queryByTestId("comparer-periodes")).toBeNull();
+  // F38 : comparer 4 semaines est gratuit, sur un iPhone aussi. Rien n'y parle d'une offre qu'il ne vend pas.
+  expect(screen.getByTestId("comparer-periodes")).toBeTruthy();
+  expect(screen.queryByTestId("comparer-bilan")).toBeNull();
+  expect(dit()).not.toContain("TITAN+");
   screen.unmount();
   mockProfil.data = { is_elite: true };
   comparer();
   expect(screen.getByTestId("comparer-periodes")).toBeTruthy();
+  expect(screen.queryByTestId("comparer-bilan")).toBeNull();
 });
 
 test("rien n'est gardé sur le téléphone, et l'application ne nomme ni le site, ni un magasin, ni un prix", () => {

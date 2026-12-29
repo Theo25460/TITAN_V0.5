@@ -1,22 +1,31 @@
 /* TITAN · L'entrée : connexion, création de compte, mot de passe, premier écran (HUMAN DESIGN III, lot L9, ENT-01 à ENT-04, ENT-07).
-   La vallée en haut du téléphone, à gauche sur ordinateur ; le reste vient des composants. Aucune valeur hors de jetons.css. */
+   La vue du lac en haut du téléphone, à gauche sur ordinateur ; le reste vient des composants. Aucune valeur hors de jetons.css. */
 /* Netlify ajoute son volet de relecture aux aperçus ; la sécurité du site refuse son cadre, et il reste une barre grise sur la page. */
 [data-netlify-deploy-id] { display: none !important; }
 
-.titan .evite { position: absolute; z-index: 5; inset: 8px auto auto 8px; padding: 10px 16px; border-radius: var(--r-moyen); background: var(--creux-2); font-weight: 650; transform: translateY(-200%); }
+/* Le temps que notre police arrive, celle de l'appareil prend sa largeur, comme sur les pages publiques (public.css) : rien ne passe à la ligne, rien ne saute. */
+@font-face { font-family: "Archivo attente"; font-weight: 100 499; size-adjust: 98.6%; src: local("Arial"), local("Liberation Sans"), local("Roboto"); }
+@font-face { font-family: "Archivo attente"; font-weight: 500 900; size-adjust: 95.8%; src: local("Arial Bold"), local("Liberation Sans Bold"), local("Roboto Bold"); }
+.titan.entree { --police: "Archivo", "Archivo attente", system-ui, sans-serif; }
+
+.titan .evite { position: absolute; z-index: 5; inset: 8px auto auto 8px; padding: 10px 16px; border-radius: var(--r-moyen); background: var(--creux-2); font-weight: 600; transform: translateY(-200%); }
 .titan .evite:focus { transform: none; }
 .entree [hidden] { display: none !important; }
-.titan .marque { display: inline-flex; align-items: center; gap: 10px; min-height: var(--m-cible); font-size: var(--t-20); font-weight: 800; font-stretch: 84%; }
-.marque svg { width: 32px; height: 32px; color: var(--cyan); }
+.titan .marque { display: inline-flex; align-items: center; gap: 10px; min-height: var(--m-cible); font-size: min(var(--t-20), 10.3vw); font-weight: 600; font-stretch: 100%; }
+.marque svg { flex: none; width: 32px; height: 32px; color: var(--marque); }
 
-/* ---------- La page : une image, une colonne ---------- */
-/* L'image : le voile du fond la relie au formulaire et porte le nom. */
-.auth-image { height: clamp(88px, calc(100dvh - 548px), 260px); padding: max(8px, env(safe-area-inset-top, 0px)) var(--m-marge) 0; background: linear-gradient(to bottom, transparent 30%, var(--fond)), linear-gradient(var(--voile), transparent 72px), url(/assets/renaissance/valley-xs.webp) center 30% / cover no-repeat var(--creux); }
+/* ---------- La page : une image, une colonne ----------
+   Le lac d'Annecy et la Tournette, calculés depuis un relief ouvert (tools/relief/vue.py). Le ciel est le fond de
+   la page, le nom s'y lit sans voile. */
+.auth-image { height: clamp(88px, calc(100dvh - 548px), 260px); padding: max(8px, env(safe-area-inset-top, 0px)) var(--m-marge) 0; background: linear-gradient(to bottom, transparent 78%, var(--fond)), var(--vue) center 15% / cover no-repeat var(--fond); }
+.auth-layout:has(> #onboarding) .auth-image { height: clamp(60px, calc(100dvh - 584px - var(--ga4-h, 0px)), 260px); }
 /* La question sur la mesure d'audience est affichée : l'image rend la place pour que le bouton principal reste en vue (ENT-04). */
 .titan-ga4-open .auth-image { height: clamp(52px, calc(100dvh - 548px - var(--ga4-h, 0px)), 260px); }
 .auth-image { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .titan .auth-image .bt { margin-inline-end: -16px; color: var(--encre); }
 .entree h1 { font-size: min(var(--t-28), 11vw); overflow-wrap: break-word; }
+/* La question du premier écran tient sur une ligne avec de la marge, à 320 comme à 360 px : au pixel près, une police en retard la coupait. */
+.auth-layout > #onboarding h1 { font-size: min(clamp(var(--t-24), 7.2vw, var(--t-28)), 11vw); }
 .auth-card { display: grid; align-content: start; gap: 16px; width: 100%; max-width: 440px; margin-inline: auto; padding: 4px var(--m-marge) max(8px, env(safe-area-inset-bottom, 0px)); }
 #auth { display: grid; gap: 12px; }
 #auth form, .auth-sent, .auth-form { display: grid; gap: 12px; }
@@ -45,17 +54,17 @@
 .auth-age label { position: relative; flex: 1 1 8.5rem; display: grid; place-items: center; min-height: var(--m-cible); padding: 6px 12px; border: 1px solid var(--trait-ctl); border-radius: var(--r-moyen); background: var(--creux); text-align: center; cursor: pointer; }
 /* L'accord d'un parent se dit à qui il concerne : le bouton principal reste visible sur un petit téléphone (ENT-04). */
 .auth-age:not(:has([value="13-14"]:checked)) + .auth-age-note { display: none; }
-.auth-age label:has(:checked) { border-color: var(--espace); box-shadow: inset 0 0 0 1px var(--espace); font-weight: 650; }
+.auth-age label:has(:checked) { border-color: var(--espace); box-shadow: inset 0 0 0 1px var(--espace); font-weight: 600; }
 .auth-age label:has(:focus-visible) { outline: 2px solid var(--espace); outline-offset: 2px; }
 .titan .auth-age input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .titan .auth-age:has([aria-invalid="true"]) label { border-color: var(--erreur); }
 
-.auth-msg { font-size: var(--t-14); line-height: 1.43; font-weight: 650; color: var(--erreur); }
+.auth-msg { font-size: var(--t-14); line-height: 1.43; font-weight: 600; color: var(--erreur); }
 .auth-msg[data-kind="ok"] { color: var(--ok); }
 .auth-msg:empty, .auth-msg[hidden] { display: none; }
 .auth-note { padding: 12px 14px; border-radius: var(--r-moyen); background: var(--creux); }
 div.auth-note { display: grid; gap: 12px; }
-.titan p.auth-note a, .titan .auth-sent a { color: var(--espace); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+.titan p.auth-note a, .titan .auth-sent a { color: var(--espace); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .auth-liens { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; }
 .titan .auth-liens .bt { width: auto; padding-inline: 0; font-size: var(--t-14); }
 .auth-legal { display: flex; flex-wrap: wrap; gap: 0 20px; }
@@ -73,18 +82,21 @@ div.auth-note { display: grid; gap: 12px; }
 .entree-bloc { display: grid; gap: 10px; }
 .entree-actions { display: grid; gap: 8px; }
 .entree-suite { display: grid; }
+.entree-suite + small { margin-top: -10px; text-align: center; }
 .titan.entree a[aria-disabled="true"] { opacity: .45; cursor: default; }
 .entree-etat { position: fixed; z-index: 2; inset: auto 0 0; padding: 14px var(--m-marge) max(14px, env(safe-area-inset-bottom, 0px)); background: var(--fond); text-align: center; }
 
 @media (min-width: 1000px) {
   .auth-layout { display: grid; grid-template-columns: 1fr 1fr; min-height: 100dvh; }
-  .auth-image { height: auto; padding: 32px 40px; background: linear-gradient(var(--voile), transparent 160px), linear-gradient(to right, transparent 78%, var(--fond)), url(/assets/renaissance/valley.webp) center / cover no-repeat var(--creux); }
+  .auth-image { height: auto; padding: 32px 40px; background: linear-gradient(to right, transparent 82%, var(--fond)), var(--vue-large) left bottom / cover no-repeat var(--fond); }
+  .auth-layout:has(> #onboarding) .auth-image { height: auto; }
   .auth-card { align-content: center; }
   .auth-layout { position: relative; }
   .titan .auth-image .bt { position: absolute; inset: 32px 40px auto auto; margin: 0; }
 }
 @media (min-width: 700px) and (max-width: 999.98px) {
-  .auth-image { height: 34dvh; background-image: linear-gradient(to bottom, transparent 30%, var(--fond)), linear-gradient(var(--voile), transparent 96px), url(/assets/renaissance/valley.webp); }
+  .auth-image { height: 34dvh; background-image: linear-gradient(to bottom, transparent 78%, var(--fond)), var(--vue-bande); background-position: center, center 62%; }
+  .auth-layout:has(> #onboarding) .auth-image { height: 34dvh; }
   .auth-card { padding-top: 24px; }
 }
 @media (forced-colors: active) { .titan .auth-accord input:checked::before { border-color: Highlight; } }

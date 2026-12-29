@@ -10,7 +10,7 @@ export const ACTIVITY_MAX_BYTES = 15 * 1024 * 1024;
 /** What the system's file chooser shows. Android does not know « .fit » nor « .tcx »: the general types let them be chosen. */
 export const ACTIVITY_TYPES = ["application/gpx+xml", "application/vnd.garmin.tcx+xml", "application/vnd.ant.fit", "application/xml", "text/xml", "application/octet-stream"];
 
-export type ActivityRead = { ok: boolean; error: string; message: string; format: "" | "gpx" | "tcx" | "fit"; damaged: boolean; parties: FilePart[]; ensemble: FilePart | null };
+export type ActivityRead = { ok: boolean; error: string; message: string; format: "" | "gpx" | "tcx" | "fit"; damaged: boolean; /** The end of the file is missing. */ truncated?: boolean; parties: FilePart[]; ensemble: FilePart | null };
 type Reader = {
   lire(source: Uint8Array | string, options?: { maxChars?: number; trace?: boolean }): ActivityRead;
   champs(sport: string, part: FilePart): Record<string, string>;
@@ -73,6 +73,10 @@ export function placeTable(part: FilePart): PlaceLookup | null {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   try { return require("../core/web/tz-lookup-11.8.0.js") as PlaceLookup; } catch { return null; }
 }
+
+/** The zone of a session read in a file, as the form will date it (src/core/session.ts, applyGpxImport). */
+export const zoneOfPart = (part: FilePart): string =>
+  Fuseau.choisir({ ms: Date.parse(part.start ?? ""), decalage: part.decalage, depart: Fuseau.depart(part), chercher: placeTable(part), appareil: Fuseau.appareil() }).zone;
 
 /** The measures of the file that this sport can keep (heart rate, cadence, power…), as typed values. */
 export const activityFields = (sport: string, part: FilePart) => reader().champs(sport, part);

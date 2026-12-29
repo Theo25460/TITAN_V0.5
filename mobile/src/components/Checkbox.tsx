@@ -17,5 +17,5 @@ export function Checkbox({ checked, onChange, children, accessibilityLabel, erro
 const styles = StyleSheet.create({
   row: { flexDirection: "row", gap: 12, alignItems: "center", minHeight: TOUCH, paddingVertical: 6 },
   box: { width: 24, height: 24, borderRadius: 7, borderWidth: 2, borderColor: colors.line3, alignItems: "center", justifyContent: "center" },
-  on: { backgroundColor: colors.tx, borderColor: colors.tx },
+  on: { backgroundColor: colors.cy, borderColor: colors.cy },
 });
