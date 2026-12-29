@@ -1,0 +1,46 @@
+# Temporaire : cherche pourquoi un seul essai rougit avec le Chromium de GitHub. Cette branche sera supprimée.
+name: Diagnostic
+on:
+  push:
+    branches: ["claude/diagnostic-titre-atlas"]
+permissions:
+  contents: read
+jobs:
+  essai:
+    name: ${{ matrix.cas }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        cas: [base, lot1, sans-css-aventure, sans-allegement, sans-pwa, sans-textes]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+        with:
+          version: 11.19.0
+          run_install: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Choisir le cas
+        env:
+          CAS: ${{ matrix.cas }}
+        run: |
+          B=8c1e6adf028a6844729715affb1ee60a8e7c6213
+          case "$CAS" in
+            base) git checkout $B -- js css tools tests '*.html' && git checkout HEAD -- tests/e2e/zz-diag.e2e.mjs ;;
+            sans-css-aventure) git checkout $B -- css/titan/atlas.css css/titan/aventure.css js/ui/feuille.js ;;
+            sans-allegement) git checkout $B -- tools/build-public.mjs ;;
+            sans-pwa) git checkout $B -- js/pwa.js js/passage.js ;;
+            sans-textes) git checkout $B -- js/textes js/core ;;
+          esac
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install chromium
+      - run: pnpm run build
+        continue-on-error: true
+      - run: node tools/run-tests.mjs parcours tests/e2e/zz-diag.e2e.mjs
+        continue-on-error: true
