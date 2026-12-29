@@ -128,3 +128,19 @@ Une image pour une image, mêmes noms, mêmes tailles ; l'ancienne reste en plac
 | Mondes : valley, archipelago, forge, aurora | id. | à faire | le sentier et les balises se posent par-dessus : garder le sol au même endroit | |
 | Gardiens : aube, marees, forge, aurores | id. | à faire | même créature | |
 | `assets/ranks`, `image/avatar`, `image/boss`, `image/mob`, `image/editorial`, `valley-hero`, `og-titan-os`, `hero-small` de l'application | d'après F39, ces images ne sont plus affichées | à signaler | rien n'est supprimé | |
+
+## 10. Les personnages du jeu en 3D (`tools/grand-jeu/chapitre-1/personnages/`, pour la branche `claude/vrai-jeu`)
+
+| Élément | Défauts vus | État | Reste à corriger | Commit |
+|---|---|---|---|---|
+| Isaure : visage | bouche noire, peau lisse, vieux globes derrière les yeux, cils en pointillé | repris | cheveux en masse lisse sur le crâne | 6a31c7eb4 |
+| Isaure : mains | fentes noires dans la paume, poignet étranglé, bouts de doigts brisés, pas d'ongles | repris | au repos, elles flottent un peu au-dessus des genoux | 13f712b1b |
+| Isaure : cape assise | le bras levé passait au travers | repris | | 01b8f92d2 |
+| Isaure : capuche debout | trop étroite, les cheveux en sortaient | repris | | cd18b8d2e |
+| Isaure : cape debout et en marche | lambeaux aux coudes, vue de dos | repris | un éclat du gilet perce encore dans le dos par instants | 297c1b6de |
+| Isaure : col | tache bleue au creux du cou, bas irrégulier | repris | le bas reste un peu irrégulier | 0ecebe6de |
+| Isaure : manches | gros plis raides | à faire | | |
+| Joueur : encolure | déchiquetée, la peau et la bretelle traversaient la chemise | repris | | e59d2d29e |
+| Joueur : cape | en marchant, la manche gauche la traverse un peu, de face ; bords du drap en pointe sur la bretelle | à faire | | |
+| Joueur : visage | très simple, sourcils en bloc | à faire | utile seulement si une caméra le montre de face | |
+| Héron | œil de jouet, tête en goutte, cou coupé | repris | cou lisse comme un tuyau de tout près | 6c5925293 |
