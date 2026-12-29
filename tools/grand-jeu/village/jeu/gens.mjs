@@ -1,17 +1,16 @@
 // Les habitants : chacun son corps, ses cheveux, ses habits. De près la forme complète, de loin une forme légère ; le même squelette pour les deux.
-import * as T from "../../chapitre-1/lib/three.mjs"; import * as L from "./lumiere.mjs"; import { modele, image } from "./charge.mjs"; import { Outils, PAIRES } from "./outils.mjs"; import { PORTE } from "./outils-gens.mjs"; import { membres, rendre, garder, tordre, regarder } from "./bras.mjs"; import { Prises } from "./prises.mjs";
+import * as T from "../../chapitre-1/lib/three.mjs"; import * as L from "./lumiere.mjs"; import { modele, image } from "./charge.mjs"; import { Outils, PAIRES } from "./outils.mjs"; import { PORTE } from "./outils-gens.mjs"; import { membres, rendre, garder, tordre, regarder } from "./bras.mjs"; import { Prises } from "./prises.mjs"; import { Foule } from "./foule.mjs";
 const V = new T.Vector3(), W = new T.Vector3(), PRES = 24, PLEINS = 5;                               // en deçà de PRES mètres, et pour les PLEINS plus proches seulement : la forme complète
 export const VILLAGEOIS = ["isaure", "marthe", "tomaz", "joren", "lison", "sacha"], PAS = { marche: 1.36, outil_marche: 1.36, porte: 1.36 / 1.1, seau: 1.36 / 1.1, course: 2.5 / 0.7 };              // mètres par seconde quand le geste va à sa vitesse naturelle : les pieds ne glissent pas
 export class Habitants {
   constructor(m, chemins) { this.m = m; this.ch = chemins; this.tous = []; this.par = {}; this.prises = new Prises((x, z) => this.ch.sol(x, z)); }
   async charger() {
-    this.po = L.profondeur.gens(); this.outils = new Outils(this.m); await Promise.all(VILLAGEOIS.map((n) => this.lire(n))); for (const n of VILLAGEOIS) this.villageois(n); return this;
+    this.foule = new Foule(this.m); this.m.apresMonde = () => { this.foule.suivre(this.m.camera.position.y > 16); this.outils.ranger(); }; this.outils = new Outils(this.m); await Promise.all(VILLAGEOIS.map((n) => this.lire(n))); for (const n of VILLAGEOIS) this.villageois(n); return this;
   }
   // quelqu'un qui n'est pas encore là : on le charge pendant que le reste du jeu tourne, il entre plus tard
   async lire(n) { (this.lus ||= {})[n] = await Promise.all([modele("gens/" + n), image("gens/" + n, { boucle: false, net: 2 })]); }
   creer(nom, lods) { const h = { nom, x: 0, z: 0, y: 0, cap: 0, racine: new T.Group(), lods, geste: "", fondu: 0.3, tenus: [], tient: "", tg: 0, tv: 1 }; for (const l of lods) h.racine.add(l.g); this.m.scene.add(h.racine); this.tous.push(h); this.par[nom] = h; return h; }
-  villageois(nom) { const [s, carte] = this.lus[nom], g = s.scene, mat = L.villageois(carte), l = { g, mx: new T.AnimationMixer(g) }; g.traverse((o) => { if (o.isMesh) { const k = o.name.endsWith("loin") ? 1 : 0; o.material = mat; this.habille(o, k); } }); l.a = Object.fromEntries(s.animations.map((a) => [a.name, l.mx.clipAction(a)])); const h = this.creer(nom, [l]); h.haut = 1.1; h.mains = [g.getObjectByName("prise_R"), g.getObjectByName("prise_L")]; h.noeud = (n) => g.getObjectByName(n); h.racine.updateWorldMatrix(true, true); h.membres = membres(g); return h; }
-  habille(o, k) { o.frustumCulled = false; o.userData.ombre = this.po; o.userData.k = k; if (k) this.m.gens.push(o); }
+  villageois(nom) { const [s, carte] = this.lus[nom], g = s.scene, mat = L.villageois(carte), l = { g, mx: new T.AnimationMixer(g) }; const F = [], pres = []; g.traverse((o) => { if (o.isMesh) (/loin$|mini$/.test(o.name) ? F : pres).push(o); }); for (const o of pres) { o.material = mat; o.frustumCulled = false; } l.pres = pres; F.sort((a) => (a.name.endsWith("loin") ? -1 : 1)); l.a = Object.fromEntries(s.animations.map((a) => [a.name, l.mx.clipAction(a)])); const h = this.creer(nom, [l]); h.haut = 1.1; h.mains = [g.getObjectByName("prise_R"), g.getObjectByName("prise_L")]; h.noeud = (n) => g.getObjectByName(n); h.racine.updateWorldMatrix(true, true); h.membres = membres(g); this.foule.entrer(h, F, carte); return h; }
   geste(h, nom, { vitesse = 1, phase = 0, fondu = 0.3, fois = 0 } = {}) {
     // tg compte les tours du geste depuis qu'il a commencé : les contacts se règlent dessus, même quand la personne est hors de l'image
     h.tv = vitesse; if (h.geste === nom && !fois) { h.tg -= Math.floor(h.tg + 1e-6); for (const l of h.lods) l.act.timeScale = vitesse; return; } h.geste = nom; h.tg = phase; const n = h.noms?.[nom] || nom;
@@ -26,8 +25,8 @@ export class Habitants {
   avance(dt) {
     const c = this.m.camera; for (const h of this.tous) { V.set(h.x, h.y, h.z); h.loinDe = c.position.distanceTo(V) + (this.dedans(h) ? 0 : 50) - (h.plein ? 0.8 : 0); } this.rang = [...this.tous].sort((a, b) => a.loinDe - b.loinDe); this.rang.forEach((h, i) => (h.plein = i < PLEINS - (c.position.y > 16 ? 1 : 0) && h.loinDe < PRES));
     for (const h of this.tous) {
-      h.racine.position.set(h.x, h.y, h.z); h.racine.rotation.y = h.cap; const k = h.plein ? 0 : 1, vu = h.vu = this.dedans(h), t0 = h.tg; if (h.geste) h.tg += (dt * h.tv) / this.duree(h, h.geste); const maj = vu || !h.lods[0].pose; if (h.membres && maj) rendre(h.membres);
-      for (const l of h.lods) { if (l.k !== undefined) l.g.visible = l.k === k || l.k === 1; if (maj) { if (h.membres && l.act) l.act.time = (t0 % 1) * l.act.getClip().duration; l.mx.update(dt); l.pose = true; } l.g.traverse((o) => { if (o.isMesh) o.userData.k === k ? o.layers.enable(0) : o.layers.disable(0); }); }
+      h.racine.position.set(h.x, h.y, h.z); h.racine.rotation.y = h.cap; const vu = h.vu = this.dedans(h), t0 = h.tg; if (h.geste) h.tg += (dt * h.tv) / this.duree(h, h.geste); const maj = vu || !h.lods[0].pose; if (h.membres && maj) rendre(h.membres);
+      for (const l of h.lods) { if (maj) { if (h.membres && l.act) l.act.time = (t0 % 1) * l.act.getClip().duration; l.mx.update(dt); l.pose = true; } for (const o of l.pres) o.visible = h.plein && vu; }
       if (h.tenus.length) { h.racine.updateWorldMatrix(true, true); for (const q of h.tenus) this.outils.suivre(q, h, V, W); }
       if (h.membres) { const g = vu && h.gel?.k > 0.001 ? h.gel : null; if (maj) garder(h.membres); if (g?.torsion) tordre(h.membres, g.torsion * g.k); this.prises.suivre(h, t0, h.tg, dt); if (g) regarder(h.membres, c.position, g.k, h.cap + g.torsion * g.k, 1.15); }
     }

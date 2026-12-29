@@ -170,11 +170,16 @@ void main(){ vec4 t = texture2D(uC, vU); if (uGenre > .5 && t.a < .42) discard; 
 export function gens(carte, relief, { cape = null, nue = false, linge = [1, 1, 1], genre = 0, fin = false, gonfle = 0, capuche = [8, 9, 0] } = {}) { return matiere(GENS_V, GENS_F, { uC: u(carte), uR: u(relief), uCape: u(nue ? V4(0, 0, 0, 2) : cape ? V4(...cape, 1) : V4(0, 0, 0, 0)), uLinge: u(V3(...linge)), uGonfle: u(gonfle), uCapuche: u(V3(...capuche)), uGenre: u(genre) }, fin && relief ? { RELIEF: 1 } : {}, { side: T.DoubleSide }); }
 
 // un villageois : une seule petite image, où les plis sont déjà peints ; ses ombres restent franches, la peau et le lin gardent leur couleur au soleil
-export function villageois(carte) {
-  return matiere(GENS_V, /* glsl */ `uniform sampler2D uC; varying vec2 vU; varying vec3 vN;
-void main(){ vec3 alb = texture2D(uC, vU).rgb, n = normalize(vN) * (gl_FrontFacing ? 1. : -1.), V = normalize(cameraPosition - vP); float nl = dot(n, uSol), s = ombre(vP, n, .05), lu = dot(alb, vec3(.3, .55, .15)); alb = max(mix(vec3(lu), alb, 1.18), 0.) * mix(1.22, .86, smoothstep(.10, .42, lu));
-  vec3 L = uSolC * .92 * max(nl, 0.) * s * nuage(vP.xz) + autour(n) * (.62 + .22 * max(dot(n, V), 0.)) + lueur(vP, n); gl_FragColor = vec4(finir(alb * L), 1.); }`, { uC: u(carte), uGonfle: u(0), uCapuche: u(V3(8, 9, 0)), uCape: u(V4(0, 0, 0, 0)) }, {}, { side: T.DoubleSide });
-}
+const HABIT = (alb) => /* glsl */ `uniform sampler2D uC; varying vec3 vN; void main(){ vec3 alb = ${alb}, n = normalize(vN) * (gl_FrontFacing ? 1. : -1.), V = normalize(cameraPosition - vP); float nl = dot(n, uSol), s = ombre(vP, n, .05), lu = dot(alb, vec3(.3, .55, .15)); alb = max(mix(vec3(lu), alb, 1.18), 0.) * mix(1.22, .86, smoothstep(.10, .42, lu));
+  vec3 L = uSolC * .92 * max(nl, 0.) * s * nuage(vP.xz) + autour(n) * (.62 + .22 * max(dot(n, V), 0.)) + lueur(vP, n); gl_FragColor = vec4(finir(alb * L), 1.); }`;
+export function villageois(carte) { return matiere(GENS_V, "varying vec2 vU; " + HABIT("texture2D(uC, vU).rgb"), { uC: u(carte), uGonfle: u(0), uCapuche: u(V3(8, 9, 0)), uCape: u(V4(0, 0, 0, 0)) }, {}, { side: T.DoubleSide }); }
+// les mêmes, vus de loin : toute la foule en un dessin (foule.mjs). aTeinte : la place dans la grande image des habits, ou une couleur quand w vaut 1
+const FOULE = /* glsl */ `attribute vec4 aTeinte, aOs, aPoids; attribute float aQui; uniform highp sampler2D uSquelettes;
+mat4 os(float i){ int k = int(i + .5) * 4, r = int(aQui + .5); return mat4(texelFetch(uSquelettes, ivec2(k, r), 0), texelFetch(uSquelettes, ivec2(k + 1, r), 0), texelFetch(uSquelettes, ivec2(k + 2, r), 0), texelFetch(uSquelettes, ivec2(k + 3, r), 0)); }
+mat4 peau(){ vec4 p = aPoids / dot(aPoids, vec4(1.)); return os(aOs.x) * p.x + os(aOs.y) * p.y + os(aOs.z) * p.z + os(aOs.w) * p.w; }
+`;
+export function foule(carte, os) { return matiere(FOULE + "varying vec4 vT; varying vec3 vN; void main(){ mat4 m = peau(); vec4 P = m * vec4(position, 1.); vP = P.xyz; vN = mat3(m) * normal; vT = aTeinte; gl_Position = projectionMatrix * viewMatrix * P; }", "varying vec4 vT; " + HABIT("pow(vT.w > .5 ? vT.rgb : texture2D(uC, vT.xy).rgb, vec3(2.2))"), { uC: u(carte), uSquelettes: u(os) }, {}, { side: T.DoubleSide }); }
+export const recopier = (carte) => new T.ShaderMaterial({ uniforms: { uC: u(carte) }, vertexShader: "varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy, 0., 1.); }", fragmentShader: "uniform sampler2D uC; varying vec2 vU; void main(){ gl_FragColor = vec4(pow(texture2D(uC, vU).rgb, vec3(1. / 2.2)), 1.); }", depthTest: false, depthWrite: false });
 // le héron : gris et pâle, puis les couleurs montent des pattes vers la tête (uVie : jusqu'où, en mètres au-dessus de ses pieds)
 export function heron(carte, uVie, uSolY) {
   return matiere(GENS_V, /* glsl */ `uniform sampler2D uC; uniform float uVie, uSolY; varying vec2 vU; varying vec3 vN;
@@ -182,8 +187,8 @@ void main(){ vec3 alb = texture2D(uC, vU).rgb, n = normalize(vN) * (gl_FrontFaci
   alb = mix(pow(lu / .35, .6) * .19 * vec3(.92, 1., 1.1) + .025, max(mix(vec3(lu), alb, 1.15), 0.) * 1.12, k); vec3 L = uSolC * .92 * max(nl, 0.) * s * nuage(vP.xz) + autour(n) * (.80 + .25 * max(dot(n, V), 0.)) + lueur(vP, n); float bord = pow(1. - max(dot(n, V), 0.), 3.) * max(n.y * .5 + .6, 0.); gl_FragColor = vec4(finir(alb * L + vec3(.30, .34, .38) * bord * .55 + vec3(.10, .62, .70) * fr), 1.); }`, { uC: u(carte), uVie, uSolY, uGonfle: u(0), uCapuche: u(V3(8, 9, 0)), uCape: u(V4(0, 0, 0, 0)) }, {}, { side: T.DoubleSide });
 }
 // les outils et les petites pièces qui bougent : une teinte par point
-export const peintes = () => peint(true);
-export function peint(instances = false) { return matiere(/* glsl */ `attribute vec3 aTeinte; varying vec3 vN, vT; void main(){ ${instances ? "mat4 mo = modelMatrix * instanceMatrix;" : "mat4 mo = modelMatrix;"} vec4 P = mo * vec4(position, 1.); vP = P.xyz; vN = mat3(mo) * normal; vT = aTeinte; gl_Position = projectionMatrix * viewMatrix * P; }`, /* glsl */ `varying vec3 vN, vT; void main(){ vec3 n = normalize(vN) * (gl_FrontFacing ? 1. : -1.), L = uSolC * max(dot(n, uSol), 0.) * ombre(vP, n, .04) * nuage(vP.xz) + autour(n) * .85 + lueur(vP, n); gl_FragColor = vec4(finir(vT * vT * 1.6 * L), 1.); }`, {}, {}, { side: T.DoubleSide }); }
+export const peintes = () => peint("modelMatrix * instanceMatrix"), trousse = (uPieces) => peint("piece()", PIECE, { uPieces });
+export function peint(place = "modelMatrix", avant = "", uniforms = {}) { return matiere(avant + /* glsl */ `attribute vec3 aTeinte; varying vec3 vN, vT; void main(){ mat4 mo = ${place}; vec4 P = mo * vec4(position, 1.); vP = P.xyz; vN = mat3(mo) * normal; vT = aTeinte; gl_Position = projectionMatrix * viewMatrix * P; }`, /* glsl */ `varying vec3 vN, vT; void main(){ vec3 n = normalize(vN) * (gl_FrontFacing ? 1. : -1.), L = uSolC * max(dot(n, uSol), 0.) * ombre(vP, n, .04) * nuage(vP.xz) + autour(n) * .85 + lueur(vP, n); gl_FragColor = vec4(finir(vT * vT * 1.6 * L), 1.); }`, uniforms, {}, { side: T.DoubleSide }); }
 
 // ---------------------------------------------------------------- les ombres portées
 const VIDE = "precision mediump float; void main(){ gl_FragColor = vec4(1.); }";
@@ -193,6 +198,7 @@ export const profondeur = {
   tronc: () => new T.ShaderMaterial({ uniforms: U, vertexShader: COMMUN + ARBRE_V, fragmentShader: VIDE }),
   choses: (uPieces) => new T.ShaderMaterial({ uniforms: { uPieces }, vertexShader: PIECE + `void main(){ gl_Position = projectionMatrix * viewMatrix * piece() * vec4(position, 1.); }`, fragmentShader: VIDE, side: T.DoubleSide }),
   uni: () => new T.ShaderMaterial({ vertexShader: "void main(){ gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.); }", fragmentShader: VIDE, side: T.DoubleSide }),
+  foule: (uSquelettes) => new T.ShaderMaterial({ uniforms: { uSquelettes }, vertexShader: FOULE + "void main(){ gl_Position = projectionMatrix * viewMatrix * peau() * vec4(position, 1.); }", fragmentShader: VIDE, side: T.DoubleSide }),
   gens: () => new T.ShaderMaterial({ vertexShader: "varying vec3 vP;" + GENS_V, fragmentShader: VIDE, side: T.DoubleSide }),
 };
 
