@@ -11,6 +11,7 @@
 | Le refuge (`donnees/refuge.glb`) et sa butte, les pièges, les lanternes | Dessinés par `atelier/refuge.py`, `jeu/refuge.mjs`, `jeu/pieges.mjs` | À nous |
 | Le cor de Ruben | Fabriqué par le code (`jeu/sons.mjs`) | À nous |
 | Les sons | Ceux du chapitre 1 (`../chapitre-1/sons/`), lus à leur place | Voir `../chapitre-1/LICENCES.md` |
+| Les sons de l'attaque (`sons-attaque/`), pas encore branchés | Freedoom, MuseScore General, Kenney, Sonic Pi, assemblés par `atelier/sons-attaque/` | BSD 3 clauses, MIT et CC0 1.0 : `sons-attaque/REGISTRE.md` et `sons-attaque/LICENCES.txt` |
 | Les matières, la flamme, les montagnes | Ceux du chapitre 1, lus à leur place | Voir `../chapitre-1/LICENCES.md` |
 | La forge, l'écurie, les remparts, la tanière, l'infirmerie, le marché : leurs formes (`donnees/*-0.glb` à `-3.glb`) et leurs objets (`jeu/forge.mjs` et les autres) | Dessinés par le code de `claude/finition-visuelle` (`tools/grand-jeu/village-batiments/`) | À nous |
 | Le sol, les ruines, le puits, l'auberge, la tour, les arbres, les objets | Dessinés par le code de `atelier/` | À nous |

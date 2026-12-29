@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les sons de l'attaque</title>
+<meta name="claude:search" content="Page d'écoute des nouveaux sons de l'attaque du village dans le jeu TITAN. On appuie sur chaque son, on choisit entre deux propositions pour le cor, la tour, l'évaporation et les coups sur un bâtiment, puis on lance une attaque de 15 secondes qui les enchaîne. Fond violet de nuit, frise des sons en haut.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;750&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#2a2132;--haut:#3b2c47;--pale:#e6dcec;--ink:#f6f1f8;--doux:#c3b3cc;--vif:#ff7a55;--trait:#5b4869}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+header,main{padding:0 max(16px,calc((100vw - 1040px)/2))}
+header{background:var(--haut);padding-top:28px;padding-bottom:24px}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.05;margin:0 0 8px;font-weight:750}
+h2{font-size:22px;line-height:1.2;margin:36px 0 4px}h3{font-size:17px;margin:0}
+p{margin:0;max-width:66ch;color:var(--doux)}
+button{font:inherit;font-weight:600;line-height:1.2;color:var(--ink);background:transparent;border:1.5px solid var(--trait);border-radius:10px;min-height:44px;min-width:46px;padding:10px 14px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--pale);outline-offset:2px}
+button.sonne{background:var(--pale);color:#2a2132;border-color:var(--pale)}
+button[aria-pressed=true]{background:var(--vif);border-color:var(--vif);color:#2a1008}
+#go{background:var(--vif);border-color:var(--vif);color:#2a1008;font-size:19px;min-height:56px;padding:14px 24px}
+.lance{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:18px}
+#frise{position:relative;height:150px;margin-top:20px;border-bottom:1.5px solid var(--trait)}
+#frise i{position:absolute;width:9px;border-radius:5px 5px 0 0;background:#8d74a0;bottom:0;transform:translateX(-50%)}
+#frise i.t{background:var(--vif)}#frise i.b{background:var(--pale)}#frise i.vu{opacity:.35}
+#tete{position:absolute;inset-block:0;width:2px;background:var(--ink);left:0}
+#dit{min-height:26px;margin-top:8px;font-weight:600;color:var(--ink)}
+.duo{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));margin-top:12px}
+.prop{background:var(--haut);border-radius:14px;padding:14px;display:grid;gap:10px;align-content:start}
+.prop p{font-size:15px}.rang{display:flex;flex-wrap:wrap;gap:8px}
+.ligne{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 20px;align-items:center;padding:14px 0;border-bottom:1px solid var(--trait)}
+.ligne p{font-size:15px}@media(max-width:640px){.ligne{grid-template-columns:minmax(0,1fr)}}
+.duo+h2{margin-top:32px}#choix{user-select:text;margin:12px 0;color:var(--ink)}
+footer{padding:36px max(16px,calc((100vw - 1040px)/2)) 48px}
+</style></head><body>
+<header>
+<h1>Les sons de l'attaque</h1>
+<p>Mets un casque ou monte le volume. Sur iPhone, enlève le mode silencieux.</p>
+<div class="lance"><button id="go" disabled>Chargement…</button><button id="fond" aria-pressed="false">Ambiance seule</button></div>
+<div id="frise" aria-hidden="true"><div id="tete"></div></div>
+<div id="dit" role="status"></div>
+</header>
+<main>
+<h2>À toi de choisir</h2>
+<p>Deux propositions pour les sons que l'on entend le plus. L'attaque de 15 secondes joue celles que tu gardes.</p>
+<div id="duos"></div>
+<h2>Tous les autres sons</h2>
+<p>Dans le jeu, la même version ne passe jamais deux fois de suite.</p>
+<div id="listes"></div>
+</main>
+<footer><h2 style="margin-top:0">Ton choix</h2><p id="choix"></p><button id="copie">Copier mon choix</button></footer>
+<script type="module" src="./ecoute-attaque.mjs"></script></body></html>
