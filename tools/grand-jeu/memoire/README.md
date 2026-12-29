@@ -91,3 +91,8 @@ Le site connecté est en français seulement. L'application parle français, ang
 - `langues/fr.mjs`, `langues/en/` et `langues/de/` rendent le même paquet : les nombres et les dates (`mots`), les textes et leur grammaire (`bilan`, `souvenirs`), les lettres, les phrases longues, le registre, le temps, les accès.
 - La blague s'adapte, elle ne se traduit pas mot à mot. Une séance est « a session », « eine Einheit » ; une vague, « a wave of shadows », « eine Schattenwelle » ; le refuge, « the shelter », « der Unterschlupf ».
 - Ajouter ou retirer un texte français demande le même geste dans les deux autres langues, au même rang : `tests/grand-jeu-memoire-langues.test.mjs` le refuse sinon. Une relecture par une personne de langue maternelle reste à faire.
+
+Le vrai arbre est prêt (`claude/finition-visuelle`, `80d0da8ef`, `village-batiments/arbre.mjs`) : sa caméra entre elle-même dans le creux et finit sur une lumière unie,
+rgb(255, 242, 199). À ajouter à `ouvrirArbre` : commencer et finir sur cette couleur, sans image, pour qu'on ne voie pas la couture ; l'image reçue reste le secours.
+Les noms des événements des vagues sont fixés par l'installation : `journal.mjs` peut suivre (`regarder` avec `choses`, `crans`, `grande`, `premiere` ; `annonce`,
+`poser`, `retirer` ; `batir` avec `etape`, `sur`, `fini` ; `reprendre`, dont on ne dit jamais la raison ; `defendre` a disparu).
