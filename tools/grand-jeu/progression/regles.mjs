@@ -30,7 +30,7 @@ export const NIVEAUX_AVANT = [0, 2, 8];
 export const niveaux = (batiments) => Object.keys(BATIMENTS).reduce((t, id) => t + (batiments[id] || 0), 0);
 export const etapesDe = (id, niveau) => (Object.hasOwn(PETITS, id) ? ETAPES_PETIT : ETAPES[niveau - 1]);
 /** Après tant de jours sans une étape, le jeu propose le chantier avant les réparations, que les habitants font gratuitement. */
-export const CHANTIER_DABORD = 14;
+export const CHANTIER_DABORD = 7;
 /** Un premier niveau monte d'un coup : il prend les deux étapes du jour. */
 export const compte = (id, niveau) => (etapesDe(id, niveau) === 1 ? PAR_JOUR : 1);
 export const phase = (id, niveau, k) => { const n = etapesDe(id, niveau); return n === 1 ? null : PHASES[Math.floor(((k - 1) * PHASES.length) / n)]; };
@@ -58,11 +58,13 @@ export const PIEGES = Object.freeze({ lanternes: { prix: 50, part: 0.4 }, cloche
 export const PIEGES_MAX = 3; // par vague
 export const FORGE = [1, 1.1, 1.2, 1.3]; // la forge prépare de meilleurs pièges
 export const GAGNEE = 10; // pièces pour une vague arrêtée
-/** Au-delà de cette part de la vague passée au travers : une deuxième chose abîmée, puis une troisième, avec une grande ombre seulement. */
-export const DEUX = 0.4, TROIS = 0.6, A_REPARER_MAX = 3;
-/** Réparer une clôture, un niveau 1, 2 ou 3. */
-export const REPARER = [60, 100, 160, 300];
-/** Les habitants réparent seuls une chose par semaine où l'on a bougé, quel que soit son niveau : une vague par semaine ne doit pas les dépasser. */
+/** Réparer une clôture, un niveau 1, 2 ou 3. Une ombre qui passe abîme un bâtiment, puis un autre : plus de choses abîmées, donc chacune coûte moins. */
+export const REPARER = [60, 90, 130, 220];
+/** Ce qui se répare en premier, par la personne comme par les habitants. */
+export const DABORD = ["tour", "remparts"];
+/** Quand beaucoup est abîmé, les habitants réparent plus vite : par semaine où l'on a bougé, une chose pour trois abîmées, une au moins. */
+export const EQUIPE = 3;
+/** Les habitants réparent seuls, chaque semaine où l'on a bougé, quel que soit son niveau : une vague par semaine ne doit pas les dépasser. */
 export const ENTRAIDE = [1, 1, 1, 1];
 /** Finir pour de bon ce qu'ils ont réparé, avant le niveau suivant : le prix d'une réparation, une seule fois par bâtiment, quel que soit le nombre de vagues. */
 export const DETTE = 1 / PLUS_TARD;

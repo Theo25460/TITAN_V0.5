@@ -308,10 +308,21 @@ describe("the list", () => {
     expect(screen.getByText(/^C’est gratuit\. Une réparation par semaine où tu bouges\./)).toBeTruthy();
     await touch("village-reparer-tour");
     expect(mockServer.gestes()).toEqual([]);
-    expect(screen.getByText("Il te restera 200 pièces.")).toBeTruthy();
+    expect(screen.getByText("Il te restera 210 pièces.")).toBeTruthy();
     await touch("village-payer");
     await waitFor(() => expect(mockServer.gestes()).toEqual([{ v: "reparer", id: "tour" }]));
-    expect(screen.getByTestId("village-pieces")).toHaveTextContent("200 pièces");
+    expect(screen.getByTestId("village-pieces")).toHaveTextContent("210 pièces");
+  });
+  test("the whole village is damaged and the coins are short: the tower and the rampart first, the villagers do the rest", async () => {
+    await ouvrir(partieVillage({ il_y_a: 20, actifs: [0, 2, 4, 7, 9, 11, 18], fin: (e) => ({ ...e, pieces: 200, batiments: { tour: 1, remparts: 1, auberge: 1, forge: 1 }, progres: { ...e.progres, pose: e.jour }, attaque: { ...(e.attaque as object), faites: 5, arrive: null }, degats: { choses: ["auberge", "forge", "remparts", "tour"], semaine: e.jour, reste: 1, ferme: false } as never }) }), { liste: true });
+    await liste();
+    expect(screen.getByTestId("village-rang-reparer")).toHaveTextContent(/4 choses à réparer/);
+    await touch("village-rang-reparer");
+    expect(screen.getByText(/^C’est gratuit\. 2 réparations la prochaine semaine où tu bouges\./)).toBeTruthy();
+    expect(screen.getByTestId("village-reparer-tout")).toHaveTextContent(/Réparer ce que je peux.*2 sur 4, le plus utile d’abord/);
+    await touch("village-reparer-tout"); await touch("village-payer");
+    await waitFor(() => expect(mockServer.gestes()).toEqual([{ v: "reparer" }]));
+    expect(screen.getByTestId("village-pieces")).toHaveTextContent("20 pièces");
   });
   test("a resident shows their moment once, then speaks of a session", async () => {
     await ouvrir(partieVillage({ il_y_a: 12, actifs: [0, 2, 9, 12] }), { liste: true });
@@ -486,7 +497,7 @@ describe("the fox's den", () => {
 describe("the mailbox and the album", () => {
   const vieux = (o = {}) => partieVillage({ il_y_a: 60, actifs: Array.from({ length: 30 }, (_, i) => i * 2), ...o });
   const ANNONCE = { id: "a1", title: "Le village est ouvert", message: "Il t’attend.\nBonne visite.", type: "info", placement: "mailbox", cta_label: "Voir", cta_url: "/titan-plus", starts_at: new Date(Date.now() - 3_600_000).toISOString(), is_active: true, translations: { en: { title: "The village is open", message: "It is waiting for you.", cta_label: "See" } } };
-  const rangs = () => screen.queryAllByTestId(/^village-courrier-(?!vide)/);
+  const rangs = () => screen.queryAllByTestId(/^village-courrier-(?!vide|anciens)/);
   const boite = async () => { await touch("village-rang-boite"); };
 
   test("the flag counts what is new; one touch shows all the mail; a letter opened is no longer new", async () => {
@@ -494,8 +505,12 @@ describe("the mailbox and the album", () => {
     await liste();
     const n = Number(/(\d+) courriers? à lire/.exec(JSON.stringify(screen.toJSON()))![1]);
     await boite();
+    expect(rangs()[0]).toHaveTextContent(/^Le village est ouvert/);
+    expect(rangs()).toHaveLength(n); // what is older than two weeks waits behind one button
+    await touch("village-courrier-anciens");
     expect(rangs().length).toBeGreaterThan(n);
     expect(rangs()[0]).toHaveTextContent(/^Le village est ouvert/);
+    expect(screen.queryByTestId("village-courrier-anciens")).toBeNull();
     await act(async () => { fireEvent.press(rangs()[0]!); });
     expect(screen.getByTestId("village-lettre")).toHaveTextContent("Il t’attend.Bonne visite.");
     await touch("village-tout-courrier");
@@ -509,6 +524,7 @@ describe("the mailbox and the album", () => {
     await ouvrir(depart, { liste: true, plus: true, lettres: [{ id: "joren/matin-ou-soir", jour: VillageMoteur.plus(depart.etat.ouvert, 12) }] });
     await liste();
     await boite();
+    await touch("village-courrier-anciens");
     await touch("village-courrier-lettre/joren/matin-ou-soir");
     expect(screen.getAllByTestId(/^village-repondre-/)).toHaveLength(2);
     await touch("village-repondre-soir");
@@ -567,6 +583,7 @@ describe("the mailbox and the album", () => {
     await liste();
     await boite();
     expect(rangs()[0]).toHaveTextContent(langue === "en" ? /^The village is open/ : /^Le village est ouvert/); // a missing language is read in French
+    await touch("village-courrier-anciens");
     await act(async () => { fireEvent.press(rangs().at(-1)!); });
     const mot = screen.getByTestId("village-lettre");
     expect(mot).toHaveTextContent(langue === "en" ? /\b(the|you|I)\b/ : /\b(der|die|das|du|ich)\b/i);

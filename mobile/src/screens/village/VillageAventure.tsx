@@ -28,7 +28,7 @@ import { Txt } from "../../ui/Txt";
 import { AdventureSheet } from "../adventure/sheets";
 import { nomDe as nomTrouvaille } from "../trouvailles/dire";
 import { JeuVillage, type Dire, type JeuDit } from "./Jeu";
-import { dateDe, detailBatiment, ficheDe, geste, habitant, jourProche, leur, liste, metier, motsDuJeu, nomDe, nouvellesDe, piege, pieges, presage, retour, titreCourrier, type Vers } from "./mots";
+import { apresVague, dateDe, detailBatiment, ficheDe, geste, habitant, jourProche, leur, liste, metier, motsDuJeu, nomDe, nouvellesDe, piege, pieges, presage, retour, titreCourrier, type Vers } from "./mots";
 import { ecranDit, vieDite, voix } from "./langues";
 
 type Nom = "batir" | "vague" | "reparer" | "gens" | "quete" | "autres" | "parler" | "fiche" | "boite" | "courrier" | "page";
@@ -71,7 +71,7 @@ export function VillageAventure({ after }: { after?: ReactNode }) {
   function dire(r: ReturnType<typeof jouer>) {
     for (const e of r?.evenements ?? []) {
       if (e.type === "batir") say({ text: e.fini && !la && dessine.current.includes(e.id!) ? leur(e.id!) : e.fini ? t("village.bati.leve", { nom: nomDe(e.id!), n: e.niveau! }) : t("village.bati.pose", { nom: nomDe(e.id!), n: e.etape!, de: e.sur! }), action: { label: t("village.bati.annuler"), onPress: () => { if (jouer({ v: "annuler" })) say({ text: t("village.bati.annule") }); } } });
-      else if (e.type === "regarder") say({ text: e.passent ? t("village.vague.abime", { choses: liste(r!.etat.degats?.choses ?? []) }) : e.n ? t("village.vague.gagnePieces", { count: e.n }) : t("village.vague.gagne") });
+      else if (e.type === "regarder") say({ text: apresVague(e, r!.etat) });
       else if (e.type === "poser") say({ text: t("village.vague.pose", { nom: piege(e.piege!) }), action: { label: t("village.bati.annuler"), onPress: () => dire(jouer({ v: "retirer", piege: e.piege! })) } });
       else if (e.type === "retirer") say({ text: t("village.vague.rendu") });
       else if (e.type === "pause") say({ text: t("village.repos.pose"), action: { label: t("village.bati.annuler"), onPress: () => dire(jouer({ v: "reprendre" })) } });
@@ -205,7 +205,7 @@ function Liste({ village, vue, vers, ouvrir, boite, arbre, taniere, faire, rouvr
   useEffect(() => { renard?.retenir(); }, [renard]);
   const rangs = [
     x.attaque && (!x.attaque.la || x.attaque.passent > 0 || x.attaque.pieges.length > 0) ? { id: "vague", title: x.attaque.la ? t("village.vague.titre") : t(x.attaque.grande ? "village.rang.approcheGrande" : "village.rang.approche", { jour: jourProche(x.attaque.arrive, vue.jour) }), detail: presage(x.attaque), onPress: () => ouvrir("vague") } : null,
-    x.degats ? { id: "reparer", title: t("village.reparer.titre"), detail: liste(x.degats.choses.map((c) => c.id)), onPress: () => ouvrir("reparer") } : null,
+    x.degats ? { id: "reparer", title: t("village.reparer.titre"), detail: x.degats.choses.length > VillageListe.ENTIERS ? t("village.reparer.nombre", { count: x.degats.choses.length }) : liste(x.degats.choses.map((c) => c.id)), onPress: () => ouvrir("reparer") } : null,
     x.quete ? x.quete.etat === "offerte" ? { id: "quete", title: t("village.rang.quete"), detail: t("village.quete.phrase", { count: x.quete.but }), onPress: () => ouvrir("quete") } : { id: "quete-prise", title: t("village.rang.quetePrise"), detail: t("village.rang.queteFait", { n: x.quete.fait, de: x.quete.but }) } : null,
     x.expedition?.dehors.length ? { id: "dehors", title: t("village.rang.dehors"), detail: t("village.rang.dehorsDetail", { count: x.expedition.dehors[0]! }) } : null,
     x.expedition?.libre ? { id: "partir", title: t("village.rang.partir"), detail: t("village.rang.partirDetail", { count: VillageMoteur.EXPEDITION_JOURS }), chevron: false, onPress: () => faire({ v: "partir" }) } : null,
@@ -267,9 +267,9 @@ function Feuilles({ feuille: { nom, id, dit }, village, vue, fermer, faire, parl
   if (nom === "reparer") {
     const d = x.degats;
     if (!d) return cadre(t("village.reparer.titre"), <Txt>{t("village.reparer.fait")}</Txt>);
-    const suite = [t("village.reparer.ouvert"), d.plusTard ? t("village.reparer.plusTard", { count: d.plusTard }) : ""].filter(Boolean).join(" ");
+    const suite = [t("village.reparer.ouvert", { count: d.aide }), d.plusTard ? t("village.reparer.plusTard", { count: d.plusTard }) : ""].filter(Boolean).join(" ");
     return cadre(t("village.reparer.titre"), <>
-      {d.dabord ? <ListRow title={t("village.reparer.dabord")} detail={t("village.reparer.dabordDetail")} onPress={() => ouvrir("fiche", d.dabord!)} testID="village-dabord" /> : d.choses.length > 1 ? paye("reparer-tout", t("village.reparer.tout"), d.total, Math.max(0, d.total - x.pieces), { v: "reparer" }) : null}
+      {d.dabord ? <ListRow title={t("village.reparer.dabord")} detail={t("village.reparer.dabordDetail")} onPress={() => ouvrir("fiche", d.dabord!)} testID="village-dabord" /> : d.tout && d.tout.n > 1 ? paye("reparer-tout", t(d.tout.n < d.choses.length ? "village.reparer.peux" : "village.reparer.tout"), d.tout.prix, 0, { v: "reparer" }, d.tout.n < d.choses.length ? t("village.reparer.sur", { n: d.tout.n, de: d.choses.length }) : undefined) : null}
       {d.choses.map((c) => paye(`reparer-${c.id}`, nomDe(c.id), c.prix, c.manque, { v: "reparer", id: c.id }))}
       {d.laisse ? null : <ListRow title={t("village.reparer.laisser")} detail={suite} chevron={false} onPress={() => faire({ v: "laisser" })} last testID="village-laisser" />}
     </>);

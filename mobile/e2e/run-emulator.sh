@@ -70,6 +70,7 @@ status=0
 # What Android itself wrote about a stop of the application, native or not. The live journal is not enough: its lines read « AndroidRuntime( 1234): ».
 crash_trace() { adb logcat -b crash -d -v brief 2>/dev/null | grep -vE "^-+ beginning" | tail -n 120 || true; }
 if [ "${TITAN_E2E_ONLY:-}" = village ]; then
+  "$ROOT/mobile/e2e/village-memory.sh" "$OUT/village-memory" || echo "village: the comparison of the memory did not finish"
   "$ROOT/mobile/e2e/village-android.sh" "$OUT/village" || status=$?
   echo "::group::Traces d'arrêt"; crash_trace; grep -E "fr\.titanapp|chromium|WebView" "$OUT/logcat.txt" | tail -n 80 || true; echo "::endgroup::"
   kill "$LOGCAT" 2>/dev/null || true

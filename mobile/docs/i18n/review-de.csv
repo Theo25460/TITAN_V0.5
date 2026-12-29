@@ -13,7 +13,7 @@ key;fr;de;status
 "adventure.mission.light";"Allumer la balise";"Leuchtfeuer entzünden";"généré, non relu"
 "adventure.mission.arriving";"Ta carte arrive";"Deine Karte kommt";"généré, non relu"
 "adventure.mission.depart";"Ta prochaine séance compte pour la première balise.";"Deine nächste Einheit zählt für das erste Leuchtfeuer.";"généré, non relu"
-"adventure.mission.waiting";"L’aventure démarrera toute seule, avec ta prochaine séance.";"Das Abenteuer startet von selbst, mit deiner nächsten Einheit.";"généré, non relu"
+"adventure.mission.waiting";"L’aventure n’a pas encore démarré. Ta prochaine séance la lancera.";"Das Abenteuer hat noch nicht begonnen. Deine nächste Einheit startet es.";"généré, non relu"
 "adventure.mission.jours";"one: Bouge {count} jour pour la balise {b}. | other: Bouge {count} jours pour la balise {b}.";"one: Bewege dich an {count} Tag für Leuchtfeuer {b}. | other: Bewege dich an {count} Tagen für Leuchtfeuer {b}.";"généré, non relu"
 "adventure.mission.joursNote";"one: Bouge {count} jour et note comment tu t’es senti. | other: Bouge {count} jours et note comment tu t’es senti.";"one: Bewege dich an {count} Tag und notiere, wie es war. | other: Bewege dich an {count} Tagen und notiere, wie es war.";"généré, non relu"
 "adventure.mission.reste";"one: Encore {count} jour de sport pour la balise {b}. | other: Encore {count} jours de sport pour la balise {b}.";"one: Noch {count} Sporttag für Leuchtfeuer {b}. | other: Noch {count} Sporttage für Leuchtfeuer {b}.";"généré, non relu"

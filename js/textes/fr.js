@@ -1792,7 +1792,7 @@ direct: {
         faire: "Nouvelle séance",
         allumer: "Allumer la balise",
         depart: "Ta prochaine séance compte pour la première balise.",
-        attente: "L’aventure démarrera toute seule, avec ta prochaine séance.",
+        attente: "L’aventure n’a pas encore démarré. Ta prochaine séance la lancera.",
         jours: { un: "Bouge {n} jour pour la balise {b}.", plusieurs: "Bouge {n} jours pour la balise {b}." },
         joursNote: { un: "Bouge {n} jour et note comment tu t’es senti.", plusieurs: "Bouge {n} jours et note comment tu t’es senti." },
         reste: { un: "Encore {n} jour de sport pour la balise {b}.", plusieurs: "Encore {n} jours de sport pour la balise {b}." },

@@ -241,6 +241,7 @@
         un: "Trop forte : {n} chose sera à réparer.",
         plusieurs: "Trop forte : {n} choses seront à réparer."
       },
+      tout: "Trop forte : tout le village sera à réparer.",
       cout: {
         un: "Réparer coûtera {n} pièce.",
         plusieurs: "Réparer coûtera {n} pièces."
@@ -263,7 +264,15 @@
         un: "Les ombres sont reparties. {n} pièce pour le village.",
         plusieurs: "Les ombres sont reparties. {n} pièces pour le village."
       },
-      abime: "Les ombres sont reparties. À réparer : {choses}."
+      abime: "Les ombres sont reparties. À réparer : {choses}.",
+      abimes: {
+        un: "Les ombres sont reparties. {n} chose est à réparer.",
+        plusieurs: "Les ombres sont reparties. {n} choses sont à réparer."
+      },
+      fuite: {
+        un: "Les ombres ont fui dans la forêt. {n} chose est à réparer.",
+        plusieurs: "Les ombres ont fui dans la forêt. {n} choses sont à réparer."
+      }
     },
     piege: {
       lanternes: "Des lanternes",
@@ -275,8 +284,17 @@
       dabord: "Une étape d’abord ?",
       dabordDetail: "Les habitants réparent gratuitement pendant ce temps.",
       tout: "Tout réparer",
+      peux: "Réparer ce que je peux",
+      sur: "{n} sur {de}, le plus utile d’abord",
+      nombre: {
+        un: "{n} chose à réparer",
+        plusieurs: "{n} choses à réparer"
+      },
       laisser: "Laisser faire les habitants",
-      ouvert: "C’est gratuit. Une réparation par semaine où tu bouges.",
+      ouvert: {
+        un: "C’est gratuit. Une réparation par semaine où tu bouges.",
+        plusieurs: "C’est gratuit. {n} réparations la prochaine semaine où tu bouges."
+      },
       plusTard: {
         un: "Avant le niveau suivant, il restera {n} pièce à payer.",
         plusieurs: "Avant le niveau suivant, il restera {n} pièces à payer."

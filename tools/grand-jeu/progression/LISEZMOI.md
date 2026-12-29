@@ -49,17 +49,21 @@ v = { ...v, partie: agir(v.partie, { v: "batir", id: "tour" }, { jour }).etat };
 
 Rien à choisir. Les ombres sortent du brouillard, les habitants vont au refuge, la tour et le rempart défendent. Le calcul est dans `vagues.mjs`, les phrases dans `phrases.mjs`.
 
-1. `s.attaque.arrive` : le jour, ou `null`. Dès l'annonce : `prevision(s)` rend `{ ombres, grande, force, arret, passent, choses, premiere, cout }`. **C'est exactement ce qui arrivera.** Phrases : `approche(s)`,
+1. `s.attaque.arrive` : le jour, ou `null`. Dès l'annonce : `prevision(s)` rend `{ ombres, grande, force, arret, passent, entrent, coups, fuient, choses, premiere, cout }`. **C'est exactement ce qui arrivera.** Phrases : `approche(s)`,
    `prevue(s)`.
 2. Les pièges, le jour de la vague seulement, du cor de Ruben jusqu'à ce que les ombres atteignent la place : `agir(s, { v: "poser", piege: "lanternes" }, { jour })`, ou `clochettes`, `braises`.
    `{ v: "retirer", piege }` rend les pièces ; le jeu n'en a plus de bouton. Refus : `INUTILE` (rien ne passerait), `COMPLET`, `PIECES`,
    `PAS_ENCORE`, `PAUSE`. `poses(s)` : ce qui est posé, avec les lanternes offertes par la caravane. `conseil(s)` et `conseiller(s)` : ce qui coûte le moins en tout.
    Les lanternes offertes se montrent déjà allumées si `prevision(s, []).passent > 0`. Sinon, elles restent pour une autre vague.
-3. Quand les ombres atteignent la place, une seule fois : `agir(s, { v: "regarder" }, { jour })`. L'événement donne `id` (`ombre` ou `grande`), `ombres`, `grande`, `arretees`, `passent`, `pieges`, `choses`, `crans`, `note`, `n` (pièces gagnées) et
+3. Quand les ombres atteignent la place, une seule fois : `agir(s, { v: "regarder" }, { jour })`. L'événement donne `id` (`ombre` ou `grande`), `ombres`, `grande`, `arretees`, `passent`, `pieges`, `entrent`, `coups`, `fuient`, `choses`, `crans`, `note`, `n` (pièces gagnées) et
    `premiere: true` pour la première qui abîme. Phrase : `apres(e)`.
+   - `entrent` : combien d'ombres à montrer sur la place. **Ne pas compter avec `passent`** : c'est un poids, et une grande ombre pèse lourd.
+   - `coups` : `[{ tour, ombre, chose }]`, dans l'ordre à montrer. À chaque `tour`, chaque ombre encore là abîme une chose ; une ombre absente du tour suivant est tombée. `ombre: 1` est la grande quand `grande` est vrai.
+   - `fuient` : combien s'enfuient dans la forêt à la fin. `0` : toutes ont été arrêtées.
+   - **Regarder ou passer : le même appel, une seule fois.** Passer saute la scène et montre `choses`. Le combat à l'écran ne change jamais le résultat.
 4. S'il y a des dégâts, montrer **ensemble** : `reparerTout(s)`, `reparerUne(s, id)` (`../economie/phrases.mjs`) et `laisserFaire(s)` (ici). Le village reste ouvert : on peut bâtir ailleurs.
    Si `chantierDabord(s, id, jour)` est vrai pour le chantier en cours, proposer d'abord l'étape : `etapeDabord()`. La personne reste libre.
-5. Payer : `{ v: "reparer" }`, ou `{ v: "reparer", id }`. Laisser faire : ne rien appeler.
+5. Payer : `{ v: "reparer" }` répare la tour, le rempart, puis tout ce que les pièces permettent ; `{ v: "reparer", id }`, une seule chose. `PIECES` : rien n'est payable. Laisser faire : ne rien appeler.
 6. Avant de bâtir : `fragile(s, id)` prévient si les vagues ordinaires passeront. `null` : rien à dire.
 
 ## Le repos : pause ou blessure

@@ -1,8 +1,8 @@
 /* LE GRAND JEU : les vagues d'ombres. Elles sortent du brouillard, les habitants vont au refuge, la tour et le rempart défendent.
    Pur et sans hasard : ce que la prévision annonce est exactement ce qui arrive. Les nombres sont dans regles.mjs. */
-import { nombre, prixReparation, tirage, touches } from "../economie/regles.mjs";
+import { CLOTURE, nombre, prixReparation, tirage } from "../economie/regles.mjs";
 import { actif } from "../economie/malus.mjs";
-import { A_REPARER_MAX, DEUX, FEU, FORGE, GRANDE_FORCE, GRANDE_TOUTES, NIVEAUX_TOTAL, OMBRES, PIEGES, PIEGES_MAX, PREMIERE, REMPART, REPARER, TOUR, TROIS, VARIE, niveaux } from "./regles.mjs";
+import { BATIMENTS, FEU, FORGE, GRANDE_FORCE, GRANDE_TOUTES, NIVEAUX_TOTAL, OMBRES, PIEGES, PIEGES_MAX, PREMIERE, REMPART, REPARER, TOUR, VARIE, niveaux } from "./regles.mjs";
 
 /** Les ombres d'une vague ordinaire, sans la variation. */
 export const taille = (batiments) => OMBRES.debut + (OMBRES.fin - OMBRES.debut) * (Math.max(0, niveaux(batiments) - OMBRES.des) / (NIVEAUX_TOTAL - OMBRES.des)) ** OMBRES.courbe;
@@ -20,13 +20,27 @@ export function arret(s, pieges = []) {
 /** Les pièges de la prochaine vague : ceux qui sont posés, et les lanternes offertes par la caravane. */
 export const poses = (s) => [...(s.caravane.renseigne && s.progres.pieges.length < PIEGES_MAX ? ["lanternes"] : []), ...s.progres.pieges];
 
+/** Dans quel ordre la n-ième vague s'en prend au village : tous les bâtiments bâtis, décidé d'avance, puis la clôture. */
+export const cibles = (s, n) => [...Object.keys(BATIMENTS).filter((id) => s.batiments[id]).map((id, i) => [tirage(s.graine ^ 0x2f6e2b1, n * 16 + i), id]).sort((a, b) => a[0] - b[0]).map((x) => x[1]), CLOTURE];
+/** L'assaut, une fois la place atteinte : { entrent, coups: [{ tour, ombre, chose }], fuient }. Les ombres qui passent sont numérotées à partir de 1 ; dans une grande vague, la 1 est la grande.
+    À chaque tour, chaque ombre encore là abîme une chose encore debout ; puis la tour et le feu frappent. Une petite ombre pèse 1 ; la grande pèse tout le reste de la vague, et ne tombe qu'après les petites.
+    Cela finit quand il n'y a plus d'ombre, ou plus rien debout : celles qui restent s'enfuient dans la forêt. */
+export function assaut(s, v, n, passent, max = Infinity) {
+  const b = s.batiments, la = s.degats?.choses || [], debout = cibles(s, n).filter((id) => !la.includes(id)).slice(0, max), coups = [];
+  const lourde = v.grande ? v.force - v.ombres + 1 : 0, vivantes = (p) => (p <= 0 ? 0 : v.grande ? 1 + Math.max(0, p - lourde) : p);
+  let poids = passent;
+  for (let tour = 1; vivantes(poids) && coups.length < debout.length; tour++) {
+    for (let ombre = 1; ombre <= vivantes(poids) && coups.length < debout.length; ombre++) coups.push({ tour, ombre, chose: debout[coups.length] });
+    if (coups.length < debout.length) poids -= FEU + TOUR[b.tour || 0];
+  }
+  return { entrent: vivantes(passent), coups, fuient: vivantes(poids) };
+}
 /** Ce qui arrivera, tel que le village est aujourd'hui : { ombres, grande, force, arret, passent, choses, premiere, cout }. pieges : pour essayer autre chose que ce qui est posé. */
 export function prevision(s, pieges = poses(s)) {
-  const n = s.attaque.faites + 1, v = vague(s, n), a = arret(s, pieges), passent = Math.max(0, v.force - a), part = passent / v.force, la = s.degats?.choses || [], premiere = !s.progres.abime;
-  const combien = !passent ? 0 : premiere || part <= DEUX ? 1 : v.grande && part > TROIS ? 3 : 2;
-  const choses = touches(s.graine, n, combien, s.batiments).filter((id) => !la.includes(id)).slice(0, Math.max(0, A_REPARER_MAX - la.length));
+  const n = s.attaque.faites + 1, v = vague(s, n), a = arret(s, pieges), passent = Math.max(0, v.force - a), premiere = !s.progres.abime;
+  const { entrent, coups, fuient } = assaut(s, v, n, passent, premiere ? 1 : Infinity), choses = coups.map((c) => c.chose);
   const tarif = premiere || s.degats?.sansSuite ? REPARER.map((x) => Math.min(x, PREMIERE)) : REPARER;
-  return { ...v, arret: a, passent, choses, premiere: premiere && choses.length > 0, cout: choses.reduce((t, id) => t + prixReparation(id, s.batiments, tarif), 0) };
+  return { ...v, arret: a, passent, entrent, coups, fuient, choses, premiere: premiere && choses.length > 0, cout: choses.reduce((t, id) => t + prixReparation(id, s.batiments, tarif), 0) };
 }
 /** Ce qui coûte le moins en tout, pièges et réparations ensemble, en plus de ce qui est posé : { pieges, prix, reste }. pieges vide : autant laisser venir. reste : les réparations qui resteraient. */
 export function conseil(s) {

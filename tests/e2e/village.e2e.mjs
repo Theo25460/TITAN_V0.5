@@ -194,6 +194,24 @@ test("réparer : la ligne montre ce qu'il restera, seul le bouton paie", async (
   assert.equal(await compte(page), `${300 - prix} pièces`);
 });
 
+test("tout le village est abîmé et les pièces manquent : on paie la tour et le rempart d'abord, les habitants font le reste", async (t) => {
+  const choses = ["auberge", "forge", "remparts", "tour"];
+  const depart = await partie({ il_y_a: 20, actifs: [0, 2, 4, 7, 9, 11, 18], pieces: 200, fin: (s, { jour, V }) => ({ ...s, pieces: 200, batiments: { tour: 1, remparts: 1, auberge: 1, forge: 1 }, progres: { ...s.progres, pose: jour }, attaque: { ...s.attaque, faites: 5, arrive: null }, degats: { choses, semaine: V.lundi(jour), reste: 1, ferme: false } }) });
+  const f = await village(t, { liste: true, depart }), { page } = f, prix = 2 * depart.V.prixReparation("tour", depart.etat.batiments, depart.etat.tarif);
+  // Au-delà de trois choses, un nombre dit mieux qu'une liste.
+  assert.match(await page.locator('[data-rang="reparer"]').innerText(), /4 choses à réparer/);
+  await page.locator('[data-rang="reparer"]').click();
+  await feuille(page).getByText("C’est gratuit. 2 réparations la prochaine semaine où tu bouges.").waitFor();
+  await feuille(page).getByText("2 sur 4, le plus utile d’abord").waitFor();
+  assert.deepEqual(await feuille(page).locator('[data-id^="reparer."]').evaluateAll((r) => r.map((x) => x.dataset.id)), ["reparer.", "reparer.tour", "reparer.remparts", "reparer.auberge", "reparer.forge"]);
+  await feuille(page).getByRole("button", { name: /Réparer ce que je peux/ }).click();
+  await feuille(page).getByRole("button", { name: `Payer ${prix} pièces` }).click();
+  await refermee(page);
+  assert.deepEqual(await gestes(f, 1), [{ v: "reparer" }]);
+  assert.equal(await compte(page), `${200 - prix} pièces`);
+  assert.deepEqual((await f.serveur()).etat.degats.choses, ["auberge", "forge"]);
+});
+
 test("hors ligne dès l'arrivée : la liste tout de suite, le jeu au retour du réseau", async (t) => {
   const f = await village(t, { chemin: "/training" }), { page, context } = f;
   await f.aller("/adventure");

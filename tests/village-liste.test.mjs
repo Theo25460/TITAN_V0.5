@@ -57,11 +57,14 @@ test("douze parties de neuf mois : chaque geste proposé passe, chaque prix est 
     for (const r of ecran.finir) if (!r.manque) assert.equal(V.agir(s, { v: "finir", id: r.id }).etat.pieces, s.pieces - r.prix);
     for (const c of ecran.degats?.choses || []) if (!c.manque) assert.equal(V.agir(s, { v: "reparer", id: c.id }).etat.pieces, s.pieces - c.prix);
     if (ecran.degats && ecran.degats.total <= s.pieces) assert.equal(V.agir(s, { v: "reparer" }).etat.pieces, s.pieces - ecran.degats.total);
+    if (ecran.degats?.tout) { const t = V.agir(s, { v: "reparer" }).etat; assert.deepEqual([s.pieces - t.pieces, ecran.degats.choses.length - (t.degats?.choses.length || 0)], [ecran.degats.tout.prix, ecran.degats.tout.n]); } else if (ecran.degats) assert.ok(ecran.degats.choses.every((c) => c.manque));
     const a = ecran.attaque;
     if (a) {
       // La prévision dit exactement ce que la vague fera, et un piège arrête ce qu'il annonce.
       const e = V.agir(a.la ? s : { ...s, attaque: { ...s.attaque, arrive: jour } }, { v: "regarder" }), r = e.evenements.find((x) => x.type === "regarder");
-      assert.deepEqual([r.ombres, r.grande, r.force, r.arretees, r.passent, r.choses, r.pieges], [a.ombres, a.grande, a.force, a.arretees, a.passent, a.choses, a.pieges]);
+      assert.deepEqual([r.ombres, r.grande, r.force, r.arretees, r.passent, r.fuient, r.choses, r.pieges], [a.ombres, a.grande, a.force, a.arretees, a.passent, a.fuient, a.choses, a.pieges]);
+      assert.deepEqual(r.coups.map((c) => c.chose), r.choses, "les coups, dans l'ordre, sont ce qui est abîmé");
+      assert.ok(langues.fr[`village.${L.apres(r, e.etat).cle}`]);
       if (!s.degats) assert.equal(a.cout, e.etat.degats ? V.note(e.etat) : 0);
       for (const o of a.offres) if (!o.non) { const t = V.agir(s, { v: "poser", piege: o.id }).etat, b = L.ecran(t, jour).attaque; assert.equal(t.pieces, s.pieces - o.prix); assert.equal(b.arretees - a.arretees, Math.min(a.passent, o.plus)); assert.deepEqual(V.agir(t, { v: "retirer", piege: o.id }).etat.pieces, s.pieces, "un piège se rend à son prix"); }
       if (!a.passent) assert.deepEqual([a.offres, a.conseil], [[], null], "rien à vendre quand le village tient");
@@ -91,14 +94,14 @@ test("le retour d'un repos dit quand les pièces et les ombres reviennent, et l'
   assert.equal(ecran.sansPieces, null);
 });
 
-test("deux semaines sans étape, et tout réparer empêcherait la suivante : la liste propose le chantier d'abord", () => {
+test("une semaine sans étape, et tout réparer empêcherait la suivante : la liste propose le chantier d'abord", () => {
   const n = V.nouvelle({ ouvert: "2027-01-04", graine: 7, pieces: 200 }), jour = "2027-02-01", s = (pose, pieces) => ({ ...n, jour, pieces, comptes: { "2027-01-04": 5 }, batiments: { tour: 1, remparts: 1, auberge: 1 }, attaque: { ...n.attaque, faites: 1, finie: "2027-01-28" },
     degats: { choses: ["remparts"], semaine: "2027-01-25", reste: 1, ferme: false }, progres: { ...n.progres, pose, etapes: 6, poses: { tour: 1 }, habitants: { isaure: "2027-01-04", joren: "2027-01-04" } } });
   const dabord = (...x) => L.ecran(s(...x), jour).degats.dabord, prix = L.ecran(s("2027-01-10", 200), jour).batiments.find((b) => b.id === "tour").prix, note = L.ecran(s("2027-01-10", 200), jour).degats.total;
   assert.equal(dabord("2027-01-10", prix + note - 1), "tour");
   assert.equal(dabord("2027-01-10", prix + note), null, "assez pour les deux");
   assert.equal(dabord("2027-01-10", prix - 1), null, "pas assez pour l'étape");
-  assert.equal(dabord("2027-01-20", prix + note - 1), null, "une étape récente");
+  assert.equal(dabord("2027-01-26", prix + note - 1), null, "une étape récente");
 });
 
 test("le site lit le français de l'application ; chaque mot existe en trois langues, et chaque mot écrit sert", () => {
@@ -109,7 +112,7 @@ test("le site lit le français de l'application ; chaque mot existe en trois lan
   for (const m of code.matchAll(/T\([^()]*?\? "([\w.]+)" : "([\w.]+)"/g)) { demandees.add(m[1]); demandees.add(m[2]); }
   for (const m of code.matchAll(/\bl\("(\w+)", "\w+"\)/g)) { demandees.add(`autres.${m[1]}`); demandees.add(`autres.${m[1]}Detail`); }
   const calculees = [...Object.entries(V.BATIMENTS).flatMap(([id, { prix }]) => [`nom.${id}`, `sert.${id}`, `le.${id}`, ...prix.map((_, i) => L.effet(id, i + 1))]), "geste.construire", "geste.continuer", "nom.cloture", ...Object.keys(V.PIEGES).map((p) => `piege.${p}`), ...V.PHASES.map((_, i) => `bati.phase.${i + 1}`),
-    "vague.suffit", "vague.suffitPieges", "vague.trop", "vague.choses", "repos.rien", "repos.fini", "repos.pieces", "repos.vague", "repos.la"];
+    "vague.suffit", "vague.suffitPieges", "vague.trop", "vague.choses", "vague.tout", "vague.gagne", "vague.gagnePieces", "vague.abime", "vague.abimes", "vague.fuite", "repos.rien", "repos.fini", "repos.pieces", "repos.vague", "repos.la"];
   assert.deepEqual([...demandees, ...calculees].filter((c) => !cles.includes(c)), [], "un mot demandé manque");
   assert.deepEqual(cles.filter((c) => !demandees.has(c) && !calculees.includes(c)), [], "un mot ne sert à rien");
 });
@@ -160,4 +163,17 @@ test("ce que dit la fiche d'un bâtiment est ce que les règles font", () => {
   // « Construire » une seule fois par bâtiment.
   assert.equal(L.verbe({ niveau: 0, etape: 1 }), "geste.construire");
   for (const b of [{ niveau: 0, etape: 2 }, { niveau: 1, etape: 1 }]) assert.equal(L.verbe(b), "geste.continuer");
+});
+
+test("après une vague, on nomme trois choses au plus, puis on compte ; un village abîmé en entier se dit", () => {
+  const n = V.nouvelle({ ouvert: "2027-01-04", graine: 7, pieces: 170 }), choses = ["auberge", "remparts", "forge", "tour"], s = { ...n, jour: "2027-02-01", batiments: { tour: 1, remparts: 1, auberge: 1, forge: 1 } };
+  const abime = (x) => ({ ...s, degats: { choses: x, semaine: "2027-01-25", reste: 1, ferme: false } }), dit = (e, x) => L.apres({ type: "regarder", ...e }, abime(x));
+  assert.deepEqual(dit({ passent: 2, fuient: 0 }, choses.slice(0, 3)), { cle: "vague.abime", choses: choses.slice(0, 3) });
+  assert.deepEqual(dit({ passent: 9, fuient: 0 }, choses), { cle: "vague.abimes", n: 4 });
+  assert.deepEqual(dit({ passent: 30, fuient: 12 }, choses), { cle: "vague.fuite", n: 4 });
+  assert.equal(L.presage({ passent: 30, fuient: 12, choses, pieges: [] }).cle, "vague.tout");
+  // Cent soixante-dix pièces pour quatre choses à 90 : la tour. Le reste attend, et les habitants en feront deux.
+  const { degats } = L.ecran(abime(choses), "2027-02-01");
+  assert.deepEqual([degats.choses.map((c) => c.id), degats.tout, degats.aide], [["tour", "remparts", "auberge", "forge"], { n: 1, prix: 90 }, 2]);
+  assert.deepEqual(L.ecran({ ...abime(choses), pieces: 270 }, "2027-02-01").degats.tout, { n: 3, prix: 270 });
 });

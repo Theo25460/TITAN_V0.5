@@ -82,7 +82,7 @@ test("la personne n'attend pas : « Réessayer » repart tout de suite, un seul 
     await refus(page);
     await axe(page, "départ refusé");
     const reessayer = mission(page).getByRole("button", { name: "Réessayer" });
-    assert.match(await mission(page).innerText(), /L’aventure démarrera toute seule/);
+    assert.match(await mission(page).innerText(), /L’aventure n’a pas encore démarré\. Ta prochaine séance la lancera\./);
     await page.evaluate(() => window.srv.mode("start", "muet"));
     await reessayer.click();
     await compte(page, 2);

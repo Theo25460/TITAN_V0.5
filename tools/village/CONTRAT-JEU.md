@@ -71,7 +71,10 @@ le jeu l'aura, il enverra `ouvrir` `{ quoi: "souvenirs" }` et donnera `village` 
 1. `ecran.attaque.la` est vrai : la scène peut commencer. Du cor de Ruben à l'arrivée des ombres sur la place, chaque piège touché envoie `poser` ; la réponse
    redonne `ecran.attaque`, et avec elle les offres, ce qui passe et ce qui sera abîmé.
 2. Les ombres arrivent sur la place, ou l'on touche « Passer » : le jeu envoie `regarder`, une seule fois.
-3. L'événement `regarder` `{ id, ombres, grande, force, arretees, passent, pieges, choses, crans, note, n, premiere }` est joué tel quel. « Passer » donne le même.
+3. L'événement `regarder` `{ id, ombres, grande, force, arretees, passent, pieges, entrent, coups, fuient, choses, crans, note, n, premiere }` est joué tel quel. « Passer » donne le même.
+
+   `entrent` : les ombres à montrer sur la place (jamais `passent`, qui est un poids). `coups[{ tour, ombre, chose }]` : la liste des coups, dans l'ordre, calculée une seule fois par le serveur ;
+   une ombre absente du tour suivant est tombée. `fuient` : celles qui s'enfuient dans la forêt à la fin. Tout ce qui est debout peut être abîmé, petits bâtiments compris.
 
 La page fermée entre les deux : les pièges payés restent posés, et la vague attend la prochaine ouverture. Un piège inutile est refusé, jamais payé.
 

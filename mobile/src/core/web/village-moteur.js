@@ -319,9 +319,9 @@ const copie = (x) => JSON.parse(JSON.stringify(x));
 const refus = (code, plusDe = {}) => Object.assign(new Error(code), { code, ...plusDe });
 
 /** Une partie neuve. pieces : le solde de crédits du compte, repris tel quel. ouvert : le jour de la bascule, ou de l'inscription. */
-function nouvelle({ ouvert, graine = 1, pieces = BIENVENUE, premier = PREMIER, permis = TOUS, mondes = [], tarif, entraide }) {
+function nouvelle({ ouvert, graine = 1, pieces = BIENVENUE, premier = PREMIER, permis = TOUS, mondes = [], tarif, entraide, dabord, equipe }) {
   return {
-    v: VERSION, graine, ouvert, pieces, premier, ...(tarif && { tarif: [...tarif] }), ...(entraide && { entraide: [...entraide] }), // d'autres tables que REPARER et ENTRAIDE de regles.mjs
+    v: VERSION, graine, ouvert, pieces, premier, ...(tarif && { tarif: [...tarif] }), ...(entraide && { entraide: [...entraide] }), ...(dabord && { dabord: [...dabord] }), ...(equipe && { equipe }), // d'autres tables que REPARER et ENTRAIDE de regles.mjs ; dabord : ce qui se répare en premier
     isaure: null, // le jour où Isaure a donné ses quatre Élan : au compte, pas à la région ni à l'appareil
     livre: {}, // { lundi: pièces payées }, tenu par la même fonction que le livre d'Élan
     acquis: {}, // { lundi: pièces déjà dépensées d'une séance retirée } : on ne les redemande jamais
@@ -368,12 +368,15 @@ function avancer(etat, seances, jour, pas = []) {
     if (!s.degats) break;
     s.degats.semaine = k;
     if (s.pause || --s.degats.reste > 0) continue;
-    const id = parPrix(s).at(-1);
-    // Ce qu'ils réparent tient debout. Il faudra le réparer pour de bon avant de monter ce bâtiment d'un niveau.
-    // sansSuite : la première attaque de ../progression, que les habitants remettent à neuf sans rien laisser à payer.
-    if (id !== CLOTURE && !s.degats.sansSuite) { s.rafistoles[id] = Math.min(PLUS_TARD_MAX, (s.rafistoles[id] || 0) + 1); poser(s, "arret", jour, { id }); }
-    retirer(s, [id]);
-    dire("entraide", { id, reste: s.degats?.choses.length || 0 });
+    // equipe : quand beaucoup est abîmé, ils réparent plusieurs choses la même semaine, une pour « equipe » choses abîmées.
+    for (let k = Math.ceil(s.degats.choses.length / (s.equipe || Infinity)) || 1; k > 0 && s.degats; k--) {
+      const id = dabord(s)[0] || parPrix(s).at(-1);
+      // Ce qu'ils réparent tient debout. Il faudra le réparer pour de bon avant de monter ce bâtiment d'un niveau.
+      // sansSuite : la première attaque de ../progression, que les habitants remettent à neuf sans rien laisser à payer.
+      if (id !== CLOTURE && !s.degats.sansSuite) { s.rafistoles[id] = Math.min(PLUS_TARD_MAX, (s.rafistoles[id] || 0) + 1); poser(s, "arret", jour, { id }); }
+      retirer(s, [id]);
+      dire("entraide", { id, reste: s.degats?.choses.length || 0 });
+    }
   }
   for (const [semaine, jours] of Object.entries(actifs)) {
     const n = Math.min(JOURS_MAX, jours.filter((j) => j >= s.ouvert).length), avant = s.comptes[semaine] || 0;
@@ -416,6 +419,7 @@ function avancer(etat, seances, jour, pas = []) {
 
 /** Les choses à réparer, de la moins chère à la plus chère. */
 const parPrix = (s) => [...s.degats.choses].sort((a, b) => prixReparation(a, s.batiments, s.tarif) - prixReparation(b, s.batiments, s.tarif));
+const dabord = (s) => (s.dabord || []).filter((id) => s.degats.choses.includes(id));
 const attente = (s, choses) => Math.max(...choses.map((id) => (s.entraide || ENTRAIDE)[s.batiments[id] || 0]));
 /** Enlève des choses réparées, payées ou non : le village rouvre, et les habitants passent à la suivante. Modifie l'état donné. */
 function retirer(s, ids) {
@@ -510,9 +514,9 @@ function agir(etat, action, { jour, habitants = 0, rallumes = [] }) {
       // Une chose choisie, ou toutes, de la moins chère à la plus chère, aussi loin que va la bourse. Les planches de la caravane paient leur part d'abord.
       if (action.planches && !s.caravane.planches) throw refus("PAS_DE_PLANCHES");
       if (action.id && !s.degats.choses.includes(action.id)) throw refus("RIEN_A_REPARER");
-      const choses = action.id ? [action.id] : parPrix(s), aide = action.planches ? PLANCHES : 0;
+      const choses = action.id ? [action.id] : [...new Set([...dabord(s), ...parPrix(s)])], aide = action.planches ? PLANCHES : 0;
       let total = 0, faits = 0;
-      while (choses.length && total + prixReparation(choses[0], s.batiments, s.tarif) <= s.pieces + aide) { const id = choses.shift(); total += prixReparation(id, s.batiments, s.tarif); retirer(s, [id]); faits++; }
+      for (const id of choses) { const prix = prixReparation(id, s.batiments, s.tarif); if (total + prix <= s.pieces + aide) { total += prix; retirer(s, [id]); faits++; } }
       if (!faits) throw refus("PIECES");
       if (action.planches) s.caravane.planches = 0;
       const prix = Math.max(0, total - aide);
@@ -635,7 +639,7 @@ const NIVEAUX_AVANT = [0, 2, 8];
 const niveaux = (batiments) => Object.keys(BATIMENTS).reduce((t, id) => t + (batiments[id] || 0), 0);
 const etapesDe = (id, niveau) => (Object.hasOwn(PETITS, id) ? ETAPES_PETIT : ETAPES[niveau - 1]);
 /** Après tant de jours sans une étape, le jeu propose le chantier avant les réparations, que les habitants font gratuitement. */
-const CHANTIER_DABORD = 14;
+const CHANTIER_DABORD = 7;
 /** Un premier niveau monte d'un coup : il prend les deux étapes du jour. */
 const compte = (id, niveau) => (etapesDe(id, niveau) === 1 ? PAR_JOUR : 1);
 const phase = (id, niveau, k) => { const n = etapesDe(id, niveau); return n === 1 ? null : PHASES[Math.floor(((k - 1) * PHASES.length) / n)]; };
@@ -663,11 +667,13 @@ const PIEGES = Object.freeze({ lanternes: { prix: 50, part: 0.4 }, clochettes: {
 const PIEGES_MAX = 3; // par vague
 const FORGE = [1, 1.1, 1.2, 1.3]; // la forge prépare de meilleurs pièges
 const GAGNEE = 10; // pièces pour une vague arrêtée
-/** Au-delà de cette part de la vague passée au travers : une deuxième chose abîmée, puis une troisième, avec une grande ombre seulement. */
-const DEUX = 0.4, TROIS = 0.6, A_REPARER_MAX = 3;
-/** Réparer une clôture, un niveau 1, 2 ou 3. */
-const REPARER = [60, 100, 160, 300];
-/** Les habitants réparent seuls une chose par semaine où l'on a bougé, quel que soit son niveau : une vague par semaine ne doit pas les dépasser. */
+/** Réparer une clôture, un niveau 1, 2 ou 3. Une ombre qui passe abîme un bâtiment, puis un autre : plus de choses abîmées, donc chacune coûte moins. */
+const REPARER = [60, 90, 130, 220];
+/** Ce qui se répare en premier, par la personne comme par les habitants. */
+const DABORD = ["tour", "remparts"];
+/** Quand beaucoup est abîmé, les habitants réparent plus vite : par semaine où l'on a bougé, une chose pour trois abîmées, une au moins. */
+const EQUIPE = 3;
+/** Les habitants réparent seuls, chaque semaine où l'on a bougé, quel que soit son niveau : une vague par semaine ne doit pas les dépasser. */
 const ENTRAIDE = [1, 1, 1, 1];
 /** Finir pour de bon ce qu'ils ont réparé, avant le niveau suivant : le prix d'une réparation, une seule fois par bâtiment, quel que soit le nombre de vagues. */
 const DETTE = 1 / PLUS_TARD;
@@ -693,14 +699,14 @@ const MOMENTS_PAR_HABITANT = 6;
 const MOMENT_DEBUT = 9; // jours après l'ouverture : la première semaine a déjà ses arrivées
 const MOMENT_ECART = [7, 8]; // jours au moins entre deux, la première année puis ensuite : les 96 tiennent ainsi deux ans entiers
 const MOMENT_REPOS = 21; // jours au moins entre deux moments de la même personne, tant que quelqu'un d'autre peut passer
-return { PAR_JOUR, ETAPES, ETAPES_PETIT, PHASES, PETITS, HAUSSE, BATIMENTS, NIVEAUX_TOTAL, PRIX_TOTAL, OUVRE, NIVEAUX_AVANT, niveaux, etapesDe, CHANTIER_DABORD, compte, phase, prixEtape, PREAVIS, SOUFFLE, ABSENCE, REPIT, OMBRES, VARIE, GRANDE_TOUTES, GRANDE_FORCE, FEU, TOUR, REMPART, PIEGES, PIEGES_MAX, FORGE, GAGNEE, DEUX, TROIS, A_REPARER_MAX, REPARER, ENTRAIDE, DETTE, PREMIERE, SANS_PIECES, REPORT, LONG, REPORT_LONG, SUITE, ARRIVEES, MOMENTS_PAR_HABITANT, MOMENT_DEBUT, MOMENT_ECART, MOMENT_REPOS };
+return { PAR_JOUR, ETAPES, ETAPES_PETIT, PHASES, PETITS, HAUSSE, BATIMENTS, NIVEAUX_TOTAL, PRIX_TOTAL, OUVRE, NIVEAUX_AVANT, niveaux, etapesDe, CHANTIER_DABORD, compte, phase, prixEtape, PREAVIS, SOUFFLE, ABSENCE, REPIT, OMBRES, VARIE, GRANDE_TOUTES, GRANDE_FORCE, FEU, TOUR, REMPART, PIEGES, PIEGES_MAX, FORGE, GAGNEE, REPARER, DABORD, EQUIPE, ENTRAIDE, DETTE, PREMIERE, SANS_PIECES, REPORT, LONG, REPORT_LONG, SUITE, ARRIVEES, MOMENTS_PAR_HABITANT, MOMENT_DEBUT, MOMENT_ECART, MOMENT_REPOS };
   })();
   M["progression/vagues.mjs"] = (() => {
 /* LE GRAND JEU : les vagues d'ombres. Elles sortent du brouillard, les habitants vont au refuge, la tour et le rempart défendent.
    Pur et sans hasard : ce que la prévision annonce est exactement ce qui arrive. Les nombres sont dans regles.mjs. */
-const { nombre, prixReparation, tirage, touches } = M["economie/regles.mjs"];
+const { CLOTURE, nombre, prixReparation, tirage } = M["economie/regles.mjs"];
 const { actif } = M["economie/malus.mjs"];
-const { A_REPARER_MAX, DEUX, FEU, FORGE, GRANDE_FORCE, GRANDE_TOUTES, NIVEAUX_TOTAL, OMBRES, PIEGES, PIEGES_MAX, PREMIERE, REMPART, REPARER, TOUR, TROIS, VARIE, niveaux } = M["progression/regles.mjs"];
+const { BATIMENTS, FEU, FORGE, GRANDE_FORCE, GRANDE_TOUTES, NIVEAUX_TOTAL, OMBRES, PIEGES, PIEGES_MAX, PREMIERE, REMPART, REPARER, TOUR, VARIE, niveaux } = M["progression/regles.mjs"];
 
 /** Les ombres d'une vague ordinaire, sans la variation. */
 const taille = (batiments) => OMBRES.debut + (OMBRES.fin - OMBRES.debut) * (Math.max(0, niveaux(batiments) - OMBRES.des) / (NIVEAUX_TOTAL - OMBRES.des)) ** OMBRES.courbe;
@@ -718,13 +724,27 @@ function arret(s, pieges = []) {
 /** Les pièges de la prochaine vague : ceux qui sont posés, et les lanternes offertes par la caravane. */
 const poses = (s) => [...(s.caravane.renseigne && s.progres.pieges.length < PIEGES_MAX ? ["lanternes"] : []), ...s.progres.pieges];
 
+/** Dans quel ordre la n-ième vague s'en prend au village : tous les bâtiments bâtis, décidé d'avance, puis la clôture. */
+const cibles = (s, n) => [...Object.keys(BATIMENTS).filter((id) => s.batiments[id]).map((id, i) => [tirage(s.graine ^ 0x2f6e2b1, n * 16 + i), id]).sort((a, b) => a[0] - b[0]).map((x) => x[1]), CLOTURE];
+/** L'assaut, une fois la place atteinte : { entrent, coups: [{ tour, ombre, chose }], fuient }. Les ombres qui passent sont numérotées à partir de 1 ; dans une grande vague, la 1 est la grande.
+    À chaque tour, chaque ombre encore là abîme une chose encore debout ; puis la tour et le feu frappent. Une petite ombre pèse 1 ; la grande pèse tout le reste de la vague, et ne tombe qu'après les petites.
+    Cela finit quand il n'y a plus d'ombre, ou plus rien debout : celles qui restent s'enfuient dans la forêt. */
+function assaut(s, v, n, passent, max = Infinity) {
+  const b = s.batiments, la = s.degats?.choses || [], debout = cibles(s, n).filter((id) => !la.includes(id)).slice(0, max), coups = [];
+  const lourde = v.grande ? v.force - v.ombres + 1 : 0, vivantes = (p) => (p <= 0 ? 0 : v.grande ? 1 + Math.max(0, p - lourde) : p);
+  let poids = passent;
+  for (let tour = 1; vivantes(poids) && coups.length < debout.length; tour++) {
+    for (let ombre = 1; ombre <= vivantes(poids) && coups.length < debout.length; ombre++) coups.push({ tour, ombre, chose: debout[coups.length] });
+    if (coups.length < debout.length) poids -= FEU + TOUR[b.tour || 0];
+  }
+  return { entrent: vivantes(passent), coups, fuient: vivantes(poids) };
+}
 /** Ce qui arrivera, tel que le village est aujourd'hui : { ombres, grande, force, arret, passent, choses, premiere, cout }. pieges : pour essayer autre chose que ce qui est posé. */
 function prevision(s, pieges = poses(s)) {
-  const n = s.attaque.faites + 1, v = vague(s, n), a = arret(s, pieges), passent = Math.max(0, v.force - a), part = passent / v.force, la = s.degats?.choses || [], premiere = !s.progres.abime;
-  const combien = !passent ? 0 : premiere || part <= DEUX ? 1 : v.grande && part > TROIS ? 3 : 2;
-  const choses = touches(s.graine, n, combien, s.batiments).filter((id) => !la.includes(id)).slice(0, Math.max(0, A_REPARER_MAX - la.length));
+  const n = s.attaque.faites + 1, v = vague(s, n), a = arret(s, pieges), passent = Math.max(0, v.force - a), premiere = !s.progres.abime;
+  const { entrent, coups, fuient } = assaut(s, v, n, passent, premiere ? 1 : Infinity), choses = coups.map((c) => c.chose);
   const tarif = premiere || s.degats?.sansSuite ? REPARER.map((x) => Math.min(x, PREMIERE)) : REPARER;
-  return { ...v, arret: a, passent, choses, premiere: premiere && choses.length > 0, cout: choses.reduce((t, id) => t + prixReparation(id, s.batiments, tarif), 0) };
+  return { ...v, arret: a, passent, entrent, coups, fuient, choses, premiere: premiere && choses.length > 0, cout: choses.reduce((t, id) => t + prixReparation(id, s.batiments, tarif), 0) };
 }
 /** Ce qui coûte le moins en tout, pièges et réparations ensemble, en plus de ce qui est posé : { pieges, prix, reste }. pieges vide : autant laisser venir. reste : les réparations qui resteraient. */
 function conseil(s) {
@@ -739,7 +759,7 @@ const debord = (s, id = null) => {
   return Math.max(0, Math.round(taille(b)) - arret({ ...s, batiments: b }));
 };
 const jours = (a, b) => nombre(b) - nombre(a);
-return { taille, vague, arret, poses, prevision, conseil, debord, jours };
+return { taille, vague, arret, poses, cibles, assaut, prevision, conseil, debord, jours };
   })();
   M["progression/partie.mjs"] = (() => {
 /* LE GRAND JEU, la progression : une partie. Les deux mêmes fonctions pures que ../economie/partie.mjs, avec les règles de regles.mjs.
@@ -748,7 +768,7 @@ return { taille, vague, arret, poses, prevision, conseil, debord, jours };
 const Eco = M["economie/partie.mjs"];
 const { Atlas, PREMIERE_ATTAQUE, lundi, plus, prixPlusTard, prixReparation } = M["economie/regles.mjs"];
 const { actif } = M["economie/malus.mjs"];
-const { ABSENCE, ARRIVEES, BATIMENTS, CHANTIER_DABORD, DETTE, ENTRAIDE, GAGNEE, LONG, NIVEAUX_AVANT, NIVEAUX_TOTAL, OUVRE, PIEGES, PIEGES_MAX, PREAVIS, PREMIERE, REPARER, REPIT, REPORT, REPORT_LONG, PAR_JOUR, SANS_PIECES, SOUFFLE, SUITE, compte, etapesDe, niveaux, phase, prixEtape } = M["progression/regles.mjs"];
+const { ABSENCE, ARRIVEES, BATIMENTS, CHANTIER_DABORD, DABORD, DETTE, ENTRAIDE, EQUIPE, GAGNEE, LONG, NIVEAUX_AVANT, NIVEAUX_TOTAL, OUVRE, PIEGES, PIEGES_MAX, PREAVIS, PREMIERE, REPARER, REPIT, REPORT, REPORT_LONG, PAR_JOUR, SANS_PIECES, SOUFFLE, SUITE, compte, etapesDe, niveaux, phase, prixEtape } = M["progression/regles.mjs"];
 const { jours, poses, prevision } = M["progression/vagues.mjs"];
 
 const refus = (code) => Object.assign(new Error(code), { code });
@@ -760,7 +780,7 @@ const PERMIS = Object.freeze(["pacte"]);
 const DEPENSER = ["reparer", "finir", "acheter", "rendre"];
 
 function nouvelle(o) {
-  return { ...Eco.nouvelle({ tarif: REPARER, entraide: ENTRAIDE, permis: PERMIS, ...o }), progres: {
+  return { ...Eco.nouvelle({ tarif: REPARER, entraide: ENTRAIDE, dabord: DABORD, equipe: EQUIPE, permis: PERMIS, ...o }), progres: {
     poses: {}, // { bâtiment: étapes déjà posées du niveau en cours }
     etapes: 0, // toutes les étapes prises depuis le début : un premier niveau en prend deux
     pose: null, // le jour de la dernière étape posée
@@ -872,7 +892,7 @@ function empeche(s, id, jour) {
   if (etapesEnMain(s) < compte(id, p.niveau)) return "BOUGER";
   return s.pieces < p.prix ? "PIECES" : null;
 }
-/** Faut-il proposer ce chantier avant de payer les réparations ? Oui si la dernière étape date de deux semaines et que tout payer empêcherait la suivante. Une proposition : la personne choisit. */
+/** Faut-il proposer ce chantier avant de payer les réparations ? Oui si la dernière étape date d'une semaine et que tout payer empêcherait la suivante. Une proposition : la personne choisit. */
 const chantierDabord = (s, id, jour) => Boolean(s.degats && s.progres.pose && prochain(s, id) && jours(s.progres.pose, jour) >= CHANTIER_DABORD && s.pieces >= prochain(s, id).prix && s.pieces - Eco.note(s) < prochain(s, id).prix);
 const complet = (s) => niveaux(s.batiments) >= NIVEAUX_TOTAL && !Object.keys(s.rafistoles).length;
 
@@ -988,7 +1008,7 @@ function regarder(etat, jour) {
   }
   guetter(s, jour);
   // geant : l'ancien nom de « grande », que lit encore la mémoire du village.
-  return { etat: s, evenements: [{ type: "regarder", id, ombres: v.ombres, grande: v.grande, geant: v.grande, arretees: v.force - v.passent, force: v.force, passent: v.passent, pieges, choses: v.choses, crans: v.choses.length, note: Eco.note(s), n: v.passent ? 0 : GAGNEE, premiere: v.premiere }] };
+  return { etat: s, evenements: [{ type: "regarder", id, ombres: v.ombres, grande: v.grande, geant: v.grande, arretees: v.force - v.passent, force: v.force, passent: v.passent, entrent: v.entrent, coups: v.coups, fuient: v.fuient, pieges, choses: v.choses, crans: v.choses.length, note: Eco.note(s), n: v.passent ? 0 : GAGNEE, premiere: v.premiere }] };
 }
 return { PERMIS, nouvelle, joursComptes, semainesActives, etapesEnMain, sansPieces, avancer, prochain, ouvert, choix, empeche, chantierDabord, complet, agir };
   })();
@@ -1353,7 +1373,7 @@ const { note } = M["economie/partie.mjs"];
 const { CLOTURE, prixPlusTard } = M["economie/regles.mjs"];
 const { MALUS } = M["economie/malus.mjs"];
 const { empeche, etapesEnMain, ouvert, prochain } = M["progression/partie.mjs"];
-const { DETTE, NIVEAUX_AVANT, OUVRE, PIEGES, SANS_PIECES, niveaux } = M["progression/regles.mjs"];
+const { DETTE, EQUIPE, NIVEAUX_AVANT, OUVRE, PIEGES, SANS_PIECES, niveaux } = M["progression/regles.mjs"];
 const { conseil, debord, poses, prevision } = M["progression/vagues.mjs"];
 const { HABITANTS } = M["progression/habitants.mjs"];
 
@@ -1379,7 +1399,7 @@ function attend(s, id, jour) {
 }
 
 /* ---------------------------------------------------------------- les vagues d'ombres */
-const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"], LETTRES = ["", "Une chose", "Deux choses", "Trois choses"];
+const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"], LETTRES = ["", "Une chose", "Deux choses", "Trois choses", "Quatre choses", "Cinq choses", "Six choses", "Sept choses", "Huit choses", "Neuf choses", "Dix choses", "Onze choses", "Douze choses"];
 const date = (j) => `${j.endsWith("-01") ? "1er" : Number(j.slice(8))} ${MOIS[Number(j.slice(5, 7)) - 1]}`, ombres = (n) => `${n} ombre${n > 1 ? "s" : ""}`, liste = (L) => (L.length > 1 ? `${L.slice(0, -1).join(", ")} et ${L.at(-1)}` : L[0]);
 const NOMS_PIEGES = Object.freeze({ lanternes: "des lanternes", clochettes: "des clochettes", braises: "des braises" });
 /** La vague annoncée. */
@@ -1388,6 +1408,7 @@ const approche = (s) => { const v = prevision(s); return `${grand(ombres(v.ombre
 function prevue(s) {
   const v = prevision(s), n = v.choses.length, avec = poses(s).length > 0;
   if (!v.passent) return avec ? "La lumière de la tour et tes pièges suffiront." : "La tour et le rempart suffiront, sans piège.";
+  if (v.fuient && !v.premiere && n > 1) return `La vague est trop forte pour le village. Tout sera à réparer, pour ${pieces(v.cout)}.`;
   return `La vague est trop forte pour le village.${n ? ` ${LETTRES[n]} ser${n > 1 ? "ont" : "a"} à réparer, pour ${pieces(v.cout)}.` : ""}`;
 }
 /** Un piège et son prix, avant l'appui. */
@@ -1406,12 +1427,12 @@ function fragile(s, id = null) {
 /** Après la vague. e : l'événement de « regarder ». */
 function apres(e) {
   if (!e.passent) return `Les ombres sont reparties dans le brouillard. Rien n’est cassé. ${grand(pieces(e.n))} pour le village.`;
-  return `Tout le monde est sorti du refuge.${e.crans ? ` ${LETTRES[e.crans]} ${e.crans > 1 ? "sont" : "est"} à réparer.` : " Rien de plus n’est cassé."}`;
+  return `${e.fuient ? "Les ombres se sont enfuies dans la forêt. " : ""}Tout le monde est sorti du refuge.${e.crans ? ` ${LETTRES[e.crans]} ${e.crans > 1 ? "sont" : "est"} à réparer.` : " Rien de plus n’est cassé."}`;
 }
 /** Laisser faire : gratuit. Finir plus tard coûte le prix d'une réparation, une seule fois par bâtiment. */
 function laisserFaire(s) {
-  const n = s.degats.sansSuite ? 0 : s.degats.choses.filter((id) => id !== CLOTURE && !s.rafistoles[id]).reduce((t, id) => t + prixPlusTard(id, s.batiments, DETTE, s.tarif), 0), k = s.degats.choses.length;
-  return `Laisser faire les habitants : gratuit. ${k > 1 ? "Ils réparent une chose par semaine où tu bouges." : "Ce sera fait la prochaine semaine où tu bouges."}${n ? ` Avant le niveau suivant, il restera ${pieces(n)} à payer.` : ""}`;
+  const n = s.degats.sansSuite ? 0 : s.degats.choses.filter((id) => id !== CLOTURE && !s.rafistoles[id]).reduce((t, id) => t + prixPlusTard(id, s.batiments, DETTE, s.tarif), 0), k = s.degats.choses.length, equipe = Math.ceil(k / EQUIPE);
+  return `Laisser faire les habitants : gratuit. ${k > 1 ? `Ils réparent ${equipe > 1 ? `${LETTRES[equipe].toLowerCase()} la prochaine semaine où tu bouges` : "une chose par semaine où tu bouges"}.` : "Ce sera fait la prochaine semaine où tu bouges."}${n ? ` Avant le niveau suivant, il restera ${pieces(n)} à payer.` : ""}`;
 }
 const signerPacte = () => `Signer le pacte : un niveau de rempart en moins pendant ${MALUS.pacte.jours / 7} semaines. En échange, une page rare si une vague vient.`;
 function malus(s) {

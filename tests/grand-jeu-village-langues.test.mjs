@@ -53,6 +53,7 @@ test("de vraies parties, jour après jour : mêmes cas et mêmes nombres dans le
       assert.deepEqual(nombres(t), nombres(fr.replace(/1er/g, "1")), `${L.code} ${quoi} : « ${fr} » / « ${t} »`);
     }
     if (fr) vus.add(quoi);
+    if (/^La vague .* Tout sera/.test(fr || "")) { vus.add("tout tombe"); assert.match(LANGUES.en.progression[quoi](...args), /Everything/); assert.match(LANGUES.de.progression[quoi](...args), /Alles/); }
   };
   for (const graine of [3, 4, 5, 6]) {
     let s = nouvelle({ ouvert: DEBUT, graine }), k = graine * 7919; const L = [], au = (l) => l[(k = (k * 48271) % 2147483647) % l.length];
@@ -80,7 +81,19 @@ test("de vraies parties, jour après jour : mêmes cas et mêmes nombres dans le
   }
   for (const quoi of ["etapeDabord", "signerPacte", "avantArret", "arrete"]) comparer(quoi, []);
   for (const p of Object.keys(FR.NOMS_PIEGES)) comparer("piege", [p]);
-  for (const e of [{ passent: 0, n: 60 }, { passent: 0, n: 1 }, { passent: 3, crans: 1 }, { passent: 3, crans: 3 }, { passent: 1, crans: 0 }]) comparer("apres", [e]);
+  for (const e of [{ passent: 0, n: 60 }, { passent: 0, n: 1 }, { passent: 3, crans: 1 }, { passent: 3, crans: 3 }, { passent: 1, crans: 0 }, { passent: 40, crans: 3, fuient: 9 }, { passent: 5, crans: 0, fuient: 1 }]) comparer("apres", [e]);
+  // Les nombres écrits en lettres, et les cas d'une vague bien trop forte : tout tombe, des ombres s'enfuient, les habitants réparent plusieurs choses à la fois.
+  const LETTRES = { fr: "une deux trois quatre cinq six sept huit neuf dix onze douze", en: "one two three four five six seven eight nine ten eleven twelve", de: "ein zwei drei vier fünf sechs sieben acht neun zehn elf zwölf" };
+  // Les règles 49a965e47 de claude/grand-jeu-progression : là une fois réunies. Avant, le français s'arrête à trois choses.
+  const neuves = Boolean(R.EQUIPE);
+  for (let n = 1; n <= 12; n++) {
+    const choses = [...BATIMENTS, E.CLOTURE].slice(0, n), s = { ...nouvelle({ ouvert: DEBUT, graine: 2 }), degats: { choses } }, equipe = neuves ? Math.ceil(choses.length / R.EQUIPE) : 1, lettre = (l, k) => new RegExp(`(?<!\\p{L})${LETTRES[l].split(" ")[k - 1]}(?!\\p{L})`, "iu");
+    comparer("laisserFaire", [s]);
+    if (neuves || n <= 3) assert.match(FR.apres({ passent: 9, crans: n }), lettre("fr", n));
+    for (const L of AUTRES) { assert.match(L.progression.apres({ passent: 9, crans: n }), lettre(L.code, n)); if (equipe > 1) assert.match(L.progression.laisserFaire(s), lettre(L.code, equipe), `${L.code} ${n}`); }
+  }
+  assert.equal(vus.has("tout tombe"), neuves, "une vague qui abîme tout");
+  for (const L of AUTRES) { const [avec, sans] = [1, 0].map((fuient) => L.progression.apres({ passent: 9, crans: 2, fuient })); assert.ok(avec.endsWith(sans) && avec.length > sans.length, L.code); }
   for (const e of [{}, { vague: "2027-01-05", pieces: "2027-01-03" }, { vague: "2027-01-01", pieces: "2027-01-01" }, { vague: "2026-12-29", pieces: "2026-12-29" }]) comparer("rouvert", [e, "2026-12-30"]);
   for (const L of AUTRES) for (const t of [L.progression.RENSEIGNEMENT, ...Object.values(L.progression.CARAVANE)]) propre(L, t, L.code);
   for (const quoi of ["enMain", "etape", "attend", "approche", "prevue", "conseiller", "laisserFaire", "reparerTout", "reparerUne", "apres", "rouvert", "fragile", "malus", "rempart", "batir"]) assert.ok(vus.has(quoi), `jamais dit : ${quoi}`);

@@ -17,7 +17,7 @@ export const EFFETS = Object.freeze({
   marche: ["vier Stile, jede Woche andere", "sechs Stile", "acht Stile"],
 });
 const QUI = { tomaz: "ein Zimmermann", thais: "eine Schmiedin", solene: "eine Heilerin", cyprien: "ein Händler", basile: "ein Gastwirt", maia: "eine Musikerin" };
-const pieces = (n) => `${enChiffres(n)} Taler`, LETTRES = ["", "Ein Schaden", "Zwei Schäden", "Drei Schäden"], liste = (L) => (L.length > 1 ? `${L.slice(0, -1).join(", ")} und ${L.at(-1)}` : L[0]);
+const pieces = (n) => `${enChiffres(n)} Taler`, LETTRES = ["", "Ein Schaden", "Zwei Schäden", "Drei Schäden", "Vier Schäden", "Fünf Schäden", "Sechs Schäden", "Sieben Schäden", "Acht Schäden", "Neun Schäden", "Zehn Schäden", "Elf Schäden", "Zwölf Schäden"], liste = (L) => (L.length > 1 ? `${L.slice(0, -1).join(", ")} und ${L.at(-1)}` : L[0]);
 
 export const enMain = (s) => { const n = C.enMain(s); return n ? `Du warst aktiv: ${n > 1 ? `${n} Bauschritte` : "Ein Bauschritt"} frei.` : ""; };
 export function etape(s, id) { const p = C.etape(s, id); return p && `${grand(NOMS[id])}, Level ${p.niveau}: ${p.phase === null ? "die 2 Schritte von heute, " : `${PHASES[p.phase]}, Schritt ${p.etape} von ${p.sur}, `}${pieces(p.prix)}.`; }
@@ -34,6 +34,7 @@ export const approche = (s) => { const v = C.vague(s); return `${v.ombres} Schat
 export function prevue(s) {
   const v = C.vague(s), n = v.choses.length;
   if (!v.passent) return C.avecPieges(s) ? "Das Licht des Turms und deine Fallen reichen aus." : "Der Turm und der Wall reichen aus, ohne Fallen.";
+  if (C.toutTombe(v)) return `Die Welle ist zu stark für das Dorf. Alles wird zu reparieren sein, für ${pieces(v.cout)}.`;
   return `Die Welle ist zu stark für das Dorf.${n ? ` ${LETTRES[n]} ${n > 1 ? "werden" : "wird"} zu reparieren sein, für ${pieces(v.cout)}.` : ""}`;
 }
 export const piege = (id) => `${grand(NOMS_PIEGES[id])}: ${pieces(C.prixPiege(id))}. Die Schatten werden langsamer, und der Turm hat mehr Zeit.`;
@@ -44,9 +45,9 @@ export function conseiller(s) {
 export function fragile(s, id = null) { const f = C.fragile(s, id); return f && `${f === "apres" ? `Nach ${dem(id)} kommt eine gewöhnliche Welle durch.` : "Eine gewöhnliche Welle kommt schon durch."} Der Turm oder der Wall könnte sie aufhalten.`; }
 export function apres(e) {
   if (!e.passent) return `Die Schatten sind zurück im Nebel. Nichts ist kaputt. ${pieces(e.n)} für das Dorf.`;
-  return `Alle sind wieder aus dem Unterschlupf heraus.${e.crans ? ` ${LETTRES[e.crans]} ${e.crans > 1 ? "sind" : "ist"} zu reparieren.` : " Sonst ist nichts kaputt."}`;
+  return `${e.fuient ? "Die Schatten sind in den Wald geflohen. " : ""}Alle sind wieder aus dem Unterschlupf heraus.${e.crans ? ` ${LETTRES[e.crans]} ${e.crans > 1 ? "sind" : "ist"} zu reparieren.` : " Sonst ist nichts kaputt."}`;
 }
-export function laisserFaire(s) { const { choses, reste } = C.laisse(s); return `Die Bewohner machen lassen: kostenlos. ${choses > 1 ? "Sie schaffen eine Reparatur für jede aktive Woche." : "In deiner nächsten aktiven Woche ist es fertig."}${reste ? ` Vor dem nächsten Ausbau ${reste === 1 ? "bleibt" : "bleiben"} ${pieces(reste)} zu zahlen.` : ""}`; }
+export function laisserFaire(s) { const { choses, equipe, reste } = C.laisse(s); return `Die Bewohner machen lassen: kostenlos. ${equipe > 1 ? `In deiner nächsten aktiven Woche beheben sie ${LETTRES[equipe].toLowerCase().replace("schäden", "Schäden")}.` : choses > 1 ? "Sie schaffen eine Reparatur für jede aktive Woche." : "In deiner nächsten aktiven Woche ist es fertig."}${reste ? ` Vor dem nächsten Ausbau ${reste === 1 ? "bleibt" : "bleiben"} ${pieces(reste)} zu zahlen.` : ""}`; }
 export const signerPacte = () => `Den Pakt schließen: Dein Wall ist ${C.MALUS.pacte.jours / 7} Wochen lang ein Level schwächer. Dafür gibt es eine seltene Seite, wenn eine Welle kommt.`;
 export const malus = (s) => (s.malus ? `Der Pakt gilt bis zum ${date(s.malus.fin)}. Ein Level weniger für den Wall, dann eine seltene Seite. Du kannst ihn brechen, ohne die Seite.` : null);
 export const RENSEIGNEMENT = "Ein Hinweis: der Weg der nächsten Welle. Laternen warten dort schon auf sie.";

@@ -12,15 +12,15 @@ Cette simulation compte des nouveautés. **Elle ne mesure pas le plaisir.**
 
 | Personne | Village complet | Plus longue attente sans poser une étape | Vagues en un an | Qui abîment | Choix ouverts, au moins |
 |---|---|---|---|---|---|
-| Occasionnel, 1 séance | pas en deux ans | 14 jours | 49 | 26 en deux ans | 2 |
-| Régulier, 3 séances | semaine 77 | 11 jours | 51 | 24 en deux ans | 2 |
-| Très actif, 5 ou 6 séances | semaine 62 | 7 jours | 52 | 16 en deux ans | 2 |
-| Irrégulier, 0 à 4 séances | pas en deux ans | 24 jours | 37 | 19 en deux ans | 2 |
-| Interruption de 8 semaines | semaine 83 | 7 jours | 43 | 22 en deux ans | 2 |
-| Constructeur, 3 séances | semaine 70 | 7 jours | 51 | 23 en deux ans | 2 |
-| Personnalisation, 3 séances | pas en deux ans | ne bâtit que le début | 51 | 30 en deux ans | 2 |
-| Blessure de 6 semaines, avec le bouton | semaine 80 | 45 jours | 44 | 19 en deux ans | 2 |
-| Tricheur : l'arrêt avant chaque vague | pas en deux ans | 105 jours | 9 | 4 en deux ans | 2 |
+| Occasionnel, 1 séance | pas en deux ans | 14 jours | 49 | 28 en deux ans | 2 |
+| Régulier, 3 séances | semaine 75 | 7 jours | 51 | 26 en deux ans | 2 |
+| Très actif, 5 ou 6 séances | semaine 63 | 7 jours | 52 | 23 en deux ans | 2 |
+| Irrégulier, 0 à 4 séances | pas en deux ans | 26 jours | 37 | 18 en deux ans | 2 |
+| Interruption de 8 semaines | semaine 84 | 7 jours | 43 | 25 en deux ans | 2 |
+| Constructeur, 3 séances | semaine 70 | 7 jours | 51 | 24 en deux ans | 2 |
+| Personnalisation, 3 séances | pas en deux ans | ne bâtit que le début | 51 | 28 en deux ans | 2 |
+| Blessure de 6 semaines, avec le bouton | semaine 79 | 45 jours | 44 | 23 en deux ans | 2 |
+| Tricheur : l'arrêt avant chaque vague | pas en deux ans | 105 jours | 9 | 3 en deux ans | 2 |
 
 ## Habitants arrivés, sur 16
 
@@ -55,8 +55,8 @@ Cette simulation compte des nouveautés. **Elle ne mesure pas le plaisir.**
 |  | 7 jours | 30 jours | 3 mois | 6 mois | 1 an | 2 ans |
 |---|---|---|---|---|---|---|
 | Occasionnel, 1 séance | 1 | 4 | 7 | 12 | 19 | 25 |
-| Régulier, 3 séances | 3 | 6 | 10 | 15 | 23 | 27 |
-| Très actif, 5 ou 6 séances | 3 | 7 | 11 | 17 | 25 | 27 |
+| Régulier, 3 séances | 3 | 6 | 10 | 15 | 22 | 27 |
+| Très actif, 5 ou 6 séances | 3 | 7 | 11 | 17 | 24 | 27 |
 | Irrégulier, 0 à 4 séances | 0 | 5 | 8 | 12 | 18 | 26 |
 | Interruption de 8 semaines | 3 | 6 | 10 | 13 | 21 | 27 |
 | Constructeur, 3 séances | 3 | 6 | 10 | 16 | 24 | 27 |
@@ -96,23 +96,23 @@ Cette simulation compte des nouveautés. **Elle ne mesure pas le plaisir.**
 
 |  | 7 jours | 30 jours | 3 mois | 6 mois | 1 an | 2 ans |
 |---|---|---|---|---|---|---|
-| Occasionnel, 1 séance | 100 % | 100 % | 71 % | 55 % | 59 % | 65 % |
-| Régulier, 3 séances | 100 % | 100 % | 55 % | 60 % | 58 % | 45 % |
-| Très actif, 5 ou 6 séances | 100 % | 100 % | 62 % | 58 % | 58 % | 43 % |
-| Irrégulier, 0 à 4 séances | 100 % | 93 % | 71 % | 58 % | 65 % | 61 % |
-| Interruption de 8 semaines | 100 % | 100 % | 55 % | 57 % | 50 % | 48 % |
-| Constructeur, 3 séances | 100 % | 100 % | 55 % | 58 % | 58 % | 46 % |
-| Personnalisation, 3 séances | 100 % | 100 % | 49 % | 47 % | 46 % | 37 % |
-| Blessure de 6 semaines, avec le bouton | 100 % | 100 % | 55 % | 51 % | 58 % | 46 % |
-| Tricheur : l'arrêt avant chaque vague | 100 % | 95 % | 45 % | 36 % | 33 % | 28 % |
+| Occasionnel, 1 séance | 100 % | 100 % | 71 % | 55 % | 59 % | 69 % |
+| Régulier, 3 séances | 100 % | 100 % | 55 % | 62 % | 56 % | 45 % |
+| Très actif, 5 ou 6 séances | 100 % | 100 % | 60 % | 57 % | 58 % | 44 % |
+| Irrégulier, 0 à 4 séances | 100 % | 93 % | 71 % | 56 % | 67 % | 61 % |
+| Interruption de 8 semaines | 100 % | 100 % | 55 % | 59 % | 48 % | 47 % |
+| Constructeur, 3 séances | 100 % | 100 % | 55 % | 60 % | 57 % | 45 % |
+| Personnalisation, 3 séances | 100 % | 100 % | 49 % | 47 % | 44 % | 37 % |
+| Blessure de 6 semaines, avec le bouton | 100 % | 100 % | 55 % | 53 % | 59 % | 46 % |
+| Tricheur : l'arrêt avant chaque vague | 100 % | 95 % | 45 % | 36 % | 33 % | 29 % |
 
 ## Le plus long moment sans rien de neuf, en jours
 
 |  | 7 jours | 30 jours | 3 mois | 6 mois | 1 an | 2 ans |
 |---|---|---|---|---|---|---|
-| Occasionnel, 1 séance | 2 | 5 | 7 | 7 | 7 | 9 |
+| Occasionnel, 1 séance | 2 | 5 | 7 | 7 | 7 | 7 |
 | Régulier, 3 séances | 1 | 2 | 5 | 5 | 5 | 6 |
-| Très actif, 5 ou 6 séances | 1 | 1 | 5 | 5 | 5 | 6 |
+| Très actif, 5 ou 6 séances | 1 | 1 | 4 | 5 | 5 | 6 |
 | Irrégulier, 0 à 4 séances | 2 | 4 | 5 | 5 | 6 | 7 |
 | Interruption de 8 semaines | 1 | 2 | 5 | 5 | 5 | 6 |
 | Constructeur, 3 séances | 1 | 2 | 5 | 5 | 5 | 6 |
@@ -126,7 +126,7 @@ Cette simulation compte des nouveautés. **Elle ne mesure pas le plaisir.**
 |---|---|---|---|---|---|---|
 | Occasionnel, 1 séance | 5 | 7 | 7 | 7 | 7 | 12 |
 | Régulier, 3 séances | 3 | 7 | 5 | 7 | 7 | 10 |
-| Très actif, 5 ou 6 séances | 4 | 6 | 5 | 7 | 7 | 9 |
+| Très actif, 5 ou 6 séances | 4 | 6 | 6 | 7 | 7 | 9 |
 | Irrégulier, 0 à 4 séances | 7 | 4 | 7 | 10 | 10 | 10 |
 | Interruption de 8 semaines | 3 | 7 | 5 | 7 | 7 | 10 |
 | Constructeur, 3 séances | 3 | 7 | 7 | 7 | 7 | 10 |
@@ -138,7 +138,7 @@ Cette simulation compte des nouveautés. **Elle ne mesure pas le plaisir.**
 
 |  | 7 jours | 30 jours | 3 mois | 6 mois | 1 an | 2 ans |
 |---|---|---|---|---|---|---|
-| Occasionnel, 1 séance | 0 | 0 | 0 | 0 | 0 | 3 |
+| Occasionnel, 1 séance | 0 | 0 | 0 | 0 | 0 | 2 |
 | Régulier, 3 séances | 0 | 0 | 0 | 0 | 0 | 0 |
 | Très actif, 5 ou 6 séances | 0 | 0 | 0 | 0 | 0 | 0 |
 | Irrégulier, 0 à 4 séances | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -153,13 +153,13 @@ Cette simulation compte des nouveautés. **Elle ne mesure pas le plaisir.**
 |  | 7 jours | 30 jours | 3 mois | 6 mois | 1 an | 2 ans |
 |---|---|---|---|---|---|---|
 | Occasionnel, 1 séance | 3,5 | 3,3 | 4,1 | 5,1 | 4,3 | 4,1 |
-| Régulier, 3 séances | 1,8 | 2,3 | 2,3 | 2,2 | 2,3 | 2,0 |
+| Régulier, 3 séances | 1,8 | 2,3 | 2,3 | 2,1 | 2,3 | 2,0 |
 | Très actif, 5 ou 6 séances | 1,2 | 1,4 | 1,3 | 1,4 | 1,4 | 1,3 |
 | Irrégulier, 0 à 4 séances | 7,0 | 2,1 | 2,4 | 3,3 | 2,7 | 2,8 |
-| Interruption de 8 semaines | 1,8 | 2,3 | 2,3 | 2,4 | 2,2 | 2,0 |
+| Interruption de 8 semaines | 1,8 | 2,3 | 2,3 | 2,3 | 2,2 | 2,0 |
 | Constructeur, 3 séances | 1,8 | 2,3 | 2,3 | 2,1 | 2,3 | 2,0 |
 | Personnalisation, 3 séances | 1,8 | 2,3 | 2,3 | 1,9 | 2,2 | 2,0 |
-| Blessure de 6 semaines, avec le bouton | 1,8 | 2,3 | 2,3 | 3,4 | 2,2 | 2,0 |
+| Blessure de 6 semaines, avec le bouton | 1,8 | 2,3 | 2,3 | 3,3 | 2,2 | 2,0 |
 | Tricheur : l'arrêt avant chaque vague | 1,8 | 3,8 | 4,1 | 5,7 | 11,4 | 10,4 |
 
 ## Le plus long délai entre deux récompenses, en jours
@@ -180,29 +180,29 @@ Cette simulation compte des nouveautés. **Elle ne mesure pas le plaisir.**
 
 |  | 7 jours | 30 jours | 3 mois | 6 mois | 1 an | 2 ans |
 |---|---|---|---|---|---|---|
-| Occasionnel, 1 séance | 315 | 687 | 752 | 488 | 72 | 67 |
-| Régulier, 3 séances | 280 | 27 | 76 | 99 | 52 | 918 |
-| Très actif, 5 ou 6 séances | 172 | 9 | 58 | 79 | 94 | 1 728 |
-| Irrégulier, 0 à 4 séances | 200 | 52 | 54 | 56 | 112 | 79 |
-| Interruption de 8 semaines | 280 | 27 | 76 | 41 | 10 | 30 |
-| Constructeur, 3 séances | 280 | 27 | 16 | 60 | 42 | 636 |
-| Personnalisation, 3 séances | 280 | 87 | 1 751 | 293 | 146 | 11 620 |
-| Blessure de 6 semaines, avec le bouton | 280 | 27 | 76 | 41 | 72 | 505 |
-| Tricheur : l'arrêt avant chaque vague | 280 | 227 | 57 | 142 | 64 | 63 |
+| Occasionnel, 1 séance | 315 | 687 | 752 | 552 | 48 | 80 |
+| Régulier, 3 séances | 280 | 27 | 51 | 99 | 97 | 172 |
+| Très actif, 5 ou 6 séances | 172 | 9 | 43 | 77 | 98 | 2 112 |
+| Irrégulier, 0 à 4 séances | 200 | 52 | 54 | 26 | 25 | 67 |
+| Interruption de 8 semaines | 280 | 27 | 51 | 77 | 60 | 0 |
+| Constructeur, 3 séances | 280 | 27 | 81 | 31 | 109 | 998 |
+| Personnalisation, 3 séances | 280 | 87 | 1 726 | 199 | 1 083 | 10 460 |
+| Blessure de 6 semaines, avec le bouton | 280 | 27 | 51 | 77 | 90 | 40 |
+| Tricheur : l'arrêt avant chaque vague | 280 | 227 | 57 | 142 | 39 | 48 |
 
 ## Pièges et réparations, part des gains depuis le début
 
 |  | 7 jours | 30 jours | 3 mois | 6 mois | 1 an | 2 ans |
 |---|---|---|---|---|---|---|
-| Occasionnel, 1 séance | 0 % | 0 % | 4 % | 10 % | 13 % | 18 % |
-| Régulier, 3 séances | 0 % | 0 % | 6 % | 6 % | 9 % | 12 % |
-| Très actif, 5 ou 6 séances | 0 % | 3 % | 8 % | 8 % | 9 % | 11 % |
-| Irrégulier, 0 à 4 séances | 0 % | 0 % | 3 % | 5 % | 7 % | 8 % |
-| Interruption de 8 semaines | 0 % | 0 % | 6 % | 4 % | 7 % | 11 % |
-| Constructeur, 3 séances | 0 % | 0 % | 6 % | 7 % | 10 % | 13 % |
-| Personnalisation, 3 séances | 0 % | 0 % | 5 % | 7 % | 10 % | 13 % |
-| Blessure de 6 semaines, avec le bouton | 0 % | 0 % | 6 % | 4 % | 8 % | 12 % |
-| Tricheur : l'arrêt avant chaque vague | 0 % | 0 % | 4 % | 3 % | 6 % | 8 % |
+| Occasionnel, 1 séance | 0 % | 0 % | 4 % | 9 % | 10 % | 14 % |
+| Régulier, 3 séances | 0 % | 0 % | 8 % | 9 % | 11 % | 12 % |
+| Très actif, 5 ou 6 séances | 0 % | 3 % | 8 % | 8 % | 9 % | 10 % |
+| Irrégulier, 0 à 4 séances | 0 % | 0 % | 3 % | 4 % | 7 % | 8 % |
+| Interruption de 8 semaines | 0 % | 0 % | 8 % | 7 % | 10 % | 12 % |
+| Constructeur, 3 séances | 0 % | 0 % | 5 % | 7 % | 9 % | 12 % |
+| Personnalisation, 3 séances | 0 % | 0 % | 6 % | 8 % | 13 % | 17 % |
+| Blessure de 6 semaines, avec le bouton | 0 % | 0 % | 8 % | 7 % | 9 % | 10 % |
+| Tricheur : l'arrêt avant chaque vague | 0 % | 0 % | 4 % | 3 % | 7 % | 10 % |
 
 ## Le régulier, jour par jour : ce qui arrive de grand
 
@@ -220,25 +220,27 @@ Cette simulation compte des nouveautés. **Elle ne mesure pas le plaisir.**
 | 43 | forge 1 |
 | 64 | remparts 2 |
 | 71 | arrivée : odile |
-| 80 | renard 2 |
+| 82 | renard 2 |
 | 99 | arrivée : solene |
-| 103 | ecurie 2 |
-| 106 | infirmerie 1 |
-| 127 | arrivée : cyprien, infirmerie 2 |
-| 162 | arrivée : sacha, tour 3 |
-| 166 | marche 1 |
-| 185 | marche 2 |
+| 106 | ecurie 2, infirmerie 1 |
+| 127 | arrivée : cyprien |
+| 129 | infirmerie 2 |
+| 162 | arrivée : sacha |
+| 166 | tour 3 |
+| 173 | marche 1 |
+| 194 | marche 2 |
 | 197 | arrivée : basile |
-| 213 | forge 2 |
-| 222 | four 1 |
-| 232 | arrivée : gil, moulin 1 |
+| 204 | four 1 |
+| 215 | moulin 1 |
+| 232 | arrivée : gil |
+| 239 | forge 2 |
 | 267 | arrivée : maia |
-| 274 | renard 3 |
-| 285 | scene 1 |
+| 281 | renard 3 |
+| 292 | scene 1 |
 | 302 | arrivée : anselme |
-| 330 | remparts 3 |
-| 365 | auberge 3 |
-| 407 | infirmerie 3 |
-| 437 | marche 3 |
-| 474 | ecurie 3 |
-| 523 | forge 3 |
+| 337 | remparts 3 |
+| 376 | auberge 3 |
+| 414 | infirmerie 3 |
+| 442 | marche 3 |
+| 484 | ecurie 3 |
+| 514 | forge 3 |
