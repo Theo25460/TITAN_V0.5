@@ -3,6 +3,11 @@
 Français, anglais, allemand. Fichier écrit par `node tools/grand-jeu/phrases/lecture.mjs`.
 Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire relire par des personnes dont c’est la langue maternelle.**
 
+**À la réunion avec `claude/vrai-jeu`** (référence des phrases du jeu : `83a967bea`) :
+
+- `tools/village/langues-jeu.mjs` est à suivre : `abri` veut maintenant dire « Sort du refuge. », `defense` a disparu, `sonne`, `rallume`, `guet`, `fleurs` et `dalles` sont nouveaux. Les textes sont dans `langues/village/en/jeu.mjs` et `langues/village/de/jeu.mjs`.
+- Relancer `node --test tests/grand-jeu-village-langues.test.mjs` : dès que `village/jeu/textes.mjs` contient `VAGUE`, il compare aussi la vague et les réparations avec leur français. Avant, cette comparaison est faite à la main.
+
 ## Les chantiers, les vagues, le repos, les réparations
 
 - Tu as bougé : 2 étapes à poser.
