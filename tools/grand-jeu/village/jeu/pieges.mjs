@@ -4,7 +4,7 @@ const P = Math.PI, FER = [0.30, 0.30, 0.33], NOIR = [0.36, 0.30, 0.25], VERRE = 
 // x, z, de quel côté penche le bras ; H : la hauteur de la flamme, à portée de main
 export const LANTERNES = [[1.75, 12.6, P], [-1.9, 20.4, 0], [-5.4, 5.6, 0], [5.2, 8.6, 0]], H = 1.86, BRAS = 0.34;
 // où est chaque piège, et où se tiennent les ombres qu'il arrête (autour de son milieu)
-export const PIEGES = { clochettes: { x: -2.6, z: 22.8, l: 2.15, ou: [[0.1, 0.9], [-1.2, 1.1], [1.3, 1.0]] }, lanternes: { x: -2.7, z: 17.0, l: 2.5, h: 2.42, ou: [[-0.5, 0.9], [0.9, 1.0], [-1.8, 1.2], [0.2, 2.1]] }, braises: { x: -0.1, z: 13.6, ou: [[-1.1, 0.7], [0.9, 0.9], [-0.1, 1.5], [-1.5, -0.6]] } };
+export const PIEGES = { clochettes: { x: -2.6, z: 22.8, l: 2.15, ou: [[0.1, 0.9], [-1.6, 1.1], [1.7, 1.0], [-0.8, 2.7], [1.0, 2.6]] }, lanternes: { x: -2.7, z: 17.0, l: 2.5, h: 2.42, ou: [[-0.6, 0.9], [1.1, 1.0], [-2.3, 1.2], [0.2, 2.6], [-1.6, 2.8]] }, braises: { x: -0.1, z: 13.6, ou: [[-1.3, 0.7], [1.2, 0.9], [-0.1, 2.0], [-1.7, -1.0], [1.7, -0.8]] } };
 const PEND = [-0.80, -0.48, -0.16, 0.16, 0.48, 0.80], creux = (u, l, c) => -c * (1 - u * u);
 export function piecesPieges(f, n) {
   const A = {}, boite = (c, k = 1) => { const [x, y, z] = c; f.tour([[0.070 * k, 0.135], [0.036 * k, 0.185], [0.01, 0.19]], NOIR, { n: 8, c, lisse: false }).tour([[0.046 * k, -0.095], [0.046 * k, 0.130]], VERRE, { n: 8, c }).tour([[0.01, -0.125], [0.068 * k, -0.123], [0.064 * k, -0.095], [0.01, -0.095]], NOIR, { n: 8, c, lisse: false }); for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) f.barre([x + a * 0.037 * k, y - 0.10, z + b * 0.037 * k], [x + a * 0.037 * k, y + 0.14, z + b * 0.037 * k], 0.010, 0.010, NOIR, { mat: "uni", bout: NOIR }); };

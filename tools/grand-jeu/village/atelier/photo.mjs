@@ -9,6 +9,8 @@ export async function ouvrir(page, { l = 390, h = 844, dpr = 1.5, tactile = true
   const s = await servir(), n = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] }), c = await n.newContext({ viewport: { width: l, height: h }, deviceScaleFactor: dpr, hasTouch: tactile, isMobile: tactile });
   await c.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort("internetdisconnected"));
   const p = await c.newPage(); p.on("console", (m) => { const t = m.text(); if (!/GPU stall|GroupMarker/.test(t)) console.log("·", t.slice(0, 1800)); }); p.on("pageerror", (e) => { erreurs.push(String(e)); console.log("ERREUR", String(e.stack || e).slice(0, 1200)); }); p.on("response", (r) => { if (r.status() >= 400) console.log(r.status(), r.url()); });
+  // LENT=10 : sur une machine sans carte graphique, on ne dessine qu'une image sur dix ; le jeu, lui, avance à chaque pas. Rien de ce qui est contrôlé ne change
+  if (+process.env.LENT) await p.addInitScript((k) => { let J; Object.defineProperty(window, "J", { configurable: true, get: () => J, set(v) { J = v; const m = v.m, d = m.dessiner.bind(m); let i = 0; m.dessiner = (...a) => (i++ % k ? undefined : d(...a)); } }); }, +process.env.LENT);
   await p.goto(`http://127.0.0.1:${s.port}/${page}`); return { p, c, n, fin: async () => { await n.close(); s.fin(); } };
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

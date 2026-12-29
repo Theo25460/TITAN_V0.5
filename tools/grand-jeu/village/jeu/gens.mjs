@@ -24,7 +24,7 @@ export class Habitants {
     const L_ = outil === "soi" && PORTE[h.nom][geste]; if (L_) for (const [n, k] of L_) h.tenus.push(this.outils.prendre(n, k && h.noeud(k))); else if (outil && outil !== "soi") h.tenus.push(this.outils.prendre(outil));
   }
   avance(dt) {
-    const c = this.m.camera; for (const h of this.tous) { V.set(h.x, h.y, h.z); h.loinDe = c.position.distanceTo(V) + (this.dedans(h) ? 0 : 50) - (h.plein ? 0.8 : 0); } this.rang = [...this.tous].sort((a, b) => a.loinDe - b.loinDe); this.rang.forEach((h, i) => (h.plein = i < PLEINS - (c.position.y > 16 ? 1 : 0) && h.loinDe < PRES));
+    const c = this.m.camera; for (const h of this.tous) { V.set(h.x, h.y, h.z); h.loinDe = c.position.distanceTo(V) + (this.dedans(h) ? 0 : 50) - (h.plein ? 0.8 : 0); } this.rang = [...this.tous].sort((a, b) => a.loinDe - b.loinDe); this.rang.forEach((h, i) => (h.plein = i < (this.m.peu ? 1 : PLEINS - (c.position.y > 16 ? 1 : 0)) && h.loinDe < PRES));
     for (const h of this.tous) {
       h.racine.position.set(h.x, h.y, h.z); h.racine.rotation.y = h.cap; const vu = h.vu = this.dedans(h), t0 = h.tg; if (h.geste) h.tg += (dt * h.tv) / this.duree(h, h.geste); const maj = vu || !h.lods[0].pose; if (h.membres && maj) rendre(h.membres);
       for (const l of h.lods) { if (maj) { if (h.membres && l.act) l.act.time = (t0 % 1) * l.act.getClip().duration; l.mx.update(dt); l.pose = true; } for (const o of l.pres) o.visible = h.plein && vu; }
