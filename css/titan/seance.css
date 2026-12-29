@@ -120,7 +120,7 @@ label.puce:focus-within { outline: 3px solid var(--espace); outline-offset: 2px;
   #seance > .nouvelle-page:has(> .grille4) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); gap: 16px 40px; max-width: none; align-items: start; }
   #seance > .nouvelle-page:has(> .grille4) > * { grid-column: 1; margin-block: 0; }
   #seance > .nouvelle-page:has(> .grille4) > .titre-refaire { grid-column: 2; grid-row: 1; }
-  #seance > .nouvelle-page:has(> .grille4) > .refaire { grid-column: 2; grid-row: 2 / span 8; grid-auto-flow: row; gap: 12px; margin-inline: 0; padding: 0; overflow: visible; }
+  #seance > .nouvelle-page:has(> .grille4) > .refaire { grid-column: 2; grid-row: 1 / span 8; margin-block-start: 40px; grid-auto-flow: row; gap: 12px; margin-inline: 0; padding: 0; overflow: visible; }
   #seance > .nouvelle-page:not(:has(> .refaire)):has(> .grille4) { grid-template-columns: minmax(0, 1fr); }
   .titan #seance > .nouvelle-page > .refaire a { grid-template-columns: 40px minmax(0, 1fr); align-content: center; align-items: center; min-height: 96px; }
   #seance > .nouvelle-page > .grille4 { grid-template-columns: repeat(auto-fill, minmax(max(calc((100% - 36.5px) / 4), 8.4rem), 1fr)); gap: 12px; }

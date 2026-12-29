@@ -160,6 +160,8 @@ button.coq-retour { cursor: pointer; }
   .coq-portrait { display: none; }
 }
 .coq-portrait { order: 1; }
+/* Sur les Notifications, la cloche mènerait à la page déjà ouverte. */
+@media (max-width: 699.98px) { .coq-cloche[aria-current="page"] { display: none; } }
 @media (min-width: 1100px) { .coq-roue { display: none; } }
 /* Sur les cinq écrans de la barre, le portrait ouvre la ligne du titre, à gauche ; la cloche la ferme. Un écran ouvert depuis un autre a sa
    flèche à cette place : le portrait reste alors près de la cloche. */

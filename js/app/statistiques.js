@@ -121,7 +121,8 @@
     if (!mesure) {
       V.entete(page, null);
       const outils = page.querySelector("[data-outils]");
-      if (outils) outils.innerHTML = UI.boutonIcone({ icone: "share", nom: T("partager"), attrs: { "data-partager": true, "aria-haspopup": "dialog" } });
+      // Sans séance, il n'y a rien à partager.
+      if (outils) outils.innerHTML = R.sports(logs()).length ? UI.boutonIcone({ icone: "share", nom: T("partager"), attrs: { "data-partager": true, "aria-haspopup": "dialog" } }) : "";
       return;
     }
     if (mesure === "laboratoire") return V.entete(page, { vue: "laboratoire", titre: T("mesure.laboratoire"), retour: "/stats" });

@@ -138,7 +138,7 @@ test("Partager : une image, une carte ou ses amis, toujours avec la marque affic
     await partir("carte");
     await page.waitForFunction(() => document.querySelector("dialog[open] .cd-preview img")?.naturalWidth > 0);
     [nom, o] = (await page.evaluate(() => window.envois))[1];
-    assert.equal(nom, "TitanCard"); assert.equal(plat(o.value), "15,8 km"); assert.equal(o.rec.previous.value, 14.2); assert.equal(plat(o.detail), "avant : 14,2 km");
+    assert.equal(nom, "TitanCard"); assert.equal(plat(o.value), "15,8 km"); assert.equal(o.rec.previous.value, 14.2); assert.equal(plat(o.detail), "Ancien record : 14,2 km");
     assert.ok((await page.evaluate(() => window.sommets)).includes(1350), "le sommet est sur la carte");
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille"));

@@ -119,7 +119,7 @@ test("ACC-01 : rien de prévu, « Refaire » reprend la séance habituelle avec 
   const { page, context, erreurs } = await ouvrir({ prevue: null });
   try {
     const bloc = partie(page, "aujourdhui");
-    assert.match(plat(await bloc.innerText()), /Comme .+ : .+ Refaire 10 min$/);
+    assert.match(plat(await bloc.innerText()), /Comme .+ : .+ Refaire Juste 10 min$/);
     const source = await bloc.locator("[data-refaire]").getAttribute("data-refaire");
     assert.ok(await page.evaluate((id) => window.state.history.find((l) => [l.id, l.client_event_id].includes(id))?.details?.bio?.rpe, source), "la séance reprise avait un ressenti");
     await bloc.getByRole("link", { name: "Refaire" }).tap();
@@ -135,7 +135,7 @@ test("ACC-01 : rien de prévu et peu de temps, « 10 min » démarre le même sp
   const { page, context, erreurs } = await ouvrir({ prevue: null });
   try {
     const bloc = partie(page, "aujourdhui"), sport = await bloc.locator("[data-demarrer]").getAttribute("data-demarrer");
-    await bloc.getByRole("link", { name: /^10 minutes, / }).tap();
+    await bloc.getByRole("link", { name: /^Juste 10 minutes, / }).tap();
     await page.locator("[data-ecran-direct]").waitFor();
     const direct = await page.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => /live|direct/i.test(k))));
     assert.ok(direct.includes(sport), `la séance en cours est celle de ${sport}`);
@@ -229,10 +229,10 @@ test("Première visite : une phrase, un bouton, aucun chiffre ; rien ne se dit a
   } finally { await context.close(); }
 });
 
-test("ACC-09 : une séance, « Ton premier sommet », un écran, aucun chiffre répété, la suite proposée", async () => {
+test("ACC-09 : une séance, « Ta première semaine », un écran, aucun chiffre répété, la suite proposée", async () => {
   const { page, context, erreurs } = await ouvrir({ prevue: null, faite: true, preparer: d => { const l = d.history.find(x => x.sport === "running"), at = new Date().toISOString(); d.history = [{ ...l, id: "u", client_event_id: "u", performed_at: at, created_at: at, date: at }]; } });
   try {
-    assert.match(await texte(page), /Ton premier sommet/);
+    assert.match(await texte(page), /Ta première semaine/);
     assert.equal(await page.locator("[data-suite]").getAttribute("href"), "/prevoir");
     // La séance racontée prend l'écran (F39) : elle et la suite proposée se voient sans défiler, l'objectif suit juste dessous.
     assert.ok(await page.evaluate(() => document.querySelector("[data-suite]").getBoundingClientRect().bottom <= document.querySelector(".asc-bar, .asc-tabbar, nav.bas, .asc-tab").getBoundingClientRect().top), "la séance et la suite, sans défiler");

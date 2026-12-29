@@ -69,7 +69,7 @@
       const j = F().relativeDay(root.TitanTraining.at(r.log)), jour = /^\d/.test(j) ? T("le", { jour: j }) : j, id = K().idOf(r.log), court = V().liens({ sport: r.log.sport, minutes: COURT }).demarrer;
       return bloc(r.log.sport, SP().label(r.log.sport), T("comme", { jour, mesures: N().resume(r.log) }), [{ libelle: texte("nouvelle.refaire"), seance: true, href: `/training?sport=${encodeURIComponent(r.log.sport)}`, attrs: { "data-refaire": id } },
         // Peu de temps : le même sport, dix minutes pour but.
-        { libelle: F().duration(COURT), genre: "second", href: court.href, attrs: { ...court.attrs, "aria-label": T("courtNom", { sport: SP().label(r.log.sport).toLocaleLowerCase("fr-FR") }) } }]);
+        { libelle: T("courtBouton", { duree: F().duration(COURT) }), genre: "second", href: court.href, attrs: { ...court.attrs, "aria-label": T("courtNom", { sport: SP().label(r.log.sport).toLocaleLowerCase("fr-FR") }) } }]);
     }
     // Prévue, par la personne ou par son coach, ou une reprise courte : la même séance se démarre ou se note.
     const p = r.etat === "retour" ? { sport: r.sport, minutes: r.minutes, km: null, note: "" } : r.etat === "coach" ? { sport: r.seance.sport, minutes: null, km: null, note: r.seance.titre } : r.prevue, nom = SP().label(p.sport), mesure = V().mesure(p);
@@ -96,9 +96,10 @@
   function aventureHtml(a, large = false) {
     if (!a) return "";
     const { monde, mission: m } = a;
-    const titre = m.titre || monde.name, detail = m.phrase ? texte(`aventure.mission.${m.phrase}`, m.valeurs) : m.etat === "preparation" ? texte("aventure.mission.depart") : m.etat === "fini" ? texte("aventure.suivant.fini") : m.etat === "choix" ? texte("aventure.suivant.question") : "";
+    // Le nom d'une étape ne dit rien à qui ne la connaît pas : la rangée dit « L'aventure », puis ce qu'il reste à faire.
+    const titre = texte("aventure.titre"), detail = m.phrase ? texte(`aventure.mission.${m.phrase}`, m.valeurs) : m.etat === "preparation" ? texte("aventure.mission.depart") : m.etat === "fini" ? texte("aventure.suivant.fini") : m.etat === "choix" ? texte("aventure.suivant.question") : "";
     if (m.etat === "ferme") return "";
-    return UI.rangee({ visuel: `<span class="sp">${UI.icone("aventure")}</span>`, titre, detail: large && m.phrase !== "effort" ? "" : detail, href: "/adventure", attrs: { "data-aventure": monde.id, "data-balise": m.chapitre || null } });
+    return UI.rangee({ visuel: `<span class="sp">${UI.icone("aventure")}</span>`, titre, detail, href: "/adventure", attrs: { "data-aventure": monde.id, "data-balise": m.chapitre || null } });
   }
 
   /* Atlas ouvert (N6) : l'ancienne mission ne s'écrit plus. L'Accueil lit seulement ce que l'écran de l'Atlas a déjà gardé sur cet appareil. */

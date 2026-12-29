@@ -25,7 +25,7 @@ export function beaconWords({ world, number }: Beacon) {
   if (!w || !local || !c) return null;
   return {
     image: worldImages[w.image], world: c.boss ? t("entry.beacon.worldDone", { name: local.name }) : local.name, title: t("entry.result.lit", { number }),
-    story: [c.boss ? local.ending : c.story, next ? t("entry.beacon.next", { name: next.name }) : ""].filter(Boolean).join(" "), badge: t("entry.beacon.badge", { name: c.title }),
+    story: [c.boss ? local.ending : "", next ? t("entry.beacon.next", { name: next.name }) : ""].filter(Boolean).join(" "), badge: t("entry.beacon.badge", { name: c.title }),
   };
 }
 

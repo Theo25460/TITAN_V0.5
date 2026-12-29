@@ -62,8 +62,8 @@ test("the ninth beacon ends its world; the others name the next one; every beaco
     }
   }
   setLocaleForTests("fr");
-  expect(beaconWords({ world: "marees", number: 4 })!.story).toMatch(/Prochaine balise\s: /);
+  expect(beaconWords({ world: "marees", number: 4 })!.story).toMatch(/te rapproche de la prochaine\s: /);
   expect(beaconWords({ world: "marees", number: 9 })!.world).toMatch(/monde terminé$/);
-  expect(beaconWords({ world: "marees", number: 9 })!.story).not.toMatch(/Prochaine balise/);
+  expect(beaconWords({ world: "marees", number: 9 })!.story).not.toMatch(/la prochaine/);
   expect(beaconWords({ world: "nowhere", number: 1 })).toBeNull();
 });
