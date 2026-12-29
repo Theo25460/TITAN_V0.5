@@ -6,7 +6,7 @@ import { etapesEnMain, ouvert, prochain } from "../progression/partie.mjs";
 import { prixEtape } from "../progression/regles.mjs";
 import { verse } from "../partage/partie.mjs";
 import { TEMPS } from "./regles.mjs";
-import { enLettres, grand } from "./mots.mjs";
+import { langue as parler } from "./langues/index.mjs";
 
 const ETAPES_MAX = 5; // cinq jours comptés par semaine, comme dans les règles
 const quart = (xs, p) => { const s = [...xs].sort((a, b) => a - b), i = (s.length - 1) * p, b = Math.floor(i); return s[b] + (s[Math.min(b + 1, s.length - 1)] - s[b]) * (i - b); };
@@ -39,10 +39,9 @@ export function semainesPour(etat, id, seances) {
   return Number.isFinite(max) && max <= TEMPS.loin ? { min, max } : null;
 }
 /** La phrase à montrer sous un chantier, ou null. */
-export function tempsDeConstruction(etat, id, seances) {
+export function tempsDeConstruction(etat, id, seances, langue) {
   const s = semainesPour(etat, id, seances);
   if (!s) return null;
-  const mois = (n) => Math.max(1, Math.round(n / 4.35)), lettres = (n) => (n === 1 ? "un" : enLettres(n));
-  if (s.max > 8) { const a = mois(s.min), b = mois(s.max); return a === b ? `Environ ${lettres(a)} mois à ton rythme` : `${grand(lettres(a))} à ${lettres(b)} mois à ton rythme`; }
-  return s.min === s.max ? `Environ ${enLettres(s.min)} ${s.min > 1 ? "semaines" : "semaine"} à ton rythme` : `${grand(enLettres(s.min))} à ${enLettres(s.max)} semaines à ton rythme`;
+  const enMois = (n) => Math.max(1, Math.round(n / 4.35));
+  return parler(langue).temps(s.max > 8 ? { a: enMois(s.min), b: enMois(s.max), mois: true } : { a: s.min, b: s.max, mois: false });
 }

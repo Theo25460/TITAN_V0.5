@@ -53,10 +53,16 @@ Une ligne dans `lettres/<habitant>.mjs` : `[nom, situation, ton, chute, texte, {
 ```
 node tools/grand-jeu/memoire/lecture.mjs
 node tools/grand-jeu/memoire/simulation.mjs --ecrire
-node --test tests/grand-jeu-memoire.test.mjs tests/grand-jeu-memoire-temps.test.mjs
+node --test tests/grand-jeu-memoire.test.mjs tests/grand-jeu-memoire-temps.test.mjs tests/grand-jeu-memoire-langues.test.mjs
 ```
 
 ## Les langues
 
-Le site connecté est en français seulement. L'application parle français, anglais britannique et allemand (au tutoiement), en kilomètres partout. `langues/en.mjs` et `langues/de.mjs`
-portent dix lettres d'essai chacune ; aucune fonction ne les lit encore. Même identifiant, mêmes données entre accolades, même personnage : la blague s'adapte, elle ne se traduit pas mot à mot.
+Le site connecté est en français seulement. L'application parle français, anglais britannique et allemand (au tutoiement), en kilomètres partout. Toutes les fonctions qui rendent un texte prennent
+`langue` : `"fr"` (d'office), `"en"` ou `"de"`. Dans l'objet pour `lettreDuJour`, `possibles`, `encoreVraie`, `bilan`, `souvenirs` et `souvenirLong` ; en dernier argument pour `motsDuJour`, `registre` et
+`tempsDeConstruction`. Le nom d'un accès est dans `langue("de").acces.lettre` (`langues/index.mjs`).
+
+- **La langue ne change jamais ce qui est choisi** : ni la lettre, ni le jour, ni l'identifiant, ni les nombres. On garde l'identifiant, on écrit la phrase à l'affichage : changer la langue de l'application relit tout.
+- `langues/fr.mjs`, `langues/en/` et `langues/de/` rendent le même paquet : les nombres et les dates (`mots`), les textes et leur grammaire (`bilan`, `souvenirs`), les lettres, les phrases longues, le registre, le temps, les accès.
+- La blague s'adapte, elle ne se traduit pas mot à mot. Une séance est « a session », « eine Einheit » ; une vague, « a wave of shadows », « eine Schattenwelle » ; le refuge, « the shelter », « der Unterschlupf ».
+- Ajouter ou retirer un texte français demande le même geste dans les deux autres langues, au même rang : `tests/grand-jeu-memoire-langues.test.mjs` le refuse sinon. Une relecture par une personne de langue maternelle reste à faire.

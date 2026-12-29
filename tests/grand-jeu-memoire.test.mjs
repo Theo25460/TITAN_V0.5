@@ -39,7 +39,7 @@ const S = (sport, jour, o = {}) => ({ id: `${sport}-${jour}-${graine++}`, sport,
 /* ---------------------------------------------------------------- pur */
 test("fonctions pures : ni horloge, ni hasard, ni réseau, ni stockage, et l'entrée ne change pas", () => {
   const cli = new Set(["lecture.mjs", "simulation.mjs"]);
-  for (const d of ["", "lettres/"]) for (const f of readdirSync(new URL(d, DOSSIER)).filter((x) => x.endsWith(".mjs"))) {
+  for (const d of ["", "lettres/", "langues/", "langues/en/", "langues/de/"]) for (const f of readdirSync(new URL(d, DOSSIER)).filter((x) => x.endsWith(".mjs"))) {
     const code = readFileSync(new URL(d + f, DOSSIER), "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
     assert.doesNotMatch(code, /Date\.now|new Date\(\)|Math\.random|fetch\(|localStorage|sessionStorage|indexedDB|performance\.|setTimeout|globalThis|window\./, f);
     if (!cli.has(f)) assert.doesNotMatch(code, /process\.|console\.|node:fs/, f);
@@ -535,22 +535,6 @@ test("l'accès : la table de la proposition, et rien de reçu n'est repris à la
   assert.equal(accesPage(l, l[5].jour).oui, false);
   // Le calcul ne connaît pas l'abonnement : la mémoire est la même pour tous.
   for (const f of ["souvenirs.mjs", "chronique.mjs", "journal.mjs", "bilan.mjs", "temps.mjs", "arbre.mjs", "longs.mjs", "choisir.mjs", "registre.mjs"]) assert.doesNotMatch(readFileSync(new URL(f, DOSSIER), "utf8"), /from "\.\/acces\.mjs"/, f);
-});
-
-test("les autres langues : la même lettre, les mêmes données, les mêmes réponses", async () => {
-  for (const langue of ["en", "de"]) {
-    const { default: L } = await import(`../tools/grand-jeu/memoire/langues/${langue}.mjs`);
-    assert.ok(Object.keys(L.lettres).length >= 10);
-    for (const [id, x] of Object.entries(L.lettres)) {
-      const l = LETTRE[id], [texte, choix = {}] = [x].flat(), ou = `${langue} ${id}`, mots = (t) => t.split(/\s+/).length;
-      assert.ok(l, ou);
-      assert.deepEqual(trous(texte).sort(), trous(l.texte).sort(), ou);
-      assert.deepEqual(Object.keys(choix), l.choix.map((c) => c.id), ou);
-      for (const [reponse, souvenir] of Object.values(choix)) assert.ok(reponse.length <= 26 && souvenir.length <= 100, `${ou} : ${souvenir.length}`);
-      assert.ok(mots(texte) <= mots(l.texte) * 1.3 + 4 && mots(texte) >= mots(l.texte) * 0.65, `${ou} : ${mots(texte)} mots contre ${mots(l.texte)}`);
-      assert.doesNotMatch([texte, ...Object.values(choix).flat()].join(" "), /['"–—]|\.\.\./u, ou);
-    }
-  }
 });
 
 test("la page de lecture et les tableaux sont à jour", () => {
