@@ -10,6 +10,7 @@ import { ATLAS_IMAGES } from "../src/core/atlasImages.generated";
 import { AIDES, CAPES } from "../src/data/personnage";
 import { flagsKey } from "../src/data/flags";
 import { setLocaleForTests } from "../src/i18n";
+import { forgetAccountCache } from "../src/lib/storage";
 
 const mock = { hameau: null as object | null, logs: [] as Record<string, unknown>[], complete: true, panne: false, enLigne: true, visiteur: false, reduit: false, recu: true, atlas: false, adventure: { owner: "owner-a", selected_world: null, level: 1, xp: 0, campaigns: [] } as object };
 const mockHaptic = jest.fn(), mockRelire = jest.fn(), mockShare = jest.fn(async (..._: unknown[]) => undefined), mockAd = jest.fn(async (_: { celebrate: boolean }) => false), mockNav = { navigate: jest.fn(), goBack: jest.fn(), replace: jest.fn(), setOptions: jest.fn() };
@@ -42,10 +43,13 @@ const { SafeAreaProvider } = require("react-native-safe-area-context");
 const { ToastProvider } = require("../src/components/Toast");
 const { SessionResultScreen } = require("../src/screens/session/SessionResultScreen");
 const { PersonnageProfil } = require("../src/screens/profile/PersonnageProfil");
-const { RangeePersonnage } = require("../src/screens/home/RangeePersonnage");
+const { RangeeJeu } = require("../src/screens/home/RangeeJeu");
+const { oublierJeuPourLesEssais } = require("../src/data/jeu");
 const { oublierPersonnagePourLesEssais } = require("../src/data/personnage");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
+/** Seul drapeau ouvert ici : la ligne de jeu de l'Accueil est la sienne. */
+const RangeePersonnage = () => <RangeeJeu jour="2026-12-28" />;
 const CLE = "titan.personnage.v1:owner-a";
 const seance = (jours: number, id = `d${jours}`, plus: object = {}) => { const d = new Date(Date.now() - jours * 86400000 - 60000).toISOString(); return { id, client_event_id: id, sport: "running", date: d, created_at: d, val: 8, unit: "km", xp: 100, syncStatus: "confirmed", details: { duration: 44 }, ...plus }; };
 /** `k` jours actifs, un sur deux ; la séance qui vient d'être faite s'appelle « now ». */
@@ -69,7 +73,7 @@ const terminer = async () => { const t = Date.now(); const horloge = jest.spyOn(
 const cache = { includeHiddenElements: true };
 
 beforeEach(async () => {
-  await AsyncStorage.clear(); oublierPersonnagePourLesEssais(); setLocaleForTests("fr"); jest.clearAllMocks();
+  await AsyncStorage.clear(); oublierPersonnagePourLesEssais(); oublierJeuPourLesEssais(); setLocaleForTests("fr"); jest.clearAllMocks();
   Object.assign(mock, { hameau: null, logs: [], complete: true, panne: false, enLigne: true, visiteur: false, reduit: true, recu: true, atlas: false });
 });
 
@@ -237,6 +241,16 @@ test("un ancien joueur reçoit tout d'un coup : l'Accueil ne lui annonce rien de
   expect(texte()).not.toContain("Nouvelle pièce");
   await act(async () => { fireEvent.press(screen.getByTestId("accueil-personnage")); });
   expect(mockNav.navigate).toHaveBeenCalledWith("Profile");
+});
+
+test("compte supprimé pendant que la ligne de l'Accueil est encore là : elle ne réécrit rien, et se tait", async () => {
+  mock.logs = avant(10);
+  await monter(<RangeePersonnage />);
+  expect((await garde()).memoire).toBeTruthy();
+  await act(async () => { await forgetAccountCache("owner-a", { keepQueue: false }); });
+  await act(async () => {});
+  expect(await AsyncStorage.getItem(CLE)).toBeNull();
+  expect(screen.queryByTestId("accueil-personnage")).toBeNull();
 });
 
 test("une pièce pas encore regardée s'annonce à l'Accueil jusqu'à ce que le Profil soit ouvert", async () => {

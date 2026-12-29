@@ -4,7 +4,7 @@
 la fiche montre donc ses écrans à elle. Celles de l'ancien site, qui étaient ici, sont retirées.
 
 Ici reste l'image de présentation, `feature-graphic-1024x500.png` (1024 × 500, RGB sans transparence) : logo, « Ton sport réel. Une progression
-qui dure. », décor de l'aventure (`image/og-titan.jpg`, `image/logo-512.png`, police Archivo). La refaire, réseau coupé :
+qui dure. », les deux sportifs de la page d'accueil (`image/vitrine/aube-1600.webp`, `image/logo-512.png`, police Archivo). La refaire, réseau coupé :
 
 ```
 node tools/build-public.mjs && node tools/play-screenshots.mjs feature-graphic-1024x500.png

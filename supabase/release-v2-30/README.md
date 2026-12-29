@@ -7,7 +7,7 @@ Généré par `node tools/db/build-production-bundle.mjs --bundle v2-30` depuis 
 `node tools/db/v2-canonical.mjs readmes` (ce texte). **Ne pas modifier à la main** : `tests/production-bundle.test.mjs` et
 `tests/v2-migration-map.test.mjs` échouent si un fichier diffère de sa source.
 
-Ordre : v2-01 → v2-02 → v2-03 → v2-04 → v2-05 → v2-06 → v2-07 → v2-08 → v2-09 → v2-09b → v2-09c → v2-10 → v2-11 → v2-12 → v2-13 → v2-14 → v2-15 → v2-16 → v2-17 → v2-18 → v2-19 → v2-20 → v2-21 → v2-22 → v2-23 → v2-24 → v2-25 → v2-26 → v2-27 → v2-28 → **v2-30** → v2-31 → v2-32 → v2-34 → v2-35 → v2-37 → v2-38 → v2-39. Ce paquet suppose : v2-09b (les signalements), v2-27 (les signalements d'une réponse, d'une sortie et d'une inscription suivent la même règle). Les applications marchent avec et sans ce paquet. Aucun drapeau, mais à appliquer avant d'ouvrir `content_report_v1` ou `guild_report_v1`.
+Ordre : v2-01 → v2-02 → v2-03 → v2-04 → v2-05 → v2-06 → v2-07 → v2-08 → v2-09 → v2-09b → v2-09c → v2-10 → v2-11 → v2-12 → v2-13 → v2-14 → v2-15 → v2-16 → v2-17 → v2-18 → v2-19 → v2-20 → v2-21 → v2-22 → v2-23 → v2-24 → v2-25 → v2-26 → v2-27 → v2-28 → **v2-30** → v2-31 → v2-32 → v2-34 → v2-35 → v2-36 → v2-37 → v2-38 → v2-39. Ce paquet suppose : v2-09b (les signalements), v2-27 (les signalements d'une réponse, d'une sortie et d'une inscription suivent la même règle). Les applications marchent avec et sans ce paquet. Aucun drapeau, mais à appliquer avant d'ouvrir `content_report_v1` ou `guild_report_v1`.
 
 | Fichier | Lot | Origine (fichier et paquet du lot) | SHA du lot | Corps |
 |---|---|---|---|---|

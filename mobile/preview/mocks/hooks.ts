@@ -4,6 +4,7 @@ import { Progress } from "../../src/core";
 import { adventure, archived, atelier, goals, logs, profile, social } from "../fixtures";
 import { etape } from "../aventure";
 import { COMMUNE } from "../commune";
+import { CRETE, journalCrete, objectifCrete } from "../crete";
 import { seancesLabo } from "../labo";
 import { LABO } from "../laboServeur";
 import { planning } from "../planning";
@@ -16,7 +17,7 @@ const noop = () => {};
 const q = <T,>(data: T) => ({ data: loading ? undefined : data, isLoading: loading, isRefetching: false, isError: false, error: null, refetch: noop, isSuccess: !loading, isFetchedAfterMount: !loading, isFetching: false });
 const mutation = () => ({ mutate: noop, mutateAsync: async () => ({}), isPending: false, reset: noop });
 
-const list = empty || loading ? [] : LABO ? seancesLabo : logs;
+const list = empty || loading ? [] : CRETE ? journalCrete() : LABO ? seancesLabo : logs;
 const emptyProfile = { ...profile, level: 1, xp: 0, credits: 0, game_state: { user: { onboardedAt: fresh ? undefined : (profile.game_state?.user as { onboardedAt?: string } | undefined)?.onboardedAt, weeklyGoalSessions: 3, favoriteSports: [] }, meta: {} } };
 
 export const useProfile = () => q(empty ? emptyProfile : profile);
@@ -28,7 +29,7 @@ const PLANNING = ["Plan", "Programmes", "ProgrammeNouveau", "Programme", "Compar
 const suivi = !empty && PLANNING.includes(previewState.route) ? { schedule: planning() } : null;
 export const usePrefs = () => ({ ...actual.prefsOf(empty ? emptyProfile : profile), ...(previewState.params.prevu ? prevu : null), ...suivi });
 export const useLogs = () => ({ ...q(list), logs: list, active: Progress.activeLogs(list), archived: empty || list.length === 1 ? [] : archived, pending: [], confirmed: list, coverage: JOURNAL ? { complete: JOURNAL === "entier" } : previewState.route === "SessionResult" ? { complete: true } : undefined, ...(JOURNAL === "panne" ? { isError: true } : null) });
-export const useGoals = () => q(empty ? [] : goals);
+export const useGoals = () => q(empty ? [] : CRETE ? [objectifCrete()] : goals);
 export const useAdventure = () =>
   q(empty ? { ...adventure, level: 1, xp: 0, next_level_xp: 500, credits: 0, campaigns: adventure.campaigns.map((c) => ({ ...c, chapter: 0 })), rewards: [] } : etape(adventure));
 export const useAtelier = () => q(atelier);

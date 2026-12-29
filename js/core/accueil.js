@@ -97,17 +97,21 @@
 
   /* ---------- L'objectif ---------- */
   const rond = (v) => Math.round(v * 100) / 100;
-  /** Ce qu'il reste, et combien de séances comme d'habitude : la moyenne des quatre dernières qui comptent pour lui. */
+  /** Ce qu'il reste, et combien de séances comme d'habitude : la moyenne des quatre dernières qui comptent pour lui.
+      tenable : dire ce qu'il reste n'invite à rien de déraisonnable. Faux le dernier jour, et quand il faudrait plus d'une séance d'habitude, ou
+      plus d'une séance, par jour ; sans habitude connue, plus de trois fois le rythme prévu au départ. L'écran dit alors seulement ce qui est fait. */
   function objectif(goal, logs, { now = new Date() } = {}) {
     const p = root.TitanInsights.goalProgress(goal, logs || [], new Date(now)), cible = Number(goal.target) || 1, valeur = rond(p.value);
     const fin = new Date(`${goal.end_date}T12:00:00`), midi = new Date(now); midi.setHours(12, 0, 0, 0);
     const jours = Math.max(0, Math.round((fin.getTime() - midi.getTime()) / JOUR) + 1), reste = rond(Math.max(0, cible - valeur));
     const etat = p.complete ? "atteint" : p.ended ? "fini" : p.upcoming ? "avenir" : "encours";
-    const base = { etat, mesure: goal.metric, valeur, cible, part: rond(p.ratio), reste, jours, seances: null };
-    if (etat !== "encours" || !["distance", "minutes"].includes(goal.metric)) return base;
+    const base = { etat, mesure: goal.metric, valeur, cible, part: rond(p.ratio), reste, jours, seances: null, tenable: true };
+    if (etat !== "encours") return base;
+    if (!["distance", "minutes"].includes(goal.metric)) return { ...base, tenable: jours > 1 && reste <= jours };
     const quatre = p.contributors.map((log) => ({ log, t: heure(log) })).sort((a, b) => b.t - a.t).slice(0, 4).map(({ log: l }) => (goal.metric === "distance" ? root.TitanTraining.distanceKm(l) : root.TitanTraining.duration(l)));
     const n = quatre.length < 2 ? 0 : Math.ceil(reste / (quatre.reduce((a, b) => a + b, 0) / quatre.length));
-    return { ...base, seances: n > 0 && n <= jours ? n : null };
+    const duree = Math.max(1, Math.round((fin.getTime() - new Date(`${goal.start_date}T12:00:00`).getTime()) / JOUR) + 1), tenable = jours > 1 && (n ? n <= jours : reste / jours <= (3 * cible) / duree);
+    return { ...base, tenable, seances: tenable && n > 0 ? n : null };
   }
   const cle = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   /** Ce qui est fait, jour après jour (semaine après semaine au-delà de deux mois), face à une avance régulière. Demain n'a pas de valeur.
@@ -166,7 +170,23 @@
     return (Array.isArray(partages) ? partages : []).filter((m) => m && !m.mine && quand(m) >= depuis).sort((a, b) => quand(b) - quand(a)).filter((m) => { const qui = m.author?.id || m.author?.name || m.id; return !vus.has(qui) && vus.add(qui); }).slice(0, max);
   }
 
-  const api = { aujourdhui, tete, comparaison, sommets, objectif, cumul, avecPrevues, prochainObjectif, ami, amis };
+  /* ---------- Le jeu ---------- */
+  /** Le personnage, les trouvailles et le hameau avancent ensemble : l'Accueil n'en montre qu'un. candidats : [{ id, neuf, part }] — neuf : gagné, pas
+      encore regardé ; part : la part du chemin déjà faite vers la prochaine étape, de 0 à 1, ou null. Le plus avancé passe ; à moins de dix points d'écart,
+      le moins vu récemment. Montrée trois jours actifs de suite, une ligne laisse la place. Le même jour, sans nouvelle séance, elle ne change pas.
+      memoire, gardée par l'appareil : { id, n, actifs, vues } — la dernière ligne, ses jours actifs de suite, le compte des jours actifs, et le dernier jour de
+      chacune. Rend { id, memoire }. */
+  const PROCHE = 0.1, DE_SUITE = 3;
+  function jeu(candidats, memoire, { jour, actifs }) {
+    const m = memoire && typeof memoire === "object" ? memoire : {}, vues = Object.fromEntries(Object.entries(m.vues && typeof m.vues === "object" ? m.vues : {}).filter(([, v]) => typeof v === "string"));
+    const quand = (c) => vues[c.id] || "", part = (c) => (c.neuf ? 1 : Number.isFinite(c.part) ? c.part : -1), n = Number.isInteger(m.n) ? m.n : 0, la = candidats.find((c) => c.id === m.id);
+    if (la && quand(la) === jour && m.actifs === actifs) return { id: la.id, memoire: m };
+    const autres = candidats.filter((c) => c !== la), liste = la && n >= DE_SUITE && autres.length ? autres : candidats, max = Math.max(...liste.map(part));
+    const id = liste.filter((c) => max - part(c) < PROCHE - 1e-9).reduce((a, c) => (!a || quand(c) < quand(a) ? c : a), null)?.id || null;
+    return { id, memoire: id ? { id, n: id !== m.id ? 1 : n + (actifs !== m.actifs ? 1 : 0), actifs, vues: { ...vues, [id]: jour } } : m };
+  }
+
+  const api = { jeu, aujourdhui, tete, comparaison, sommets, objectif, cumul, avecPrevues, prochainObjectif, ami, amis };
   root.TitanAccueil = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

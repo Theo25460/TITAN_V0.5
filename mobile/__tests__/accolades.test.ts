@@ -82,6 +82,7 @@ const A_PART: Record<string, string> = {
   "core/atlas.ts atlas.": "dit() elle-même : ses appels sont lus dans chaque écran de l'Atlas, plus haut",
   "lib/progresPhrases.ts progres.": "toutes ces phrases sont écrites, accolades cherchées, par progres.test.ts et statistiques.test.tsx",
   "lib/laboratoirePhrases.ts laboratoire.": "toutes ces phrases sont écrites, accolades cherchées, par laboratoirePhrases.test.ts",
+  "screens/planning/CretePlan.tsx crete.": "les phrases de crete-plan.js : toutes sont écrites, accolades cherchées, par crete.test.tsx",
   "screens/planning/ProgrammeScreen.tsx programme.semaineDetail": "intervalle() rend « du » et « au »",
   "screens/planning/ProgrammeScreen.tsx programme.semaineRepos": "intervalle() rend « du » et « au »",
   "components/Survol.tsx carte.survol.": "ce qui se dit en route ; le titre, qui attend un nom, a son propre appel",

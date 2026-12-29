@@ -2,7 +2,7 @@
 -- Lost: nothing.
 -- Kept: every block, every team, every club. A coach follow-up a block has ended stays ended: only a new invitation starts another one.
 -- Note: from then on the previous rules apply again, which protect less. Apply the package again as soon as possible.
--- Undo first: v2-39, v2-38, v2-37, v2-35, v2-34, v2-32, v2-31, v2-27, v2-23, v2-22, v2-21, v2-20, v2-17, v2-15, v2-14, v2-11. Refused as long as one of them is applied.
+-- Undo first: v2-39, v2-38, v2-37, v2-36, v2-35, v2-34, v2-32, v2-31, v2-27, v2-23, v2-22, v2-21, v2-20, v2-17, v2-15, v2-14, v2-11. Refused as long as one of them is applied.
 -- How: this file alone, in one call. It is one transaction: refused, it changes nothing. Afterwards the package can be applied again;
 --   supabase/release-v2-09c/00-check-before.sql says ok = true once every later package is undone too.
 -- Replayed by tools/db/rollback/run.sh.

@@ -4,10 +4,10 @@ Six captures de téléphone, **1080 × 2160** (rapport 2:1, le plus haut que la 
 
 | Fichier | Ce qu'il montre |
 |---|---|
-| `phone-01-accueil.png` | L’accueil : la semaine en cours et les douze dernières. |
+| `phone-01-accueil.png` | L’accueil : la semaine en cours et la dernière séance. |
 | `phone-02-seance.png` | Noter une course : la distance, la durée, le ressenti. |
 | `phone-03-statistiques.png` | Les statistiques de course, en une phrase par graphique. |
-| `phone-04-records.png` | Les records de course, du plus récent au plus ancien. |
+| `phone-04-records.png` | Les records de course, le dernier battu en grand. |
 | `phone-05-aventure.png` | L’aventure : la carte du monde et la prochaine balise. |
 | `phone-06-communaute.png` | La communauté : les séances des amis. |
 

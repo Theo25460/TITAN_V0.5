@@ -306,6 +306,7 @@
         <div data-zone="phrase">${htmlPhrase(m)}</div>
         <div data-zone="sommets">${m.sommets}</div></div>
         <div data-zone="suite" aria-live="polite">${htmlSuite(m)}</div>
+        <div data-zone="trouvaille" aria-live="polite"></div>
         <div data-zone="hameau" aria-live="polite"></div>
         <div data-zone="personnage" aria-live="polite"></div>
         <div data-zone="coach" aria-live="polite"></div>
@@ -407,6 +408,9 @@
         moment(séance, journal, compte), null ou { ligne, detail } plus ce qu'elle veut, et à montrer({ moment, compte, suite }). */
     let village = null, vie = null;
     const hameau = () => { if (!village) void source(root.titanHameau).then((v) => { if (v && !village && vivante()) { village = v; redessinerHameau(actuelle(log)); } }); };
+    /** F25 : la trouvaille du jour et ce que le compagnon y gagne. Même règle. */
+    let carnet = null, trouvee = null;
+    const trouvailles = () => { if (!carnet) void source(root.titanTrouvailles).then((v) => { if (v && !carnet && vivante()) { carnet = v; redessinerTrouvaille(actuelle(log)); } }); };
     /** Une source et le chef d'orchestre, qui choisit la seule grande scène : l'un sans l'autre ne sert à rien. */
     const source = async (demander) => { const v = await demander?.(); return v && await module_("TitanGrandeScene", "/js/core/grande-scene.js?v=1").then(() => v, () => null); };
     /** Rien ne se dit avant la réponse du serveur ; ce qui est dit reste, sauf si la séance est refusée ou supprimée. */
@@ -416,6 +420,13 @@
       if (!la || (!local && l.syncStatus === "error")) vie = null;
       else if (!vie && (local || l.syncStatus === "confirmed")) vie = village.moment(l, logs, compte) || null;
       poser("hameau", vie ? `<div class="rangees">${u.rangee({ visuel: u.icone("home"), titre: vie.ligne, detail: vie.detail || "", attrs: { "data-moment": "hameau" } })}</div>` : "");
+    }
+    function redessinerTrouvaille(l) {
+      if (!carnet) return;
+      const logs = root.state?.history || [], local = visiteur(compte), la = P().activeLogs(logs).some((x) => idOf(x) === idOf(l));
+      if (!la || (!local && l.syncStatus === "error")) trouvee = null;
+      else if (!trouvee && (local || l.syncStatus === "confirmed")) trouvee = carnet.moment(l, logs, compte);
+      poser("trouvaille", trouvee ? `<div class="rangees">${carnet.momentHtml(trouvee)}</div>` : "");
     }
     function redessinerPersonnage(l) {
       if (!perso) return;
@@ -432,7 +443,7 @@
     function redessiner() {
       if (!vivante()) return void (d.open && d.close());
       // Le journal se relit : actives et archivées sont vides jusqu'à la réponse. La séance n'est pas supprimée : l'écran reste tel quel, et la réponse le redessine.
-      if ((perso || village) && !root.state?.history?.length && !root.state?.archivedHistory?.length) return;
+      if ((perso || village || carnet) && !root.state?.history?.length && !root.state?.archivedHistory?.length) return;
       const l = actuelle(log);
       if (!confirmee && l.syncStatus === "confirmed") { confirmee = true; root.TitanAdventure?.refresh?.({ force: true }); }
       allumer(l);
@@ -444,6 +455,7 @@
       poser("sommets", m.sommets);
       poser("suite", htmlSuite(m));
       personnage(); redessinerPersonnage(l);
+      trouvailles(); redessinerTrouvaille(l);
       hameau(); redessinerHameau(l);
       if (confirmee) void demanderCoach();
     }
@@ -509,10 +521,11 @@
       // F23 : une seule grande scène par séance, celle que choisit js/core/grande-scene.js ; le reste est déjà dit, une ligne chacun, sur cet écran.
       if (fetee || jouee) return partir();
       const allumee = gain && !atlasOuvert() ? gain : null, etapeFetee = etape?.scene || null;
-      const { grande } = root.TitanGrandeScene ? root.TitanGrandeScene.choisir({ sommet: allumee, personnage: etapeFetee, hameau: vie }) : { grande: allumee && { quoi: "sommet" } };
+      const { grande } = root.TitanGrandeScene ? root.TitanGrandeScene.choisir({ sommet: allumee, personnage: etapeFetee, trouvaille: trouvee, hameau: vie }) : { grande: allumee && { quoi: "sommet" } };
       if (grande?.quoi === "sommet") return feter(partir);
       jouee = Boolean(grande);
       if (grande?.quoi === "personnage") return void perso.montrer({ scene: etapeFetee, compte, suite: partir });
+      if (grande?.quoi === "trouvaille") return void carnet.montrer({ moment: trouvee, compte, suite: partir });
       if (grande?.quoi === "hameau") return void village.montrer({ moment: vie, compte, suite: partir });
       partir();
     }
@@ -577,7 +590,7 @@
     const battu = recordBattu(actuelle(log));
     if (battu) root.TitanAnalytics?.track("record_unlocked", { kind: battu.kind, family: S().familyOf(log.sport) });
     allumer(actuelle(log));
-    personnage(); hameau();
+    personnage(); trouvailles(); hameau();
     void preparer().then((ok) => { if (ok && vivante()) redessiner(); });
     if (atlasOuvert()) void atlas().then(() => root.TitanAtlasEtat.relire()).then(() => { if (vivante()) redessiner(); }, () => null);
     if (confirmee) void demanderCoach();

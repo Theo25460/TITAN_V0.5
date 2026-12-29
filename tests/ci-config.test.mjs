@@ -29,6 +29,15 @@ test('every delivered browser suite is included once in the CI command',()=>{
  assert.deepEqual(registered.slice().sort(),delivered.sort(),'no delivered suite may silently be absent or duplicated');
 });
 
+test('a download of the repository that freezes is given up in time for the checkout step to try again', () => {
+  // On 29 December 2026 one froze until the job's five minutes were over, and the ten lots of journeys were skipped with it. Git waits for ever by default.
+  const env = /\nenv:\n((?:  .*\n)+)/.exec(ci)?.[1] ?? '';
+  assert.match(env, /^  GIT_HTTP_LOW_SPEED_LIMIT: "[1-9]\d*"$/m);
+  const wait = Number(/^  GIT_HTTP_LOW_SPEED_TIME: "(\d+)"$/m.exec(env)?.[1]);
+  const minutes = Number(/timeout-minutes: (\d+)/.exec(job('changes'))[1]);
+  assert.ok(wait >= 30 && wait * 3 < minutes * 60, `three tries of ${wait} s fit in ${minutes} minutes`);
+});
+
 test('one final job gives the verdict of the browser suite, under the name GitHub is told to require', () => {
   const bilan = job('e2e-bilan');
   assert.match(bilan, /\n    name: Parcours navigateur \(Playwright\)\n/);

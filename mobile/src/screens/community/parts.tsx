@@ -67,16 +67,17 @@ export function GroupBlock({ title, left, faces, value, max, label, sentence, on
 }
 
 /** Something received: who, what, two answers. Only the first of the screen has the full button. */
-export type Received = { id: string; face?: ReactNode; title: string; detail: string; yes: { label: string; name?: string; onPress: () => Promise<unknown>; testID?: string }; no: { label: string; name?: string; onPress: () => Promise<unknown>; testID?: string }; /** Report or block. */ control?: ReactNode };
+export type Received = { id: string; face?: ReactNode; title: string; detail: string; yes: { label: string; name?: string; onPress: () => Promise<unknown>; testID?: string }; no: { label: string; name?: string; onPress: () => Promise<unknown>; testID?: string }; /** Report or block. */ control?: ReactNode; /** What it is made of, drawn under its words. */ drawing?: ReactNode; /** Read it before answering. */ open?: () => void };
 export function Answer({ item, first, busy, testID }: { item: Received; first: boolean; busy: boolean; testID?: string }) {
   const beside = (item.face ? 58 : 0) + (item.control ? 58 : 0);
+  const said = <>{item.face}<View style={styles.main}><Txt as="row" beside={beside}>{item.title}</Txt><Txt as="secondary" beside={beside}>{item.detail}</Txt></View></>;
   return (
     <View style={styles.answer} testID={testID}>
       <View style={styles.who}>
-        {item.face}
-        <View style={styles.main}><Txt as="row" beside={beside}>{item.title}</Txt><Txt as="secondary" beside={beside}>{item.detail}</Txt></View>
+        {item.open ? <Tap onPress={item.open} accessibilityLabel={`${item.title}, ${item.detail}`} style={[styles.who, styles.grow]} testID={testID ? `${testID}-open` : undefined}>{said}</Tap> : said}
         {item.control}
       </View>
+      {item.drawing}
       <ButtonRow buttons={[
         { label: item.yes.label, accessibilityLabel: item.yes.name, kind: first ? "primary" : "secondary", disabled: busy, onPress: item.yes.onPress, testID: item.yes.testID },
         { label: item.no.label, accessibilityLabel: item.no.name, kind: "secondary", disabled: busy, onPress: item.no.onPress, testID: item.no.testID },

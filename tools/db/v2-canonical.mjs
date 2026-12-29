@@ -318,6 +318,12 @@ export const BUNDLES = [
       note: "Written by F24. The state of the Atlas gets one more key, « hameau » (the name of the village and at most four decorations), written by the action « equiper » of titan_atlas_act_v1, for no Élan and without a line of the chronicle. titan_atlas_v1 and titan_atlas_act_v1 answer « hameau »: true. No table, no right, no existing row changed. Only the person reads it; the export and the erasure of the account already cover the whole state." }],
   },
   {
+    name: "v2-36", title: "La même séance, chacun son sport", by: "F18 (la même séance, 27/12/2026)",
+    requires: "v2-27 (N8), dont il reprend les amis, les avis, les signalements et la réponse aux défis. Les applications marchent avec et sans ce paquet. Rien ne se voit tant que les drapeaux « screens.meme_seance » et « screens.cordee_commune » ne sont pas ouverts tous les deux",
+    migrations: [{ lot: "F18", old: null, version: "20270105300100", name: "shared_session", oldPackage: null,
+      note: "Written by F18: one more kind of public.titan_challenges and one private table with the four numbers of a shape of effort (minutes, hard moments, their length, the easy time between). Sent to one to ten friends, three days to do it, seven more if late. The others read a count, the names of their own friends who did it and their sport; never the minutes, the effort, the hour or the place, and the sender never learns who declined. Three functions for players, one more list in titan_waiting_v1 once the flag is open, one more section in the account export (sharedSessions), one more retention rule (thirty days after the end). Two constraints of public.titan_challenges are written again, wider. No existing row changed. No XP, no credit, no rank." }],
+  },
+  {
     name: "v2-37", title: "Le bon jour pour les séances importées", by: "F27 (le fuseau des séances importées, 28/12/2026)",
     requires: "v2-11 (R4), qui compte chaque séance à l'heure de son lieu. Les applications marchent avec et sans ce paquet : sans lui, un historique ou une montre s'enregistre sans fuseau, donc à l'heure de Paris. Aucun drapeau",
     migrations: [{ lot: "F27", old: null, version: "20270105310100", name: "import_zone", oldPackage: null,

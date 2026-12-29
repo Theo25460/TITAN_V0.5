@@ -262,9 +262,10 @@ check('a refused replay changes nothing', photograph(COLUMNS) == after_once)
 # an older rule lost or altered, or another row added, is still a failure.
 ADDED = {
     # N2 (v2-15): the daily purge forgets a removed template or exercise after 90 days (sql/tests/300_retention_purge.sql).
-    # F7 (v2-27): notices. N9 (v2-30): handled reports. v2-34: the cheers of a week. F15 (v2-38): the measures chosen for a cairn, after 120 days. Same table, same test.
+    # F7 (v2-27): notices. N9 (v2-30): handled reports. v2-34: the cheers of a week. F15 (v2-38): the measures chosen for a cairn, after 120 days.
+    # F18 (v2-36): a shape sent to friends, 30 days after its end (sql/tests/300_shared_session.sql). Same table, same test.
     'private.titan_retention_rules': ['session_templates_removed', 'custom_exercises_removed', 'notices', 'notices_waiting', 'content_reports',
-                                      'guild_message_reports', 'club_reports', 'week_cheers', 'cairns'],
+                                      'guild_message_reports', 'club_reports', 'week_cheers', 'cairns', 'shared_shapes'],
 }
 present = {rel: q(f"select count(*) from {rel} where id in ({', '.join(repr(i) for i in ids)})") == str(len(ids)) for rel, ids in ADDED.items()}
 check('every row declared in ADDED is there', all(present.values()), ', '.join(rel for rel, ok in present.items() if not ok),

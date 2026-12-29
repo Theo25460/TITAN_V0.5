@@ -34,12 +34,11 @@ import { enPanne, Panne } from "../../ui/Panne";
 import { Skeleton } from "../../ui/Skeleton";
 import { Aujourdhui } from "./Aujourdhui";
 import { PremiereSemaine, useCompteLu, useSuite } from "./PremiereSemaine";
+import { RangeeJeu } from "./RangeeJeu";
 import { RangeeMontre } from "./RangeeMontre";
-import { RangeePersonnage } from "./RangeePersonnage";
 import { SeptJours, Tete } from "./Semaine";
 import { Dernieres, RangeeAmi, RangeeAventure, RangeeCompte, RangeeEcho, RangeeObjectif, RangeesCoach, RangeesMessages } from "./Suite";
 import { VerificationBanner } from "./VerificationBanner";
-import { RangeeHameau } from "../hameau/Rappels";
 
 /** Ce qui attend sur ce téléphone : une sortie, une séance en direct, un brouillon qui contient vraiment quelque chose. */
 function useAttente() {
@@ -94,11 +93,9 @@ export function HomeScreen() {
   };
   const suite = [
     objectif && !panne ? <RangeeObjectif key="objectif" objectif={objectif.objectif} etat={objectif.etat} seul={premier} /> : null,
-    // F23 : le personnage et ce qui vient ; une pièce pas encore regardée s'annonce ici.
-    panne || !siennes.length ? null : <RangeePersonnage key="personnage" />,
+    // F23, F24, F25 : le personnage, les trouvailles ou le hameau, celui dont la suite est la plus proche. Les autres sont dans l'Aventure.
+    panne || !siennes.length ? null : <RangeeJeu key="jeu" jour={jour} />,
     // Une question à la fois : la mission parle aussi de la prochaine séance, elle revient après la réponse.
-    // F24 : ce qui a changé au hameau, ou ce qui vient.
-    panne || !siennes.length ? null : <RangeeHameau key="hameau" />,
     premiere && premiere.quoi !== "posee" ? null : <RangeeAventure key="aventure" />,
   ];
   // La phrase de son détail : un record battu, sinon ce qu'elle vaut face aux séances semblables. Rien quand il n'y a rien de vrai à dire.

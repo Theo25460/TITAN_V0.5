@@ -410,6 +410,7 @@
       DEFI_NOT_FOUND: "Ce défi n’existe plus.",
       DEFI_CLOSED: "Ce défi est terminé.",
       DEFI_LIMIT: "Tu as déjà lancé cinq défis. Attends la fin de l’un d’eux.",
+      SHAPE_LOG_INVALID: "Choisis une séance confirmée, faite depuis le jour de l’envoi.",
       ROUTE_NOT_FOUND: "Ce parcours n’est plus disponible.",
       REPLY_NOT_FOUND: "Cette réponse n’existe plus.",
       PROPOSAL_INVALID: "Choisis un sport, un jour et une durée.",
@@ -436,6 +437,76 @@
     },
     reglages: "Réglages de la Cordée",
     codeDe: "Code de la Cordée",
+    meme: {
+      titre: "La même séance",
+      entree: "Chacun son sport, trois jours pour la faire",
+      forme: {
+        un: "{min} min, dont {fois} fois {n} min difficile",
+        plusieurs: "{min} min, dont {fois} fois {n} min difficiles"
+      },
+      facile: "{min} min tranquilles",
+      entre: {
+        un: "Entre deux, {n} min facile. Le reste est facile aussi.",
+        plusieurs: "Entre deux, {n} min faciles. Le reste est facile aussi."
+      },
+      sansForcer: "Facile du début à la fin.",
+      regle: "Chacun choisit son sport et son allure. Vous avez trois jours.",
+      enTout: "Durée en tout",
+      fois: "Moments difficiles",
+      aucun: "Aucun",
+      chacun: "Durée de chacun",
+      minutes: "{n} min",
+      voient: "Les personnes invitées voient qui l’a faite, et dans quel sport. Rien d’autre.",
+      dix: "Dix personnes au plus.",
+      envoyer: "Envoyer la séance",
+      envoyee: "Séance envoyée.",
+      recue: "{nom} te propose la même séance",
+      oui: "Je la fais",
+      non: "Pas cette fois",
+      acceptee: "C’est noté. Choisis ton sport.",
+      refusee: "C’est noté. Personne n’est prévenu.",
+      faites: {
+        un: "{n} sur {total} l’a faite",
+        plusieurs: "{n} sur {total} l’ont faite"
+      },
+      commence: "Qui commence ?",
+      vous: {
+        un: "Vous êtes {n}",
+        plusieurs: "Vous êtes {n}"
+      },
+      envoyeeA: {
+        un: "Envoyée à {n} personne",
+        plusieurs: "Envoyée à {n} personnes"
+      },
+      autres: {
+        un: "Et une autre personne",
+        plusieurs: "Et {n} autres personnes"
+      },
+      toutes: "Vous l’avez tous faite",
+      deux: "Vous l’avez tous les deux faite",
+      inconnus: {
+        un: "Et une personne hors de tes relations",
+        plusieurs: "Et {n} personnes hors de tes relations"
+      },
+      modifier: "Modifier",
+      fini: "Terminé",
+      tienne: "Tu l’as faite",
+      choisir: "Choisir mon sport",
+      sport: "Ton sport",
+      longueur: "Longueur",
+      entiere: "Entière, {min} min",
+      courte: "Plus courte, {min} min",
+      pareil: "Les deux comptent pareil.",
+      tous: "Tous les sports",
+      toujours: "Tu peux encore la faire",
+      deja: "Je l’ai déjà faite",
+      dejaPhrase: "Choisis ta séance. Son sport s’affiche, le reste ne se voit pas.",
+      autre: "Choisir une autre séance",
+      quitterTitre: "Quitter cette séance ?",
+      quitterPhrase: "Le groupe continue sans toi. Personne n’est prévenu.",
+      quittee: "Tu as quitté la séance.",
+      erreur: "Cette séance n’a pas répondu."
+    },
     aventure: "L’Aventure",
     aventureSeul: "Toute l’histoire se joue aussi seul",
     signalement: {
