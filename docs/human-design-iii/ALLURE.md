@@ -16,7 +16,7 @@ vient-elle faire ? Un seul bouton plein. Le reste va en dessous, en rangées, ou
 | Couleur | Elle dit | Jamais |
 |---|---|---|
 | Cyan (`--espace`, `--sur-espace` dessus) | le geste principal, l'onglet où l'on est, une progression, un tracé, une pastille « nouveau » | une phrase, un titre, un fond de page |
-| Ambre (`--ambre`, `--ambre-creux`) | un record, et rien d'autre | une offre, une alerte |
+| Ambre (`--ambre`, `--ambre-creux`) | un record, et rien d'autre : son chiffre et sa montagne, jamais tout l'écran | une offre, une alerte |
 | Teintes de sport (`--teinte-…`, traits `--endurance`, `--force`…) | la famille d'un sport, derrière son signe | un décor |
 | `--ok`, `--attention`, `--erreur` | un état, toujours avec un mot | une humeur |
 
@@ -76,6 +76,7 @@ Puis l'ajouter à la liste ci-dessous et rejouer `tests/e2e/regles-ecrans.e2e.mj
 | Avant | Maintenant |
 |---|---|
 | Portrait en haut à droite d'un téléphone | En haut à gauche, avant le titre ; toujours vers le Profil |
+| Mon carnet : le contenu du fichier, le sceau, « Lire un carnet », « Garder la page de lecture » | Derrière « En savoir plus », sous le bouton. Un carnet sans sceau le dit sans rien ouvrir |
 | Statistiques, Records, Objectifs, Défis, Clubs, Amis, Atelier : deux gestes sur ordinateur | Un raccourci chacun dans la colonne |
 | Rangée de montagnes, « crête » | Barres fines, même lecture au doigt et au clavier, même tableau pour un lecteur d'écran |
 | Accueil : image peinte, puis rangée de montagnes au téléphone | La dernière séance, avec sa carte ou son dessin. Les semaines passées s'ouvrent en touchant le temps de la semaine, vers Statistiques |

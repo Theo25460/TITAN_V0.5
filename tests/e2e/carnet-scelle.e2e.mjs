@@ -89,7 +89,7 @@ test("la fonction en panne : rien ne s'enregistre sans le dire, puis la personne
 
 test("en avion : la promesse change, et le carnet se fait avec les séances de l'appareil", async (t) => {
   const srv = serveur({ logs: journal() }), { page, context } = await reglages(t, srv), f = await ouvrirMien(page);
-  assert.equal(await f.locator("[data-carnet-promesse]").getAttribute("data-carnet-promesse"), "scelle");
+  assert.equal(await f.locator("[data-carnet-plus]").getAttribute("data-carnet-plus"), "scelle"); assert.equal(await f.locator("[data-carnet-promesse]").count(), 0, "scellé : rien à prévenir");
   await context.setOffline(true);
   await f.locator('[data-carnet-promesse="horsLigne"]').waitFor();
   assert.match(plat(await f.innerText()), /Il contiendra seulement les séances gardées sur cet appareil/);

@@ -81,9 +81,8 @@
       ${promis === "scelle" ? "" : `<section class="rg-dedans">${dit}${local ? p(T("appareil")) : ""}</section>`}
       <p class="rg-erreur" role="alert">${ecrire(etat.erreur ? T(`refus.${etat.erreur}`) : "")}</p>
       <div class="rg-pile">${UI.bouton({ libelle: T(occupe ? "enCours" : etat.erreur ? "encore" : "enregistrer"), icone: occupe ? "" : "download", inactif: occupe, attrs: { "data-carnet-enregistrer": true } })}${etat.erreur && etat.erreur !== "panne" ? UI.bouton({ libelle: T("sans"), genre: "second", inactif: occupe, attrs: { "data-carnet-sans": true } }) : ""}</div>
-      <details class="rg-plus" data-carnet-plus${etat.plus ? " open" : ""}><summary>${ecrire(T("plus"))}</summary>
-      <section class="rg-dedans"><h3 class="t-ligne">${ecrire(T("dedans"))}</h3><ul class="t-secondaire">${root.TITAN_TEXTES.carnetScelle.contient.map((l) => `<li>${ecrire(l)}</li>`).join("")}</ul>${p(T("absents"))}</section>
-      ${promis === "scelle" ? `<section class="rg-dedans"><h3 class="t-ligne">${ecrire(T("sceau"))}</h3>${dit}</section>` : ""}${suite}</details>`;
+      ${etat.plus ? `<section class="rg-dedans"><h3 class="t-ligne" tabindex="-1" data-carnet-dedans>${ecrire(T("dedans"))}</h3><ul class="t-secondaire">${root.TITAN_TEXTES.carnetScelle.contient.map((l) => `<li>${ecrire(l)}</li>`).join("")}</ul>${p(T("absents"))}</section>
+      ${promis === "scelle" ? `<section class="rg-dedans"><h3 class="t-ligne">${ecrire(T("sceau"))}</h3>${dit}</section>` : ""}${suite}` : UI.bouton({ libelle: T("plus"), genre: "texte", attrs: { "data-carnet-plus": promis } })}`;
   }
 
   async function ouvrir() {
@@ -118,8 +117,8 @@
       const b = /** @type {Element} */ (e.target).closest("button");
       if (b?.hasAttribute("data-carnet-enregistrer")) void faire(false);
       if (b?.hasAttribute("data-carnet-sans")) void faire(true);
+      if (b?.hasAttribute("data-carnet-plus")) { etat.plus = true; rendre(); /** @type {HTMLElement} */ (corps.querySelector("[data-carnet-dedans]")).focus({ preventScroll: true }); }
     });
-    corps.addEventListener("toggle", (e) => { const v = /** @type {HTMLDetailsElement} */ (e.target); if (v.dataset.carnetPlus !== undefined && v.isConnected) etat.plus = v.open; }, true);
     corps.addEventListener("change", (e) => { const c = /** @type {HTMLInputElement} */ (e.target); if (c.dataset.carnetSante !== undefined) etat.sante = c.checked; });
     return d;
   }

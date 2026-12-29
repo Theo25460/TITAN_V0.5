@@ -47,9 +47,6 @@
 /* F21 : Mon carnet. Le cachet accompagne le mot, il ne le remplace pas. */
 .rg-dedans ul { margin: 4px 0 8px; padding-left: 20px; list-style: disc; }
 .rg-dedans p + p, .rg-dedans h3 + p { margin-top: 4px; }
-.rg-plus > summary { display: flex; align-items: center; width: max-content; min-height: var(--m-cible); list-style: none; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-.rg-plus > summary::-webkit-details-marker { display: none; }
-.rg-plus[open] { display: grid; gap: 16px; }
 .rg-carnet { display: flex; align-items: center; gap: 20px; }
 .rg-carnet > span:empty { display: none; }
 .rg-cachet { display: block; width: 88px; height: 88px; }
