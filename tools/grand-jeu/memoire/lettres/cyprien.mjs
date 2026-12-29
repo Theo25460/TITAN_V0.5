@@ -18,7 +18,7 @@ Pendant vingt ans, j’ai vendu sur une charrette qui grince. Depuis le {date}, 
 
 Le premier jour, j’ai tout rangé par prix. Le lendemain, par couleur. Puis Lison a demandé le sel et on l’a cherché à deux jusqu’au soir.
 
-La charrette est garée derrière. Elle ne grince plus, forcément. Certains soirs, je vais la pousser un peu, pour l’entendre.`, { avec: ["lison"] }],
+La charrette est garée derrière. Elle ne grince plus, forcément. Certains soirs, je vais la pousser un peu, pour l’entendre.`, { attendre: 8, avec: ["lison"] }],
     ["l-etalage", "sports", "question", false, `{N} sports différents : j’ai fait l’inventaire de tes séances. C’est un bel étalage.
 
 Moi, j’ai vendu des tapis, des casseroles, des cartes fausses et, une fois, un puits qui n’était pas à moi. On m’a souvent demandé de choisir. Je n’ai jamais su répondre.

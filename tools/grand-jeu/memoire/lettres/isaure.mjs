@@ -17,7 +17,7 @@ Hier, il n’y avait plus assez de bols. J’ai mangé dans le couvercle, debout
 
 Ce qui m’est resté, c’est après. Il s’est arrêté devant mon feu, à trois pas. Il a regardé un bon moment. Je n’ai pas bougé, lui non plus.
 
-Je crois qu’il avait froid. La prochaine fois, je mettrai une bûche de plus.`],
+Je crois qu’il avait froid. La prochaine fois, je mettrai une bûche de plus.`, { attendre: 2 }],
     ["chaise-route", "longue-marche", "fier", false, `{km} km à pied, le {date}. C’est ta plus longue marche.
 
 J’ai été éclaireuse. Quand on rentre de loin, on a encore le bruit des pas dans les oreilles et aucune envie de répondre aux questions. Alors je n’en pose pas.
@@ -27,7 +27,7 @@ J’ai mis de l’eau à chauffer et une chaise face à la route. De là, on voi
 
 Deux poireaux, trois pommes de terre, une carotte. Fais fondre les poireaux dans du beurre, dix minutes, doucement. Ajoute le reste en morceaux, puis de l’eau, deux doigts au-dessus. Du sel. Vingt-cinq minutes. Écrase à la fourchette, pas trop.
 
-Je ne l’ai jamais écrite avant. Elle est à toi.`],
+Je ne l’ai jamais écrite avant. Elle est à toi.`, { attendre: 1 }],
     ["tour-du-village", "une-par-semaine", "fier", false, `Une séance par semaine, et ça fait deux mois.
 
 Moi, une fois par semaine, je fais le tour du village. Je regarde les portes, le bois, le puits. Ça prend une heure.

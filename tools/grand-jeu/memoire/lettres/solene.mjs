@@ -14,7 +14,7 @@ Il est bien meilleur que moi.`],
 
 J’avais préparé des bocaux, un banc, un petit rideau. Le premier jour, je me suis inquiétée. Le deuxième, j’ai compris que c’était une bonne nouvelle.
 
-Alors j’ai enlevé le rideau et j’ai sorti des tasses. Maintenant, il y a du monde tous les après-midi. Ils viennent s’asseoir, et ils parlent.`],
+Alors j’ai enlevé le rideau et j’ai sorti des tasses. Maintenant, il y a du monde tous les après-midi. Ils viennent s’asseoir, et ils parlent.`, { attendre: 8 }],
     ["avant-soleil", "matin", "tendre", false, `Tes séances, c’est souvent avant huit heures.
 
 C’est le moment où je coupe les herbes. Elles sentent plus fort avant le soleil. Il n’y a pas un bruit, juste mes ciseaux.

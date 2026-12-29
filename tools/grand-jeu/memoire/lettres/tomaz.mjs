@@ -28,7 +28,7 @@ J’ai laissé une ouverture, en bas. Grande comme un chat. Ruben dit que c’es
 
 La nuit, il y a un renard qui s’en sert. Il regarde avant de passer.
 
-Dis-moi s’il faut la boucher.`, { avec: ["ruben"] }],
+Dis-moi s’il faut la boucher.`, { attendre: 5, avec: ["ruben"] }],
     ["cent", "compte-100", "court", true, `Cent séances.
 
 J’avais écrit une page. Je l’ai rabotée. Il reste ça.`],
@@ -36,7 +36,7 @@ J’avais écrit une page. Je l’ai rabotée. Il reste ça.`],
 
 Un toit, je connais. Un mur, je connais. Mais ça, ça tourne. Je n’avais jamais rien fait qui bouge encore quand je suis parti.
 
-La nuit, je me lève et je vais écouter. Pour l’instant, tout va bien. J’y retourne ce soir.`],
+La nuit, je me lève et je vais écouter. Pour l’instant, tout va bien. J’y retourne ce soir.`, { attendre: 5 }],
     ["deux-roues", "longue-velo", "court", false, `{km} km à vélo, le {date}. Ta plus longue sortie.
 
 J’ai fait des roues, avant. On les essaie dans la cour, sur dix pas. On ne sait jamais jusqu’où elles iront.`],

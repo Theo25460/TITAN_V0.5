@@ -24,7 +24,7 @@ C’était comment ? Trois mots me suffisent. « Froid, drôle, encore », par e
 
 J’avais prévu une grande phrase pour ce jour-là. Je suis sorti la chercher. Dehors, Tomaz balayait des copeaux, Marthe se disputait avec une limace, et quelqu’un demandait ce qu’on mangeait.
 
-Je suis rentré et j’ai écrit ça.`],
+Je suis rentré et j’ai écrit ça.`, { attendre: 2 }],
     ["les-blancs", "an-anselme", "tendre", false, `Un an que je tiens ce cahier, depuis le {date}. On croit que j’y écris tout.
 
 Ce n’est pas vrai. Je n’écris pas qui a pleuré, ni pourquoi. Je laisse un blanc, et je sais ce qu’il veut dire.

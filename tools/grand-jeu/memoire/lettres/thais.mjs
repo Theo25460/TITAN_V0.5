@@ -9,7 +9,7 @@ C’est l’enclume, je n’entends pas toujours si je crie. Je l’ai posée l�
 
 Avant, je travaillais dehors, et quand il pleuvait, je m’arrêtais. Le premier jour, j’ai fait un crochet, pour voir. Il est tordu. Je l’ai planté près de la porte quand même.
 
-J’en ai forgé de bien plus beaux depuis. Tout le monde pend sa veste au premier.`],
+J’en ai forgé de bien plus beaux depuis. Tout le monde pend sa veste au premier.`, { attendre: 8 }],
     ["gertrude", "charge", "drole", true, `En musculation, tu soulevais {a} kg il y a quelques mois. Maintenant, c’est {b} !
 
 Mon plus gros marteau s’appelle Gertrude. C’est la plus lourde de la forge, et elle le sait. Je lui ai annoncé ton chiffre avec beaucoup de précautions.
@@ -34,7 +34,7 @@ Quand quelqu’un en trouve {n} quelque part, je pose mon marteau.`],
 
 J’ai tapé sur l’enclume de toutes mes forces, parce que je ne sais rien faire d’autre. Au bout d’un moment, je me suis aperçue que je tapais en mesure. Et que lui marchait en mesure aussi.
 
-Alors j’ai ralenti, petit à petit. Il a ralenti. Il est parti comme ça.`],
+Alors j’ai ralenti, petit à petit. Il a ralenti. Il est parti comme ça.`, { attendre: 1 }],
     ["marteau-prete", "compte-25", "court", false, `Vingt-cinq séances ! Je voulais t’offrir quelque chose en fer, mais tout ce que je fais pèse une tonne.
 
 Alors j’ai gravé un petit trait sur mon marteau préféré. Il le portera pour toi.`],

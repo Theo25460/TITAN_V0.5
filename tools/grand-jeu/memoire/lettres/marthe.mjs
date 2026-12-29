@@ -19,7 +19,7 @@ Il y a un deuxième seau.`],
 
 Des pommes que j’ai vues fleurir ! Une pomme, ça a déjà un goût. C’est tout l’intérêt d’une pomme. Je n’ai rien dit devant les autres. J’ai mangé ma part, très lentement, en la regardant.
 
-Dis-moi franchement : avec, ou sans ?`, { avec: ["lison"] }],
+Dis-moi franchement : avec, ou sans ?`, { attendre: 1, avec: ["lison"] }],
     ["ficelle", "mois-marche", "fier", false, `En {mois} l’an dernier, tes marches faisaient environ {a} km. Cette année, c’est {b}.
 
 J’ai une ficelle autour du jeune pommier, avec un nœud là où elle fermait l’an dernier. Cette semaine, elle ne fait plus le tour. Je passe devant tous les matins et je n’avais rien vu.
@@ -29,7 +29,7 @@ J’ai pensé que toi non plus, peut-être.`],
 
 Quand je suis sortie, il y avait une trace large comme une bassine. Au milieu, une salade, debout. Il l’avait contournée.
 
-On m’a dit d’en avoir peur. J’ai essayé toute la journée. Je n’y arrive pas, avec quelqu’un qui contourne une salade.`],
+On m’a dit d’en avoir peur. J’ai essayé toute la journée. Je n’y arrive pas, avec quelqu’un qui contourne une salade.`, { attendre: 2 }],
     ["fraise", "ete", "court", true, `C’est l’été. J’ai trouvé la première fraise et je te l’ai gardée.
 
 Le rouge-gorge te dit merci.`],

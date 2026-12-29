@@ -11,35 +11,36 @@ import { villageAu } from "./journal.mjs";
 import { JOURS, dateDe, depuisMois, enChiffres, enLettres, grand, moisDe, nomDuJour } from "./mots.mjs";
 
 const milieu = (xs) => { const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
-/** Tout ce qui est vrai ce jour-là, calculé une fois. */
-export function contexte({ village, seances, complet, jour }) {
+/** Tout ce qui est vrai ce jour-là, calculé une fois. relire : on vérifie une lettre déjà reçue. Un fait qui est arrivé plus tôt qu’on ne croyait, parce que d’anciennes
+    séances ont été ajoutées, reste un fait : elle n’est pas reprise pour cela. */
+export function contexte({ village, seances, complet, jour, relire = false }) {
   const v = villageAu(village, jour), c = chronique(seances, { jour, complet }), n = nombre(jour);
   const ici = c.seances.filter((s) => s.jour >= v.ouvert);
-  return { jour, n, v, c, ici, age: n - nombre(v.ouvert), depuis: depuisMois(v.ouvert, jour), jalons: c.jalons.filter((j) => j.jour >= v.ouvert) };
+  return { jour, n, v, c, ici, relire, age: n - nombre(v.ouvert), depuis: depuisMois(v.ouvert, jour), jalons: c.jalons.filter((j) => relire || j.jour >= v.ouvert) };
 }
 const nb = (n) => ({ n: enLettres(n), N: grand(enLettres(n)) });
 const il = (c, jour) => c.n - nombre(jour);
+const recent = (c, jour, jours) => c.relire || il(c, jour) <= jours;
 const dernierJalon = (c, test, jours) => c.jalons.findLast((j) => test(j) && il(c, j.jour) <= jours);
 const entre = (c, de, a, test = () => true) => c.ici.filter((s) => c.n - s.n >= de && c.n - s.n <= a && test(s));
 
 /* ---------------------------------------------------------------- le sport */
-const compte = (combien) => (c) => { const j = dernierJalon(c, (x) => x.type === "compte" && x.combien === combien, 10); return j && { v: {}, temoin: j.jour }; };
+const compte = (combien) => (c) => { const j = c.jalons.findLast((x) => x.type === "compte" && x.combien === combien && recent(c, x.jour, 10)); return j && { v: {}, temoin: j.jour }; };
 /** Tant de séances d'un genre depuis l'ouverture, dont une récente. */
-const fois = (test, min) => (c) => { const l = c.ici.filter(test); return c.c.sur && l.length >= min && l.length <= 100 && il(c, l.at(-1).jour) <= 21 && { v: { ...nb(l.length), mois: c.depuis }, temoin: null }; };
+const fois = (test, min) => (c) => { const l = c.ici.filter(test); return l.length >= min && (c.relire || l.length <= 100) && il(c, l.at(-1).jour) <= 21 && { v: { ...nb(l.length), mois: c.depuis }, temoin: null }; };
 const genre = (...g) => (s) => g.includes(s.genre) && !s.plusieurs;
 const famille = (f) => (s) => s.famille === f;
 /** Un total qui vient de passer un cap : « plus de 500 km ». */
 const cap = (mesure, caps, unite) => (c) => {
-  if (!c.c.sur) return null;
   let total = 0, passe = null;
   for (const s of c.ici) { const avant = total; total += mesure(s) || 0; for (const x of caps) if (avant <= x * unite && total > x * unite) passe = { x, jour: s.jour }; }
-  return passe && il(c, passe.jour) <= 14 && { v: { n: enChiffres(passe.x), mois: c.depuis }, temoin: null };
+  return passe && recent(c, passe.jour, 14) && { v: { n: enChiffres(passe.x), mois: c.depuis }, temoin: null };
 };
 const TAILLE = { natation: (m) => Math.round(m / 50) * 50 };
 const arrondi = (f, x) => (TAILLE[f] || ((k) => Math.round(k)))(x);
 /** Le même mois l'an dernier : trois séances de chaque côté, et un cinquième de plus. Une baisse ne rend rien. */
 const memeMois = (f) => (c) => {
-  if (!c.c.sur || Number(c.jour.slice(8)) < 15) return null;
+  if (Number(c.jour.slice(8)) < 15) return null;
   const m = c.jour.slice(0, 7), avant = `${Number(m.slice(0, 4)) - 1}${m.slice(4)}`, du = (k) => c.ici.filter((s) => s.jour.startsWith(k) && s.famille === f && !["tapis", "velo-salle"].includes(s.genre) && distance(s));
   const a = du(avant), b = du(m);
   if (a.length < 3 || b.length < 3) return null;
@@ -60,7 +61,7 @@ const anciens = (type, de, a, f = null) => (c) => {
   return { v: { date: dateDe(j.jour), km: j.seuil && enChiffres(j.seuil), ...nb(l.length) }, temoin: j.jour, depuis: l.length };
 };
 const plusLoin = (f) => (c) => { const j = dernierJalon(c, (x) => x.type === "plus-loin" && x.famille === f, 10); return j && { v: { km: enChiffres(j.distance, f === "natation" ? 0 : 1), date: dateDe(j.jour) }, temoin: j.jour }; };
-const retrouve = (f) => (c) => { const j = dernierJalon(c, (x) => x.type === "sport-retrouve" && x.famille === f && x.pause >= 90, 6); return j && { v: { jour: nomDuJour(j.jour) }, temoin: j.jour }; };
+const retrouve = (f) => (c) => { const j = dernierJalon(c, (x) => x.type === "sport-retrouve" && x.famille === f && x.pause >= 90, 6); return j && { v: { jour: nomDuJour(j.jour), Jour: grand(nomDuJour(j.jour)) }, temoin: j.jour }; };
 const heure = (test) => (c) => { const l = entre(c, 0, 60, (s) => typeof s.minute === "number"), bons = l.filter(test); return l.length >= 6 && bons.length >= l.length * 0.7 && { v: {}, temoin: null }; };
 const jours = (seances) => new Set(seances.map((s) => s.jour));
 /** Les semaines entières d'avant celle-ci : le nombre de jours actifs de chacune. */
@@ -70,15 +71,15 @@ export function semainesPleines(c, combien) {
 }
 
 /* ---------------------------------------------------------------- le village */
-const bati = (id, { niveau = 1, jours: j = 30, vu = true } = {}) => (c) => { const b = c.v.finis.find((x) => x.id === id && x.niveau === niveau); return b && il(c, b.jour) <= j && { v: { date: dateDe(b.jour) }, temoin: vu ? b.jour : null }; };
+const bati = (id, { niveau = 1, jours: j = 30, vu = true } = {}) => (c) => { const b = c.v.finis.find((x) => x.id === id && x.niveau === niveau); return b && recent(c, b.jour, j) && { v: { date: dateDe(b.jour) }, temoin: vu ? b.jour : null }; };
 const anniversaire = (qui) => (c) => { const le = c.v.arrivees[qui]; return le && il(c, le) >= 365 && il(c, le) <= 400 && { v: { date: dateDe(le) }, temoin: null }; };
 const attaque = (test) => (c) => { const a = c.v.attaques.at(-1); return a && il(c, a.jour) <= 8 && test(a) && { v: { date: dateDe(a.jour) }, temoin: a.jour }; };
-const vu = (motif, j) => (c) => { const x = Object.entries(c.v.changes).find(([id, le]) => motif.test(id) && il(c, le) <= j); return x && { v: { date: dateDe(x[1]) }, temoin: x[1] }; };
+const vu = (motif, j) => (c) => { const x = Object.entries(c.v.changes).find(([id, le]) => motif.test(id) && recent(c, le, j)); return x && { v: { date: dateDe(x[1]) }, temoin: x[1] }; };
 
 const SPORT = [
   ["debut", 1, "Les toutes premières séances", (c) => { const p = c.jalons.find((j) => j.type === "premiere"), n = c.ici.length; return p && il(c, p.jour) <= 45 && n >= 3 && n <= 12 && { v: nb(n), temoin: null }; }],
   ["compte-25", 1, "Vingt-cinq séances", compte(25)], ["compte-50", 1, "Cinquante séances", compte(50)], ["compte-100", 1, "Cent séances", compte(100)], ["compte-200", 1, "Deux cents séances", compte(200)],
-  ["retour", 1, "Une séance après trois semaines ou plus", (c) => { const j = dernierJalon(c, (x) => x.type === "retour" && x.pause >= 21, 6); return j && { v: { jour: nomDuJour(j.jour) }, temoin: j.jour }; }],
+  ["retour", 1, "Une séance après trois semaines ou plus", (c) => { const j = dernierJalon(c, (x) => x.type === "retour" && x.pause >= 21, 6); return j && { v: { jour: nomDuJour(j.jour), Jour: grand(nomDuJour(j.jour)) }, temoin: j.jour }; }],
   ["velo-retrouve", 1, "Le vélo, après trois mois ou plus", retrouve("velo")], ["nage-retrouvee", 1, "La natation, après trois mois ou plus", retrouve("natation")],
   ["nouveau-sport", 1, "Un sport essayé pour la première fois", (c) => { const j = dernierJalon(c, (x) => x.type === "nouveau-sport", 12); return j && { v: { date: dateDe(j.jour) }, temoin: j.jour }; }],
   ["longue-marche", 1, "Plus longue marche", plusLoin("marche")], ["longue-course", 1, "Plus longue course", plusLoin("course")], ["longue-velo", 1, "Plus longue sortie à vélo", plusLoin("velo")], ["longue-nage", 1, "Plus longue nage", plusLoin("natation")],
@@ -96,36 +97,36 @@ const SPORT = [
   ["fois-muscu", 3, "Des séances de musculation", fois(genre("muscu"), 10)], ["fois-yoga", 3, "Des séances de yoga", fois((s) => ["yoga", "yoga_mobility"].includes(s.sport), 8)], ["fois-marche", 3, "Des marches", fois(famille("marche"), 12)],
   ["fois-course", 3, "Des courses", fois(famille("course"), 15)], ["fois-nage", 3, "Des séances de natation", fois(famille("natation"), 8)], ["fois-danse", 3, "Des séances de danse", fois(genre("danse"), 6)], ["fois-grimpe", 3, "Des séances d’escalade", fois(genre("grimpe"), 6)],
   ["fois-equipe", 3, "Des séances en équipe", fois(genre("equipe"), 6)], ["fois-raquette", 3, "Des séances de raquette", fois((s) => s.genre === "raquette" && s.sport !== "badminton", 6)], ["fois-combat", 3, "Des séances de sport de combat", fois(genre("combat"), 6)],
-  ["semaines", 3, "Le nombre de semaines où la personne a bougé", (c) => { const n = new Set(c.ici.map((s) => Atlas.lundi(s.jour))).size; return c.c.sur && n >= 10 && n <= 100 && c.ici.length && il(c, c.ici.at(-1).jour) <= 10 && { v: nb(n), temoin: null }; }],
-  ["depuis-moi", 3, "Les séances depuis l’arrivée de celui qui écrit", (c, qui) => { const le = c.v.arrivees[qui], n = le && c.ici.filter((s) => s.jour >= le).length; return c.c.sur && n >= 20 && n <= 100 && il(c, c.ici.at(-1).jour) <= 10 && { v: nb(n), temoin: null }; }],
-  ["une-par-semaine", 3, "Une séance par semaine, depuis deux mois", (c) => { const l = semainesPleines(c, 8), n = l.reduce((t, s) => t + s.jours.length, 0); return c.c.sur && l.every((s) => s.entiere) && l.filter((s) => s.jours.length).length >= 7 && n <= 11 && { v: {}, temoin: null }; }],
+  ["semaines", 3, "Le nombre de semaines où la personne a bougé", (c) => { const n = new Set(c.ici.map((s) => Atlas.lundi(s.jour))).size; return n >= 10 && n <= 100 && c.ici.length && il(c, c.ici.at(-1).jour) <= 10 && { v: nb(n), temoin: null }; }],
+  ["depuis-moi", 3, "Les séances depuis l’arrivée de celui qui écrit", (c, qui) => { const le = c.v.arrivees[qui], n = le && c.ici.filter((s) => s.jour >= le).length; return n >= 20 && n <= 100 && il(c, c.ici.at(-1).jour) <= 10 && { v: nb(n), temoin: null }; }],
+  ["une-par-semaine", 3, "Une séance par semaine, depuis deux mois", (c) => { const l = semainesPleines(c, 8), n = l.reduce((t, s) => t + s.jours.length, 0); return l.every((s) => s.entiere) && l.filter((s) => s.jours.length).length >= 7 && n <= 11 && { v: {}, temoin: null }; }],
   ["jour-fixe", 3, "Un jour de la semaine qui revient", (c) => {
     const l = semainesPleines(c, 12), n = l.reduce((t, s) => t + s.jours.length, 0);
     const d = JOURS.map((_, i) => i).sort((a, b) => l.filter((s) => s.jours.includes(b)).length - l.filter((s) => s.jours.includes(a)).length)[0];
-    return c.c.sur && l.every((s) => s.entiere) && n <= 48 && l.filter((s) => s.jours.includes(d)).length >= 9 && { v: { jour: JOURS[d] }, temoin: null };
+    return l.every((s) => s.entiere) && n <= 48 && l.filter((s) => s.jours.includes(d)).length >= 9 && { v: { jour: JOURS[d] }, temoin: null };
   }],
   ["matin", 3, "Des séances avant huit heures", heure((s) => s.minute >= 240 && s.minute < 480)], ["soir", 3, "Des séances après vingt heures", heure((s) => s.minute >= 1200)],
   ["ensemble", 3, "Des séances à plusieurs", (c) => { const n = entre(c, 0, 60, (s) => s.ensemble).length; return n >= 3 && n <= 60 && { v: nb(n), temoin: null }; }],
-  ["courtes", 3, "Des séances de vingt minutes ou moins", (c) => { const n = entre(c, 0, 60, (s) => s.minutes >= 5 && s.minutes <= 20).length; return c.c.sur && n >= 5 && n <= 60 && { v: nb(n), temoin: null }; }],
+  ["courtes", 3, "Des séances de vingt minutes ou moins", (c) => { const n = entre(c, 0, 60, (s) => s.minutes >= 5 && s.minutes <= 20).length; return n >= 5 && n <= 60 && { v: nb(n), temoin: null }; }],
   ["sports", 3, "Plusieurs sports essayés", (c) => { const n = new Set(c.ici.map((s) => s.sport)).size; return n >= 5 && n <= 60 && { v: nb(n), temoin: null }; }],
   ["allure", 3, "Une allure qui a changé en quelques mois", (c) => {
     const l = c.ici.filter((s) => s.genre === "course" && !s.plusieurs && s.km >= 2 && s.minutes), neuves = l.filter((s) => c.n - s.n <= 45), taille = neuves.length >= 4 ? milieu(neuves.map((s) => s.km)) : 0;
     const pareilles = (x) => x.filter((s) => Math.abs(s.km - taille) / Math.max(s.km, taille) <= COMPARER.taille && !(s.denivele / s.km > COMPARER.deniveleParKm)).map((s) => (s.minutes * 60) / s.km);
     const a = pareilles(l.filter((s) => c.n - s.n >= 120 && c.n - s.n <= 240)), b = pareilles(neuves);
-    if (!c.c.sur || a.length < 4 || b.length < 4) return null;
+    if (a.length < 4 || b.length < 4) return null;
     const gain = Math.floor((milieu(a) - milieu(b)) / 5) * 5;
     return gain >= 10 && gain <= 60 && { v: { n: enLettres(gain) }, temoin: null };
   }],
   ["charge", 3, "Des charges plus lourdes qu’il y a quelques mois", (c) => {
     const l = c.ici.filter((s) => s.genre === "muscu" && s.charge), a = l.filter((s) => c.n - s.n >= 90 && c.n - s.n <= 210), b = l.filter((s) => c.n - s.n <= 45);
-    if (!c.c.sur || a.length < 4 || b.length < 4) return null;
+    if (a.length < 4 || b.length < 4) return null;
     const x = Math.round(milieu(a.map((s) => s.charge))), y = Math.round(milieu(b.map((s) => s.charge)));
     return y >= x * 1.1 && { v: { a: enChiffres(x, 0), b: enChiffres(y, 0) }, temoin: null };
   }],
-  ["repos", 3, "Quelques jours sans séance", (c) => { const s = c.ici.at(-1), j = s && il(c, s.jour); return c.c.sur && j >= 2 && j <= 5 && entre(c, 2, 14).length >= 2 && { v: {}, temoin: null }; }],
+  ["repos", 3, "Quelques jours sans séance", (c) => { const s = c.ici.at(-1), j = s && il(c, s.jour); return j >= 2 && j <= 5 && entre(c, 2, 14).length >= 2 && { v: {}, temoin: null }; }],
 ];
 const VILLAGE = [
-  ...["tour", "forge", "ecurie", "infirmerie", "renard", "marche", "four", "moulin", "scene"].map((id) => [`bati-${id}`, 1, `Bâtiment fini : ${id}`, bati(id)]),
+  ...Object.entries({ tour: "La tour", forge: "La forge", ecurie: "L’écurie", infirmerie: "L’infirmerie", renard: "La tanière du renard", marche: "Le marché", four: "Le four", moulin: "Le moulin", scene: "La scène" }).map(([id, nom]) => [`bati-${id}`, 1, `${nom} : le chantier est fini`, bati(id)]),
   ["rempart-pierre", 1, "Le rempart passe à la pierre", bati("remparts", { niveau: 2 })],
   ["efface-repousse", 1, "Un Effacé reparti sans rien casser", attaque((a) => !a.crans)], ["efface-casse", 1, "Un Effacé a abîmé quelque chose", attaque((a) => a.crans && !a.geant)], ["geant", 1, "Un géant est passé", attaque((a) => a.geant)],
   ["complet", 1, "Tout est bâti", (c) => c.v.complet && il(c, c.v.complet) <= 30 && { v: { date: dateDe(c.v.complet) }, temoin: c.v.complet }],
@@ -138,4 +139,5 @@ const VILLAGE = [
 ];
 export const SITUATIONS = Object.freeze(Object.fromEntries([...SPORT.map((x) => [true, ...x]), ...VILLAGE.map((x) => [false, ...x])].map(([sport, id, rang, titre, vraie]) => [id, { id, rang, titre, sport, vraie }])));
 
-export const vraie = (id, c, qui) => SITUATIONS[id].vraie(c, qui) || null;
+/** Rien ne se dit du sport quand la liste des séances n’est pas entière. */
+export const vraie = (id, c, qui) => ((!SITUATIONS[id].sport || c.c.sur) && SITUATIONS[id].vraie(c, qui)) || null;

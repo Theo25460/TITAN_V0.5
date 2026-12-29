@@ -19,7 +19,7 @@ Avant-hier, j’ai oublié de la pencher. Au matin, elle était de travers. Ce n
 
 Je fais des grimaces à tout le monde depuis toujours. Mais là, c’est en hauteur, et quand je monte, les gens se taisent. Je ne savais pas que ça ferait ça.
 
-Hier soir, j’y ai joué devant personne, pour m’habituer. Demain, j’essaie avec Nine. Elle rit même quand ce n’est pas fini.`],
+Hier soir, j’y ai joué devant personne, pour m’habituer. Demain, j’essaie avec Nine. Elle rit même quand ce n’est pas fini.`, { attendre: 3 }],
     ["la-feuille", "fois-grimpe", "drole", true, `Tu as grimpé {n} fois ! Question importante : une fois là-haut, on fait quoi ?
 
 Moi, sur le toit, je reste et je regarde les gens par-dessus. Tomaz a une feuille collée sur le chapeau depuis trois jours.

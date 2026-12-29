@@ -19,7 +19,7 @@ J’ai répondu : ma longue-vue. C’était elle qui l’avait. Elle regardait u
 
 Je l’avais vu venir. J’avais sonné. J’avais fait tout ce qu’un guetteur fait, et ça n’a pas suffi. On m’a dit que ce n’était rien, que ça se répare. Nine a dormi comme une pierre.
 
-La nuit d’après, je suis remonté quand même. Je ne guettais rien de précis. Je voulais entendre le village ronfler.`],
+La nuit d’après, je suis remonté quand même. Je ne guettais rien de précis. Je voulais entendre le village ronfler.`, { attendre: 3 }],
     ["la-notre", "an-ruben", "tendre", false, `Un an que nous sommes arrivés, Nine et moi. C’était le {date}.
 
 Elle avait des cailloux plein les poches. Elle en a toujours. Pour le reste, elle a grandi : ses manches s’arrêtent avant ses mains.

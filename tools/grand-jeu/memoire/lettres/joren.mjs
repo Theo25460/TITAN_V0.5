@@ -24,7 +24,7 @@ Maintenant, quand je suis en retard, il y a toujours quelqu’un à sa fenêtre 
 
 J’ai essayé l’avoine, la lanterne et la conversation. Hier soir, il s’est mis à pleuvoir. Alors j’y suis allé le premier, pour lui montrer. Je me suis assis dans la paille et je me suis endormi.
 
-Ce matin, il était couché à côté de moi. On n’en a pas reparlé.`],
+Ce matin, il était couché à côté de moi. On n’en a pas reparlé.`, { attendre: 4 }],
     ["six-voyages", "courtes", "fier", false, `{N} séances de vingt minutes ou moins, ces deux derniers mois.
 
 Vingt minutes, c’est le temps d’aller au puits et de revenir. J’y vais six fois par jour. Personne ne m’a jamais dit que c’était court. Au bout, il y a de l’eau pour tout le monde.`],

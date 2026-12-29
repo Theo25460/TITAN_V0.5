@@ -29,7 +29,7 @@ Tu aurais mieux ?`],
 
 Tomaz voulait mettre de la graisse. Je l’ai supplié d’attendre. Tout le village s’est accordé dessus sans le savoir : Lison chante dans ce ton-là, Thaïs tape dans ce ton-là.
 
-S’il le répare, on sonnera tous faux.`, { avec: ["tomaz", "lison", "thais"] }],
+S’il le répare, on sonnera tous faux.`, { attendre: 4, avec: ["tomaz", "lison", "thais"] }],
     ["la-berceuse", "fois-course", "tendre", false, `Tu as couru {n} fois depuis {mois}. J’ai voulu écrire une musique de course.
 
 J’ai mis des notes partout, très vite, et ça ne ressemblait à rien. Alors je me suis assise au bord du chemin pour écouter quelqu’un courir.

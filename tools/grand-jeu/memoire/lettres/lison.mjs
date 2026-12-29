@@ -9,7 +9,7 @@ Le premier pain est pour toi. Le côté noir, c’est le mien.`,
 
 Tu l’as fini le {date} et le soir même, j’ai mis six pains dedans. Avant, je cuisais au bord du feu et chaque pain avait un côté noir. Je tournais ce côté-là vers le mur quand quelqu’un entrait. Là, ils sont sortis dorés partout. J’en ai retourné un pour vérifier, puis les cinq autres.
 
-Tomaz a goûté le premier. Il n’a rien dit. Il en a repris deux fois.`, { avec: ["tomaz"] }],
+Tomaz a goûté le premier. Il n’a rien dit. Il en a repris deux fois.`, { attendre: 2, avec: ["tomaz"] }],
     ["papier-gras", "seuil-six-mois", "drole", true, `En rangeant la réserve, j’ai retrouvé un papier gras. Dessus, de ma main : « {km} km !!! » Trois points d’exclamation et une trace de beurre.
 
 C’était le {date}, ton premier {km} km. Je l’avais noté pour ne pas l’oublier, et après j’ai oublié le papier. Six mois sous un sac de seigle !

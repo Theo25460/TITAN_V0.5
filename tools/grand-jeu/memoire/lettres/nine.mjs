@@ -23,7 +23,7 @@ J’ai plus de place alors au rev`, { avec: ["anselme"], si: "nine-ecrit" }],
 
 C’est moi qui l’ai vue la première. Je lui ai donné un nom : Bernard. Tomaz a demandé qui s’appelait Bernard, l’arbre ou la branche.
 
-C’est la branche. L’arbre, il a déjà un nom, mais il ne veut pas le dire.`],
+C’est la branche. L’arbre, il a déjà un nom, mais il ne veut pas le dire.`, { attendre: 2 }],
     ["une-botte", "longue-nage", "question", true, `C’est Nine. Tu as nagé {km} m, c’est ton plus loin !
 
 Est-ce que tu ouvres les yeux sous l’eau ? Moi oui. J’ai vu une botte.

@@ -19,7 +19,7 @@ Le vrai chiffre me plaît beaucoup aussi. Je le garde pour les gens sérieux.`],
 
 Un kilo de pommes de terre, cuites avec la peau dans l’eau salée. Épluche-les chaudes, coupe-les, et verse tout de suite trois cuillères de vinaigre. C’est là que tout se joue : froides, elles ne le boivent plus. Ensuite de l’huile, de la moutarde, une échalote, du persil.
 
-On la mange tiède. Le lendemain, elle est encore meilleure.`],
+On la mange tiède. Le lendemain, elle est encore meilleure.`, { attendre: 2 }],
     ["l-ardoise", "semaines", "fier", false, `Sur mon ardoise, j’ai tracé {n} barres : une pour chaque semaine où tu as bougé depuis le début. On m’a donné le compte, je l’ai recopié.
 
 D’habitude, une ardoise, c’est ce que les gens me doivent. Je l’efface quand c’est réglé.
