@@ -35,19 +35,19 @@ Moi, une fois par semaine, je fais le tour du village. Je regarde les portes, le
 Le reste de la semaine, je dors bien.`],
     ["la-lumiere", "debut", "tendre", false, `{N} séances depuis que le puits marche.
 
-J’ai été éclaireuse. Quand quelqu’un prend une nouvelle route, on ne lui demande pas jusqu’où. On laisse une lumière allumée, et on garde la soupe au chaud.
+Quand quelqu’un prend une nouvelle route, on ne lui demande pas jusqu’où. On laisse une lumière allumée, et on garde la soupe au chaud.
 
 La lumière est là. La soupe aussi. Prends ton temps.`],
     ["samedi", "weekend", "tendre", false, `Tes séances, c’est surtout le samedi et le dimanche.
 
 Toute la semaine, les gens posent leurs affaires sur le tronc près du feu. Des paniers, un manteau, une fois un chou. Le vendredi soir, tout disparaît, et il y a une place.
 
-Je n’ai rien demandé à personne. Je crois qu’ils se sont mis d’accord.`],
+Je ne l’ai jamais demandé. Je crois qu’ils se sont mis d’accord.`],
     ["qui-s-en-souvient", "premiere-deux-ans", "tendre", false, `Il y a deux ans, le {date}, tu faisais ta première séance ici.
 
 Hier, à table, j’ai demandé qui s’en souvenait. Tout le monde a levé la main.
 
-La plupart n’étaient pas encore arrivés. Je leur ai tant raconté ce jour-là qu’ils croient l’avoir vu. Je n’ai rien dit. Ils le racontent mieux que moi.`],
+La plupart n’étaient pas encore arrivés. Je leur ai tant raconté ce jour-là qu’ils croient l’avoir vu. Je les ai laissés faire. Ils le racontent mieux que moi.`],
     ["la-louche", "grande-ombre", "tendre", false, `La grande ombre est passée le {date}. Quand on a rouvert le refuge, personne n’avait envie de rentrer chez soi.
 
 On s’est assis autour du feu, serrés, sans beaucoup parler. Quelqu’un a repris de la soupe. Puis quelqu’un d’autre. À la fin, il ne restait que le fond de la marmite, et on se disputait la louche.

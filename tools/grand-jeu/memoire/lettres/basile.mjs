@@ -43,7 +43,7 @@ Il y a de la soupe et du fromage. Personne ne te posera de questions. Moi si, ma
 Je n’écoute pas ce qu’on se dit. Je regarde la nappe, quand ils sont partis. Les belles soirées, elle est bonne à laver.`],
     ["le-tour-de-la-salle", "fois-multi", "drole", true, `{N} séances avec plusieurs sports à la suite ! À l’auberge, ça s’appelle une entrée, un plat et un dessert.
 
-J’ai voulu essayer. J’ai mangé la soupe, je me suis levé, j’ai fait le tour de la salle en courant, et je suis revenu pour le fromage.
+Alors hier, j’ai mangé la soupe, je me suis levé, j’ai fait le tour de la salle en courant, et je suis revenu pour le fromage.
 
 Au troisième tour, on m’a apporté l’addition. À moi. Dans mon auberge.`],
     ["la-soupe-de-deux-heures", "midi", "tendre", false, `Tes séances, c’est souvent à l’heure du déjeuner. Je suis aubergiste, j’ai dû m’asseoir.

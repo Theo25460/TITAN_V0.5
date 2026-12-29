@@ -55,3 +55,8 @@ node tools/grand-jeu/memoire/lecture.mjs
 node tools/grand-jeu/memoire/simulation.mjs --ecrire
 node --test tests/grand-jeu-memoire.test.mjs tests/grand-jeu-memoire-temps.test.mjs
 ```
+
+## Les langues
+
+Le site connecté est en français seulement. L'application parle français, anglais britannique et allemand (au tutoiement), en kilomètres partout. `langues/en.mjs` et `langues/de.mjs`
+portent dix lettres d'essai chacune ; aucune fonction ne les lit encore. Même identifiant, mêmes données entre accolades, même personnage : la blague s'adapte, elle ne se traduit pas mot à mot.

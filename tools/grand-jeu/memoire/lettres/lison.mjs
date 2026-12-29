@@ -20,7 +20,7 @@ Je l’ai accroché au-dessus du pétrin. Marthe a cru que c’était une recett
 J’en ai mis une pincée. Une ! Elle trouvait ses pommes un peu tristes cette année, j’ai voulu aider. J’ai compris trop tard qu’on n’aide pas une pomme de Marthe.
 
 Ce matin, j’ai laissé devant sa porte un pot de compote sans rien dedans que des pommes. Il est revenu vide, et lavé. Je crois que c’est fini. On n’en parlera jamais.`, { avec: ["marthe"], apres: "marthe/cannelle" }],
-    ["crepes", "fete-crepes", "recette", true, `Tu as vu le concours de crêpes ! Voici ma pâte.
+    ["crepes", "fete-crepes", "recette", true, `C’était le concours de crêpes ! Voici ma pâte.
 
 250 g de farine, quatre œufs, une pincée de sel. Mélange, puis verse un demi-litre de lait, petit à petit : c’est comme ça qu’on évite les grumeaux. Ajoute 50 g de beurre fondu et laisse reposer une heure.
 

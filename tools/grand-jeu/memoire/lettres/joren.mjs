@@ -15,11 +15,11 @@ Si on te demande, c’était moi.`, { avec: ["ruben"] }],
 J’ai voulu savoir combien ça fait de seaux. Au premier essai, j’ai trouvé neuf mille. Au deuxième, quarante. Marthe a refait le calcul avec des haricots, et maintenant il y a des haricots partout.
 
 Je n’ai toujours pas le bon chiffre, mais on a mangé des haricots toute la semaine.`, { avec: ["marthe"] }],
-    ["alors", "semaines", "tendre", false, `{N} semaines. C’est le nombre de semaines où tu as bougé depuis que le puits marche.
+    ["alors", "semaines", "tendre", false, `{N} semaines. C’est le nombre de semaines où tu as bougé depuis le début.
 
 Je les annonce le dimanche, en tirant le premier seau. Au début, personne n’écoutait. L’âne, un peu.
 
-Maintenant, quand je suis en retard, il y a toujours quelqu’un qui m’attend au puits pour me demander : « Alors ? » Je ne savais pas que ça leur faisait plaisir. J’ai pensé que toi non plus.`],
+Maintenant, quand je suis en retard, il y a toujours quelqu’un qui m’attend au puits pour me demander : « Alors ? » Je ne savais pas que ça leur faisait plaisir. J’ai pensé que toi non plus, tu ne le savais pas.`],
     ["paille", "bati-ecurie", "tendre", false, `L’écurie est finie depuis le {date}, et l’âne n’a pas voulu y entrer.
 
 J’ai essayé l’avoine, la lanterne et la conversation. Hier soir, il s’est mis à pleuvoir. Alors j’y suis allé le premier, pour lui montrer. Je me suis assis dans la paille et je me suis endormi.

@@ -25,7 +25,7 @@ Alors dis-moi, et j’écris : ça t’a plu, ou tu ne sais pas encore ?`, { cho
     ] }],
     ["le-crayon", "complet", "tendre", false, `Le dernier chantier est fini depuis le {date}. Tout est bâti.
 
-J’avais prévu une grande phrase pour ce jour-là. Je suis sorti la chercher. Dehors, Tomaz balayait des copeaux, Marthe se disputait avec une limace, et quelqu’un demandait ce qu’on mangeait.
+J’avais prévu une grande phrase pour ce jour-là. Je suis sorti la chercher. Dehors, Tomaz balayait des copeaux, Marthe se disputait avec une brouette, et quelqu’un demandait ce qu’on mangeait.
 
 Je suis rentré et j’ai écrit ça.`, { attendre: 2 }],
     ["les-blancs", "an-anselme", "tendre", false, `Un an que je tiens ce cahier, depuis le {date}. On croit que j’y écris tout.

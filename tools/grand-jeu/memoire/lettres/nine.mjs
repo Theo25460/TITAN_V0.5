@@ -59,7 +59,7 @@ J’ai choisi la mienne. Elle est tout en bas, près de la porte, elle ressemble
 La tienne est juste à côté. Elle est plate. Comme ça, si tu as quelque chose dans les mains, tu peux le poser.`, { avec: ["lison"] }],
     ["des-cheveux", "an-nine", "drole", true, `C’est Nine. Ça fait un an que je suis au village, alors papa m’a laissée monter tout en haut de la tour !
 
-De là-haut, les gens ont plus de jambes. Ils ont juste des cheveux. Marthe, c’est un chapeau. J’ai crié bonjour, et tout le monde a cherché par terre.
+De là-haut, les gens ont pas de jambes. Ils ont juste des cheveux. Marthe, c’est un chapeau. J’ai crié bonjour, et tout le monde a cherché par terre.
 
 Maintenant, je sais pourquoi papa trébuche. En bas, c’est plein de pieds.`, { si: "tour" }],
   ],

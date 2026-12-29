@@ -214,7 +214,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 
 > Deux séances depuis que le puits marche.
 >
-> J’ai été éclaireuse. Quand quelqu’un prend une nouvelle route, on ne lui demande pas jusqu’où. On laisse une lumière allumée, et on garde la soupe au chaud.
+> Quand quelqu’un prend une nouvelle route, on ne lui demande pas jusqu’où. On laisse une lumière allumée, et on garde la soupe au chaud.
 >
 > La lumière est là. La soupe aussi. Prends ton temps.
 
@@ -246,7 +246,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 
 > Ces jours-ci, tu te reposes. Au potager aussi, c’est le moment où je ne touche à rien.
 >
-> J’ai arrosé, la terre est noire. Si je gratte maintenant, je casse tout. Les gens croient que jardiner, c’est s’agiter. La moitié du temps, je suis assise sur un seau retourné et je regarde.
+> La terre est mouillée, bien noire. Si je gratte maintenant, je casse tout. Les gens croient que jardiner, c’est s’agiter. La moitié du temps, je suis assise sur un seau retourné et je regarde.
 >
 > Il y a un deuxième seau.
 
@@ -364,7 +364,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 
 > Cinq séances depuis que le puits marche.
 >
-> J’ai été éclaireuse. Quand quelqu’un prend une nouvelle route, on ne lui demande pas jusqu’où. On laisse une lumière allumée, et on garde la soupe au chaud.
+> Quand quelqu’un prend une nouvelle route, on ne lui demande pas jusqu’où. On laisse une lumière allumée, et on garde la soupe au chaud.
 >
 > La lumière est là. La soupe aussi. Prends ton temps.
 
@@ -374,7 +374,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > Toute la semaine, les gens posent leurs affaires sur le tronc près du feu. Des paniers, un manteau, une fois un chou. Le vendredi soir, tout disparaît, et il y a une place.
 >
-> Je n’ai rien demandé à personne. Je crois qu’ils se sont mis d’accord.
+> Je ne l’ai jamais demandé. Je crois qu’ils se sont mis d’accord.
 
 **La première séance, deux ans après** *(tendre)*
 
@@ -382,7 +382,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > Hier, à table, j’ai demandé qui s’en souvenait. Tout le monde a levé la main.
 >
-> La plupart n’étaient pas encore arrivés. Je leur ai tant raconté ce jour-là qu’ils croient l’avoir vu. Je n’ai rien dit. Ils le racontent mieux que moi.
+> La plupart n’étaient pas encore arrivés. Je leur ai tant raconté ce jour-là qu’ils croient l’avoir vu. Je les ai laissés faire. Ils le racontent mieux que moi.
 
 **Une grande ombre a mené la vague** *(tendre)*
 
@@ -426,11 +426,11 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 
 **Le nombre de semaines où la personne a bougé** *(tendre)*
 
-> Vingt-quatre semaines. C’est le nombre de semaines où tu as bougé depuis que le puits marche.
+> Vingt-quatre semaines. C’est le nombre de semaines où tu as bougé depuis le début.
 >
 > Je les annonce le dimanche, en tirant le premier seau. Au début, personne n’écoutait. L’âne, un peu.
 >
-> Maintenant, quand je suis en retard, il y a toujours quelqu’un qui m’attend au puits pour me demander : « Alors ? » Je ne savais pas que ça leur faisait plaisir. J’ai pensé que toi non plus.
+> Maintenant, quand je suis en retard, il y a toujours quelqu’un qui m’attend au puits pour me demander : « Alors ? » Je ne savais pas que ça leur faisait plaisir. J’ai pensé que toi non plus, tu ne le savais pas.
 
 **L’écurie : le chantier est fini** *(tendre)*
 
@@ -499,7 +499,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 
 > Ces jours-ci, tu te reposes. Au potager aussi, c’est le moment où je ne touche à rien.
 >
-> J’ai arrosé, la terre est noire. Si je gratte maintenant, je casse tout. Les gens croient que jardiner, c’est s’agiter. La moitié du temps, je suis assise sur un seau retourné et je regarde.
+> La terre est mouillée, bien noire. Si je gratte maintenant, je casse tout. Les gens croient que jardiner, c’est s’agiter. La moitié du temps, je suis assise sur un seau retourné et je regarde.
 >
 > Il y a un deuxième seau.
 
@@ -600,7 +600,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 
 **Le concours de crêpes** *(recette)*
 
-> Tu as vu le concours de crêpes ! Voici ma pâte.
+> C’était le concours de crêpes ! Voici ma pâte.
 >
 > 250 g de farine, quatre œufs, une pincée de sel. Mélange, puis verse un demi-litre de lait, petit à petit : c’est comme ça qu’on évite les grumeaux. Ajoute 50 g de beurre fondu et laisse reposer une heure.
 >
@@ -795,7 +795,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 
 > En courant, tu as gagné vingt secondes par kilomètre en quelques mois !
 >
-> Les gens vont te dire que ce n’est rien, quelques secondes. Moi, je passe ma vie à les attendre. Un clou qu’on sort du feu trop tôt se fend. Trop tard, il coule. Entre les deux, il y a juste ça.
+> Les gens vont te dire que ce n’est rien, quelques secondes. Moi, je passe ma vie à les attendre. Un clou qu’on sort du feu trop tôt se fend. Trop tard, il brûle. Entre les deux, il y a juste ça.
 >
 > Quand quelqu’un en trouve vingt quelque part, je pose mon marteau.
 
@@ -1090,7 +1090,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > Moi, sur le toit, je reste et je regarde les gens par-dessus. Tomaz a une feuille coincée dans les cheveux depuis trois jours.
 >
-> De là-haut, il n’y a que moi qui la vois. Je n’ai rien dit.
+> De là-haut, on ne voit qu’elle. J’attends le quatrième jour avec impatience.
 
 **Les séances depuis l’arrivée de celui qui écrit** *(tendre)*
 
@@ -1114,7 +1114,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 
 **Des séances de patin, de roller ou de planche** *(drôle)*
 
-> Vingt-quatre séances de glisse depuis janvier ! J’ai voulu essayer. J’ai pris une planche, une pente et un coussin.
+> Vingt-quatre séances de glisse depuis janvier ! Moi aussi, j’ai une planche. J’ai trouvé une pente et un coussin.
 >
 > La planche est partie la première. Le coussin a suivi. Moi, j’étais encore en haut, à saluer le public.
 >
@@ -1189,7 +1189,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 
 > Quatre séances avec plusieurs sports à la suite ! À l’auberge, ça s’appelle une entrée, un plat et un dessert.
 >
-> J’ai voulu essayer. J’ai mangé la soupe, je me suis levé, j’ai fait le tour de la salle en courant, et je suis revenu pour le fromage.
+> Alors hier, j’ai mangé la soupe, je me suis levé, j’ai fait le tour de la salle en courant, et je suis revenu pour le fromage.
 >
 > Au troisième tour, on m’a apporté l’addition. À moi. Dans mon auberge.
 
@@ -1376,7 +1376,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 
 > C’est Nine. Ça fait un an que je suis au village, alors papa m’a laissée monter tout en haut de la tour !
 >
-> De là-haut, les gens ont plus de jambes. Ils ont juste des cheveux. Marthe, c’est un chapeau. J’ai crié bonjour, et tout le monde a cherché par terre.
+> De là-haut, les gens ont pas de jambes. Ils ont juste des cheveux. Marthe, c’est un chapeau. J’ai crié bonjour, et tout le monde a cherché par terre.
 >
 > Maintenant, je sais pourquoi papa trébuche. En bas, c’est plein de pieds.
 
@@ -1400,7 +1400,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 
 > En janvier l’an dernier, tu nageais environ 800 m à chaque fois. Cette année, c’est 1 200.
 >
-> J’ai voulu voir ce que ça faisait. J’ai pris la barque. Le premier chiffre m’a mené à l’île aux sapins. Le deuxième, bien après. Je n’y vais jamais, à cause des canards. Ils ont mauvais caractère.
+> J’ai fait le trajet en barque. Le premier chiffre m’a mené à l’île aux sapins. Le deuxième, bien après. Je n’y vais jamais, à cause des canards. Ils ont mauvais caractère.
 >
 > J’y suis allé quand même. Ils n’ont pas changé.
 
@@ -1570,7 +1570,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 
 > Le dernier chantier est fini depuis le 12 mars. Tout est bâti.
 >
-> J’avais prévu une grande phrase pour ce jour-là. Je suis sorti la chercher. Dehors, Tomaz balayait des copeaux, Marthe se disputait avec une limace, et quelqu’un demandait ce qu’on mangeait.
+> J’avais prévu une grande phrase pour ce jour-là. Je suis sorti la chercher. Dehors, Tomaz balayait des copeaux, Marthe se disputait avec une brouette, et quelqu’un demandait ce qu’on mangeait.
 >
 > Je suis rentré et j’ai écrit ça.
 

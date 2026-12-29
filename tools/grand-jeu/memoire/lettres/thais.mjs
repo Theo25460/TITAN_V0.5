@@ -27,7 +27,7 @@ Moi, mes clous, je leur tape dessus sans prévenir. Ça m’a gênée. Depuis ce
 J’en ai cent douze à faire. Je n’ai pas beaucoup avancé.`],
     ["un-clou", "allure", "fier", false, `En courant, tu as gagné {n} secondes par kilomètre en quelques mois !
 
-Les gens vont te dire que ce n’est rien, quelques secondes. Moi, je passe ma vie à les attendre. Un clou qu’on sort du feu trop tôt se fend. Trop tard, il coule. Entre les deux, il y a juste ça.
+Les gens vont te dire que ce n’est rien, quelques secondes. Moi, je passe ma vie à les attendre. Un clou qu’on sort du feu trop tôt se fend. Trop tard, il brûle. Entre les deux, il y a juste ça.
 
 Quand quelqu’un en trouve {n} quelque part, je pose mon marteau.`],
     ["la-porte", "grande-ombre", "inquiet", false, `La grande ombre est passée le {date}, et j’ai encore les bras qui tremblent.

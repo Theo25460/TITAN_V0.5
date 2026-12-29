@@ -12,7 +12,7 @@ J’avais semé trois rangs, juste pour essayer la terre. Cette semaine, j’ai 
 Sur mes autres boîtes, j’écris d’où ça vient. Sur celle-là, j’ai écrit « ici ».`],
     ["deuxieme-seau", "repos", "tendre", false, `Ces jours-ci, tu te reposes. Au potager aussi, c’est le moment où je ne touche à rien.
 
-J’ai arrosé, la terre est noire. Si je gratte maintenant, je casse tout. Les gens croient que jardiner, c’est s’agiter. La moitié du temps, je suis assise sur un seau retourné et je regarde.
+La terre est mouillée, bien noire. Si je gratte maintenant, je casse tout. Les gens croient que jardiner, c’est s’agiter. La moitié du temps, je suis assise sur un seau retourné et je regarde.
 
 Il y a un deuxième seau.`],
     ["cannelle", "fete-pommes", "desaccord", false, `La fête des pommes est finie, et Lison a mis de la cannelle dans ma compote.

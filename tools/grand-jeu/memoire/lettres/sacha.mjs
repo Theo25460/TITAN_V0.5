@@ -24,7 +24,7 @@ Hier soir, j’y ai joué devant personne, pour m’habituer. Demain, j’essaie
 
 Moi, sur le toit, je reste et je regarde les gens par-dessus. Tomaz a une feuille coincée dans les cheveux depuis trois jours.
 
-De là-haut, il n’y a que moi qui la vois. Je n’ai rien dit.`],
+De là-haut, on ne voit qu’elle. J’attends le quatrième jour avec impatience.`],
     ["galets", "depuis-moi", "tendre", false, `Depuis que je suis là, tu as fait {n} séances. J’ai lancé un galet dans le lac pour chacune.
 
 Ça a fait des ronds, et puis plus rien. Il n’y a rien à voir, si tu passes. Mais c’était joli {n} fois.`],
@@ -36,7 +36,7 @@ Au village, on a eu un lapin, une théière et une ombre de Joren que personne n
     ["quatre-jeux", "courtes", "drole", true, `{N} séances de vingt minutes ou moins en deux mois. C’est la bonne durée !
 
 Mes meilleurs jeux durent cinq minutes. Après, quelqu’un a faim. Vingt minutes, c’est donc quatre jeux. J’espère que tu changes de chapeau entre chaque.`],
-    ["le-public", "fois-glisse", "drole", true, `{N} séances de glisse depuis {mois} ! J’ai voulu essayer. J’ai pris une planche, une pente et un coussin.
+    ["le-public", "fois-glisse", "drole", true, `{N} séances de glisse depuis {mois} ! Moi aussi, j’ai une planche. J’ai trouvé une pente et un coussin.
 
 La planche est partie la première. Le coussin a suivi. Moi, j’étais encore en haut, à saluer le public.
 

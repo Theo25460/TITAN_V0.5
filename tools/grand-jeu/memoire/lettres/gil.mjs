@@ -12,7 +12,7 @@ Je reconnais tout le monde au bruit. Joren, c’est deux seaux qui se cognent. L
 J’avais un poisson au bout de la ligne. Je l’ai relâché, pour marquer le coup. Il n’a pas dit merci.`, { avec: ["joren", "lison"] }],
     ["canards", "mois-nage", "drole", true, `En {mois} l’an dernier, tu nageais environ {a} m à chaque fois. Cette année, c’est {b}.
 
-J’ai voulu voir ce que ça faisait. J’ai pris la barque. Le premier chiffre m’a mené à l’île aux sapins. Le deuxième, bien après. Je n’y vais jamais, à cause des canards. Ils ont mauvais caractère.
+J’ai fait le trajet en barque. Le premier chiffre m’a mené à l’île aux sapins. Le deuxième, bien après. Je n’y vais jamais, à cause des canards. Ils ont mauvais caractère.
 
 J’y suis allé quand même. Ils n’ont pas changé.`],
     ["sous-l-eau", "fois-nage", "tendre", false, `Tu as nagé {n} fois depuis {mois}. Je peux donc te parler de quelque chose.
