@@ -22,7 +22,7 @@ Il ne remplace pas les guides : il dit quoi faire d'abord, qui le fait, et où e
 | 2 | **Les branches ne sont pas réunies.** Le village et la retouche des écrans sont sur `claude/titan-humain`, pas encore dans `design/hd3` | Nous | pas de source | Une seule branche porte tout |
 | 3 | **Le site et l'iPhone n'ont jamais été contrôlés par GitHub avec le village.** Seul Android l'a été | Nous | Site : moins de 10 min en dix lots (`CLAUDE.md`). Android : 30 min. iPhone : jusqu'à 55 min (passages du 29/12) | « Qualite », « Android natif », « iOS natif » et « Web sur téléphone » verts sur le même commit |
 | 4 | **La page TITAN+ a perdu 29 % de ses mots.** Le contrôle du référencement attend un oui écrit. C'est voulu : la page est plus claire. Sans ce oui, GitHub reste rouge | Théo dit oui ou non, nous l'écrivons | une réponse | L'accord est dans `tools/seo/approvals.json`, fait **en dernier**, car il vaut pour un texte exact |
-| 5 | **Une restauration de la base n'a jamais tourné sur GitHub.** Elle est obligatoire avant le premier paquet | Théo la lance, nous lisons | pas de source | L'étape « Restaurer et vérifier » est verte, pas grise |
+| 5 | **Une restauration de la base n'a jamais tourné sur GitHub.** Elle est obligatoire avant le premier paquet. Il faut d'abord l'environnement `titan-shield-restore`, réservé à `main`, avec sa clé | Théo ajoute la clé et la lance, nous lisons | pas de source | L'étape « Restaurer et vérifier » est verte, pas grise, et son journal finit par « exercice de restauration réussi » |
 | 6 | **Le paquet `v2-09c` passe avant le nouveau site** | Théo donne l'accord, nous faisons | Sauvegarde d'abord : 3 min (29/12) | Les contrôles du paquet disent `ok = true` |
 | 7 | **Un avocat n'a pas relu** l'accord « Une blessure ? » du village. C'est une donnée de santé, demandée aussi à des personnes de 13 à 15 ans | Théo | pas de source | Une réponse écrite. Sinon, ouvrir le village sans cette question : à décider, puis à coder par nous |
 | 8 | **La fiche iPhone dit « sans publicité » et « gratuit » sans parler d'achat.** Le build du 17/12 avait les deux. Apple refuse une fiche fausse | Théo choisit, nous corrigeons les trois langues | une réponse | La fiche dit la même chose que le build |
@@ -63,14 +63,26 @@ Fais une étape. Vérifie. Passe à la suivante. Si un écran ne ressemble pas �
 3. Sur iPhone, au premier jour : avec publicité ? avec achats ?
 4. La question « Une blessure ? » attend l'avocat. On ouvre le village sans elle si la réponse tarde ?
 
-**Étape 2. Essaie la sauvegarde.**
+**Étape 2. Essaie la sauvegarde.** GitHub doit d'abord recevoir une clé. Sans elle, l'exercice finit en vert **sans rien restaurer** : ce vert ne prouve
+rien.
 
-1. Ouvre GitHub, puis le projet TITAN.
-2. Clique sur « Actions ».
-3. À gauche, clique sur « TITAN Shield — exercice de restauration ».
-4. Clique sur « Run workflow », puis encore sur « Run workflow ».
-5. Attends la fin. Ouvre-le.
-6. Regarde la ligne « Restaurer et vérifier ». Verte : c'est bon. Grise : il manque une clé, dis-le-nous.
+D'abord, la clé. Si tu ne sais pas où elle est, arrête-toi et dis-le-nous.
+
+1. Ouvre GitHub, puis le projet TITAN, puis « Settings ».
+2. À gauche, clique sur « Environments ».
+3. Si `titan-shield-restore` n'est pas dans la liste, clique sur « New environment », écris ce nom et valide. S'il y est, ouvre-le.
+4. À « Deployment branches and tags », choisis « Selected branches », puis ajoute `main`. Rien d'autre.
+5. À « Environment secrets », ajoute `SHIELD_AGE_IDENTITY`. Colle tout le contenu du fichier `titan-shield-principale.key`, gardé dans ton coffre.
+   Ne colle cette clé nulle part ailleurs, même pas à nous.
+
+Ensuite, l'exercice.
+
+1. Clique sur « Actions », puis, à gauche, sur « TITAN Shield — exercice de restauration ».
+2. Clique sur « Run workflow ». Garde `main`. Clique encore sur « Run workflow ».
+3. Attends la fin. Ouvre-le, puis ouvre la ligne « Restaurer et vérifier ».
+4. C'est réussi seulement si cette ligne est verte **et** finit par « exercice de restauration réussi ». Grise : une clé manque, dis-le-nous.
+
+Tu ne veux pas mettre cette clé dans GitHub ? C'est possible : l'exercice se fait alors sur ton ordinateur, avec nous (`docs/TITAN_SHIELD.md`, parties 3.4 et 5).
 
 **Étape 3. Regarde Google Play. Ne change rien.** Note les réponses :
 

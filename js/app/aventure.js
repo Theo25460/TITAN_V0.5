@@ -94,8 +94,8 @@
   let page = null, entete = null, vue = "", pas = 0, clique = false;
   let choisi = new URLSearchParams(location.search).get("world"), dessinee = "";
 
-  /** Le relevé du compte ouvert. Pendant un changement de compte, rien : jamais la carte d'un autre. */
-  const releve = () => { const s = A()?.snapshot; return s && s.owner === compte() && !enPassage() ? s : null; };
+  /** Le relevé du compte ouvert. Pendant un changement de compte, ou avant son arrivée (js/avance.js), rien : jamais la carte d'un autre. */
+  const releve = () => { const s = A()?.snapshot; return s && s.owner === compte() && !enPassage() && !root.titanAvance?.attendu(compte()) ? s : null; };
   const mondeDe = (id) => C().worlds.find((w) => w.id === id);
   const montre = (s) => mondeDe(choisi) || mondeDe(s?.selected_world) || C().worlds[0];
   const partie = (s, id) => s?.campaigns?.find((c) => c.id === id) || { id, chapter: 0, target: 0, evidence: { days: 0, source_ids: [] } };
@@ -579,7 +579,7 @@
   }
   let prevu = false;
   const suivre = () => { if (prevu) return; prevu = true; requestAnimationFrame(() => { prevu = false; demarrer(); }); };
-  for (const ev of ["titan:adventure-updated", "titan:history-updated", "titan:account-changed", "titan:carnet-updated", "titan:flags-updated"]) root.addEventListener(ev, suivre);
+  for (const ev of ["titan:adventure-updated", "titan:history-updated", "titan:account-changed", "titan:carnet-updated", "titan:flags-updated", "titan:avance-finie"]) root.addEventListener(ev, suivre);
   // L'Atlas s'ouvre ou se ferme sur la réponse du serveur, qui peut arriver en dernier : la page change alors d'Aventure.
   root.addEventListener("titan:atlas-updated", () => { if (page && atlas.pret && page.hasAttribute("data-atlas-ouvert") !== atlas.ouvert()) suivre(); });
   root.addEventListener("titan:village-updated", () => { if (page && village.pret && page.hasAttribute("data-village-ouvert") !== village.ouvert() && vue === "carte") suivre(); });

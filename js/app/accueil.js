@@ -224,6 +224,7 @@
   }
   const IMPORTER = () => (root.titanFlags?.enabled?.("screens.activityhub", false) ? "/reglages#importer" : "");
   function dessiner() {
+    if (root.titanAvance?.attendu(D()?.owner())) return; // le compte arrive : pas l'écran d'un visiteur
     if (!adopter() || !root.state?.user || !P()) return;
     const now = new Date();
     if (titre) { const j = majuscule(now.toLocaleDateString("fr-FR", { weekday: "long" })); titre.textContent = j; }
@@ -409,6 +410,7 @@
   /* ---------- Les gestes ---------- */
   async function relire() {
     const c = contexte;
+    if (!c && root.titanAccountTransition?.active) return void location.reload();
     if (!courant(c) || panne === "relit") return;
     panne = "relit"; dessiner();
     try { await root.syncWithSupabase?.(); } catch { /* la phrase revient */ }
@@ -536,6 +538,12 @@
   root.addEventListener("titan:history-updated", () => { lire(); redessiner(); });
   root.addEventListener("titan:history-error", () => { panne = "oui"; redessiner(); });
   root.addEventListener("titan:adventure-updated", redessiner);
+  // Un nouvel appareil, et le compte n'a pas répondu : la page le dit et propose de réessayer, au lieu de charger sans fin.
+  root.addEventListener("titan:avance-finie", () => {
+    if (!root.titanAccountTransition?.active || !D()?.isGuest()) return redessiner();
+    zone.innerHTML = panneHtml(false);
+    zone.setAttribute("aria-busy", "false");
+  });
   root.addEventListener("titan:account-changing", oublier);
   root.addEventListener("titan:account-changed", () => { lire(); void lireAmis(); void lireMessages(); redessiner(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) redessiner(); });
