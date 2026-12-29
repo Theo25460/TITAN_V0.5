@@ -54,8 +54,9 @@ export function scanHistory(cwd) {
     if (type === undefined || info.endsWith('missing')) throw new Error('missing object: the repository is incomplete');
     if (type !== 'blob') return;
     const [sha, set] = candidates[i];
-    if (Number(size) > MAX_BLOB) skipped.push({ sha, paths: [...set], reason: 'larger than 5 MB' });
-    else blobs.push(sha);
+    if (Number(size) <= MAX_BLOB) blobs.push(sha);
+    // A large file is opened on its own: binary by the rule of every other file (a zero byte), whatever its extension; a large text is refused.
+    else if (!git(cwd, ['cat-file', 'blob', sha], undefined, true).includes(0)) skipped.push({ sha, paths: [...set], reason: 'larger than 5 MB' });
   });
   if (skipped.length) {
     const error = new Error(`${skipped.length} text file version(s) larger than 5 MB were not scanned: ${skipped.map((s) => s.paths[0]).join(', ')}`);
