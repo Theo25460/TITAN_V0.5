@@ -61,6 +61,7 @@ announced() {
     v2-38) own+='|private.titan_retention_rules' ;;
     v2-30) own+='|private.titan_retention_rules' ;;
     v2-39) own+='|private.titan_import_batches' ;;
+    v2-42) own+='|private.titan_retention_rules' ;;
     v2-23) own+='|private.titan_health_hourly|private.titan_shared_totals|private.titan_shared_state|private.titan_risk_state|private.titan_receipt_rule|private.titan_capacity|cron.job' ;;
   esac
   echo "$own"
@@ -123,7 +124,7 @@ way() {
   rows "$DB" > "$WORK/again.rows"
   for t in titan_shield_erasures titan_session_templates titan_custom_exercises atlas_state atlas_events atlas_elan titan_private_zones titan_followed_stretches titan_zone_key titan_lab_layouts titan_routes \
     titan_crew_workers titan_crew_invites titan_outings titan_outing_guests titan_session_proposals titan_moment_replies titan_sport_profiles titan_notice_prefs titan_content_reports atlas_works atlas_marks \
-    titan_coach_series titan_coach_series_items titan_coach_replies titan_coach_board_seen titan_week_cheers titan_imported_activities titan_cairns titan_cairn_members titan_cairn_stones titan_cairn_shares titan_carnet_accounts; do
+    titan_coach_series titan_coach_series_items titan_coach_replies titan_coach_board_seen titan_week_cheers titan_imported_activities titan_cairns titan_cairn_members titan_cairn_stones titan_cairn_shares titan_carnet_accounts titan_moment_traces; do
     [[ "$(grep "^private.$t|" "$STATES/full.rows")" == "$(grep "^private.$t|" "$WORK/again.rows")" ]] || fail "applied again, $t is not what people had written"
   done
   echo "again: applied a second time, same database, and what people had written is back"

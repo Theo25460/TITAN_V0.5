@@ -2,9 +2,11 @@
    proposée s'écrit dans le planning de qui l'accepte ; un défi dure une à quatre semaines, cinq jours par semaine au plus. */
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
+import { StyleSheet } from "react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ToastProvider } from "../src/components/Toast";
+import { TARGET } from "../src/ui/Button";
 import { DialogHost, resetDialogs } from "../src/components/Dialog";
 import { ami, cle, defi, jour, LINA, membre, moi, NOE, partages, SACHA, serveur, sortie, type Modele, type Serveur, TOUT } from "../test-fixtures/commune";
 import { Alone, plain } from "../test-fixtures/stack";
@@ -120,6 +122,20 @@ test("répondre : la réponse se lit sous le partage, puis se retire", async () 
   expect(await dit("partage-p1")).toContain("Bravo pour le lever !");
   await toucher("reponse-retirer-r-2-moi");
   await waitFor(() => expect(screen.queryByTestId("reponse-r-2-moi")).toBeNull());
+});
+test("les trois gestes sous un partage sont une ligne de mots, comme sur le site : aucun cadre, une cible entière, un seul en couleur", async () => {
+  vue("fil", { outings: [] });
+  await trouver("repondre-p1");
+  type Noeud = { props: { style?: unknown; children?: unknown }; children?: (Noeud | string)[] | null };
+  const styles = (n: Noeud): Record<string, unknown>[] => [StyleSheet.flatten(n.props.style as never) ?? {}, ...(n.children ?? []).flatMap((c) => (typeof c === "string" ? [] : styles(c)))];
+  const vus = ["repondre-p1", "encourager-p1", "proposer-p1"].map((id) => styles(screen.getByTestId(id) as unknown as Noeud));
+  for (const v of vus) {
+    expect(v.filter((x) => x.borderWidth || x.backgroundColor && x.backgroundColor !== "transparent")).toEqual([]);
+    expect(Number(v[0]!.minHeight)).toBeGreaterThanOrEqual(TARGET);
+  }
+  const encre = vus.map((v) => v.map((x) => x.color).filter(Boolean).at(-1));
+  expect(encre[0]).not.toBe(encre[1]);
+  expect(encre[1]).toBe(encre[2]);
 });
 test("encourager se voit tout de suite ; mon propre partage dit les encouragements reçus et ne s'encourage pas", async () => {
   vue("fil", { outings: [] });

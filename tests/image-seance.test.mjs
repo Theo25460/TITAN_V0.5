@@ -68,6 +68,7 @@ test("un tracé simplifié garde sa forme, au milieu de l'image ; abîmé, il ne
   const seance = { sport: "running", unit: "km", val: 12, details: {} }, trace = { v: 1, w: 1000, h: 500, lines: [[0, 0, 1000, 0], [1000, 0, 1000, 500]] };
   const r = I.dessin({ ...seance, trace }, { L: 390, H: 160 });
   assert.equal(r.genre, "trace");
+  assert.ok(r.formes.every((f) => !/[aA]/.test(f.d)), "aucun rond au bout : le dessin ne dit pas où la sortie commence");
   const p = [...r.formes[1].d.matchAll(/[ML]([\d.]+) ([\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
   assert.ok(p.every(([x, y]) => x >= 30 && x <= 360 && y >= 20 && y <= 140), JSON.stringify(p));
   assert.ok(Math.abs((p[1][0] - p[0][0]) / (p[3][1] - p[2][1]) - 2) < .02, "deux fois plus large que haut, comme le parcours");

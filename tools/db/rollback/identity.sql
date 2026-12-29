@@ -59,6 +59,7 @@ begin
         when a.type in ('text', 'character varying') then quote_literal('Ecrit1 ' || a.attname || coalesce(nullif(salt, 0)::text, ''))
         when a.type in ('jsonb', 'json') then '''{"mot": "Ecrit1"}'''
         when a.type = 'text[]' then '''{Ecrit1}'''
+        when a.type = 'numeric[]' then '''{1}'''
         when a.atthasdef or not a.attnotnull then null
         when a.type = 'uuid' then 'gen_random_uuid()' when a.type = 'boolean' then 'true' when a.type = 'date' then 'current_date' when a.type like 'timestamp%' then 'now()'
         when a.type = 'bytea' then '''\x00''' when a.type = 'uuid[]' then '''{}''' when a.type in ('integer', 'bigint', 'numeric') then (a.attnum * 100)::text else '''1''' end;

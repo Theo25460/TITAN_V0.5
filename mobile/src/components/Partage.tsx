@@ -1,10 +1,11 @@
 /* Un partage du Fil (F39), comme sur le site (js/app/publication.js) : une bande par personne ; ce qu'elle dit, ses chiffres quand la phrase en donne,
-   « Bravo » au bout de la même ligne, puis le dessin de la séance d'un bord à l'autre. Le serveur ne donne ni exercices ni tracé : rien n'en
-   est inventé. */
+   « Bravo » au bout de la même ligne, puis le dessin de la séance d'un bord à l'autre. Le serveur ne donne pas les exercices :
+   rien n'en est inventé. Un tracé n'est là que si son auteur l'a choisi (F41). */
 import { useMemo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { Sports } from "../core";
 import { Partages } from "../core/image";
+import type { DessinTrace } from "../core/traceAmis";
 import { t } from "../i18n";
 import type { MessageKey } from "../i18n/messages";
 import { layout, colors } from "../theme/tokens";
@@ -16,7 +17,7 @@ import { ImageSeance, useDessin } from "./ImageSeance";
 import { Tap } from "./Pressable";
 import { Mesures, useLargeur } from "./Publication";
 
-type Partage = { id: string; kind?: string; title: string; detail?: string | null; sport?: string | null };
+type Partage = { id: string; kind?: string; title: string; detail?: string | null; sport?: string | null; /** F41 : le tracé que son auteur a choisi de montrer. */ trace?: DessinTrace | null };
 const GENRES: Record<string, IconName> = { record: "trophy", goal: "target", chapter: "compass", expedition: "compass", milestone: "flag", week: "flag", challenge: "flag" };
 
 /** Une bande de séparation, puis le partage. */

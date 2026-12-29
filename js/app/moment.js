@@ -314,7 +314,20 @@
       <footer class="resultat-pied">${u.bouton({ libelle: t("terminer"), seance: true, attrs: { "data-resultat": "terminer" } })}</footer>`;
   }
 
-  root.TitanMoment = Object.assign(root.TitanMoment || {}, { metrics, records, recordBattu, chiffreDuRecord, reussite, mesures, propres, phrase, xp, balise, baliseProche, ligneAtlas, modele, ecran, htmlCoach });
+  /** Où partager : une image, ou ses amis. Après une séance et sur la page d'une sortie (js/app/detail-seance.js). */
+  function choisirPartage({ image, amis, surFermeture = null }) {
+    const u = UI(), rang = (icone, cle, attrs) => u.rangee({ visuel: u.icone(icone), titre: t(cle), detail: t(`${cle}Detail`), action: true, attrs });
+    const choix = u.feuille({ titre: t("partager"), espace: "seance", surFermeture, contenu: `<div class="rangees">${rang("share", "image", { "data-partage": "image" })}${rang("group", "amis", { "data-partage": "amis" })}</div>` });
+    choix.classList.add("titan");
+    choix.addEventListener("click", (e) => {
+      const quoi = /** @type {Element} */ (e.target).closest("[data-partage]")?.getAttribute("data-partage");
+      if (!quoi) return;
+      choix.close();
+      (quoi === "image" ? image : amis)();
+    });
+  }
+
+  root.TitanMoment = Object.assign(root.TitanMoment || {}, { metrics, records, recordBattu, chiffreDuRecord, reussite, mesures, propres, phrase, xp, balise, baliseProche, ligneAtlas, modele, ecran, htmlCoach, choisirPartage });
   if (typeof module !== "undefined") module.exports = root.TitanMoment;
   if (typeof document === "undefined") return;
 
@@ -552,17 +565,7 @@
     function partager() {
       if (!parAmis()) return image();
       if (!parImage()) return amis();
-      const choix = u.feuille({
-        titre: t("partager"), espace: "seance", surFermeture: () => setTimeout(rendreFocus, 0),
-        contenu: `<div class="rangees">${u.rangee({ visuel: u.icone("share"), titre: t("image"), detail: t("imageDetail"), action: true, attrs: { "data-partage": "image" } })}${u.rangee({ visuel: u.icone("group"), titre: t("amis"), detail: t("amisDetail"), action: true, attrs: { "data-partage": "amis" } })}</div>`,
-      });
-      choix.classList.add("titan");
-      choix.addEventListener("click", (e) => {
-        const quoi = /** @type {Element} */ (e.target).closest("[data-partage]")?.getAttribute("data-partage");
-        if (!quoi) return;
-        choix.close();
-        if (vivante()) (quoi === "image" ? image : amis)();
-      });
+      choisirPartage({ image: () => { if (vivante()) image(); }, amis: () => { if (vivante()) amis(); }, surFermeture: () => setTimeout(rendreFocus, 0) });
     }
 
     d.addEventListener("click", (e) => {

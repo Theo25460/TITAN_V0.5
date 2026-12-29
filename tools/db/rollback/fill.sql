@@ -226,6 +226,22 @@ begin
       jsonb_build_object('row', 3, 'id', 'titan-retour-2', 'sport', 'yoga', 'startedAt', now() - interval '70 hours', 'minutes', 30, 'value', 30, 'unit', 'min')), public.titan_carnet_mark_v1());
     assert (r -> 'counts' ->> 'added')::int = 2, 'v2-39: the carnet: ' || r::text;
     update private.titan_feature_flags set enabled = false where key = 'screens.carnet';
+  elsif p = 'v2-42' then
+    -- The first outing gets a trace of six kilometres from the private zone of v2-21, then is shared with it, by somebody of 15 or over.
+    insert into private.titan_feature_flags(key, enabled, rollout, description) values ('screens.traces_amis', true, 100, 'essai') on conflict (key) do update set enabled = true;
+    update auth.users set raw_user_meta_data = coalesce(raw_user_meta_data, '{}') || '{"age_band": "15+"}' where id = rollback_test.who('1');
+    perform rollback_test.be('1'); select id into strict v from public.training_logs where user_id = rollback_test.who('1') and sport = 'running' and val = 8 order by date limit 1;
+    perform public.titan_route_save_v1('retour-trace-0001', 'running', now() - interval '26 hours', 6200, 1860, null,
+      jsonb_build_object('v', 1, 't0', 1793600000000, 'segs', jsonb_build_array((select jsonb_agg(jsonb_build_array(4590000 + g * 20, 612000 + g * 5, g * 6, 4500) order by g) from generate_series(0, 300) g))));
+    perform public.titan_route_link_v1('retour-trace-0001', (select client_event_id::text from public.training_logs where id = v));
+    r := public.titan_moment_share_trace_v1('Ecrit1', '8 km', 'running', v);
+    assert public.titan_moment_traces_v1(array[(r ->> 'id')::uuid]) <> '{}' and r ->> 'detail' ~ '^[4-5](,\d)? km$', 'v2-42: a trace is shown: ' || r::text;
+    -- The route of an outing goes when a zone comes on its way, and the answer says it. The zone goes again: the one of v2-21 is enough.
+    insert into private.titan_outings(host_id, sport, area, place, starts_at, minutes, pace, seats, line, distance_m) values (rollback_test.who('1'), 'running', 'Ecrit1', 'Ecrit1', now() + interval '3 days', 60, 'libre', 3, '{"segs": [[[4700000, 612000], [4700000, 640000]]]}', 20000);
+    r := public.titan_private_zone_save_v1(null, 'Ecrit1 en route', 47, 6.25, 300);
+    assert r -> 'outings' = '1' and (select line is null and distance_m = 20000 from private.titan_outings where area = 'Ecrit1' and place = 'Ecrit1' and distance_m = 20000), 'v2-42: the zone takes the route back: ' || r::text;
+    perform public.titan_private_zone_delete_v1((r ->> 'id')::uuid);
+    delete from private.titan_feature_flags where key = 'screens.traces_amis';
   end if;
 end $f$;
 
@@ -237,7 +253,8 @@ declare l record; r jsonb; n integer; t text; u text;
     "v2-27": ["titan_crew_workers", "titan_crew_invites", "titan_outings", "titan_outing_guests", "titan_session_proposals", "titan_moment_replies", "titan_sport_profiles", "titan_notice_prefs", "atlas_works", "atlas_marks"],
     "v2-28": ["titan_coach_series", "titan_coach_series_items", "titan_coach_replies", "titan_coach_board_seen"],
     "v2-31": ["atlas_state", "atlas_events", "atlas_elan"], "v2-34": ["titan_week_cheers"], "v2-35": ["atlas_state", "atlas_events", "atlas_elan"],
-    "v2-38": ["titan_cairns", "titan_cairn_members", "titan_cairn_stones", "titan_cairn_shares"], "v2-39": ["titan_carnet_accounts"]}';
+    "v2-38": ["titan_cairns", "titan_cairn_members", "titan_cairn_stones", "titan_cairn_shares"], "v2-39": ["titan_carnet_accounts"],
+    "v2-42": ["titan_moment_traces", "titan_place_keys"]}';
 begin
   for t in select jsonb_array_elements_text(kept -> p) loop
     execute format('select count(*) from private.%I', t) into n;
@@ -267,6 +284,12 @@ begin
   -- What a carnet gave back stays, worth nothing, and its file can still be withdrawn.
   assert p <> 'v2-39' or (select count(*) = 2 and sum(x.xp) = 0 from public.training_logs x where x.user_id = rollback_test.who('1') and x.details ->> 'restored' = 'true')
     and public.titan_import_batches_v1()::text ~ '00000000000000b1', 'v2-39: the sessions of the carnet stay';
+  -- The function that saves a zone is the one of before, and the circles are drawn as before.
+  if p = 'v2-42' then
+    r := public.titan_private_zone_save_v1(null, 'Ecrit1 encore', 47, 6.25, 300);
+    assert (select array_agg(k order by k) from jsonb_object_keys(r) k) = array['created', 'id'] and public.titan_private_zone_delete_v1((r ->> 'id')::uuid), 'v2-42: a zone is saved as before: ' || r::text;
+    assert private.titan_place_key_v1(rollback_test.who('1')) = (select k.key from private.titan_place_keys k where k.user_id = rollback_test.who('1')), 'v2-42: the same circle';
+  end if;
   r := public.titan_coach_portal('snapshot');
   assert jsonb_array_length(r -> 'links') = 1, p || ': the athlete still sees the coach';
   perform private.titan_purge_expired_data_v1(), public.delete_inactive_users();

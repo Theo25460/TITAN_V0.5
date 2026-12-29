@@ -1,7 +1,7 @@
 /* The Fil: what my friends and I shared, newest first. Everything opens on a person or on my own share; « Bravo » is the only answer, the
    same word everywhere. Nobody yet: one sentence, one button, then a challenge that is open now. */
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Alert } from "../../components/Dialog";
 import { Bande, Bravo, CorpsPartage, PartageExemple, Recus, SignePartage } from "../../components/Partage";
@@ -11,6 +11,7 @@ import { Screen } from "../../components/Screen";
 import { Format } from "../../core";
 import * as api from "../../data/api";
 import { keys } from "../../data/hooks";
+import { retirerTrace, useTracesFil } from "../../data/tracesAmis";
 import { t } from "../../i18n";
 import { layout } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
@@ -18,6 +19,7 @@ import { FilAVenir } from "../../components/AVenir";
 import { sheetsClosed } from "../../ui/modalTurn";
 import { Empty, ListRow, Section } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
+import { Skeleton } from "../../ui/Skeleton";
 import { Txt } from "../../ui/Txt";
 import { CircleDigestCard } from "./CircleDigestCard";
 import { Face, Mark, useLast, useMyFace } from "./parts";
@@ -47,7 +49,8 @@ export function Feed({ owner, social, refreshing, onRefresh, navigation, onPerso
   const [mine, setMine] = useState<string | null>(null);
   const list = social.moments, moved = useMoved(owner, social.friends);
   // The week of my friends takes the place of one share.
-  const suite = useFilContinu({ lus: list.length, premiers: FIRST - (moved.length ? 1 : 0) });
+  const suite = useFilContinu({ lus: list.length, premiers: FIRST - (moved.length ? 1 : 0), prevoir: (a, b) => traces.prevoir(list.slice(a, b)) });
+  const traces = useTracesFil(owner, useMemo(() => list.slice(0, suite.montres), [list, suite.montres]));
 
   async function cheer(m: api.Moment) {
     const r = await act(m.id, () => api.momentCheer(m.id), { social: false });
@@ -82,12 +85,12 @@ export function Feed({ owner, social, refreshing, onRefresh, navigation, onPerso
   };
 
   return (
-    <Screen tab padded={false} refreshing={refreshing} onRefresh={onRefresh} testID="community-feed" {...suite.defiler}
-      longue={list.length ? { lignes: list.slice(0, suite.montres), cle: (m: api.Moment) => m.id, rendre: (m: api.Moment) => <View style={styles.un}>{share(m)}</View>, pied: suite.pied } : null}>
+    <Screen tab padded={false} refreshing={refreshing} onRefresh={() => { onRefresh(); traces.relire(); }} testID="community-feed" {...suite.defiler}
+      longue={list.length && traces.pret ? { lignes: traces.lignes, cle: (m: api.Moment) => m.id, rendre: (m: api.Moment) => <View style={styles.un}>{share(m)}</View>, pied: suite.pied } : null}>
       <View style={styles.body}>
         <WeekOfFriends owner={owner} friends={social.friends} moved={moved} refreshing={refreshing} onPerson={onPerson} onInvite={onInvite} />
         <CircleDigestCard owner={owner} navigation={navigation} />
-        {list.length ? null : social.friends.length ? (
+        {list.length ? (traces.pret ? null : <Skeleton rows={3} />) : social.friends.length ? (
           <>
             <Empty sentence={emptyFeed(moved, social.friends)} action={t("community.shares.shareSession")} onAction={() => navigation.navigate("Tabs", { screen: "Progress", params: { tab: "sessions" } })} />
             <ShowMyWeek owner={owner} navigation={navigation} />
@@ -104,7 +107,7 @@ export function Feed({ owner, social, refreshing, onRefresh, navigation, onPerso
           </>
         )}
       </View>
-      <MySheet owner={owner} moment={list.find((m) => m.id === mine) ?? null} onClose={() => setMine(null)} />
+      <MySheet owner={owner} moment={traces.lignes.find((m) => m.id === mine) ?? null} onClose={() => setMine(null)} />
     </Screen>
   );
 }
@@ -128,11 +131,12 @@ function OpenToAll({ owner, expedition, onOpen, onByLink }: { owner: string; exp
   );
 }
 
-/** My own share: what it says, and taking it back. */
-export function MySheet({ owner, moment, onClose, onRemoved }: { owner: string; moment: api.Moment | null; onClose: () => void; /** N8 : le fil de la Cordée se lit à part. */ onRemoved?: (id: string) => void }) {
-  const { act } = useAct(owner);
+/** My own share: what it says, taking its track back when it shows one (F41), and taking it back. */
+export function MySheet({ owner, moment, onClose, onRemoved }: { owner: string; moment: (api.Moment & { trace?: unknown }) | null; onClose: () => void; /** N8 : le fil de la Cordée se lit à part. */ onRemoved?: (id: string) => void }) {
+  const { act, busy } = useAct(owner), qc = useQueryClient();
   const m = useLast(moment);
   if (!m) return null;
+  const retirer = async () => { const r = await act(`trace-${m.id}`, () => retirerTrace(qc, owner, m.id), { social: false, done: t("community.shares.traceRemoved") }); if (r.ok) onClose(); };
   const remove = async () => {
     onClose();
     await sheetsClosed();
@@ -146,7 +150,8 @@ export function MySheet({ owner, moment, onClose, onRemoved }: { owner: string; 
       <View style={styles.sheet} testID="my-share">
         <View style={styles.said}><Txt as="section">{plain(m.title)}</Txt>{m.detail ? <Txt>{plain(m.detail)}</Txt> : null}</View>
         <Txt as="secondary">{[when(m.created_at), m.cheers ? t("community.shares.received", { count: m.cheers }) : ""].filter(Boolean).join(", ")}</Txt>
-        <Txt as="secondary">{t("community.shares.who")}</Txt>
+        <Txt as="secondary">{t(m.trace ? "community.shares.whoTrace" : "community.shares.who")}</Txt>
+        {m.trace ? <ListRow title={t("community.shares.removeTrace")} chevron={false} onPress={busy ? undefined : () => { void retirer(); }} testID="remove-trace" /> : null}
         <ListRow title={t("community.shares.remove")} danger chevron={false} last onPress={() => { void remove(); }} testID="remove-share" />
       </View>
     </LocalSheet>

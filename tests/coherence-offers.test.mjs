@@ -411,6 +411,9 @@ test("privacy: every per-player table added since 17 November 2026 is erased wit
     titan_cairn_members: ["Le sport et la mesure que tu choisis de noter pendant quatre semaines, les jours où tu l’as notée et un mot", "Tes mesures choisies pour un cairn"],
     titan_cairn_stones: ["les jours où tu l’as notée", "les jours où tu les as notées"],
     titan_cairn_shares: ["montré qu’aux personnes que tu choisis, une par une", "les personnes à qui tu montrais ton chiffre"],
+    // F41: a drawing without place, scale, time or altitude; the recorded trace itself is never sent to anybody.
+    titan_moment_traces: ["Seulement si tu coches « Montrer le tracé », éteint à chaque partage", "Les tracés montrés à tes amis avec tes partages"],
+    titan_place_keys: ["Une clé technique propre à ton compte sert à préparer tes tracés partagés", "la clé technique de tes tracés partagés"],
     titan_crew_invites: ["les invitations à une Cordée que tu envoies ou reçois", "tes invitations à une Cordée"],
     titan_outing_guests: ["Ta réponse à une sortie et la séance que tu choisis d’y relier", "tes réponses aux sorties et les séances que tu y as reliées"],
     titan_common_results: ["ton résultat et la séance qui le donne", "tes résultats de défis communs"],
@@ -459,9 +462,14 @@ test("privacy: every per-player table added since 17 November 2026 is erased wit
   assert.match(cairn, /viewer_id uuid not null references auth\.users\(id\) on delete cascade/);
   assert.match(cairn, /'cairns', 'private\.titan_cairn_members', 'created_at', interval '120 days'/);
   assert.ok(privacy.includes("Quatre mois après ton choix"), "privacy policy: titan_cairns");
+  // F41: the drawing goes with the share, the session, the route or the account, and after the 90 days the policy says.
+  assert.match(sql("20270105360100_friend_traces.sql"), /'moment_traces', 'private\.titan_moment_traces', 'created_at', interval '90 days'/);
+  assert.ok(privacy.includes("90 jours au plus. Avant, il disparaît dès que tu le retires"), "privacy policy: titan_moment_traces");
+  assert.ok(privacy.includes("il ne revient jamais tout seul : tu le montres à nouveau, séance par séance"), "privacy policy: a change of the declared age");
+  assert.ok(privacy.includes("du parcours que tu avais déjà posé dans une sortie proposée ou un défi si une nouvelle zone le croise"), "privacy policy: a zone added later");
   // They are part of « Exporter toutes mes données ».
   const exportChain = MIGRATIONS.filter((m) => m >= "20261117").map(sql).join("\n");
-  for (const key of ["cadenceWeekClaims", "timeCapsules", "lifeChapters", "places", "weekCheers", "sharedSessions", "cairns"]) assert.ok(exportChain.includes(`'${key}'`), `account export: ${key}`);
+  for (const key of ["cadenceWeekClaims", "timeCapsules", "lifeChapters", "places", "weekCheers", "sharedSessions", "cairns", "sharedTraces"]) assert.ok(exportChain.includes(`'${key}'`), `account export: ${key}`);
   assert.match(sql("20261117170000_live_in_account_export.sql"), /titan_live_export/);
 });
 

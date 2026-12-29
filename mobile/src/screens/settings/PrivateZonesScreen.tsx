@@ -13,6 +13,7 @@ import { LoadingCards } from "../../components/States";
 import { useToast } from "../../components/Toast";
 import * as api from "../../data/api";
 import { useOwner } from "../../data/auth";
+import { communeKey } from "../../data/commune";
 import { formatDate, formatNumber, t } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
 import { useEtatFond } from "../../lib/carte";
@@ -104,9 +105,16 @@ function Forme({ owner, z }: { owner: string; z: api.PrivateZone | null }) {
     const name = nom.trim();
     if (!name) return setErreur(T("refus.nom"));
     if (!lieu) { if (sansCarte || texte) setSaisie(true); return setErreur(T("refus.position")); }
-    const { id } = await api.privateZoneSave(owner, { id: z?.id ?? null, name, lat: lieu.lat, lon: lieu.lon, radiusM: rayon }), neuve = { id, name, lat: lieu.lat, lon: lieu.lon, radiusM: rayon };
+    const { id, outings = 0, challenges = 0 } = await api.privateZoneSave(owner, { id: z?.id ?? null, name, lat: lieu.lat, lon: lieu.lon, radiusM: rayon }), neuve = { id, name, lat: lieu.lat, lon: lieu.lon, radiusM: rayon };
     qc.setQueryData<api.PrivateZone[]>(zonesKey(owner), (l) => (l?.some((x) => x.id === id) ? l.map((x) => (x.id === id ? neuve : x)) : [...(l ?? []), neuve]));
-    toast({ kind: "ok", title: T("gardee") });
+    const ou = [outings && T("desSorties", { count: outings }), challenges && T("desDefis", { count: challenges })].filter(Boolean);
+    if (!ou.length) toast({ kind: "ok", title: T("gardee") });
+    else {
+      // Les sorties et les défis gardés sur ce téléphone montrent encore ce parcours : ils se relisent.
+      if (outings) void qc.invalidateQueries({ queryKey: communeKey(owner, "sorties") });
+      if (challenges) void qc.invalidateQueries({ queryKey: communeKey(owner, "defis") });
+      toast({ kind: "ok", title: T("gardeeTitre"), message: T("retire", { count: outings + challenges, ou: ou.length > 1 ? T("et", { debut: ou[0]!, fin: ou[1]! }) : ou[0]! }) });
+    }
     if (la.current) navigation.goBack();
   }, (e) => setErreur(dire(e)));
   const retirer = faire("retirer", async () => {

@@ -1,8 +1,9 @@
 /* Preview only: the Cordée (N8) open, on the server its tests use (test-fixtures/commune.ts), which remembers what is done. `#Community?cordee=quatre`,
    with `vue=fil|defis|clubs|equipe|sortie` (and `id=s1`) as in a link, and on Friends. deux, quatre, dix: the three sizes of the file;
    F15, `#Cairn?cordee=quatre&cairn=cours` (or rien, montre, fini, seul), n=38 stones: the measure of each and the cairn.
-   pause: I am at the refuge; neuve: no work yet; bati: a finished work, the next one to choose; seul: nobody yet; defi: two sides of a mountain, one resting; aller: I go to the outing. */
-import { AMIS, ami, autre, bati, cairn, cle, cordee, cordeeDe, defi, LINA, meme, memeRecue, membre, mienne, MOI, moi, NOE, ouvrage, serveur, sortie, type Modele } from "../test-fixtures/commune";
+   pause: I am at the refuge; neuve: no work yet; bati: a finished work, the next one to choose; seul: nobody yet; defi: two sides of a mountain, one resting; aller: I go to the outing;
+   traces: friends who chose to show a track (F41), drawn by hand below: nobody's route. */
+import { AMIS, ami, autre, bati, cairn, cle, cordee, cordeeDe, defi, LINA, meme, memeRecue, membre, mienne, MOI, moi, NOE, ouvrage, partages, serveur, sortie, type Modele } from "../test-fixtures/commune";
 import type { MemeSeance } from "../src/core/memeSeance";
 import { localDay } from "../src/lib/steps";
 import { logs } from "./fixtures";
@@ -17,7 +18,17 @@ const sansCordee = { crew: null, built: [], outings: [], drapeaux: { "screens.co
 const memes = (...l: MemeSeance[]): Partial<Modele> => ({ memes: l, drapeaux: { "screens.meme_seance": true } });
 const NOMS = ["Adam Blanc", "Zoé Martin", "Camille Roy", "Élise Morel", "Inès Faure", "Hugo Perrin", "Jules Garnier", "Léa Fontaine", "Malo Girard", "Nina Caron", "Oscar Lemoine", "Paul Marchand", "Rose Dubois", "Sami Renard", "Tess Colin", "Théa Barbier", "Victor Aubry", "Yanis Leroux", "Jade Picard", "Lou Vasseur"];
 const semaine = (n: number) => NOMS.slice(0, n).map((name, i) => ({ id: `s${i}`, name, week_days: 1 + (i % 4), last_active: i % 5 === 4 ? null : cle(-(i % 3)) }));
+/** Une ligne inventée, comme le serveur les prépare : le plus grand côté à 1 000. */
+const ligne = (f: (t: number) => [number, number]) => {
+  const p = Array.from({ length: 90 }, (_, i) => f(i / 89)), xs = p.map((q) => q[0]), ys = p.map((q) => q[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), k = 1000 / Math.max(Math.max(...xs) - x0, Math.max(...ys) - y0);
+  const q = p.map(([x, y]) => [Math.round((x - x0) * k), Math.round((y - y0) * k)] as const);
+  return { v: 1, w: Math.max(...q.map((a) => a[0])), h: Math.max(...q.map((a) => a[1])), lines: [q.flat()] };
+};
+const partage = (i: number, x: object) => ({ ...partages()[i]!, replies: [], created_at: new Date(Date.now() - (3 + i * 7) * 3_600_000).toISOString(), ...x });
 const jeux: Record<string, () => Partial<Modele>> = {
+  traces: () => ({ outings: [], amis: AMIS.map((a) => ({ ...a, week_days: null, last_active: null })), drapeaux: { "screens.traces_amis": true },
+    moments: [partage(0, { sport: "trail", title: "Trail", detail: "14,2 km en 1 h 31, 620 m de dénivelé", cheers: 4 }), partage(1, { sport: "running", title: "Course à pied", detail: "9,6 km en 48 min", cheers: 2 }), partage(2, {})] as Modele["moments"],
+    plus: { titan_moment_traces_v1: { p1: ligne((t) => [t * 5 + 0.28 * Math.sin(t * 19), 1.5 - 1.5 * Math.sin(t * 2.6) + 0.22 * Math.sin(t * 31)]), p2: ligne((t) => { const a = 0.35 + t * 5.58; return [Math.cos(a) * (3 + 0.5 * Math.sin(3 * a)), Math.sin(a) * (1.25 + 0.28 * Math.cos(2 * a) + 0.12 * Math.sin(5 * a))]; }) } } }),
   quatre: () => ({}), dix: () => ({ crew: cordeeDe(10) }), neuve: () => ({ crew: cordee({ work: null }), built: [] }),
   deux: () => ({ crew: cordee({ count: 2, members: cordee().members.slice(0, 2), work: ouvrage({ work: "four", goal: 8, weeks: 2, stones: 5, inscription: null }), messages: [] }), built: [], amis: AMIS.slice(0, 1) }),
   pause: () => ({ crew: { ...cordee({ work: ouvrage({ mine: { stones: 11, role: null, pausedUntil: cle(9), week: 0 } }) }), pausedUntil: cle(9) } }),

@@ -1,6 +1,7 @@
 /* What Communauté reads besides its main answer (useSocial). Each part has its server flag, closed until the owner opens it: closed,
    nothing is asked. The two shared goals are read when the view that shows them opens, never with the screen. */
 import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
 import * as api from "../../data/api";
 import { flagsQuery, useServerFlag } from "../../data/flags";
 import { t } from "../../i18n";
@@ -76,7 +77,7 @@ export const blocksKey = (owner: string) => ["blocks", owner] as const;
 export function useBlocked(owner: string, enabled = true) {
   const online = useOnline();
   const q = useQuery({ queryKey: blocksKey(owner), queryFn: () => api.fetchBlocks(owner), enabled: enabled && online, retry: false, staleTime: 60_000 });
-  return new Set((q.data ?? []).map((b) => b.id));
+  return useMemo(() => new Set((q.data ?? []).map((b) => b.id)), [q.data]);
 }
 
 /** The name and the code of my team: the answer of the week has neither. */

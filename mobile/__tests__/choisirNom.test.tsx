@@ -174,6 +174,10 @@ test("every gesture that shows a name to somebody goes through the question, and
   // iOS shows a sheet over another one only from inside it: each sheet where such a gesture is made holds the question.
   const held = { InviteSheet: 2, ChallengeSheet: 1, Clubs: 1, NewChallengeSheet: 1, CordeeSheets: 2, Duo: 2, Team: 1, FriendsScreen: 1, CoachJoin: 1 };
   expect(Object.fromEntries(Object.keys(held).map((f) => [f, readFileSync(join(SRC, `screens/community/${f}.tsx`), "utf8").split("<ChoisirNom />").length - 1]))).toEqual(held);
-  for (const f of ["inbox/InboxScreen.tsx", "session/SessionResultScreen.tsx", "profile/PublicCardScreen.tsx"]) expect(readFileSync(join(SRC, "screens", f), "utf8")).toMatch(/useNomAvant\(owner\)/);
+  for (const f of ["inbox/InboxScreen.tsx", "session/ChoixPartage.tsx", "profile/PublicCardScreen.tsx"]) expect(readFileSync(join(SRC, "screens", f), "utf8")).toMatch(/useNomAvant\(owner\)/);
+  // F41 : après une séance et sur sa page, « Montrer à mes amis » passe par la même feuille, qui pose la question avant tout envoi.
+  const choix = readFileSync(join(SRC, "screens/session/ChoixPartage.tsx"), "utf8");
+  expect(choix.indexOf("await nommer()")).toBeGreaterThan(0); expect(choix.indexOf("await nommer()")).toBeLessThan(choix.indexOf("await onShare(null)")); expect(choix.indexOf("await nommer()")).toBeLessThan(choix.indexOf("setTrace(d)"));
+  for (const f of ["SessionResultScreen", "SessionDetailScreen"]) expect(readFileSync(join(SRC, `screens/session/${f}.tsx`), "utf8")).toMatch(/<ChoixPartage /);
   expect(readFileSync(join(SRC, "App.tsx"), "utf8")).toMatch(/<ChoisirNom \/>/);
 });
