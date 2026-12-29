@@ -41,7 +41,8 @@ export class Vague {
   // la brume d'une ombre monte jusqu'au toit, puis un morceau tombe
   monter(dt) { for (const q of [...this.montent]) this.monteUne(q, dt); }
   monteUne(q, dt) { q.t += dt; if ((q.p = (q.p || 0) - dt) < 0 && q.t < 0.9) { q.p = 0.07; const k = Math.min(1, q.t / 0.8), [a, b] = [q.a, q.b], y = a[1] + (b[1] + 0.4 - a[1]) * k; q.pou.souffler(a[0] + (b[0] - a[0]) * k * k, y, a[2] + (b[2] - a[2]) * k * k, { n: 3, r: 0.35, t: 1.1, v: 0.25, d: 1.0, ton: [0.10, 0.13, 0.19] }); } if (q.t > 1.0) { this.montent.splice(this.montent.indexOf(q), 1); this.abimer(q.n); } }
-  abimer(n) { if (!this.toits.abimer(n)) return; const s = this.jeu.l.sites[n], { batiments: b, premiere } = this.vil; s.tarif = prixReparer(n, b, premiere); s.neuf = premiere ? 0 : prixNeuf(n, b); this.touches.push(n); this.abima = true; }
+  // un toit que les habitants avaient bouché, et qui n'était pas encore payé : les deux prix s'ajoutent, et le toit sera comme neuf
+  abimer(n) { const s = this.jeu.l.sites[n], du = s.bord ? s.neuf : 0; if (!this.toits.abimer(n)) return; const { batiments: b, premiere } = this.vil; s.tarif = prixReparer(n, b, premiere) + du; s.neuf = premiere ? 0 : prixNeuf(n, b); this.touches.push(n); this.abima = true; }
   // ce que l'on touche pendant la vague
   piege(n) {
     const j = this.jeu, w = PIEGES[n]; if (!this.pose(n)) return; j.pieces -= PRIX[n].prix; j.i.compter(j.pieces); this.pieges.allumer(n); const av = this.prevu; this.poses.push(n); this.prevu = prevision(this.vil, this.poses); const q = { n, k: av.vus - this.prevu.vus, choses: this.prevu.choses };
