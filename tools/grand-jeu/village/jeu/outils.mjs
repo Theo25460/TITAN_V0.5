@@ -1,5 +1,5 @@
 // Ce que tiennent les mains : hache, marteau, balai, canne, seau, panier, poutre… Dessinés par le code, une seule matière.
-import * as T from "../../chapitre-1/lib/three.mjs"; import * as L from "./lumiere.mjs";
+import * as T from "../../chapitre-1/lib/three.mjs"; import * as L from "./lumiere.mjs"; import { modeles } from "./outils-gens.mjs";
 const BOIS = [0.38, 0.30, 0.22], CLAIR = [0.50, 0.41, 0.31], FER = [0.30, 0.31, 0.34], PAILLE = [0.62, 0.52, 0.29], OSIER = [0.46, 0.35, 0.22], CORDE = [0.50, 0.40, 0.26], EAU = [0.10, 0.30, 0.36];
 class Forme {
   constructor() { this.P = []; this.N = []; this.C = []; this.I = []; }
@@ -13,6 +13,7 @@ const MODELES = {
   hache: { deux: 1, f: (o) => o.tige([0, -0.16, 0], [0, 0.52, 0], 0.017, CLAIR).bloc(0.045, 0.47, 0, 0.15, 0.10, 0.032, FER).bloc(0.125, 0.47, 0, 0.04, 0.155, 0.016, [0.42, 0.44, 0.47]) },
   marteau: { f: (o) => o.tige([0, -0.10, 0], [0, 0.26, 0], 0.015, CLAIR).bloc(0, 0.27, 0, 0.055, 0.055, 0.15, FER) },
   balai: { deux: -1, f: (o) => o.tige([0, -0.22, 0], [0, 0.86, 0], 0.014, CLAIR).tige([0, 0.84, 0], [0, 1.16, 0], 0.045, PAILLE, 0.13, 9).tige([0, 0.86, 0], [0, 0.91, 0], 0.055, BOIS, 0.06) },
+  louche: { f: (o) => o.tige([0, -0.08, 0], [0, 0.30, 0], 0.012, CLAIR).pousse(new T.SphereGeometry(0.05, 9, 6), FER, new T.Matrix4().makeTranslation(0, 0.33, 0)) }, casserole: { f: (o) => o.tige([0, -0.07, 0], [0, 0.17, 0], 0.013, FER).tige([0, 0.31, -0.075], [0, 0.31, 0.075], 0.145, [0.46, 0.27, 0.16], 0.155, 14).tige([0, 0.31, 0.060], [0, 0.31, 0.078], 0.130, [0.16, 0.12, 0.10], 0.130, 14) },
   canne: { deux: -1, f: (o) => o.tige([0, -0.30, 0], [0, 2.3, 0], 0.014, CLAIR, 0.006), ligne: 2.3 },
   baton: { f: (o) => o.tige([0, -1.02, 0], [0, 0.50, 0], 0.017, BOIS, 0.022) },
   seau: { pend: 1, f: (o) => o.tige([0, -0.52, 0], [0, -0.24, 0], 0.115, CLAIR, 0.150, 12).tige([0, -0.235, 0], [0, -0.23, 0], 0.135, EAU, 0.135, 12).tige([0, -0.33, 0], [0, -0.30, 0], 0.146, FER, 0.149, 12).tige([-0.145, -0.24, 0], [-0.04, 0, 0], 0.007, FER).tige([0.145, -0.24, 0], [0.04, 0, 0], 0.007, FER).tige([-0.045, 0, 0], [0.045, 0, 0], 0.011, BOIS) },
@@ -22,15 +23,20 @@ const MODELES = {
   gerbe: { charge: 1, f: (o) => o.tige([-0.55, 0.05, 0.05], [0.55, 0.05, 0.05], 0.15, PAILLE, 0.19, 9).tige([-0.05, 0.05, 0.05], [0.05, 0.05, 0.05], 0.185, BOIS, 0.185, 9) },
   linge: { charge: 1, f: (o) => o.bloc(0, 0.02, 0.05, 0.42, 0.12, 0.30, [0.66, 0.62, 0.54]).bloc(0.02, 0.10, 0.05, 0.36, 0.06, 0.26, [0.20, 0.34, 0.46]) },
 };
+Object.assign(MODELES, modeles(T));                                                // ceux qui font reconnaître chacun
 const HAUT = new T.Vector3(0, 1, 0), Q = new T.Quaternion(), M = new T.Matrix4(), X = new T.Vector3(), Y = new T.Vector3(), Z = new T.Vector3();
 export class Outils {
   constructor(m) { this.m = m; this.mat = L.peint(); this.libres = {}; this.geos = {}; }
-  prendre(nom) { const q = (this.libres[nom] ||= []).pop(); if (q) { q.o.visible = true; return q; } const d = MODELES[nom]; this.geos[nom] ||= d.f(new Forme()).geo(); const o = new T.Mesh(this.geos[nom], this.mat); o.frustumCulled = false; this.m.scene.add(o); return { nom, d, o }; }
+  // noeud : là où l'outil tient, quand ce n'est pas la main droite
+  prendre(nom, noeud = null) { let q = (this.libres[nom] ||= []).pop(); if (!q) { const d = MODELES[nom]; if (!d) throw new Error("outil inconnu : " + nom); this.geos[nom] ||= d.f(new Forme()).geo(); const o = new T.Mesh(this.geos[nom], this.mat); o.frustumCulled = false; this.m.scene.add(o); q = { nom, d, o }; } q.noeud = noeud; return q; }
   rendre(q) { q.o.visible = false; this.libres[q.nom].push(q); }
   suivre(q, h, A, B) {
-    const [r, l] = h.mains, o = q.o; o.visible = h.vu; if (!h.vu) return; r.getWorldPosition(A); l.getWorldPosition(B); if (q.d.pend) { o.position.copy(A); o.rotation.set(0, h.cap, 0); return; } if (q.d.charge) { o.position.copy(A).add(B).multiplyScalar(0.5); o.rotation.set(0, h.cap, 0); return; }
+    const [r, l] = h.mains, o = q.o, n = q.noeud || r; o.visible = h.vu; if (!h.vu) return; n.getWorldPosition(A); if (q.d.pend) { o.position.copy(A); o.rotation.set(0, h.cap, 0); return; }
+    if (q.d.charge || q.d.deux) l.getWorldPosition(B); if (q.d.charge) { o.position.copy(A).add(B).multiplyScalar(0.5); o.rotation.set(0, h.cap, 0); return; }
     if (q.d.deux) { Y.copy(q.d.deux > 0 ? A : B).sub(q.d.deux > 0 ? B : A).normalize(); X.set(Math.sin(h.cap), 0, Math.cos(h.cap)); Z.crossVectors(X, Y).normalize(); X.crossVectors(Y, Z); o.quaternion.setFromRotationMatrix(M.makeBasis(X, Y, Z)); o.position.copy(q.d.deux > 0 ? B : A); return; }
-    r.getWorldQuaternion(Q); o.quaternion.copy(Q); o.position.copy(A);
+    n.getWorldQuaternion(Q); o.quaternion.copy(Q); o.position.copy(A);
   }
 }
 export { Forme };
+// ce qui se tient à deux mains séparées : [outil, nœud]
+export const PAIRES = { casseroles: [["louche", "prise_R"], ["casserole", "prise_L"]] };

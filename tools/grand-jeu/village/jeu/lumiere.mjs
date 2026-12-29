@@ -35,8 +35,14 @@ const POSER = /* glsl */ `float poser(vec3 P, vec4 m, float p){ float y = P.y, o
 // ---------------------------------------------------------------- tout ce qui est bâti : une seule matière, six images, un seul appel
 const DECOR_V = POSER + /* glsl */ `attribute vec4 _t, _m; varying vec2 vU; varying vec3 vN; varying vec4 vT; flat varying int vM; uniform float uPose;
 void main(){ vec4 P = modelMatrix * vec4(position, 1.); P.y = poser(P.xyz, _m, uPose); vP = P.xyz; vN = mat3(modelMatrix) * normal; vU = uv * 24.; vT = vec4(_t.rgb * 2., _t.a); vM = int(_m.x * 16. + .5); gl_Position = projectionMatrix * viewMatrix * P; }`;
-const DECOR_F = /* glsl */ `uniform sampler2D uMur, uBois, uRoche, uEcorce, uChaume, uToile, uMurR, uBoisR; varying vec2 vU; varying vec3 vN; varying vec4 vT; flat varying int vM;
+const DECOR_F = /* glsl */ `uniform sampler2D uMur, uBois, uRoche, uEcorce, uChaume, uToile, uMurR, uBoisR; uniform float uPose; varying vec2 vU; varying vec3 vN; varying vec4 vT; flat varying int vM;
+#ifdef TROU
+uniform vec4 uTrou; uniform vec2 uRefait;                                                      // le trou d'un toit : son milieu, sa taille ; ce qui est déjà refait (0 à 1) ; refait avec les moyens du bord (1)
+#endif
 void main(){
+#ifdef TROU
+  float dansTrou = 0.; { vec3 q = (vP - uTrou.xyz) * vec3(1., .85, 1.); float b = textureLod(uBruit, vP.xz * .23 + vP.y * .11, 0.).r * .7 + textureLod(uBruit, vP.xz * .71, 0.).r * .3; dansTrou = 1. - step(uTrou.w * (.62 + .76 * b), length(q)); vec2 c = floor(vP.xz * vec2(2.1, 2.6) + vP.y * .3); if (vM != 0 && vM != 2 && dansTrou > .5 && fract(sin(dot(c, vec2(12.9, 78.2))) * 437.5) * .96 + .02 > uRefait.x) discard; }
+#endif
   vec2 k = vU * (vM == 0 ? .42 : vM == 1 ? .62 : vM == 2 ? .60 : vM == 3 ? .8 : vM == 4 ? .40 : 1.1); vec2 dx = dFdx(k), dy = dFdy(k); vec4 t; vec2 r = vec2(0.);
   if (vM == 0) { t = textureGrad(uMur, k, dx, dy); t.rgb *= vec3(2.45, 2.30, 2.02);
 #ifdef RELIEF
@@ -51,13 +57,16 @@ void main(){
 #ifdef RELIEF
   if (vM < 2) { vec3 px = dFdx(vP), py = dFdy(vP); vec3 a = cross(py, ng), b = cross(ng, px); vec3 tg = a * dx.x + b * dy.x, bt = a * dx.y + b * dy.y; float q = inversesqrt(max(dot(tg, tg), dot(bt, bt)) + 1e-12); n = normalize(ng + (tg * r.x + bt * r.y) * q * .95); }
 #endif
-  vec3 te = vM == 5 ? vT.rgb * vT.rgb : vT.rgb; vec3 alb = t.rgb * te; float ao = vT.a;
+  vec3 te = vM == 5 ? vT.rgb * vT.rgb : vT.rgb; vec3 alb = t.rgb * te; float ao = mix(max(vT.a, .66), vT.a, smoothstep(.5, .95, uPose));                    // tant que le toit n'est pas posé, les murs n'ont pas son ombre
+#ifdef TROU
+  if (vM != 0 && vM != 2) alb *= mix(vec3(1.), vec3(.62, .52, .46), dansTrou * uRefait.y);
+#endif
   float mousse = vM == 0 || vM == 2 && vT.r > .95 ? smoothstep(.45, .95, ng.y) * smoothstep(.42, .62, textureLod(uBruit, vP.xz * .31, 0.).r) : 0.; alb = mix(alb, pre(vP.xz) * 1.05, mousse * .8);      // la mousse sur le dessus des vieux murs
   float nl = max(dot(n, uSol), 0.), s = nl > 0. ? ombre(vP, ng, .03) : 0.;
   vec3 L = uSolC * nl * s * nuage(vP.xz) + autour(n) * ao * ao + lueur(vP, n) * ao; if (vM == 5) L += uSolC * max(-dot(n, uSol), 0.) * .22 * ao;                              // la toile laisse passer un peu de soleil
   gl_FragColor = vec4(finir(alb * L), 1.);
 }`;
-export function decor(im, uPose = u(1), relief = false) { return matiere(DECOR_V, DECOR_F, { uMur: u(im.mur), uBois: u(im.bois), uRoche: u(im.roche), uEcorce: u(im.ecorce), uChaume: u(im.chaume), uToile: u(im.toile), uMurR: u(im.murR), uBoisR: u(im.boisR), uPose }, relief ? { RELIEF: 1 } : {}, { side: T.DoubleSide }); }
+export function decor(im, uPose = u(1), relief = false, trou = null) { return matiere(DECOR_V, DECOR_F, { uMur: u(im.mur), uBois: u(im.bois), uRoche: u(im.roche), uEcorce: u(im.ecorce), uChaume: u(im.chaume), uToile: u(im.toile), uMurR: u(im.murR), uBoisR: u(im.boisR), uPose, ...trou }, { ...(relief ? { RELIEF: 1 } : {}), ...(trou ? { TROU: 1 } : {}) }, { side: T.DoubleSide }); }
 
 // ---------------------------------------------------------------- le sol
 const SOL_F = /* glsl */ `uniform sampler2D uHerbe, uTerre, uChemin, uTombees; uniform float uMoy; varying vec3 vN;
@@ -148,6 +157,12 @@ export function villageois(carte) {
   return matiere(GENS_V, /* glsl */ `uniform sampler2D uC; varying vec2 vU; varying vec3 vN;
 void main(){ vec3 alb = texture2D(uC, vU).rgb, n = normalize(vN) * (gl_FrontFacing ? 1. : -1.), V = normalize(cameraPosition - vP); float nl = dot(n, uSol), s = ombre(vP, n, .05), lu = dot(alb, vec3(.3, .55, .15)); alb = max(mix(vec3(lu), alb, 1.18), 0.) * mix(1.22, .86, smoothstep(.10, .42, lu));
   vec3 L = uSolC * .92 * max(nl, 0.) * s * nuage(vP.xz) + autour(n) * (.62 + .22 * max(dot(n, V), 0.)) + lueur(vP, n); gl_FragColor = vec4(finir(alb * L), 1.); }`, { uC: u(carte), uGonfle: u(0), uCapuche: u(V3(8, 9, 0)), uCape: u(V4(0, 0, 0, 0)) }, {}, { side: T.DoubleSide });
+}
+// le héron : gris et pâle, puis les couleurs montent des pattes vers la tête (uVie : jusqu'où, en mètres au-dessus de ses pieds)
+export function heron(carte, uVie, uSolY) {
+  return matiere(GENS_V, /* glsl */ `uniform sampler2D uC; uniform float uVie, uSolY; varying vec2 vU; varying vec3 vN;
+void main(){ vec3 alb = texture2D(uC, vU).rgb, n = normalize(vN) * (gl_FrontFacing ? 1. : -1.), V = normalize(cameraPosition - vP); float nl = dot(n, uSol), s = ombre(vP, n, .06), lu = dot(alb, vec3(.3, .55, .15)), h = vP.y - uSolY, k = smoothstep(-.35, .35, uVie - h), fr = exp(-abs(uVie - h) * 5.) * step(0., uVie) * step(uVie, 5.5);
+  alb = mix(pow(lu / .35, .6) * .19 * vec3(.92, 1., 1.1) + .025, max(mix(vec3(lu), alb, 1.15), 0.) * 1.12, k); vec3 L = uSolC * .92 * max(nl, 0.) * s * nuage(vP.xz) + autour(n) * (.66 + .22 * max(dot(n, V), 0.)) + lueur(vP, n); gl_FragColor = vec4(finir(alb * L + vec3(.10, .62, .70) * fr), 1.); }`, { uC: u(carte), uVie, uSolY, uGonfle: u(0), uCapuche: u(V3(8, 9, 0)), uCape: u(V4(0, 0, 0, 0)) }, {}, { side: T.DoubleSide });
 }
 // les outils et les petites pièces qui bougent : une teinte par point
 export function peint() { return matiere(/* glsl */ `attribute vec3 aTeinte; varying vec3 vN, vT; void main(){ vec4 P = modelMatrix * vec4(position, 1.); vP = P.xyz; vN = mat3(modelMatrix) * normal; vT = aTeinte; gl_Position = projectionMatrix * viewMatrix * P; }`, /* glsl */ `varying vec3 vN, vT; void main(){ vec3 n = normalize(vN) * (gl_FrontFacing ? 1. : -1.), L = uSolC * max(dot(n, uSol), 0.) * ombre(vP, n, .04) * nuage(vP.xz) + autour(n) * .85 + lueur(vP, n); gl_FragColor = vec4(finir(vT * vT * 1.6 * L), 1.); }`, {}, {}, { side: T.DoubleSide }); }

@@ -1,7 +1,7 @@
-// Range ce que le village télécharge : images en KTX2, modèles réduits, silhouettes légères des habitants pour la vue de haut.
-// usage : JEU_TRAVAIL=… JEU_OUTILS=… node emballer.mjs [images] [modeles] [gens] [habitants]
-import { createRequire } from "node:module"; import fs from "node:fs"; import path from "node:path"; import { gzipSync, gunzipSync } from "node:zlib"; import { fileURLToPath, pathToFileURL } from "node:url";
-const ICI = path.dirname(fileURLToPath(import.meta.url)), OUTILS = process.env.JEU_OUTILS || "/opt/jeu", T = path.join(process.env.JEU_TRAVAIL || "/tmp/jeu", "village"), D = path.join(ICI, "..", "donnees"), M = path.join(ICI, "matieres"), CH1 = path.join(ICI, "..", "..", "chapitre-1", "donnees");
+// Range ce que le village télécharge : images en KTX2, modèles réduits, une forme légère de chaque habitant et du héron pour la vue de haut.
+// usage : JEU_TRAVAIL=… JEU_OUTILS=… node emballer.mjs [images] [modeles] [habitants [nom…]]
+import { createRequire } from "node:module"; import fs from "node:fs"; import path from "node:path"; import { gzipSync } from "node:zlib"; import { fileURLToPath, pathToFileURL } from "node:url";
+const ICI = path.dirname(fileURLToPath(import.meta.url)), OUTILS = process.env.JEU_OUTILS || "/opt/jeu", T = path.join(process.env.JEU_TRAVAIL || "/tmp/jeu", "village"), D = path.join(ICI, "..", "donnees"), M = path.join(ICI, "matieres");
 const req = createRequire(path.join(OUTILS, "package.json")), charger = (await import(pathToFileURL(path.join(OUTILS, "charge.mjs")))).default, sharp = req("sharp"), veut = (q) => process.argv.length < 3 || process.argv.includes(q);
 const { encodeToKTX2 } = await charger("ktx2-encoder"), dire = console.log;
 async function ktx(nom, f, { srgb = false, q = 130, cote = 0 } = {}) {
@@ -24,14 +24,7 @@ if (veut("modeles")) for (const f of fs.readdirSync(T).filter((f) => f.endsWith(
   if (["decor.glb", "auberge-0.glb", "auberge-1.glb"].includes(f)) { const nd = R.listNodes().find((n) => n.getMesh()), m = nd.getMesh(), p = m.listPrimitives()[0], a = p.getAttribute("POSITION"), n = a.getCount(), X = new Float32Array(n * 3), v = [], M = nd.getWorldMatrix(), I = Uint32Array.from(p.getIndices().getArray()); for (let i = 0; i < n; i++) { a.getElement(i, v); for (let k = 0; k < 3; k++) X[i * 3 + k] = M[k] * v[0] + M[4 + k] * v[1] + M[8 + k] * v[2] + M[12 + k]; } await MeshoptSimplifier.ready; const [J] = MeshoptSimplifier.simplify(I, X, 3, Math.floor((I.length * 0.45) / 3) * 3, 0.06, ["ErrorAbsolute"]); console.log("  de loin", J.length / 3); const q = p.clone(); q.setIndices(doc.createAccessor().setType("SCALAR").setArray(n > 65535 ? J : Uint16Array.from(J)).setBuffer(R.listBuffers()[0])); m.addPrimitive(q); }
   await finir(doc, path.join(D, f), "QUANTIZE");
 }
-if (veut("gens")) for (const [n, part] of [["isaure", { corps: 0.20, tete: 0.16, cheveux: 0.5 }], ["heron", { heron: 0.45 }]]) {      // vus de haut : un cinquième des triangles, sans leurs images (elles viennent du modèle complet)
-  const doc = await io.readBinary(new Uint8Array(gunzipSync(fs.readFileSync(path.join(CH1, n + ".glb"))))), R = doc.getRoot(); await doc.transform(F.dequantize());
-  for (const m of R.listMaterials()) { m.setBaseColorTexture(null).setNormalTexture(null); } for (const t of R.listTextures()) t.dispose(); for (const a of R.listAnimations()) a.dispose(); for (const e of R.listExtensionsUsed()) if (e.extensionName !== "EXT_meshopt_compression") e.dispose();
-  for (const m of R.listMeshes()) for (const p of m.listPrimitives()) F.simplifyPrimitive(p, { simplifier: MeshoptSimplifier, ratio: part[m.getName()] ?? 0.3, error: 0.02 });
-  await doc.transform(F.prune({ keepLeaves: true, keepAttributes: true }), F.reorder({ encoder: MeshoptEncoder }), F.quantize({ quantizePosition: 14, quantizeNormal: 8, quantizeTexcoord: 14, quantizeWeight: 8, quantizationVolume: "scene" })); await finir(doc, path.join(D, n + "-loin.glb"), "FILTER");
-}
-
-if (veut("habitants")) for (const f of fs.readdirSync(path.join(T, "gens")).filter((f) => f.endsWith(".glb"))) {                                                   // un villageois : la forme complète, sa forme de loin sur le même squelette, ses gestes, une image de 512
+if (veut("habitants")) for (const f of fs.readdirSync(path.join(T, "gens")).filter((f) => f.endsWith(".glb") && (process.argv.length < 4 || process.argv.includes(f.slice(0, -4))))) {                                                   // un villageois : la forme complète, sa forme de loin sur le même squelette, ses gestes, une image de 512
   const n = f.slice(0, -4), doc = await io.read(path.join(T, "gens", f)), R = doc.getRoot(), B = R.listBuffers()[0]; fs.mkdirSync(path.join(D, "gens"), { recursive: true }); await ktx("gens/" + n, path.join(T, "gens", n + ".png"), { srgb: true, q: 190 });
   const nd = R.listNodes().find((q) => q.getMesh()), m = nd.getMesh(), p = m.listPrimitives()[0], a = p.getAttribute("TEXCOORD_0"); m.setName(n); nd.setName(n); const q = p.clone(); for (const s of q.listSemantics()) q.setAttribute(s, q.getAttribute(s).clone()); q.setIndices(q.getIndices().clone()); const m2 = doc.createMesh(n + "-loin").addPrimitive(q), n2 = doc.createNode(n + "-loin").setMesh(m2).setSkin(nd.getSkin()); (nd.getParentNode() || R.listScenes()[0]).addChild(n2);
   await doc.transform(F.weld()); F.simplifyPrimitive(q, { simplifier: MeshoptSimplifier, ratio: 0.26, error: 0.05 });

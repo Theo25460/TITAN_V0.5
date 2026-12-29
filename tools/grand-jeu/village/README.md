@@ -20,11 +20,13 @@ Le chapitre 1 reste tel quel dans `../chapitre-1/` (commit `1ac471b1c`). Le vill
 Jouable du début à la fin, au doigt et à la souris :
 
 - **Regarder** : un doigt déplace, deux doigts rapprochent ou éloignent, un appui choisit. Toucher quelqu'un montre ce qu'il fait.
-- **Vivre** : Isaure et cinq habitants différents ont chacun leurs tâches, se croisent et se parlent. Personne ne les dirige.
-- **Bâtir** : le puits, l'auberge, la tour de guet. Les habitants accourent, déblaient, portent, posent, puis fêtent la fin du chantier.
+- **Vivre** : Isaure, Marthe, Tomaz, Joren, Lison et Sacha ont chacun leurs tâches et leur outil, se croisent et se parlent. Personne ne les
+  dirige. Odile arrive par la route quand l'auberge ouvre.
+- **Bâtir** : le puits, l'auberge, la tour de guet. Les habitants accourent, déblaient, vident les tas de pierres, de bois et de paille, puis tout
+  le village se met en rang devant le bâtiment et fait la fête.
 - **Gagner** : « J'ai fait une séance » donne les pièces de la semaine : 160, 40, 40, 20, 20, puis rien.
 
-Reste à faire : l'attaque du héron et la réparation.
+L'attaque du héron et la réparation sont écrites mais fermées (`OUVERTE` dans `jeu/attaque.mjs`) tant qu'elles n'ont pas été regardées image par image.
 
 ## Règles propres à l'essai
 
@@ -42,27 +44,25 @@ Des comptes, dans une image de 390 x 844. Ce n'est pas une vitesse : **aucun té
 
 | Moment | Appels de dessin (77) | Triangles (150 000) |
 |---|---|---|
-| Vue d'ensemble, deux bâtiments finis | 60 | 105 014 |
-| Au pire du chantier du puits | 47 | 133 796 |
-| Au pire du chantier de l'auberge | 50 | 131 570 |
-| Au pire du chantier de la tour | 50 | 130 828 |
+| Vue d'ensemble, les trois bâtiments finis | 59 | 91 475 |
+| Au pire du chantier du puits | 45 | 98 419 |
+| Au pire du chantier de l'auberge | 53 | 117 725 |
+| Au pire du chantier de la tour | 58 | 92 746 |
 
-Sur un écran d'ordinateur, plus large, on voit plus de forêt : 145 516 triangles pendant le chantier du puits, et davantage est possible.
+Sur un écran d'ordinateur, plus large, on voit plus de forêt : 133 297 triangles et 60 appels au pire, pendant le chantier de l'auberge.
 
 Quand un bâtiment change, l'ombre du soleil est redessinée par morceaux de 6 500 triangles, un par image. De loin, le décor et l'auberge passent à
 une forme deux fois plus légère.
 
 ## Ce qui reste faible
 
-- Vu de haut, le tablier et la coiffe de Lison font une grande tache blanche. Joren et Tomaz ont le même gilet. D'autres corps sont en préparation
-  sur `claude/finition-visuelle`.
 - Le toit du puits cache une partie de ce qui se passe derrière lui.
 - Les murs de l'auberge montent d'un bloc, rangée par rangée : on ne voit pas chaque pierre arriver, comme au puits.
 - Dans la vue d'ensemble, un habitant mesure une vingtaine de points : on le voit bouger, on ne voit pas ce qu'il fait.
 
 ## Entrer dans TITAN
 
-- **Poids** : 7,0 Mo téléchargés, tout compris.
+- **Poids** : 7,2 Mo à l'ouverture, tout compris, avant que le serveur ne compresse le code ; 0,2 Mo de plus quand Odile arrive.
 - **Chargement** : jamais au démarrage de l'application. On charge quand la personne ouvre l'écran du village. La barre d'avancement est faite.
 - **Arrêt** : page cachée, plus rien n'est dessiné. `J.quitter()` arrête tout et rend la mémoire ; c'est essayé.
 - **Téléphones modestes** : si les images prennent trop de temps, le village réduit sa finesse d'affichage par paliers. À régler d'après une vraie
@@ -81,7 +81,7 @@ node atelier/photo.mjs "village/index.html?pas" /tmp/vues "J.v.poser(0,2,1); J.m
 | Les matières dessinées | `python matieres.py` |
 | Le lieu et les bâtiments | `python village.py` (Python avec `bpy`), plan dans `plan.py` |
 | Les fichiers de `donnees/` | `node emballer.mjs` |
-| Les habitants | `python habitants.py coudre`, puis `cuire`, puis `gestes`, suivi du nom |
+| Les habitants | Livrés par `claude/finition-visuelle` : copier `village-habitants/*.glb` et `*.png` dans `$JEU_TRAVAIL/village/gens/`, puis `node emballer.mjs habitants` ; recopier aussi `outils.mjs` dans `jeu/outils-gens.mjs` |
 | Les chemins où l'on peut marcher | `python passages.py` |
 | Les images des fiches | `node vignettes.mjs` |
 

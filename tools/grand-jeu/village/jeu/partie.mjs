@@ -1,40 +1,53 @@
 // Le déroulement : l'ouverture, ce que l'on touche, les pièces, les chantiers.
-import { Vector3 } from "../../chapitre-1/lib/three.mjs"; import { T, BATIMENTS } from "./textes.mjs"; import { Chantier } from "./chantier.mjs"; import { Treuil, PLACE } from "./treuil.mjs"; import { DEPART, LARGE, CHOIX } from "./camera.mjs";
+import { Vector3 } from "../../chapitre-1/lib/three.mjs"; import { T, BATIMENTS, ATTAQUE } from "./textes.mjs"; import { Chantier } from "./chantier.mjs"; import { Treuil, PLACE } from "./treuil.mjs"; import { Attaque, REPARER, PLUS_TARD, OUVERTE } from "./attaque.mjs"; import { DEPART, LARGE, CHOIX } from "./camera.mjs";
 // Les gains d'une semaine, dans l'ordre des jours où l'on a bougé, puis rien : regles-definitives.md, claude/grand-jeu-economie
 const GAINS = [160, 40, 40, 20, 20], DEPART_PIECES = 200, P = new Vector3();
 export class Partie {
-  constructor(o) { Object.assign(this, o); this.pieces = DEPART_PIECES; this.jours = 0; this.i.partie = this; this.i.compter(this.pieces); this.etat = "libre"; this.treuil = new Treuil(this.m, this.l.sites.puits); this.points = []; for (const [n, s] of Object.entries(this.l.sites)) if (s.bati) this.apres(n, true); }
+  constructor(o) { Object.assign(this, o); this.pieces = DEPART_PIECES; this.jours = 0; this.i.partie = this; this.i.compter(this.pieces); this.etat = "libre"; this.treuil = new Treuil(this.m, this.l.sites.puits); this.points = []; this.attaque = new Attaque(this); this.patience = 9; for (const [n, s] of Object.entries(this.l.sites)) if (s.bati) this.apres(n, true); }
   commencer(mode) { const { v, i } = this; if (mode === "fixe") { v.poser(DEPART.x, DEPART.z, DEPART.zoom); return; } this.etat = "ouverture"; v.poser(LARGE.x, LARGE.z, LARGE.zoom); i.annoncer(T.ouverture[0], T.ouverture[1]); this.t = 0; }
   avance(dt) {
     if (this.etat === "ouverture") { this.t += dt; if (this.t > 1.5 && !this.descend) { this.descend = 1; this.v.aller(DEPART, 3.4, () => this.ouvert()); } }
     this.chantier?.avance(dt); if (this.treuil.g.visible && !this.chantier) this.puiser(dt); if (this.cheminee !== undefined && this.cheminee < 1) { this.cheminee = Math.min(1, this.cheminee + dt * 0.4); const s = this.l.sites.auberge; this.f.cheminee(1, s.x - 2.35, s.y + 6.5, s.z + 0.2, 0.8 * this.cheminee); }
     // un chantier fini, on laisse regarder, puis la caméra recule et montre les ruines qui restent ; un doigt posé et elle ne bouge plus
     if (this.recul > 0 && (this.recul -= dt) <= 0 && !this.chantier && !this.i.ouverte && !this.i.qui) { this.v.aller(CHOIX, 2.8); if (!this.dit && Object.values(this.l.sites).some((s) => !s.bati)) { this.dit = 1; this.i.annoncer(T.ensuite, "", 6500); } }
+    // le village est debout : le héron arrive un peu après, quand on ne lit rien
+    if (OUVERTE && this.attaque.etape === "loin" && this.libre && Object.values(this.l.sites).every((s) => s.bati)) { this.attaque.charger(); if (this.attaque.pret && (this.patience -= dt) < 0) this.attaque.commencer(); } this.attaque.avance(dt);
+    if (this.finDans > 0 && (this.finDans -= dt) <= 0) this.i.annoncer(...ATTAQUE.fin, 7000);
     this.sons.avance(); this.cacher(dt);
   }
   // les arbres s'effacent devant les ruines, les chantiers et la personne que l'on regarde
   cacher(dt) { const L = this.points; L.length = 0; if (this.v.zoom < 0.93) { for (const s of Object.values(this.l.sites)) L.push({ x: s.x, y: s.y + 1.2, z: s.z, r: 1.6 }); if (this.i.qui) L.push({ x: this.i.qui.x, y: this.i.qui.y + 0.9, z: this.i.qui.z, r: 0.9 }); else if (this.v.zoom < 0.8) for (const h of this.h.tous) L.push({ x: h.x, y: h.y + 0.9, z: h.z, k: 9 }); } this.l.effacer(this.m.camera, dt, L); }
   ouvert() { this.etat = "libre"; this.i.jouer(); this.i.montrerDoigt("puits"); }
   debutAppui() { this.sons.ouvrir(); this.recul = 0; if (this.etat === "ouverture") { this.descend = 1; if (!this.v.finir()) { this.v.poser(DEPART.x, DEPART.z, DEPART.zoom); this.ouvert(); } return true; } return false; }
-  glisse() { this.i.fermer(); }
+  get occupe() { return !!this.chantier || !!this.attaque.rep || !["loin", "reste"].includes(this.attaque.etape); }
+  get libre() { return this.etat === "libre" && !this.chantier && !this.i.ouverte && !this.i.qui; }
+  glisse() { if (!this.enAttaque) this.i.fermer(); }
+  get enAttaque() { return !["loin", "reste"].includes(this.attaque.etape); }
   // ce qui est sous le doigt : quelqu'un d'abord, un bâtiment ensuite
   viser(x, y) {
     const c = this.m.camera, L = innerWidth, H = innerHeight, d2 = (X, Y, Z) => { P.set(X, Y, Z).project(c); return P.z > 1 ? 1e9 : Math.hypot((P.x * 0.5 + 0.5) * L - x, (0.5 - P.y * 0.5) * H - y); }; let m = null, md = 30; for (const h of this.h.tous) { const d = Math.min(d2(h.x, h.y + 0.5, h.z), d2(h.x, h.y + 1.2, h.z)); if (d < md) { md = d; m = { gens: h }; } } if (m) return m;
     for (const [n, s] of Object.entries(this.l.sites)) { const o = s.e[s.bati ? 1 : 0].geometry.boundingBox; let a = 1e9, b = 1e9, u = -1e9, w = -1e9; for (let k = 0; k < 8; k++) { P.set(k & 1 ? o.min.x : o.max.x, k & 2 ? o.min.y : o.max.y, k & 4 ? o.min.z : o.max.z).applyMatrix4(s.e[s.bati ? 1 : 0].matrixWorld).project(c); if (P.z > 1) continue; const X = (P.x * 0.5 + 0.5) * L, Y = (0.5 - P.y * 0.5) * H; a = Math.min(a, X); u = Math.max(u, X); b = Math.min(b, Y); w = Math.max(w, Y); } if (x > a - 6 && x < u + 6 && y > b - 6 && y < w + 6) return { site: n }; } return null;
   }
-  appui(x, y) { const q = this.viser(x, y); if (q?.gens) return this.voir(q.gens); if (q?.site && !this.l.sites[q.site].bati && !this.chantier) return this.montrer(q.site); this.i.fermer(); }
+  appui(x, y) { if (this.enAttaque) return; const q = this.viser(x, y); if (q?.gens) return this.voir(q.gens); const s = q?.site && this.l.sites[q.site]; if (s && (!s.bati || s.abime || s.bord) && !this.occupe) return this.montrer(q.site); this.i.fermer(); }
   voir(h) { this.v.aller({ x: h.x, z: h.z, zoom: Math.min(this.v.zoom, 0.06) }, 1.0); this.v.suivi = h; this.i.habitant(h); }
-  montrer(n) { if (this.chantier) return; this.sons.ouvrir(); const s = this.l.sites[n]; this.v.suivi = null; this.v.aller({ x: s.x, z: s.z - { puits: 2.0, auberge: 5.0, tour: 3.6 }[n], zoom: { puits: 0.22, auberge: 0.62, tour: 0.55 }[n] }, 1.0); this.i.ouvrir(n); if (this.i.doigt.but && n === "puits") this.i.montrerDoigt("construire"); }
+  montrer(n) { if (this.occupe) return; this.sons.ouvrir(); const s = this.l.sites[n]; this.v.suivi = null; this.v.aller({ x: s.x, z: s.z - { puits: 2.0, auberge: 5.0, tour: 3.6 }[n], zoom: { puits: 0.22, auberge: 0.62, tour: 0.55 }[n] }, 1.0); if (s.abime || s.bord) return this.i.ouvrirAbime(n, s.bord); this.i.ouvrir(n); if (this.i.doigt.but && n === "puits") this.i.montrerDoigt("construire"); }
   get plein() { return this.jours >= GAINS.length; }
-  seance() { this.sons.ouvrir(); this.recul = 0; if (this.plein) { this.i.annoncer(...T.plein, 5200); return; } const n = GAINS[this.jours++]; this.pieces += n; this.i.gagner(n, this.pieces); this.i.finSemaine(this.plein); this.sons.jouer("piece", { g: 1 }); }
+  seance() { this.sons.ouvrir(); this.recul = 0; if (this.plein) { this.i.annoncer(...T.plein, 5200); return; } const n = GAINS[this.jours++]; this.pieces += n; this.i.gagner(n, this.pieces); this.semaineFinie(); this.sons.jouer("piece", { g: 1 }); }
   // pour l'essai seulement : dans TITAN, la semaine suivante arrive toute seule, le lundi
-  semaine() { this.jours = 0; this.i.finSemaine(false); this.i.annoncer(T.lundi, "", 4200); }
+  semaine() { const L = Object.entries(this.l.sites).filter(([, s]) => s.laisse && this.jours > 0); this.jours = 0; for (const [n, s] of L) { s.laisse = false; this.attaque.guerir(n, 1); } this.semaineFinie(); L.length ? this.i.annoncer(ATTAQUE.bord[L[0][0]][0] + ".", ATTAQUE.bord[L[0][0]][1], 5200) : this.i.annoncer(T.lundi, "", 4200); if (L.length) this.toutRepare(); }
+  semaineFinie() { this.i.finSemaine(this.plein || (this.jours > 0 && Object.values(this.l.sites).some((s) => s.laisse))); }
+  apresAttaque(touches) { this.i.regarder(false); this.i.annonce.hidden = true; this.montrer(touches[0]); }
+  reparer(n) { const s = this.l.sites[n], prix = REPARER * (s.bord ? PLUS_TARD : 1); if (this.occupe || this.pieces < prix) return; this.pieces -= prix; this.i.compter(this.pieces); this.sons.jouer("piece", { g: 0.9 }); s.laisse = false; this.recul = 0; this.i.fermer(); this.i.regarder(true); this.i.annoncer(ATTAQUE.travaux[n], "", 5200); if (s.bord) { s.bord = false; this.attaque.trous[n].uRefait.value.set(0, 0); s.abime = true; } this.attaque.reparer(n, () => { this.i.regarder(false); this.i.annoncer(ATTAQUE.fini[n], "", 4600); this.semaineFinie(); this.toutRepare(); }); }
+  laisser(n) { this.l.sites[n].laisse = true; this.i.fermer(); this.i.annoncer(...ATTAQUE.laisse, 5200); this.semaineFinie(); }
+  toutRepare() { if (!this.dernier && !Object.values(this.l.sites).some((s) => s.abime)) { this.dernier = 1; this.finDans = 6; this.recul = 5; } }
   construire(n) {
-    const b = BATIMENTS[n]; if (this.chantier || this.pieces < b.prix) return; this.pieces -= b.prix; this.i.compter(this.pieces); if (b.prix) this.sons.jouer("piece", { g: 0.9 }); this.i.fermer(); this.i.cacherDoigt(); this.i.regarder(true); this.i.annoncer(b.travaux, "", 5200);
+    const b = BATIMENTS[n]; if (this.occupe || this.pieces < b.prix) return; if (OUVERTE && n !== "puits") this.attaque.charger(); this.pieces -= b.prix; this.i.compter(this.pieces); if (b.prix) this.sons.jouer("piece", { g: 0.9 }); this.i.fermer(); this.i.cacherDoigt(); this.i.regarder(true); this.i.annoncer(b.travaux, "", 5200);
     this.chantier = new Chantier(this, n, () => { this.chantier = null; this.i.regarder(false); this.i.annoncer(b.fini, "", 5200); this.apres(n); this.recul = n === "puits" ? 10 : 6.5; });
   }
   apres(n, vite) {
-    if (n === "auberge") this.cheminee = vite ? 0.98 : 0; if (n !== "puits") return; this.treuil.montrer(true); this.vie.puits(this.l.sites.puits.x + PLACE.dx, this.l.sites.puits.z + PLACE.dz); if (!vite) { this.vie.donner("joren", this.vie.tirerEau()); this.v.aller({ x: 7.0, z: 6.0, zoom: 0.26 }, 2.2); }
+    if (n === "auberge") { this.cheminee = vite ? 0.98 : 0; this.voyageur(); } if (n !== "puits") return; this.treuil.montrer(true); this.vie.puits(this.l.sites.puits.x + PLACE.dx, this.l.sites.puits.z + PLACE.dz); if (!vite) { this.vie.donner("joren", this.vie.tirerEau()); this.v.aller({ x: 7.0, z: 6.0, zoom: 0.26 }, 2.2); }
   }
-  puiser(dt) { const t = this.treuil, p = this.h.tous.find((q) => q.e?.eau); if (p) { p.racine.updateWorldMatrix(true, true); if (p.t < 0.05) { t.t = 0; t.pris = false; t.av = undefined; } if (p.vu) t.suivre(p); else t.a += dt * 4; t.t = Math.min(1, p.t / (p.e.d - 0.8)); this.sons.jouer("manivelle", { g: 0.6, x: p.x, z: p.z, ecart: 1.5 }); if (t.t >= 1 && !t.fait) { t.fait = 1; this.sons.jouer("seau", { g: 0.9, x: p.x, z: p.z }); } } else { t.fait = 0; t.av = undefined; } t.pris = this.h.tous.some((q) => q.e?.porte === "seau" && q.lieu === "arroser") && !p; t.poser(); }
+  // l'auberge ouvre : quelqu'un arrive par la route du sud. Ses formes se chargent à ce moment-là, pas à l'ouverture du jeu
+  async voyageur() { if (this.venu) return; this.venu = 1; try { await this.h.lire("odile"); } catch { this.venu = 0; return; } if (this.m.fini) return; this.vie.arriver(this.h.villageois("odile"), 0.6, -24, "route"); }
+  puiser(dt) { const t = this.treuil, p = this.h.tous.find((q) => q.e?.eau); if (p) { p.racine.updateWorldMatrix(true, true); if (p.t < 0.05) { t.t = 0; t.pris = false; t.av = undefined; } if (p.vu) t.suivre(p); else t.a += dt * 4; t.t = Math.min(1, p.t / (p.e.d - 0.8)); this.sons.jouer("manivelle", { g: 0.6, x: p.x, z: p.z, ecart: 1.5 }); if (t.t >= 1 && !t.fait) { t.fait = 1; this.sons.jouer("seau", { g: 0.9, x: p.x, z: p.z }); } } else { t.fait = 0; t.av = undefined; } t.pris = this.h.tous.some((q) => q.e?.porte === "soi" && q.lieu === "arroser") && !p; t.poser(); }
 }

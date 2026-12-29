@@ -20,7 +20,16 @@ Y = lambda x, z: float(hauteur(x, z))
 
 class P(M):
     """Un maillage qui retient la teinte et le tour de pose de chaque pièce."""
-    def __init__(s): super().__init__(); s.t = (1, 1, 1); s.o = 0.; s.T, s.O, s.G = [], [], []; s.n = 0
+    def sol_battu(X, Z, C, Te, A):
+    """à l'emplacement des trois bâtiments : de la terre battue claire, pas un trou noir quand la ruine s'en va"""
+    on = .16 * np.sin(X * 2.3 + np.sin(Z * 1.7)) + .12 * np.sin(Z * 3.1 + X * .9)
+    for x, z, a, b in ((-10., 9.6, 4.9, 3.3), (6.6, 5.4, 1.9, 1.9), (9.4, 23.4, 2.7, 2.7)):
+        r = ((np.abs(X - x) / a) ** 3.2 + (np.abs(Z - z) / b) ** 3.2) ** (1 / 3.2) + on; k = np.clip((1.12 - r) / .24, 0, 1); k = k * k * (3 - 2 * k)
+        C = np.maximum(C, k * .70); Te = Te * (1 - .55 * k); A = np.maximum(A, k * .96)
+    return C, Te, A
+
+
+def __init__(s): super().__init__(); s.t = (1, 1, 1); s.o = 0.; s.T, s.O, s.G = [], [], []; s.n = 0
     def ajoute(s, V, F, U=None, mat='mur', lisse=False):
         s.T += [s.t] * len(V); s.O += [s.o] * len(V); b = super().ajoute(V, F, U, mat, lisse); s.n += 1; s.G += [s.n] * len(F); return b
 
@@ -501,6 +510,7 @@ if __name__ == '__main__':
         r = np.hypot(X - q[0] - .8, Z - q[2] - .6); Fe = np.maximum(Fe, rampe(r + 1.4 * fbm2(X / 1.6, Z / 1.6, 3, 41), 4.6 * q[3], 1.2)); So = np.minimum(So, .62 + .38 * rampe(r, .6, 3.2 * q[3]))
     M2 = N // 2; ix = np.stack([X[::2, ::2].ravel(), hauteur(X[::2, ::2], Z[::2, ::2]).ravel(), Z[::2, ::2].ravel()], 1); up = np.tile([0, 1., 0], (len(ix), 1)); ao = occlusion([d] + [E[n + '-0'] for n in ('puits', 'auberge', 'tour')], loin=3.6); A = np.asarray(Image.fromarray(ao(ix, up, 32).reshape(M2, M2).astype(np.float32)).resize((N, N), Image.BICUBIC)) * So
     for n_, r_ in (('puits', 2.6), ('auberge', 6.2), ('tour', 4.2)): sx, sz = SITES[n_][0], SITES[n_][1]; k_ = 1 - rampe(np.hypot(X - sx, Z - sz), r_, 1.2); A = np.maximum(A, k_ * .62)   # quand la ruine s'en va, le sol ne doit pas rester noir
+    C, Te, A = sol_battu(X, Z, C, Te, A)
     Image.fromarray((np.dstack([C, Te, Fe * .9, A]).clip(0, 1) * 255 + .5).astype(np.uint8)).save(os.path.join(T, 'sol-carte.png'))
     gx, gz = np.meshgrid(np.linspace(-44, 44, 45), np.linspace(24, 68, 23)); json.dump(dict(eau=EAU, carte=CARTE, place=PLACE, sites={k: [*v, base(k)] for k, v in SITES.items()}, arbres=[[round(float(v), 2) for v in q] for q in L], touffes=[[round(float(v), 2) for v in q] for q in touffes(np.random.default_rng(13), L)], plantes=PL,
               hauteurs=dict(x0=-44, z0=-44, pas=1, n=89, y=[round(float(v), 2) for v in hauteur(*np.meshgrid(np.arange(-44, 45.), np.arange(-44, 45.))).ravel()])), open(os.path.join(D, 'village.json'), 'w'), separators=(',', ':')); print('fini', round(time.time() - t0, 1), 's', len(L), 'arbres', tot)
