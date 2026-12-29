@@ -10,6 +10,8 @@ import { VILLAGE_JEU } from "../../core/villageJeu.generated";
 import { colors } from "../../theme/tokens";
 
 const ATTENTE = 12_000;
+/** A list, never the word alone: the library puts it in a list on iPhone only, and Android stops the whole application on a word. */
+const AUCUN: "none"[] = ["none"];
 /** A page without an address: what the two systems call a text shown from memory. Anything else is not our game. */
 const SANS_ADRESSE = /^(?:null|about:blank|data:text\/html[^/]*)?$/;
 export type JeuDit = Exclude<VillageMessage, { type: "pret" } | { type: "panne" }>;
@@ -42,7 +44,7 @@ export function JeuVillage({ titre, etat, onDit, onPanne, page = VILLAGE_JEU }: 
     <WebView ref={vue} testID="village-jeu" accessibilityLabel={titre} style={styles.jeu} containerStyle={styles.jeu} source={source} onMessage={entendre}
       // « * » on purpose: outside its list this component opens a link in the phone's browser. Here every address is asked to us, and refused.
       originWhitelist={["*"]} onShouldStartLoadWithRequest={(r) => SANS_ADRESSE.test(r.url)} onLoadStart={(e) => { if (!SANS_ADRESSE.test(e.nativeEvent.url)) fini(); }}
-      setSupportMultipleWindows onOpenWindow={() => undefined} javaScriptCanOpenWindowsAutomatically={false} allowsLinkPreview={false} dataDetectorTypes="none"
+      setSupportMultipleWindows onOpenWindow={() => undefined} javaScriptCanOpenWindowsAutomatically={false} allowsLinkPreview={false} dataDetectorTypes={AUCUN}
       incognito cacheEnabled={false} domStorageEnabled={false} sharedCookiesEnabled={false} thirdPartyCookiesEnabled={false}
       allowFileAccess={false} allowFileAccessFromFileURLs={false} allowUniversalAccessFromFileURLs={false} mixedContentMode="never" geolocationEnabled={false} mediaCapturePermissionGrantType="deny" webviewDebuggingEnabled={false}
       saveFormDataDisabled bounces={false} overScrollMode="never" scrollEnabled={false} setBuiltInZoomControls={false} textZoom={100} hideKeyboardAccessoryView

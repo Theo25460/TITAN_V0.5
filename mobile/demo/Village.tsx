@@ -45,7 +45,7 @@ export function DemoVillage({ evade }: { evade: boolean }) {
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
       <ScreenHead title="Village" />
       <View style={{ paddingHorizontal: layout.margin }}><Txt testID="demo-recu">{recu.join(" ") || "rien"}</Txt></View>
-      <JeuVillage titre="Le village, vu de dessus" page={page} etat={donnees} onDit={(m) => setRecu((r) => [...r, m.type === "geste" ? m.action.id ?? m.action.v : m.type])} onPanne={() => setRecu((r) => [...r, "panne"])} />
+      {recu.includes("panne") ? null : <JeuVillage titre="Le village, vu de dessus" page={page} etat={donnees} onDit={(m) => setRecu((r) => [...r, m.type === "geste" ? m.action.id ?? m.action.v : m.type])} onPanne={() => setRecu((r) => [...r, "panne"])} />}
     </View>
   );
 }

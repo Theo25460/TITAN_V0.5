@@ -20,6 +20,14 @@ read -r x y < <(grep -oE '"Poser l’étape"[^>]*bounds="\[[0-9]+,[0-9]+\]\[[0-9
 [ -n "${y:-}" ] || { echo "::error::village: its button is not on the screen"; exit 1; }
 adb shell input tap "$x" "$y"
 wait_for 'text="ouvrir\|text="[a-z]*batir\|text="tour\|text="auberge'
+# The phone takes the page's process away, as it does when it is short of memory: the application stays, says so, and the village opens again.
+dead="$(adb shell ps -A -o PID,NAME | tr -d '\r' | awk '/webview.*sandboxed_process/ { print $1 }')"; app="$(adb shell pidof "$APP" | tr -d '\r')"
+[ -n "$dead" ] || { echo "::error::village: no web process to stop"; exit 1; }
+adb shell "su 0 kill -9 $(echo $dead)"
+wait_for 'text="[^"]*panne'; photo arretee
+[ "$(adb shell pidof "$APP" | tr -d '\r')" = "$app" ] || { echo "::error::village: the application did not survive its web view"; exit 1; }
+open_place aventure/contenu/0; sleep 1; open_place aventure/village; wait_for "Le village répond"
+echo "village: its web process killed ($(echo $dead)), the application stayed ($app) and the village opened again"
 # Left ten times: a view that stayed alive would add its memory each time.
 for _ in $(seq 1 10); do open_place aventure/contenu/0; sleep 1; open_place aventure/village; sleep 1; done
 open_place aventure/contenu/0; sleep 8; after="$(memory)"; pages_after="$(pages)"

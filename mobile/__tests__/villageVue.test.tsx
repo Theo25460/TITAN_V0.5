@@ -1,5 +1,6 @@
 /* The village in the Aventure tab of the app: the isolated view and what it refuses (AGENTS.md, the only exception), then the native list from
    which everything is played. The rules and the save layer are the real ones; the server plays them too (test-fixtures/village.ts). */
+import { readFileSync } from "node:fs";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { AccessibilityInfo, Linking } from "react-native";
@@ -77,6 +78,14 @@ describe("the isolated view", () => {
     expect(p.onShouldStartLoadWithRequest({ url: "about:blank" })).toBe(true);
     expect(ouvrirLien).not.toHaveBeenCalled();
     for (const interdit of ["injectedJavaScript", "injectedJavaScriptObject", "basicAuthCredential", "applicationNameForUserAgent"]) expect(p[interdit]).toBeUndefined();
+  });
+  // Android reads these with no check: a word in the place of a list is not refused, it stops the whole application (SIGSEGV on 29/12/2026).
+  test("what the native view reads as a list is given as a list", async () => {
+    await ouvrir();
+    const spec = readFileSync(require.resolve("react-native-webview/src/RNCWebViewNativeComponent.ts"), "utf8"), p = jeu().props;
+    const listes = [...spec.matchAll(/^ {2}(\w+)\??: (?:WithDefault<\s*)?ReadonlyArray</gm)].map((m) => m[1]!);
+    expect(listes).toContain("dataDetectorTypes");
+    for (const nom of listes) expect([nom, p[nom] === undefined || Array.isArray(p[nom])]).toEqual([nom, true]);
   });
   test("it receives the village and its words: no account, no session of sport, no token", async () => {
     await ouvrir();
