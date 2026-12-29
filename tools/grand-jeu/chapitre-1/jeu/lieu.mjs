@@ -4,6 +4,7 @@ import * as L from "./lumiere.mjs";
 import { NIVEAUX } from "./moteur.mjs";
 import { image, modele, texte } from "./charge.mjs";
 import { Ouest, creux, loin, nuees } from "./pont.mjs";
+import { creuserPuits } from "./puits.mjs";
 import { planterRonces, milieu } from "./ronces.mjs";
 
 const { U } = L;
@@ -27,7 +28,7 @@ export class Lieu {
     const P = { mur: [1 / 3, 0.16], bois: [1 / 1.6, 0.22], roche: [1 / 3, 0.5], ecorce: [1, 0.12] };
     const mats = { sol: L.sol(t), rameaux: L.feuilles(plantes) };
     for (const n in P) { mats["decor:" + n] = L.decor(t[n + "C"], t[n + "R"], ...P[n], d1, d2); mats["pierres:" + n] = L.parSommet(t[n + "C"], t[n + "R"], ...P[n]); }
-    this.mats = mats; m2.needsUpdate = true;
+    mats.solPuits = L.sol(t); mats.solPuits.defines.PUITS = 1; mats.solPuits.uniforms = mats.sol.uniforms; this.mats = mats; m2.needsUpdate = true;
     for (const o of [...glb.scene.children]) {
       const nom = o.name.match(/^(sol|decor|pierres|arbres|rameaux)/)?.[1] || o.name; s.add(o);   // le lieu est coupé en morceaux : on ne dessine que ceux que l'on voit
       o.traverse((q) => {
@@ -70,7 +71,7 @@ export class Lieu {
     g.setAttribute("position", new T.BufferAttribute(P, 3)); g.setAttribute("normal", new T.BufferAttribute(N, 3)); for (const m of [q, o]) { m.position.set(0, 0, 0); m.quaternion.identity(); m.scale.set(1, 1, 1); m.updateMatrix(); }
     // huit carrés : on ne dessine que ceux que l'on regarde
     const I = g.index, C = {}; for (let i = 0; i < I.count; i += 3) { const a = I.getX(i), k = Math.max(0, Math.min(3, Math.floor((P[a * 3] + 32) / 16))) + (P[a * 3 + 2] > 5 ? 4 : 0); (C[k] ||= []).push(a, I.getX(i + 1), I.getX(i + 2)); }
-    Object.values(C).forEach((J, n) => { const h = new T.BufferGeometry(); for (const a in g.attributes) h.setAttribute(a, g.attributes[a]); h.setIndex(J); const b = new T.Box3(); for (const k of J) b.expandByPoint(v.fromArray(P, k * 3)); h.boundingBox = b; h.boundingSphere = b.getBoundingSphere(new T.Sphere()); if (!n) q.geometry = h; else { const m = new T.Mesh(h, q.material); m.matrixAutoUpdate = false; this.m.scene.add(m); } });
+    Object.entries(C).forEach(([nk, J], n) => { const h = new T.BufferGeometry(); for (const a in g.attributes) h.setAttribute(a, g.attributes[a]); h.setIndex(J); const b = new T.Box3(); for (const k of J) b.expandByPoint(v.fromArray(P, k * 3)); h.boundingBox = b; h.boundingSphere = b.getBoundingSphere(new T.Sphere()); if (!n) q.geometry = h; else { const m = new T.Mesh(h, nk === "2" ? this.mats.solPuits : q.material); m.matrixAutoUpdate = false; this.m.scene.add(m); } });
   }
   solCuit(x, z) {
     const d = this.d, n = d.n, u = Math.max(0, Math.min(n - 1.001, ((x - d.x0) / (d.x1 - d.x0)) * (n - 1))), v = Math.max(0, Math.min(n - 1.001, ((z - d.z0) / (d.z1 - d.z0)) * (n - 1)));
@@ -92,7 +93,8 @@ export class Lieu {
     if (sur || (eau && Math.abs(x - P.x) < 0.9 && z > P.z0)) {                      // sur le ponton : on ne tombe pas, et le trou arrête
       x = Math.max(P.x - 0.62, Math.min(P.x + 0.62, x)); z = Math.min(z, P.z1 - 0.35);
       if (!this.troubouche && p.z < P.trou[0] + 0.3 && z > P.trou[0] - 0.25) z = P.trou[0] - 0.25;
-    } else if (eau) { if (this.sol(x, p.z) >= this.eau - 0.12) z = p.z; else if (this.sol(p.x, z) >= this.eau - 0.12) x = p.x; else { x = p.x; z = p.z; } }
+    } else if (eau && this.sol(p.x, p.z) < this.eau - 0.12 && this.sol(x, z) > this.sol(p.x, p.z)) { /* déjà trop loin dans l'eau : on peut toujours remonter */ }
+    else if (eau) { if (this.sol(x, p.z) >= this.eau - 0.12) z = p.z; else if (this.sol(p.x, z) >= this.eau - 0.12) x = p.x; else { x = p.x; z = p.z; } }
     if (!this.cheminOuvert && x < -10.2 && z < 11.2 && z > 1.5) x = Math.max(x, Math.min(-10.2, p.x));                    // les ronces
     if (x < -23 || x > 19 || z < -9.5) { x = Math.max(-23, Math.min(19, x)); z = Math.max(-9.5, z); }
     p.x = x; p.z = z; return p;
@@ -123,7 +125,7 @@ export class Lieu {
     }
     for (let i = 0; i < 260 && jonc.length; i++) { const x = -22 + g() * 40; const z0 = this.d.rive[Math.round(((x + 32) / 64) * 64)]; const z = z0 + (g() - 0.35) * 1.8; if (Math.abs(x + 3) < 1.7 || Math.sin(x * 0.55) + Math.sin(x * 0.21 + 2) < 0.1 || Math.hypot(x + 9, z - 13) < 2 || Math.abs(x + 9.8) < 1.7 || Math.hypot(x + 6.9, z - 15.2) < 1.7) continue; pose(x, z, 0.75 + g() * 0.4, 1.2 + g() * 0.7, jonc[(g() * jonc.length) | 0], 0.8 + g() * 0.3); }
     for (let i = 0; i < 210 && ronce.length; i++) { const x = -10.0 - Math.pow(g(), 1.25) * 14.0, q = Math.max(0, Math.min(1, (x + 17) / 11)), z = 5.2 + 3 * q * q * (3 - 2 * q) + (g() + g() - 1) * 2.6; if (x < -19.4 && z < 5.4) continue; const bord = Math.abs(z - milieu(x)), devant = x > -14.5; if (devant && bord < 1.15) continue; pose(x, z, (1.25 + g() * 0.7) * (devant ? 0.75 : 1), (0.85 + g() * 0.75) * (devant ? 0.62 : 0.85), ronce[0], 0.80 + g() * 0.35, 1); }
-    this.ronces = planterRonces(this);
+    this.ronces = planterRonces(this); this.puits = creuserPuits(this);
     this.touffes = [];
     for (const l of LOTS) {
       if (!l?.length) continue; l.sort(() => g() - 0.5);

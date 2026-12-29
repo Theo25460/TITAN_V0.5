@@ -42,7 +42,8 @@ vec4 brume(vec3 P){
   float ouest = smoothstep(-25., -50., P.x) * .85 * exp(-max(P.y - .4, 0.) / 3.4);
   float t = exp(-L * uAir.x - (1. - exp(-L * .045)) * lac * exp(-max(P.y - uAir.w, 0.) / uAir.z) - (1. - exp(-L * .030)) * ouest);
   vec3 c = uAirC + uAubeC * .22 * pow(max(dot(d, uAubeD), 0.), 6.);
-  return vec4(c * (1. - t) + uFeuC * .0105 * lueur(cameraPosition, d, L, uFeu) + uLantC * .010 * uLantB * lueur(cameraPosition, d, L, uLant), t);
+  float pres = 1. - smoothstep(16., 44., L);   // la lueur du feu ne teinte pas les lointains : les montagnes, derrière, ne la reçoivent pas non plus
+  return vec4(c * (1. - t) + pres * uFeuC * .0105 * lueur(cameraPosition, d, L, uFeu) + pres * uLantC * .010 * uLantB * lueur(cameraPosition, d, L, uLant), t);
 }
 void sortie(vec3 P){ vP = P; vVie = vieEn(P.xz); vBrume = brume(P); }
 `;
@@ -145,6 +146,9 @@ const SOL_F = /* glsl */ `
 uniform sampler2D uHc, uBc, uGc, uHr, uBr, uGr, uSol1, uSol2;
 varying vec4 vC; varying vec3 vN; varying vec2 vL;
 void main(){
+#ifdef PUITS
+  if (distance(vP.xz, vec2(9.4, 3.4)) < .71) discard;                                              // le trou du puits, sur le seul carré de sol qui le porte
+#endif
   vec2 u = vP.xz / 2.4, u2 = vec2(u.y, -u.x) * .37 + .31;
   vec4 h = texture2D(uHc, u), b = texture2D(uBc, u), g = texture2D(uGc, u);
   float grand = texture2D(uBc, u2 * .5).a;
@@ -237,7 +241,7 @@ uniform vec3 uCou[4];
 attribute float aBras; uniform vec2 uFace;
 #endif
 #if defined(TETE) || defined(POIL)
-uniform vec3 uFront; varying vec3 vRe;
+uniform vec3 uFront; uniform float uFerme; varying vec3 vRe;
 #endif
 void main(){
 #ifdef USE_COLOR
@@ -252,6 +256,9 @@ void main(){
   #include <morphinstance_vertex>
   #include <morphnormal_vertex>
   #include <morphtarget_vertex>
+#ifdef TETE
+  { float o = step(.835, uv.x) * step(uv.y, .16); vec3 c = uFront + vec3(sign(position.x - uFront.x) * .0275, 0., -.004); transformed = mix(transformed, c, o * uFerme * .16); }   // sous une paupière fermée, l'œil recule : il ne la traverse plus
+#endif
   #include <skinbase_vertex>
   #include <skinnormal_vertex>
   #include <skinning_vertex>
@@ -281,6 +288,9 @@ void main(){
   vec4 t = texture2D(uC, vU, -.8);                                                                // les barbes des plumes tiennent de loin
 #else
   vec4 t = texture2D(uC, vU);
+#endif
+#if defined(VOILE) && defined(USE_COLOR)
+  if (vTe.r > 1.3) { vec4 m = texture2D(uC, vU, 4.); t.rgb = mix(m.rgb / max(m.a, .25), t.rgb, smoothstep(.6, .98, t.a)); t.a = 1.; }   // le plumage rendu : plus un trou, plus un accroc
 #endif
 #ifdef DECOUPE
   float couv = clamp((t.a - uSeuil) / max(fwidth(t.a), 1e-3) + .5, 0., 1.); if (couv < .02) discard;   // le bord des mèches est fondu par l'anticrénelage, pas taillé
@@ -387,7 +397,7 @@ U.uVent = u(1);
 // objets mobiles éclairés par le lieu où ils sont (uIci : lune, ciel, lanterne, aube)
 export function gens({ carte, normale = null, deux2 = false, tete = false, poil = false, peau = 0, rude = 0.8, decoupe = false, seuil = 0.5, couleur = null, vraie = 0, oeil = false, lin = false, ici, deux = false, cou = null, voile = null, noir = null, teintes = false, face = null, front = null }) {
   const d = {}; if (normale) d.CARTE_N = 1; if (deux2) d.CARTE_NA = 1; if (tete) d.TETE = 1; if (poil) d.POIL = 1; if (lin) d.LIN = 1; if (decoupe) d.DECOUPE = 1; if (cou) d.COU = 1; if (voile) d.VOILE = 1; if (face) d.BRAS = 1;
-  return matiere(GENS_V, oeil ? OEIL_F : GENS_F, { uC: u(carte), uR: u(normale), uIci: ici || u(V4(1, 1, 1, 1)), uPeau: u(peau), uRude: u(rude), uSeuil: u(seuil), uVraie: u(vraie), uCouleur: u(couleur || V3(1, 1, 1)), ...(cou ? { uCou: u(cou) } : {}), ...(face ? { uFace: face } : {}), ...(tete || poil ? { uFront: u(front || V3(0, 0, 0)) } : {}), ...(voile ? { uVoile: u(voile), uNoir: noir || u(1) } : {}) }, d, { transparent: !!voile, alphaToCoverage: decoupe && !voile, vertexColors: teintes, side: deux || decoupe ? T.DoubleSide : T.FrontSide });
+  return matiere(GENS_V, oeil ? OEIL_F : GENS_F, { uC: u(carte), uR: u(normale), uIci: ici || u(V4(1, 1, 1, 1)), uPeau: u(peau), uRude: u(rude), uSeuil: u(seuil), uVraie: u(vraie), uCouleur: u(couleur || V3(1, 1, 1)), ...(cou ? { uCou: u(cou) } : {}), ...(face ? { uFace: face } : {}), ...(tete || poil ? { uFront: u(front || V3(0, 0, 0)), uFerme: front?.ferme || u(0) } : {}), ...(voile ? { uVoile: u(voile), uNoir: noir || u(1) } : {}) }, d, { transparent: !!voile, alphaToCoverage: decoupe && !voile, vertexColors: teintes, side: deux || decoupe ? T.DoubleSide : T.FrontSide });
 }
 export const profondeur = new T.ShaderMaterial({ vertexShader: PROF_V, fragmentShader: "void main(){ gl_FragColor = vec4(1.); }", side: T.DoubleSide, colorWrite: false });
 export const morceaux = { SOMMET, FRAGMENT, matiere, u };

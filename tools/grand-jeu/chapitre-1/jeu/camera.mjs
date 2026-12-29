@@ -18,8 +18,12 @@ export class Camera {
   libre(dt, P, R) {
     const j = this.suivi, p = j.pos, et = this.m.format < 0.8; this.repos += dt;
     // le but est hors de vue : elle se tourne vers lui, et l'on n'a plus qu'à pousser tout droit
-    let g = 0; if (this.but && this.repos > 1.2) { const x = p.x - this.but.x, z = p.z - this.but.z; if (Math.hypot(x, z) > 1.6) { g = Math.atan2(x, z) - this.lacet; g = Math.atan2(Math.sin(g), Math.cos(g)); } }
-    if (Math.abs(g) > 0.40) this.lacet += Math.sign(g) * Math.min(1.5, Math.abs(g) * 1.5) * (0.35 + 0.65 * Math.min(1, j.allure * 1.5)) * dt;
+    // s'il marche exprès ailleurs, elle le laisse faire ; tout près du but, elle tourne juste assez pour garder le but dans l'image
+    let g = 0, large = 0.40; const tour = (a) => Math.atan2(Math.sin(a), Math.cos(a)); this.ailleurs = Math.max(0, (this.ailleurs || 0) - dt);
+    if (this.but) { const x = p.x - this.but.x, z = p.z - this.but.z, loin = Math.hypot(x, z); if (loin > 1.6 && j.allure > 0.3 && Math.abs(tour(j.cap - Math.atan2(-x, -z))) > 1.35) this.ailleurs = 1.6; if (this.repos > 1.2 && !this.ailleurs) { const az = (q) => Math.atan2(this.P.x - q.x, this.P.z - q.z), vue = Math.atan2(this.P.x - this.R.x, this.P.z - this.R.z);
+      if (this.temoin && loin < 6) { const a = az(this.but); large = 0.05; g = tour(a + Math.max(-0.2, Math.min(0.2, tour(az(this.temoin) - a) * 0.5)) - vue); }   // au bout du ponton : la cloche d'un côté, celui qui regarde de l'autre
+      else if (loin > 1.6) g = tour(Math.atan2(x, z) - this.lacet); else if (loin > 0.3) { large = et ? 0.15 : 0.40; g = tour(az(this.but) - vue); } } }
+    if (Math.abs(g) > large) this.lacet += Math.sign(g) * Math.min(1.5, Math.abs(g) * 1.5) * (0.35 + 0.65 * Math.min(1, j.allure * 1.5)) * dt;
     // sinon elle revient doucement derrière celui qui marche
     else if (this.repos > 1.4 && j.allure > 0.1) { let d = j.cap + Math.PI - this.lacet; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) < 2.5) this.lacet += d * Math.min(1, dt * (0.35 + 1.15 * Math.abs(Math.sin(d)))) * Math.min(1, j.allure); this.pente += (0.15 - this.pente) * dt * 0.5; }
     const h = V(p.x, j.y + 1.38, p.z), cp = Math.cos(this.pente), d = V(Math.sin(this.lacet) * cp, Math.sin(this.pente), Math.cos(this.lacet) * cp); let D = this.dist * (et ? 1 : 1.1);
@@ -27,7 +31,7 @@ export class Camera {
     for (const [a, b, c, e, w, ht] of this.l.d.segments) { const x1 = h.x, z1 = h.z, dx = d.x * D, dz = d.z * D, ex = c - a, ez = e - b, q = dx * ez - dz * ex; if (Math.abs(q) < 1e-6) continue; const mg = 0.42 / Math.hypot(ex, ez); const u = ((a - x1) * ez - (b - z1) * ex) / q, v = ((a - x1) * dz - (b - z1) * dx) / q; if (u > 0 && u < 1 && v > -mg && v < 1 + mg) { const y = h.y + d.y * D * u; if (y < (ht ?? 9) + 0.1) D = Math.max(0.9, D * u - 0.3 - w); } }
     this.reel += (D - this.reel) * Math.min(1, dt * (D < this.reel ? 12 : 1.8));
     P.copy(h).addScaledVector(d, this.reel); const s = Math.max(this.l.sol(P.x, P.z), this.l.eau) + 0.32; if (P.y < s) P.y = s;
-    R.copy(h).addScaledVector(d, -1.4); R.y += 0.02 + (this.dist - this.reel) * 0.12 + this.haut * 0.95; { const pres = this.but && Math.hypot(p.x - this.but.x, p.z - this.but.z) < 3.1; this.epaule += ((pres ? 0.92 : 0.34) - this.epaule) * Math.min(1, dt * 1.6); const q = this.epaule * Math.min(1, this.reel / 2.4), cx = Math.cos(this.lacet) * q, cz = -Math.sin(this.lacet) * q; P.x += cx; P.z += cz; R.x += cx; R.z += cz; } return (et ? 57 : 46) + this.haut * 9;
+    R.copy(h).addScaledVector(d, -1.4); R.y += 0.02 + (this.dist - this.reel) * 0.12 + this.haut * 0.95; { const pres = this.but && Math.hypot(p.x - this.but.x, p.z - this.but.z) < 3.1; this.epaule += ((pres ? (et ? 0.46 : 0.92) : et ? 0.28 : 0.34) - this.epaule) * Math.min(1, dt * 1.6); const q = this.epaule * Math.min(1, this.reel / 2.4), cx = Math.cos(this.lacet) * q, cz = -Math.sin(this.lacet) * q; P.x += cx; P.z += cz; R.x += cx; R.z += cz; } return (et ? 57 : 46) + this.haut * 9;
   }
   avance(dt) {
     this.t += dt; const P = V(), R = V(); let F;

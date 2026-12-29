@@ -25,7 +25,7 @@ button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 4px; }
 #son[aria-pressed="true"] .muet, #son[aria-pressed="false"] .ondes { display: none; }
 #anneau { position: fixed; left: 0; top: 0; width: 0; height: 0; touch-action: none; }
 #anneau .rond { position: absolute; left: -38px; top: -38px; width: 76px; height: 76px; transform: scale(.30); opacity: .8; transition: transform .28s cubic-bezier(.2,.8,.3,1), opacity .28s; }
-#anneau.pres .rond { transform: scale(1); opacity: 1; }
+#anneau.pres .rond { transform: scale(1); opacity: 1; } #anneau:not(.pres) { pointer-events: none; }
 #anneau.tenu .rond { transform: scale(.92); }
 #anneau .vers { opacity: 0; fill: var(--cyan); transform: rotate(var(--a, 0deg)); transform-origin: 38px 38px; } #anneau.bord .vers { opacity: 1; } #anneau.bord .rond { transform: scale(.55); opacity: .95; }
 #anneau svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 7px rgba(0,0,0,.75)); }
@@ -35,7 +35,10 @@ button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 4px; }
 #anneau .rondes, #anneau .tirer { opacity: 0; fill: none; stroke: var(--clair); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; } #anneau .pointe { fill: var(--clair); stroke: none; }
 #anneau.tourne .rondes { opacity: .95; transform-origin: 38px 38px; animation: rondes 2.2s linear infinite; } #anneau.tire .tirer { opacity: .95; animation: tirer 1.1s ease-in-out infinite; } #anneau.tire #mot, #anneau.tourne #mot { top: -76px; }
 @keyframes rondes { to { transform: rotate(360deg); } } @keyframes tirer { 0% { transform: translateY(-5px); opacity: .2; } 60% { transform: translateY(5px); opacity: 1; } 100% { transform: translateY(9px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { #anneau .rondes, #anneau .tirer { animation: none !important; } }
+#anneau .doigt { opacity: 0; } #anneau .doigt path { fill: rgba(234,244,247,.92); stroke: rgba(5,12,18,.75); stroke-width: 1.6; } #anneau .fil { fill: none; stroke: var(--cyan); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 0 201; transform: rotate(-90deg); transform-origin: 38px 38px; opacity: .55; }
+#anneau.tient:not(.tenu) .doigt { opacity: 1; animation: appuie 2.8s ease-in-out infinite; } #anneau.tient:not(.tenu) .fil { animation: fil 2.8s linear infinite; } #anneau.tient #mot { top: -76px; }
+@keyframes appuie { 0%, 100% { transform: translate(9px, 15px); opacity: .25; } 16%, 80% { transform: none; opacity: 1; } } @keyframes fil { 0%, 16% { stroke-dasharray: 0 201; } 78%, 88% { stroke-dasharray: 201 201; opacity: .55; } 100% { stroke-dasharray: 201 201; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #anneau .rondes, #anneau .tirer, #anneau .doigt, #anneau .fil { animation: none !important; } }
 #mot { position: absolute; top: 46px; left: -80px; width: 160px; text-align: center; font-size: 16px; font-weight: 600; text-shadow: 0 1px 3px #000, 0 0 14px #000; opacity: 0; transition: opacity .2s; pointer-events: none; }
 #anneau.pres #mot { opacity: 1; }
 #stick { position: fixed; left: -58px; top: -58px; width: 116px; height: 116px; border-radius: 50%; border: 1.5px solid rgba(234,244,247,.26); pointer-events: none; }
@@ -62,7 +65,7 @@ button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 4px; }
 <canvas id="toile" tabindex="0" aria-label="Le jeu : la vallée de l’Aube, la nuit"></canvas>
 <div id="gris"></div>
 <div id="stick" hidden><i></i></div>
-<button id="anneau" hidden><span class="rond"><svg viewBox="0 0 76 76" aria-hidden="true"><circle class="fond" cx="38" cy="38" r="32"/><circle class="plein" cx="38" cy="38" r="32"/><circle class="coeur" cx="38" cy="38" r="7"/><path class="vers" d="M80 38 L58 26 L58 50 Z"/><g class="rondes"><path d="M38 -4 A42 42 0 0 1 80 38"/><path class="pointe" d="M80 50 L71 35 L89 35 Z"/></g><g class="tirer"><path d="M26 82 L38 93 L50 82"/><path d="M26 96 L38 107 L50 96"/></g></svg></span><span id="mot"></span></button>
+<button id="anneau" hidden><span class="rond"><svg viewBox="0 0 76 76" aria-hidden="true"><circle class="fond" cx="38" cy="38" r="32"/><circle class="plein" cx="38" cy="38" r="32"/><circle class="coeur" cx="38" cy="38" r="7"/><circle class="fil" cx="38" cy="38" r="32"/><path class="vers" d="M80 38 L58 26 L58 50 Z"/><g class="rondes"><path d="M38 -4 A42 42 0 0 1 80 38"/><path class="pointe" d="M80 50 L71 35 L89 35 Z"/></g><g class="tirer"><path d="M26 82 L38 93 L50 82"/><path d="M26 96 L38 107 L50 96"/></g><g class="doigt"><path d="M34 47 a7.5 7.5 0 0 1 14 -5 l7 20 l5 -1 c8 -1 14 3 17 11 l5 15 l-24 14 c-9 -5 -16 -11 -20 -18 c-3 -6 3 -10 8 -6 l2 2 z"/></g></svg></span><span id="mot"></span></button>
 <div id="aide" aria-hidden="true"><svg viewBox="0 0 90 90"><circle cx="45" cy="45" r="36" fill="none" stroke="#eaf4f7" stroke-opacity=".4" stroke-width="1.5"/><circle class="pouce" cx="45" cy="45" r="13" fill="#4fe3f2" fill-opacity=".45" stroke="#4fe3f2" stroke-width="1.5"/></svg></div>
 <div id="voile"></div>
 <p id="sous" role="status" aria-live="polite"></p>

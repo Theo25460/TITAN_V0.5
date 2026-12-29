@@ -88,6 +88,7 @@ export class Corps {
       const c = m.morphTargetDictionary[n], geste = this.poidsClip * (m.userData.nu?.[c] || 0), mien = M[n] ?? this.visage[n] ?? 0;
       m.morphTargetInfluences[c] = n === "bouche_ouverte" ? Math.max(geste * this.voix, mien * 0.7) * 0.50 : n === "cligne" && this.poidsClip > 0.5 && this.actuel?.getClip().duration > 3 ? Math.max(geste, this.visage.cligne || 0, this.miclos || 0) : Math.max(geste, mien);
     }
+    { let k = 0; for (const m of this.morphes) { const D = m.morphTargetDictionary, I = m.morphTargetInfluences; if (D.cligne !== undefined) k = Math.max(k, I[D.cligne] + 0.8 * (I[D.regard_bas] || 0)); } const f = (this.uFerme ||= this.racine.userData.ferme || this.racine.children.find((o) => o.userData.ferme)?.userData.ferme || { value: 0 }); f.value = Math.min(1, k); }
     if (this.os.jaw && !this.morphes.length) this.plus.jaw = [this.bouche * 7, 0, 0];
   }
 }
@@ -112,7 +113,7 @@ function brasDe(o) {
 
 // ---- les matières d'un modèle venu de Blender
 export function habiller(racine, ici, { voile = null, noir = null } = {}) {
-  const blanc = new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); blanc.needsUpdate = true; const face = { value: new T.Vector2(0, 1) }, front = V(0, 0, 0); racine.traverse((o) => { if (o.isSkinnedMesh && !front.y) { const B = o.skeleton.bones, a = B.findIndex((b) => b.name === "eye_L"), b = B.findIndex((q) => q.name === "eye_R"); if (a >= 0 && b >= 0) { const M = o.skeleton.boneInverses, e = M[a].clone().invert().elements, f = M[b].clone().invert().elements; front.set((e[12] + f[12]) / 2, (e[13] + f[13]) / 2, (e[14] + f[14]) / 2); } } });
+  const blanc = new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); blanc.needsUpdate = true; const face = { value: new T.Vector2(0, 1) }, front = V(0, 0, 0); front.ferme = racine.userData.ferme = { value: 0 }; racine.traverse((o) => { if (o.isSkinnedMesh && !front.y) { const B = o.skeleton.bones, a = B.findIndex((b) => b.name === "eye_L"), b = B.findIndex((q) => q.name === "eye_R"); if (a >= 0 && b >= 0) { const M = o.skeleton.boneInverses, e = M[a].clone().invert().elements, f = M[b].clone().invert().elements; front.set((e[12] + f[12]) / 2, (e[13] + f[13]) / 2, (e[14] + f[14]) / 2); } } });
   racine.traverse((o) => {
     if (!o.isMesh) return; const bras = !voile && o.isSkinnedMesh && brasDe(o); const m = o.material, n = (m.name || "").toLowerCase(), tete = /^tete|^head/.test(n), peau = tete || /peau|skin|main|visage/.test(n) ? 1 : 0, oeil = /oeil|yeux|eye|iris|cornee/.test(n), poil = /cheveu|hair|sourcil|cil|barbe/.test(n);
     const carte = m.map || blanc, dec = m.alphaTest > 0 || m.transparent || poil && !!m.map;

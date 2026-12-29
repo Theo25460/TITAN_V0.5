@@ -1,5 +1,6 @@
 // Les objets que l'on touche et la petite vie du lieu : treuil, seau, cloche, planches, plume, lanterne, marmite, page de l'Atlas, Élan, lucioles, brume, oiseaux.
 import * as T from "../lib/three.mjs";
+import { matiereCorde } from "./puits.mjs";
 import * as L from "./lumiere.mjs";
 import { hasard } from "./lieu.mjs";
 const { U } = L, { matiere, u } = L.morceaux, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
@@ -27,11 +28,11 @@ export class Objets {
     const vp = pour(9.4, 5.2), mb = bois(vp), fer = uni([0.09, 0.085, 0.08], vp, { rude: 0.3 }), corde = uni([0.34, 0.27, 0.17], vp, { rude: 0.95 });
     this.treuil = new T.Group(); const rouleau = new T.Mesh(fusion([[new T.CylinderGeometry(0.095, 0.1, 1.72, 12, 1), M(0, 0, 0, 0, 0, Math.PI / 2)], [new T.CylinderGeometry(0.12, 0.12, 0.06, 12, 1), M(-0.62, 0, 0, 0, 0, Math.PI / 2)], [new T.CylinderGeometry(0.12, 0.12, 0.06, 12, 1), M(0.62, 0, 0, 0, 0, Math.PI / 2)]]), mb);
     const mani = new T.Mesh(fusion([[tube([[0.84, 0, 0], [1.12, 0, 0], [1.15, 0.02, 0], [1.15, 0.33, 0], [1.18, 0.35, 0], [1.42, 0.35, 0]], 0.019, 26, 7)]]), fer), poignee = new T.Mesh(new T.CylinderGeometry(0.03, 0.03, 0.2, 9, 1), mb); poignee.rotation.z = Math.PI / 2; poignee.position.set(1.34, 0.35, 0);
-    const tours = new T.Mesh(fusion(Array.from({ length: 11 }, (_, i) => [new T.TorusGeometry(0.108, 0.013, 5, 16), M(-0.17 + i * 0.031, 0, 0, 0, Math.PI / 2, 0)])), corde); this.treuil.add(rouleau, mani, poignee, tours); s.add(this.treuil); this.treuilHaut = { p: V(9.4, 1.18, 3.4), r: new T.Euler(0, 0, 0) }; this.treuilBas = { p: V(10.55, this.l.sol(10.55, 4.9) + 0.1, 4.95), r: new T.Euler(0.5, 0.85, 0.05) };
+    const tours = new T.Mesh(fusion(Array.from({ length: 15 }, (_, i) => [new T.TorusGeometry(0.106 + (i % 5 === 3 ? 0.006 : 0), 0.0125, 4, 14), M(-0.17 + i * 0.0225, 0, 0, (i % 3 - 1) * 0.02, Math.PI / 2 + (i % 4 - 1.5) * 0.016, 0)])), matiereCorde(true)); this.treuil.add(rouleau, mani, poignee, tours); s.add(this.treuil); this.treuilHaut = { p: V(9.4, 1.18, 3.4), r: new T.Euler(0, 0, 0) }; this.treuilBas = { p: V(10.55, this.l.sol(10.55, 4.9) + 0.1, 4.95), r: new T.Euler(0.5, 0.85, 0.05) };
     this.treuil.position.copy(this.treuilBas.p); this.treuil.rotation.copy(this.treuilBas.r);
     this.seau = new T.Group(); this.seau.add(new T.Mesh(fusion([[tour([[0.0, 0], [0.13, 0], [0.165, 0.27], [0.15, 0.27], [0.12, 0.02], [0, 0.02]], 14)]]), mb), new T.Mesh(fusion([[new T.TorusGeometry(0.142, 0.009, 5, 18), M(0, 0.06, 0, Math.PI / 2)], [new T.TorusGeometry(0.16, 0.009, 5, 18), M(0, 0.22, 0, Math.PI / 2)], [new T.TorusGeometry(0.155, 0.008, 5, 14, Math.PI), M(0, 0.26, 0)]]), fer)); this.seau.position.set(10.0, this.l.sol(10, 5.4) + 0.13, 5.5); this.seau.rotation.set(1.45, 0.4, 0); s.add(this.seau);
-    this.eauSeau = new T.Mesh(new T.CircleGeometry(0.148, 18), uni([0.05, 0.16, 0.2], vp, { rude: 0.05, vraie: 1 })); this.eauSeau.rotation.x = -Math.PI / 2; this.eauSeau.position.y = 0.21; this.eauSeau.visible = false; this.seau.add(this.eauSeau);
-    this.corde = met(new T.CylinderGeometry(0.013, 0.013, 1, 6, 1), corde, 9.4, 0.6, 3.4); this.corde.visible = false;
+    this.eauSeau = new T.Mesh(new T.CircleGeometry(0.148, 18), uni([0.012, 0.024, 0.030], vp, { rude: 0.04, vraie: 1 })); this.eauSeau.rotation.x = -Math.PI / 2; this.eauSeau.position.y = 0.21; this.eauSeau.visible = false; this.seau.add(this.eauSeau);
+    this.corde = met(new T.CylinderGeometry(0.016, 0.016, 1, 8, 1), matiereCorde(), 9.4, 0.6, 3.4); this.corde.visible = false;
 
     // la plume, longue comme une rame, posée en travers de la margelle
     const plume = toile(256, 1024, (g, l, h) => {
@@ -42,7 +43,7 @@ export class Objets {
       for (let i = 0; i < h; i += 2) { const k = i / h; g.fillStyle = `rgb(${188 + k * 30},${182 + k * 30},${168 + k * 26})`; g.fillRect(axe(k) - 1.2 - k * 4.5, i, 2.4 + k * 9, 3); }
     });
     const gp = new T.PlaneGeometry(0.50, 2.5, 6, 20); { const p = gp.attributes.position, c = gp.attributes.uv; for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 2.5 + 0.5, x = p.getX(i); p.setZ(i, Math.sin(y * 2.4) * 0.24 - 0.12 - x * x * 1.6); c.setY(i, 1 - y); } gp.computeVertexNormals(); }
-    this.plume = met(gp, L.gens({ carte: plume, decoupe: true, seuil: 0.4, ici: u(vp), rude: 0.95, couleur: V(0.105, 0.120, 0.150) }), 9.36, 0.93, 3.28); this.plume.rotation.set(-Math.PI / 2 + 0.10, 0.05, 0.55, "YXZ"); this.plume.rotation.set(-1.45, 0, 0.6);
+    this.plume = met(gp, L.gens({ carte: plume, decoupe: true, seuil: 0.4, ici: u(vp), rude: 0.95, couleur: V(0.105, 0.120, 0.150) }), 9.36, 0.93, 3.28); this.plume.rotation.set(-Math.PI / 2 + 0.10, 0.05, 0.55, "YXZ"); this.plume.rotation.set(-1.47, 0, -0.62);
 
     // la cloche du ponton
     const vc = pour(-3, 30); vc.set(1.1, 0.95, 1, 1.3); this.cloche = new T.Group(); this.cloche.position.set(-2.46, U.uAir.value.w + 3.52, 30.3); const bronze = uni([0.20, 0.145, 0.07], vc, { rude: 0.22 });
