@@ -14,11 +14,28 @@ Servir ce dossier (par exemple `python3 -m http.server`) et ouvrir `index.html`.
 
 | Dossier | Contenu |
 |---|---|
-| `jeu/` | Le jeu. `jeu.mjs` : le déroulé. `moteur.mjs` : le rendu et la qualité qui s'adapte. `lumiere.mjs` : les matières. `lieu.mjs`, `objets.mjs`, `heron.mjs`, `gens.mjs`, `feu.mjs`, `puits.mjs`, `ronces.mjs`, `pont.mjs`, `lueurs.mjs` (les lucioles : elles montrent où poser le doigt, et ce que fait l'œil du héron), `indices.mjs` (la barque, le feu jamais allumé) : le monde. `camera.mjs` et `guide.mjs` : la caméra et le chemin que l'anneau montre. `ui.mjs` : sous-titres, anneau, manette |
+| `jeu/` | Le jeu. `jeu.mjs` : le déroulé. `moteur.mjs` : le rendu et la qualité qui s'adapte. `lumiere.mjs` : les matières. `lieu.mjs`, `objets.mjs`, `heron.mjs`, `gens.mjs`, `feu.mjs`, `puits.mjs`, `ronces.mjs`, `pont.mjs`, `lueurs.mjs` (les lucioles : elles montrent où poser le doigt, et ce que fait l'œil du héron), `indices.mjs` (la barque, le feu jamais allumé) : le monde. `camera.mjs` et `guide.mjs` : la caméra et le chemin que les lucioles montrent. `ui.mjs` : sous-titres, mot, manette |
 | `donnees/` | Le lieu, les personnages, les textures et la lumière cuite |
 | `sons/` | Les sons et leur fiche `sons.json` |
 | `lib/` | three.js, réduit à ce qui sert, et le décodeur de textures |
 | `atelier/` | Ce qui fabrique `donnees/` et `sons/`, et ce qui filme et joue le chapitre |
+
+## Les gestes
+
+Aucun bouton dessiné. Des lucioles (des papillons, le jour venu) se posent là où mettre le doigt et font le geste ; elles changent de couleur à mesure qu'on avance.
+Pendant un geste, tout l'écran répond. Garder le doigt posé sans bouger finit aussi par suffire, plus lentement : au clavier, ou si le geste est difficile. Réglages : `RYTHME` dans `jeu/jeu.mjs`.
+
+| Moment | Geste |
+|---|---|
+| Pendant l'ouverture | frotter la braise, monter sur la Cime, garder la couleur sous le doigt, tourner la couverture de l'Atlas ; plus tard, promener les quatre lueurs |
+| Souffler sur le feu | garder le doigt posé (le seul) |
+| Relever le treuil | tirer vers le haut, en plusieurs fois ; lâché, il redescend un peu |
+| Tourner la manivelle | faire des ronds |
+| Poser les planches | un coup par planche |
+| Sonner la cloche | tirer vers le bas |
+| Réparer la barque | frotter le bois |
+| Pousser la barque | glisser dans le sens de la barque |
+| Écarter les ronces | aller et retour de côté ; elles plient, reviennent, et repoussent si on lâche |
 
 Les textes viennent de la branche `claude/grand-jeu-histoire`. Ils sont tous dans `jeu/textes.mjs`.
 

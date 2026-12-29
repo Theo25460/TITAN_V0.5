@@ -95,7 +95,7 @@ export class Lieu {
       if (!this.troubouche && p.z < P.trou[0] + 0.3 && z > P.trou[0] - 0.25) z = P.trou[0] - 0.25;
     } else if (eau && this.sol(p.x, p.z) < this.eau - 0.12 && this.sol(x, z) > this.sol(p.x, p.z)) { /* déjà trop loin dans l'eau : on peut toujours remonter */ }
     else if (eau) { if (this.sol(x, p.z) >= this.eau - 0.12) z = p.z; else if (this.sol(p.x, z) >= this.eau - 0.12) x = p.x; else { x = p.x; z = p.z; for (const a of [0.8, -0.8, 1.5, -1.5, 2.2, -2.2]) { const c = Math.cos(a), s = Math.sin(a), X = p.x + dx * c + dz * s, Z = p.z - dx * s + dz * c; if (this.sol(X, Z) >= this.eau - 0.12 || this.sol(X, Z) > this.sol(p.x, p.z)) { x = X; z = Z; break; } } } }   // au bord de l'eau, on longe la rive au lieu de s'arrêter
-    if (!this.cheminOuvert && x < -10.2 && z < 11.2 && z > 1.5) x = Math.max(x, Math.min(-10.2, p.x));                    // les ronces
+    { const X = this.devant ?? -10.2; if (!this.cheminOuvert && x < X && z < 11.2 && z > 1.5) x = Math.max(x, Math.min(X, p.x)); }                    // les ronces
     if (x < -23 || x > 19 || z < -9.5) { x = Math.max(-23, Math.min(19, x)); z = Math.max(-9.5, z); }
     p.x = x; p.z = z; return p;
   }

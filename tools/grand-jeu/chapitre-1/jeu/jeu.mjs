@@ -1,7 +1,8 @@
 // Le chapitre : ce qui arrive, dans l'ordre. Chaque ligne se lit comme une indication de plateau.
 import { noter } from "./memoire.mjs";
 import * as T from "../lib/three.mjs";
-import { U, ronce } from "./lumiere.mjs";
+import { U, ronce, plie } from "./lumiere.mjs";
+import { milieu } from "./ronces.mjs";
 import { options } from "./moteur.mjs";
 import { Corps, POSES, poseMarche, attente, habiller } from "./gens.mjs";
 import { Heron } from "./heron.mjs";
@@ -30,6 +31,8 @@ export const TITRE = [[0.95, 0.60, 1.42], [-0.72, 0.62, -0.5], 50];             
 const ACCROUPIE = { bassin: [0, -0.47, -0.04], hips: [2, 0, 0], spine: [11, 4, 0], chest: [9, 5, 0], head: [0, 0, 0], thigh_L: [-96, 8, 0], shin_L: [104, 0, 0], thigh_R: [-24, -6, 0], shin_R: [112, 0, 0], foot_R: [40, 0, 0], upper_arm_L: [-34, 0, 6], forearm_L: [-38, 0, 0], upper_arm_R: [-26, 0, -8], forearm_R: [-46, 0, 0] };
 const APPUI = { bassin: [0, -0.04, -0.05], hips: [6, 0, 0], spine: [20, 0, 0], chest: [12, 0, 0], head: [6, 0, 0], thigh_L: [-22, 0, 0], shin_L: [26, 0, 0], thigh_R: [8, 0, 0], shin_R: [10, 0, 0], upper_arm_L: [-40, 0, 8], upper_arm_R: [-40, 0, -8], forearm_L: [-30, 0, 0], forearm_R: [-30, 0, 0] };
 const LEVER = { ...POSES.debout, hips: [8, 0, 0], spine: [18, 0, 0], chest: [10, 0, 0], head: [8, 0, 0], thigh_L: [-26, 0, 0], shin_L: [30, 0, 0], thigh_R: [10, 0, 0], shin_R: [14, 0, 0] };
+// les gestes. vite : ce que le geste peut faire avancer en une seconde (le treuil est lourd) ; plein : ce qu'un seul élan peut donner ; perd : ce qui revient en arrière quand on lâche
+const RYTHME = { tourne: { vite: 0.32, plein: 0.10, perd: 0.10 }, monte: { vite: 0.42, plein: 0.32, perd: 0.10 }, tire: { vite: 6, plein: 2, perd: 0.35 }, frotte: { vite: 0.40, plein: 0.16, perd: 0 }, pousse: { vite: 0.55, plein: 0.45, perd: 0.10 }, tape: { vite: 0.55, plein: 0.40, perd: 0 }, ecarte: { vite: 0.8, plein: 0.24, perd: 0.20 } };
 const GENOU = { bassin: [0, -0.50, 0.02], hips: [8, 0, 0], spine: [22, 0, 0], chest: [18, 0, 0], head: [-14, 0, 0], thigh_L: [-98, 6, 0], shin_L: [104, 0, 0], thigh_R: [-24, -6, 0], shin_R: [112, 0, 0], foot_R: [40, 0, 0], upper_arm_L: [-30, 0, 8], upper_arm_R: [-26, 0, -8], forearm_L: [-40, 0, 0], forearm_R: [-46, 0, 0] };
 
 export class Jeu {
@@ -79,10 +82,17 @@ export class Jeu {
   async couper(s = 0.5) { this.ui.voile(1, s); await this.attends(s); }
   ouvrir(s = 0.8) { this.ui.voile(0, s); }
   sauter() { if (this.sautable) { this.saute = true; for (const a of this.attentes.filter((a) => a.saut)) a.ok(); this.attentes = this.attentes.filter((a) => !a.saut && !a.plus); } }
-  // une chose à faire : un anneau posé dessus, un mot, et c'est tout
+  // une chose à faire : des lucioles posées dessus, un mot, et c'est tout
   // `geste` : "tourne" (le doigt fait des ronds) ou "tire" (il descend) ; garder le doigt posé suffit aussi, en plus lent
-  geste1({ ou, mot, tenir = 0, pres = 1.9, pendant = null, meme = false, geste = null }) { return new Promise((ok) => { this.action = { ou, mot, tenir, pres, pendant, k: 0, ok, meme, geste, elan: 0 }; }); }
-  glisser(angle, bas) { const a = this.action; if (!a?.presse || !a.geste) return; if (a.geste === "tourne") a.elan += Math.abs(angle) / 6.283; else a.elan += Math.max(0, bas) / 95; }
+  geste1({ ou, mot, nom = mot, tenir = 0, pres = 1.9, pendant = null, meme = false, geste = null, vers = null, pas = 0 }) { return new Promise((ok) => { this.action = { ou, mot, nom, tenir, pres, pendant, k: 0, ok, meme, geste, vers, pas, elan: 0, fixe: 0 }; }); }
+  // ce que le doigt a fait depuis la dernière image, en points d'écran ; chaque geste ne compte que son propre mouvement
+  glisser(dx, dy) {
+    const a = this.action; if (!a?.presse || !a.geste) return; const l = Math.hypot(dx, dy); let e = 0; a.trace = (a.trace || 0) + dx;
+    if (a.geste === "tourne") { const g = (a.tr ||= { x: 0, y: 0, c: null }); g.x += dx; g.y += dy; if (Math.hypot(g.x, g.y) > 5) { const c = Math.atan2(g.y, g.x); if (g.c !== null) { const d = Math.abs(Math.atan2(Math.sin(c - g.c), Math.cos(c - g.c))); if (d < 2.2) e = d / 32.7; } g.c = c; g.x = g.y = 0; } }   /* un tour, c'est un doigt qui change de direction : peu importe où l'on tourne */
+    else if (a.geste === "monte") e = Math.max(0, -dy) / 560; else if (a.geste === "tire") e = Math.max(0, dy) / 95; else if (a.geste === "frotte") e = l / 1050; else if (a.geste === "pousse") e = Math.max(0, dx * (a.dir?.[0] ?? 1) + dy * (a.dir?.[1] ?? 0)) / 430;
+    else if (a.geste === "ecarte") { const c = Math.sign(dx); if (c && c !== a.sens) { a.sens = c; a.trait = 0; } const t0 = Math.min(150, a.trait || 0); a.trait = (a.trait || 0) + Math.abs(dx); e = (Math.min(150, a.trait) - t0) / (150 * (a.pas || 5)); }   /* seul le début de chaque coup compte : il faut aller et revenir */
+    a.elan = Math.min(Math.max(a.elan, RYTHME[a.geste].plein), a.elan + e);
+  }
   vers(i, x, z, r, f = 1, s = 3) { const v = this.vie[i]; if (v.w === 0) { v.set(x, z, 0.01, f); } this.vieV[i] = { x, z, r, f, s, r0: v.z, f0: v.w, t: 0 }; v.x = x; v.y = z; }
 
   avance(dt) {
@@ -132,29 +142,32 @@ export class Jeu {
     const P = this.j.pos, h = (x, z) => V(x, this.l.pied(x, z) + 0.9, z);
     if (this.guide === undefined) this.guide = new Guide(this.l); const f = this.fil ||= { t: -9, v: null, p: null };
     if (this.t - f.t > 0.2 || f.p !== this.action) { const q = this.guide.suivant(P, p, pres), neuf = q ? h(q[0], q[1]) : p.clone(); if (!f.v || f.p !== this.action) f.v = neuf.clone(); f.but = neuf; f.t = this.t; f.p = this.action; }
-    return f.v.lerp(f.but, Math.min(1, dt * 5));                            // l'anneau glisse d'un passage au suivant, il ne saute pas
+    return f.v.lerp(f.but, Math.min(1, dt * 5));                            // le repère glisse d'un passage au suivant, il ne saute pas
   }
 
-  // ---- l'anneau d'action
+  // ---- le geste en cours
   agir(dt) {
+    this.lu.jour = doux(this.h.h, 1.15, 1.5);
     const a = this.action; if (a?.jeu && !this.pris) { const q = this.doigt, [x, y] = this.sur(a.ou()), L = this.ui.t.clientWidth, H = this.ui.t.clientHeight, tenu = a.presse && q.la; this.ui.anneau(null); this.cam.but = null; a.pendant(dt, a.presse, q); this.lu.repere(a.muet ? null : { x: tenu ? q.x : borne(x, 44, L - 44), y: tenu ? q.y : borne(y, 90, H - 60), k: a.k, pres: true, geste: tenu ? "" : a.geste, tenu, chaud: a.chaud }); return; }
     if (!this.lueurs) this.lu.repere(null);
     if (!a || this.pris) { if (a) a.presse = false; this.ui.anneau(null); this.cam.but = null; return; }   /* surpris par la bête : on ne commence rien pendant qu'elle nous emporte */ const p = typeof a.ou === "function" ? a.ou() : a.ou; const d = a.meme ? 0 : Math.hypot(p.x - this.j.pos.x, p.z - this.j.pos.z); const pres = d < a.pres, w = a.meme || pres ? p : this.passage(p, a.pres, dt), e = V().copy(w).project(this.m.camera), vu = e.z < 1 && Math.abs(e.x) < 1.15 && Math.abs(e.y) < 1.1; if (vu) this.ecarter(a, w, e, pres, dt);
     // un appui court souffle un peu, et rappelle qu'il faut garder le doigt posé
     const tient = a.tenir && !a.geste; if (tient && pres) { if (a.presse) { a.long = (a.long || 0) + dt; a.seul = 0; a.reste = 0.4; } else { if (a.long && a.long < 0.6) a.rappel = true; a.long = 0; a.reste = Math.max(0, (a.reste || 0) - dt); a.seul = (a.seul || 0) + dt; if (a.seul > 7) a.rappel = true; } }
-    if (pres && (a.presse || (tient && a.reste > 0))) { const e = Math.min(a.elan, dt * (a.geste === "tourne" ? 1.6 : 6)); a.elan -= e; a.vit = (a.vit ?? 0.6) + ((e > 0 ? 1.5 : 0.6) - (a.vit ?? 0.6)) * Math.min(1, dt * 6); a.k = Math.min(1, a.k + (a.geste === "tourne" ? (dt * 0.55) / a.tenir + e / 5.2 : a.geste === "tire" ? (dt * 0.55) / a.tenir + e : a.tenir ? dt / a.tenir : 1)); a.pendant?.(a.k, dt, true, a.vit); } else if (a.tenir) { a.k = Math.max(0, a.k - dt * (tient ? 0.12 : 0.35)); a.pendant?.(a.k, dt, false); }
+    a.pret = pres; const R = RYTHME[a.geste]; if (a.vers) { const [x0, y0] = this.sur(p), q = this.sur(a.vers()), h = Math.hypot(q[0] - x0, q[1] - y0) || 1; a.dir = [(q[0] - x0) / h, (q[1] - y0) / h]; }
+    if (pres && (a.presse || a.elan > 0 || (tient && a.reste > 0))) { const e = Math.min(a.elan, dt * (R?.vite ?? 6)); a.elan -= e; a.fixe = e > 0 || !a.presse ? 0 : a.fixe + dt; const seul = !R ? 0 : a.fixe > 1.2 ? 1 : 0;   /* le doigt posé sans bouger finit par suffire, plus lentement : au clavier, ou si le geste est difficile */
+      a.vit = (a.vit ?? 0) + ((e > 0 ? 1.5 : seul ? 0.6 : 0) - (a.vit ?? 0)) * Math.min(1, dt * 6); a.k = Math.min(1, a.k + (R ? e + (seul * dt * 0.55) / a.tenir : a.tenir ? dt / a.tenir : 1)); if (a.k > 0.999) a.k = 1; a.pendant?.(a.k, dt, true, a.vit); } else if (a.tenir) { a.k = Math.max(0, a.k - dt * (R ? R.perd : 0.12)); a.vit = 0; a.pendant?.(a.k, dt, false, 0); }
     this.cam.but = a.meme ? null : w; let bord = null; if (!vu) { const c = V().copy(w).applyMatrix4(this.m.camera.matrixWorldInverse), x = c.x, y = c.y, z = Math.max(0.2, -c.z); bord = Math.atan2(c.z > 0 ? -Math.abs(c.z) : y, x || 0.01); const m = Math.max(Math.abs(Math.cos(bord)), Math.abs(Math.sin(bord))); e.set(Math.cos(bord) / m, Math.sin(bord) / m * 0.9, 0); if (c.z > 0) e.set(Math.sign(x || 1), -0.25, 0), bord = x < 0 ? Math.PI : 0; void z; }
     a.perdu = bord === null ? 0 : (a.perdu || 0) + dt; this.cam.pousse = a.perdu > 6 || (bord !== null && this.manette.x * Math.cos(bord) > 0.35);   // six secondes sans voir le but : la caméra s'y tourne d'elle-même
-    if ((a.vues = (a.vues || 0) + 1) < 3) return; this.ui.anneau({ x: e.x, y: e.y, k: a.k, mot: a.rappel && pres ? "Garde le doigt posé" : a.mot, pres, tient: tient && (!this.saitTenir || a.rappel), loin: d, bord, geste: a.geste, bas: pres && a.tenir ? (a.geste === "tire" ? 34 : 92) : 0 }); if (a.k >= 1) { this.action = null; this.ui.anneau(null); this.touche = true; if (tient) this.saitTenir = true;   /* le doigt dessiné ne se montre plus : c'est compris */ a.ok(); }
+    if ((a.vues = (a.vues || 0) + 1) < 3) return; this.ui.anneau({ x: e.x, y: e.y, k: a.k, mot: a.rappel && pres ? "Garde le doigt posé" : a.mot, nom: a.nom, pres, bord, geste: a.geste, dir: a.dir, presse: a.presse, cache: this.b.g.visible ? borne((this.b.gris - 0.25) * 2, 0, 0.85) : 0, bas: 0 }); if (a.k >= 1) { this.action = null; this.ui.anneau(null); this.touche = true; a.ok(); }
   }
-  // le héros est entre nous et la chose à faire : l'anneau se range à côté de lui, il ne se pose pas sur son dos
+  // le héros est entre nous et la chose à faire : le repère se range à côté de lui, il ne se pose pas sur son dos
   ecarter(a, w, e, pres, dt) {
     const c = this.j.corps, K = this.m.camera, D = V().setFromMatrixPosition(K.matrixWorld); let but = 0;
     if (c.racine.visible) { const h = c.point("hips"), t = c.point("head"), dr = V().setFromMatrixColumn(K.matrixWorld, 0), devant = D.distanceTo(h) < D.distanceTo(w) + 0.35; t.y += 0.22; const H = h.clone().project(K), T0 = t.project(K), S = h.clone().addScaledVector(dr, 0.36).project(K), r = (pres ? 50 : 20) / (this.ui.t.clientWidth / 2), l = Math.abs(S.x - H.x) + r;
       if (devant && H.z < 1 && Math.abs(e.x - H.x) < l && e.y < T0.y + 0.04) { a.cote ||= e.x < H.x ? -1 : 1; if (Math.abs(H.x + a.cote * l) > 1.02 - r) a.cote = H.x > 0 ? -1 : 1; but = H.x + a.cote * l - e.x; } else if (Math.abs(a.ecart || 0) < 0.02) a.cote = 0; }
     a.ecart = (a.ecart || 0) + (but - (a.ecart || 0)) * Math.min(1, dt * 8); e.x += a.ecart;
   }
-  presse(oui) { if (this.action) this.action.presse = oui; }
+  presse(oui) { const a = this.action; if (!a) return; if (oui && !a.presse && !a.jeu) { a.tr = null; a.trait = 0; a.sens = 0; if (a.geste === "tape" && a.pret) { a.elan = Math.min(RYTHME.tape.plein, a.elan + (a.debut ? a.pas : 0.0001)); a.debut = true; } } a.presse = oui; }   /* « tape » : un coup, une planche ; le premier met à genoux */
   toucher() { if (this.action?.jeu || this.t - (this.finJeu ?? -9) < 1.2) return; this.touche = true; }      // jouer pendant qu'elle parle ne lui coupe jamais la parole
   // pendant une scène, une chose que le doigt peut toucher partout sur l'image. L'histoire n'attend pas : sans doigt, elle continue seule.
   joue1({ ou, geste = "", chaud = false, muet = false, pendant }) { const q = this.doigt; q.frotte = q.glisse = 0; const a = (this.action = { jeu: true, muet, ou, geste, chaud, pendant, k: 0, meme: true, presse: q.la, ok() {} }); return () => { if (this.action === a) this.action = null; this.finJeu = this.t; this.lu.repere(null); this.lu.fr = 0; }; }
@@ -240,7 +253,7 @@ export class Jeu {
   // le treuil est lourd : tant qu'on tient, il monte ; trois lueurs entrent dans le bois l'une après l'autre
   async releverTreuil() {
     const { cam, s, j, o } = this, P0 = o.treuilBas.p.clone(), P1 = V(9.62, 0.74, 4.42), P2 = o.treuilHaut.p, q0 = new T.Quaternion().setFromEuler(o.treuilBas.r), qi = new T.Quaternion(), ax = V(); let la = false, n = 1;
-    await this.geste1({ ou: () => (la ? V(9.4, 0.62, 4.3) : V(9.4, 1.0, 3.4)), mot: "Relever", tenir: 2.6, pres: 2.4, pendant: (k, dt, oui) => {
+    await this.geste1({ ou: () => (la ? V(9.4, 0.62, 4.3) : V(9.4, 1.0, 3.4)), mot: "Relever", geste: "monte", tenir: 2.6, pres: 2.4, pendant: (k, dt, oui) => {
       if (oui && !la) { la = true; this.libre = false; j.v = 0; s.jouer("puits", { g: 1 }); o.plume.position.add(V(-1.0, -0.90, 1.35)); j.pos.set(9.72, 0, 5.02); j.cap = Math.PI + 0.12; this.fais(null, GENOU, { net: true }); this.lantPosee = true; o.lanterne.visible = true; o.lanterne.position.set(11.0, this.l.sol(11.0, 5.0) + 0.02, 5.0); o.lanterne.rotation.set(0, 0.4, 0); o.lant = o.lantV = 1.8;
         for (let i = 1; i < 4; i++) { const e = o.elan[i]; e.force = 16; e.but = (t) => V((i - 2) * 0.42, 0.16 + Math.sin(t * 2 + i) * 0.04, 0.10).applyQuaternion(o.treuil.quaternion).add(o.treuil.position); }
         cam.poser(...this.camTreuil); }
@@ -296,12 +309,12 @@ export class Jeu {
     let dit = false; const trou = this.jusqua(() => this.pontonFait || (this.l.surPonton(j.pos.x, j.pos.z) && j.pos.z > 21.4)).then(() => { if (!this.pontonFait && !j.porte && !dit) { dit = true; return this.dit(DIT.trou[0], { quand: 0 }); } });
     const pb = o.planchesBas; await this.geste1({ ou: V(pb.x, this.l.sol(pb.x, pb.z) + 0.45, pb.z), mot: "Porter", pres: 1.9 }); if (j.corps.clips.ramasse) { this.libre = false; j.v = 0; this.fais("ramasse", null, { une: true, allant: 1.25 }); await this.attends(0.55); setTimeout0(this, 0.4, () => { this.fais(null); this.libre = !this.pris; }); } s.jouer("planche"); j.porte = 1; this.ui.vibre(15);
     // à genoux au bord du trou, la lanterne posée : tant qu'on tient, les planches se couchent l'une après l'autre
-    { let la = false, n = 0; const N = o.planches.length, P = o.planches.map((q, k) => ({ d: V(-3 + ((k * 7) % 3 - 1) * 0.04, EAU + 0.545, 22.70 + k * 0.290), a: V(-3.02 + k * 0.02, EAU + 0.60 + (N - 1 - k) * 0.045, 22.42) }));
-      await this.geste1({ ou: () => (la ? V(-3, EAU + 0.55, 23.35) : V(-3, EAU + 0.7, 23.5)), mot: "Poser", tenir: 2.4, pres: 2.6, pendant: (k, dt, oui) => {
+    { let la = false, n = 0, kP = 0; const N = o.planches.length, P = o.planches.map((q, k) => ({ d: V(-3 + ((k * 7) % 3 - 1) * 0.04, EAU + 0.545, 22.70 + k * 0.290), a: V(-3.02 + k * 0.02, EAU + 0.60 + (N - 1 - k) * 0.045, 22.42) }));
+      await this.geste1({ ou: () => (la ? P[Math.min(N - 1, Math.floor(kP * N + 0.02))].d : V(-3, EAU + 0.7, 23.5)), mot: "Poser", geste: "tape", pas: 1 / N, tenir: 2.4, pres: 2.6, pendant: (k, dt, oui) => {
         if (oui && !la) { la = this.occupe = true; j.porte = 0; j.corps.mainVers("L", null); j.v = 0; this.libre = false; j.pos.set(-2.95, 0, 21.98); j.cap = 0; this.fais(null, GENOU, { net: true }); j.corps.vise = () => P[Math.min(N - 1, n)].d; this.lantPosee = true; o.lanterne.visible = true; o.lanterne.position.set(-3.75, EAU + 0.60, 22.25); o.lanterne.rotation.set(0, 0.5, 0); o.lant = o.lantV = 1.25;
           cam.poser([V(-6.75, EAU + 1.90, 22.25), V(-3.0, EAU + 0.98, 22.40), 47], [V(-6.45, EAU + 1.75, 22.40), V(-3.0, EAU + 0.94, 22.54), 45], 4, { courbe: "net" }); }
-        if (!la) return; o.planches.forEach((q, i) => { q.visible = true; q.scale.x = 1; const e = doux(k, (i * 0.9) / N, (i * 0.9) / N + 0.9 / N + 0.06); q.position.lerpVectors(P[i].a, P[i].d, e).y += Math.sin(e * Math.PI) * 0.20; q.rotation.set(0, (i % 2 ? 0.03 : -0.02) + 0.05 * (1 - e) * (i % 3 - 1), 0); }); const m = o.planches[Math.min(N - 1, n)].position; j.corps.mainVers("R", V(-2.72, m.y + 0.03, Math.min(m.z, 22.75) - 0.08)); j.corps.mainVers("L", V(-3.22, m.y + 0.03, Math.min(m.z, 22.75) - 0.08));
-        if (oui && k > ((n + 1) * 0.9) / N + 0.03) { n++; s.jouer("planche", { g: 0.8, vitesse: 0.9 + n * 0.05 }); this.cam.secousse = 0.06; this.ui.vibre(10); } } }); }
+        if (!la) return; kP = k; o.planches.forEach((q, i) => { q.visible = true; q.scale.x = 1; const e = doux(k, i / N, (i + 0.94) / N); q.position.lerpVectors(P[i].a, P[i].d, e).y += Math.sin(e * Math.PI) * 0.20; q.rotation.set(0, (i % 2 ? 0.03 : -0.02) + 0.05 * (1 - e) * (i % 3 - 1), 0); }); const m = o.planches[Math.min(N - 1, n)].position; j.corps.mainVers("R", V(-2.72, m.y + 0.03, Math.min(m.z, 22.75) - 0.08)); j.corps.mainVers("L", V(-3.22, m.y + 0.03, Math.min(m.z, 22.75) - 0.08));
+        if (oui && k > (n + 0.86) / N) { n++; s.jouer("planche", { g: 0.8, vitesse: 0.9 + n * 0.05 }); this.cam.secousse = 0.06; this.ui.vibre(10); } } }); }
     this.pontonFait = true; this.l.troubouche = true; this.poserPlanches(); this.libre = false; this.ici(-3, 23.5, o.vPl); await this.attends(1.0); this.occupe = false; this.fais(null); j.corps.vise = null; j.corps.mainVers("L", null); j.corps.mainVers("R", null); this.lantPosee = false; o.lantV = 1; o.lanterne.rotation.set(0, 0, 0); j.pos.z = 22.1; j.corps.racine.visible = true; this.libre = !this.pris; cam.suivre(j, { fondu: 0, lacet: Math.atan2(j.pos.x + 2.6, j.pos.z - 30.3) });
     // jusqu'au bout : la cloche
     await this.geste1({ ou: V(-2.44, EAU + 1.75, 30.3), mot: "Sonner", geste: "tire", tenir: 0.9, pres: 1.7 }); this.arret = true; this.cam.haut = 0; this.libre = false; j.v = 0; j.pos.set(-2.75, 0, 29.75); j.cap = 0.45; o.lantV = 0.9;
@@ -350,23 +363,31 @@ export class Jeu {
     // il se réveille à genoux, au bord ; la lanterne reprend
     b.pres = false; o.elan.forEach((e, k) => (e.o.visible = lueurs[k])); b.nezV = null; b.pencheV = b.penche = 0; b.profil = 0; b.ouvertV = b.ouvert = b.grisV = b.gris = 0; b.placer(poste.x + 1.2, poste.z, -Math.PI / 2); b.aller(poste.x, poste.z, 2.7); b.net = true; j.pos.set(-3, 0, this.pontonFait ? 24.9 : 15.3); j.y = this.l.pied(j.pos.x, j.pos.z); j.cap = 0; o.lant = o.lantV = 0; this.fais(null, GENOU, { net: true }); cam.suivre(j, { fondu: 0, lacet: Math.PI }); this.ui.gris(0); this.ui.voile(0, 0.8); s.silence(1, 2); await this.attends(0.7); s.jouer("lanterne", { g: 0.7 }); o.lant = 1.7; o.lantV = 1; await this.attends(0.55); this.fais(null); this.libre = true; this.dit(DIT.immobile[0], { quand: 0.2 }); await this.attends(1.2); this.pris = false; }
 
+  // ce qu'il était : un oiseau, au bout du ponton, un matin d'avant. Le plein jour, comme le chemin de l'ouverture ; puis la couleur s'en va, et lui avec
+  async souvenir() {
+    const { cam, i, s, j, b, x, h } = this, h0 = h.h, v0 = h.vite, y = -1.25 + 0.545, vus = [j.corps.racine.visible, i.racine.visible]; this.libre = false; j.v = 0; j.corps.racine.visible = i.racine.visible = false; h.poser(3); h.vise = 3; const g0 = U.uVieG.value; U.uVieG.value = 1;
+    { const v5 = this.vie[5]; this.vieV[5] = null; v5.set(-3, 31, 90, 1); } const E = this.o.elan[0], ev = E.o.visible; E.o.visible = false; b.petit(-3.30, 30.85, 0.05); b.sol = y; b.rendu = true; b.noirPetit = 1; b.calme = 1; if (b.poisson) b.poisson.visible = false; b.regard.set(-6, 0.6, 38); b.oeil.copy(b.regard); setTimeout0(this, 1.0, () => { b.regard.set(-3.6, -1.6, 32.1); this.l.rond(-3.5, 32.0, 0.35); }); setTimeout0(this, 2.2, () => this.l.rond(-3.4, 32.1, 0.5));
+    cam.poser([V(-6.75, 0.02, 33.6), V(-3.20, 0.16, 30.85), 39], [V(-6.45, 0.06, 33.4), V(-3.22, 0.14, 30.85), 36], 5.4, { courbe: "net" }); let t = 0; const f = this.pendant((dt) => { t += dt; const k = doux(t, 3.1, 4.7); if (k > 0) { b.os.eye_L.scale.setScalar(k > 0.12 ? 0.001 : 1); b.os.eye_R.scale.copy(b.os.eye_L.scale); const Y = y + 1.45 - 1.75 * k; b.voile.set(Y, Y + 0.30, 1); h.poser(3 - (3 - h0) * doux(t, 3.0, 5.0)); U.uVieG.value = 1 - (1 - g0) * doux(t, 3.0, 5.0); this.vie[5].w = 1 - doux(t, 3.0, 4.6); } });
+    s.nappe("oiseaux", 1, 0.4); s.jouer("efface", { g: 0.45, retard: 3.0 }); await this.dit(DIT.poser[1], { quand: 0.5, s: 3.4 }); await this.ou2(() => t > 5.3); f(); b.g.visible = false; b.rendu = false; b.os.eye_L.scale.setScalar(1); b.os.eye_R.scale.setScalar(1); E.o.visible = ev; b.voile.set(-9, -8, 0); this.vie[5].w = 0; h.poser(h0); h.vise = 2; h.vite = v0; U.uVieG.value = g0; [j.corps.racine.visible, i.racine.visible] = vus;
+  }
+
   // ---- 5. la barque
   async laBarque() {
     const { cam, i, s, j, o, b, x } = this; this.etape = "barque"; this.lu.peupler([]); j.corps.racine.visible = true; b.grisV = 0; b.g.visible = false; b.fige = false; b.nezV = null; this.h.vise = 2; if (this.h.h < 0.5) { this.h.poser(1.2); j.pos.set(-3, 0, 29.2); this.l.troubouche = true; this.pontonFait = true; } this.poserPlanches(); o.volee.geometry.instanceCount = 22; o.uOi.uOu.value.set(7.6, 5, 11); o.volee.visible = true; o.uOi.uDepart.value = U.uTemps.value + 1.5; s.nappe("oiseaux", 0.8, 5); s.nappe("vent", 0.7, 3); s.nappe("grenouilles", 0.35, 6); this.chant = true; o.lantV = 0; this.vers(3, -3, 20, 14, 1, 5); this.vers(4, 0, 32, 16, 1, 5); this.ui.gris(0); setTimeout0(this, 5, () => { U.uVieG.value = 0.55; });
     i.racine.position.set(-2.9, this.l.pied(-2.9, 13.6), 13.6); this.iMode = "debout"; this.iCap = 0.05; this.iVa = V(-6.0, 0, 11.5); this.iV = 1.25; this.regardLibre = true; if (this.reste !== 1) this.elanRestant(1); o.elan[0].o.visible = true;
-    this.libre = true; j.cap = Math.atan2(-9.3 - j.pos.x, 13.2 - j.pos.z); cam.suivre(j, { fondu: 0, lacet: Math.atan2(j.pos.x + 9.3, j.pos.z - 13.2) }); const B = V(-8.6, x.p0.y + 0.55, 13.5);
-    this.dit(DIT.poser[1], { quand: 1.6 });
+    await this.souvenir(); this.libre = true; j.cap = Math.atan2(-9.3 - j.pos.x, 13.2 - j.pos.z); cam.suivre(j, { fondu: 0, lacet: Math.atan2(j.pos.x + 9.3, j.pos.z - 13.2) }); const B = V(-8.6, x.p0.y + 0.55, 13.5);
     // la dernière lueur entre dans le bois
     // il s'agenouille contre la coque, la main sur le bois : tant qu'on tient, les planches rentrent une à une
     let dedans = false, n = 0; const y0 = x.p0.y, ouEst = () => x.bouts.find((m, i) => doux(x.repare, i * 0.2, 0.5 + i * 0.2) < 1) || x.bouts[2], main = V(-8.62, y0 + 0.50, 12.95);
-    await this.geste1({ ou: () => (dedans ? V(-8.75, y0 + 0.42, 13.55) : B), mot: "Réparer", tenir: 3.0, pres: 2.6, pendant: (k, dt, oui) => {
+    await this.geste1({ ou: () => (dedans ? V(-8.75, y0 + 0.30, 13.55) : B), mot: "Réparer", geste: "frotte", tenir: 3.0, pres: 2.6, pendant: (k, dt, oui) => {
       if (oui && !dedans) { dedans = true; this.libre = false; j.v = 0; j.pos.set(-8.02, 0, 12.50); j.y = this.l.pied(-8.02, 12.50); j.cap = -0.92; this.fais(null, GENOU, { net: true }); x.bouts.forEach((m, i) => { const X = -7.55 + i * 0.16, Z = 13.05 + i * 0.42; m.userData.p0.set(X, this.l.sol(X, Z) + 0.07, Z); }); j.corps.vise = () => ouEst().position; j.corps.mainVers("L", main); j.corps.mainVers("R", V(-8.52, y0 + 0.34, 12.72)); j.corps.main.L.f = j.corps.main.R.f = 1; const E = o.elan[0]; E.o.visible = true; E.force = 26; E.but = () => ouEst().position.clone().add(V(0.12, 0.10, 0.10)); o.lanterne.visible = false; s.jouer("lanterne", { g: 0.4 });
         cam.poser([V(-5.75, y0 + 1.62, 13.10), V(-8.50, y0 + 0.36, 13.10), 50], [V(-6.00, y0 + 1.48, 13.15), V(-8.55, y0 + 0.38, 13.12), 47], 5, { courbe: "net" }); }
       x.reparer(k); if (oui && k > [0.46, 0.66, 0.86, 9][n]) { n++; s.jouer("planche", { g: 0.9, vitesse: 0.9 + n * 0.08 }); this.cam.secousse = 0.10; this.ui.vibre(12); } } });
     this.reste = 0; o.elan[0].fin = 0; setTimeout0(this, 0.4, () => { o.elan[0].o.visible = false; o.elan[0].fin = 1; }); s.jouer("apaisement", { g: 0.5 }); this.vers(5, -9.3, 13.3, 9, 1, 3); await this.attends(1.7); this.iVa = null; i.racine.position.set(-5.35, this.l.pied(-5.35, 10.75), 10.75); i.racine.rotation.y = this.iCap = Math.atan2(-3.2, 2.5);
     // on la pousse à l'eau
     this.libre = false; j.corps.racine.visible = true; const poupe = V(-9.16, x.p0.y + 0.27, 11.50); j.pos.set(-9.04, 0, 10.95); j.cap = -0.38; j.corps.mainVers("R", poupe.clone().add(V(0.10, 0.02, 0.06))); j.corps.mainVers("L", poupe.clone().add(V(-0.14, 0.02, 0.02))); j.corps.vise = V(-9.6, x.p0.y + 0.4, 13.6); j.fait = null; j.pose = { ...POSES.debout, bassin: [0, -0.17, -0.03], spine: [36, 0, 0], chest: [15, 0, 0], neck: [-16, 0, 0], head: [-14, 0, 0], upper_arm_L: [-52, 0, 8], upper_arm_R: [-52, 0, -8], thigh_L: [-60, 0, 0], shin_L: [58, 0, 0], thigh_R: [-8, 0, 0], shin_R: [46, 0, 0], foot_R: [14, 0, 0] }; cam.poser([V(-6.45, x.p0.y + 1.20, 13.35), V(-9.20, x.p0.y + 0.70, 11.45), 50], [V(-6.62, x.p0.y + 1.14, 13.20), V(-9.20, x.p0.y + 0.70, 11.55), 48], 6); let g = 0;
-    await this.geste1({ ou: V(-9.10, x.p0.y + 0.30, 12.1), mot: "Pousser", tenir: 1.5, meme: true, pendant: (k, dt, oui) => { x.g.position.y = x.p0.y + (oui ? Math.sin(this.t * 34) * 0.006 : 0); if (oui && (g -= dt) < 0) { g = 0.7; s.jouer("planche", { g: 0.35, vitesse: 0.5 }); } } }); s.jouer("seau", { g: 0.9, vitesse: 0.6, retard: 0.9 }); this.ui.vibre(25); let finG; { let k = 0.001; const fin = finG = this.pendant((dt) => { k = Math.min(1, k + dt / 13); x.glisser(k); if (k < 0.085) { const D = x.g.position.clone().sub(x.p0); j.pos.x = -9.04 + D.x; j.pos.z = 10.95 + D.z; j.corps.mainVers("R", poupe.clone().add(V(0.10, 0.02, 0.06)).add(D)); j.corps.mainVers("L", poupe.clone().add(V(-0.14, 0.02, 0.02)).add(D)); } if (k >= 1) fin(); }); setTimeout0(this, 1.2, () => { this.fais(null); j.corps.mainVers("L", null); j.corps.mainVers("R", null); }); }
+    const suit = () => { const D = x.g.position.clone().sub(x.p0); j.pos.x = -9.04 + D.x; j.pos.z = 10.95 + D.z; j.corps.mainVers("R", poupe.clone().add(V(0.10, 0.02, 0.06)).add(D)); j.corps.mainVers("L", poupe.clone().add(V(-0.14, 0.02, 0.02)).add(D)); };
+    await this.geste1({ ou: V(-9.10, x.p0.y + 0.40, 11.72), vers: () => V(-9.22, x.p0.y + 0.40, 13.0), geste: "pousse", mot: "Pousser", tenir: 1.5, meme: true, pendant: (k, dt, oui, vit) => { x.glisser(0.001 + k * 0.030); suit(); if (vit > 0.5 && (g -= dt) < 0) { g = 0.7; s.jouer("planche", { g: 0.35, vitesse: 0.5 }); } } }); s.jouer("seau", { g: 0.9, vitesse: 0.6, retard: 0.9 }); this.ui.vibre(25); let finG; { let k = 0.031; const fin = finG = this.pendant((dt) => { k = Math.min(1, k + dt / 13); x.glisser(k); if (k < 0.085) suit(); if (k >= 1) fin(); }); setTimeout0(this, 1.2, () => { this.fais(null); j.corps.mainVers("L", null); j.corps.mainVers("R", null); }); }
     { const B = x.g.position, q = () => V(B.x - 0.25, B.y + 0.35, B.z - 0.2); const q2 = () => q().lerp(V(-9.0, x.p0.y + 1.1, 11.4), 0.42); await this.attends(1.7); this.fais(null); j.corps.mainVers("L", null); j.corps.mainVers("R", null); j.corps.racine.visible = true; cam.poser([V(-6.05, x.p0.y + 1.75, 6.75), q2, 44], [V(-6.35, x.p0.y + 2.05, 6.3), q2, 43], 5.4); } await this.attends(3.7);
     // au bout du ponton : un oiseau ordinaire
     this.vers(4, -3, 30, 18, 1, 3); finG(); x.glisser(1);
@@ -389,15 +410,31 @@ export class Jeu {
     this.h.poser(this.h.h);                                                  // l'air du matin reprend sa brume
   }
 
+  // à deux mains dans les ronces, de `a` jusqu'à `b` (x), en `coups` allers et retours. Elles plient sous le doigt et se redressent ; si on lâche, elles repoussent.
+  async ecarterRonces(a, b, coups) {
+    const { cam, s, j, l } = this, zc = milieu(a), M = V(a - 0.35, l.sol(a - 0.35, zc) + 0.85, zc); let la = false, v = 0, p = 0, bruit = 0, av = 0; l.devant = a + 0.75;
+    const vit = this.pendant((dt) => { const A = this.action, dx = A?.trace || 0; if (A) A.trace = 0; v += dx * 0.030; v -= (p * 95 + v * 7) * dt; p = borne(p + v * dt, -1.1, 1.1); plie.value = p; if (la) { const c = V(a - 0.15, M.y - 0.02, zc - p * 0.62); j.corps.mainVers("R", c.clone().add(V(0, 0.06, -0.17))); j.corps.mainVers("L", c.clone().add(V(0, -0.02, 0.17))); } if ((bruit -= dt) < 0 && Math.abs(v) > 1.6) { bruit = 0.24; s.jouer("pas_terre_" + (1 + Math.floor(Math.random() * 3)), { g: Math.min(1, 0.35 + Math.abs(v) * 0.14), vitesse: 1.25 + Math.random() * 0.5 }); if (Math.random() < 0.3) s.jouer("corde", { g: 0.25, vitesse: 1.3 + Math.random() * 0.4 }); this.ui.vibre(9); } });
+    await this.geste1({ ou: () => V(M.x, M.y, zc - p * 0.5), mot: "", nom: "Écarter les ronces", geste: "ecarte", pas: coups, tenir: 3.4, pres: 2.3, pendant: (k, dt, oui) => {
+      if (oui && !la) { la = true; this.libre = false; j.v = 0; j.pos.set(a + 0.80, 0, zc + 0.05); j.y = l.pied(j.pos.x, j.pos.z); j.cap = -Math.PI / 2; j.corps.vise = V(a - 1.5, M.y - 0.1, zc); this.fais(null, { ...POSES.debout, spine: [16, 0, 0], chest: [10, 0, 0] }, { net: true }); j.corps.mainVers("L", M); j.corps.mainVers("R", M); j.corps.main.L.f = j.corps.main.R.f = 1;
+        cam.poser([V(a + 2.45, M.y + 0.50, zc - 1.05), V(a - 0.55, M.y - 0.02, zc + 0.34), 52], [V(a + 2.25, M.y + 0.42, zc - 0.95), V(a - 0.65, M.y - 0.02, zc + 0.30), 50], 5, { courbe: "net" }); }
+      if (!la) return; const f = a + (b - a) * (0.30 * k + 0.70 * k * k * k); ronce.value += (f - ronce.value) * Math.min(1, dt * 7); if (Math.floor(k * coups) > av) { av = Math.floor(k * coups); this.cam.secousse = 0.05; } } });
+    // le dernier coup : tout le roncier s'ouvre d'un seul mouvement
+    s.jouer("aile", { g: 0.45, vitesse: 1.5 }); s.jouer("corde", { g: 0.5, vitesse: 1.5 }); this.ui.vibre(26); let t = 0; const r0 = ronce.value, ouvre = this.pendant((dt) => { t = Math.min(1, t + dt / 1.1); ronce.value = r0 + (b - r0) * doux(t, 0, 1); if (t >= 1) ouvre(); }); this.vers(a > -12 ? 2 : 1, a - 1.8, zc, 7.0, 1, 3.0); s.jouer("lanterne", { g: 0.18, vitesse: a > -12 ? 0.8 : 0.95, retard: 0.2 }); la = false; j.corps.mainVers("L", null); j.corps.mainVers("R", null); j.corps.vise = null; await this.attends(1.15); vit(); plie.value = 0; ronce.value = b; l.devant = b + 0.75;
+    this.fais(null); this.libre = true; cam.suivre(j, { fondu: 0.7, lacet: Math.atan2(j.pos.x - b, j.pos.z - milieu(b)) });
+  }
+
   // ---- 6. le chemin du pont : on le reprend en marchant
   async leChemin() {
     const { cam, i, s, j, o, x, l } = this; this.etape = "chemin"; j.corps.racine.visible = true; if (x.k < 1) { x.glisser(1); this.poserPlanches(); l.troubouche = this.pontonFait = true; this.h.poser(1.8); this.b.petit(-3.05, 30.0, 0.55); this.vers(3, -3, 20, 14, 1, 0.1); this.vers(4, -3, 30, 18, 1, 0.1); i.racine.position.set(-6.4, l.pied(-6.4, 14.0), 14.0); this.iMode = "debout"; } o.lantV = 0; this.h.vise = 2; this.h.vite = 0.2; U.uVieG.value = Math.max(U.uVieG.value, 0.45); this.fais(null); j.corps.vise = null;
-    j.pos.set(-7.0, 0, 6.9); j.cap = -1.65; this.iCap = -2.2; s.jouer("apaisement", { g: 0.4 });
+    o.lanterne.visible = false; j.pos.set(-7.0, 0, 6.9); j.cap = -1.65; this.iCap = -2.2; s.jouer("apaisement", { g: 0.4 });
     // le chemin perdu, d'abord : les ronces devant, la terre battue qu'on devine dessous ; elles s'écartent un peu, et l'on y va
     { this.libre = false; j.v = 0; j.corps.racine.visible = false; const qi = i.racine.visible; i.racine.visible = false; ronce.value = -8.2; cam.poser([V(-6.0, 1.30, 7.1), V(-15, 0.45, 5.5), 54], [V(-6.7, 1.22, 6.92), V(-15, 0.40, 5.45), 50], 5.2, { courbe: "net" });   /* le cadre de l'ouverture : même lieu, on le reconnaît */ let r = 0; const fr = this.pendant((dt) => { r += dt; if (r > 2.2) ronce.value += (-10.6 - ronce.value) * Math.min(1, dt * 0.9); }); setTimeout0(this, 2.2, () => { this.vers(2, -10.4, 6.6, 6.0, 1, 2.6); s.jouer("lanterne", { g: 0.16, vitesse: 0.8 }); }); await this.dit(DIT.chemin[0], { quand: 0.6 }); await this.attends(0.4); fr(); this.tais(); j.corps.racine.visible = true; i.racine.visible = qi; }
-    // chaque pas rouvre le chemin et lui rend sa couleur
-    l.cheminOuvert = true; let loin = -10.6, n = 1; const ou = this.pendant(() => { loin = Math.min(loin, j.pos.x - 1.9); ronce.value += (loin - ronce.value) * 0.06; if (j.pos.x < -8.5 - n * 3.6 && n < 4) { this.vers([2, 1, 0, 5][n], j.pos.x - 1.6, 5.3 + 1.6 * doux(j.pos.x, -17, -6), 6.5, 1, 2.6); s.jouer("lanterne", { g: 0.16, vitesse: 0.8 + n * 0.12 }); n++; } });
-    this.libre = true; cam.suivre(j, { fondu: 0, lacet: Math.atan2(j.pos.x + 14, j.pos.z - 6.2) }); this.regardLibre = true; const F = x.F; await this.geste1({ ou: V(F.x + 0.2, F.y + 0.75, F.z), mot: "Regarder", pres: 2.5 }); this.libre = false; j.v = 0; ou(); ronce.value = -30; this.tais();
+    this.libre = true; cam.suivre(j, { fondu: 0, lacet: Math.atan2(j.pos.x + 14, j.pos.z - 6.2) }); this.regardLibre = true;
+    // les ronces tiennent bon : on les écarte à la main, elles reviennent ; deux fois
+    await this.ecarterRonces(-10.6, -14.2, 6); await this.ecarterRonces(-14.2, -17.6, 3.5);
+    // ensuite le chemin se souvient : chaque pas le rouvre et lui rend sa couleur
+    l.cheminOuvert = true; let loin = -17.6, n = 3; const ou = this.pendant(() => { loin = Math.min(loin, j.pos.x - 1.9); ronce.value += (loin - ronce.value) * 0.06; if (j.pos.x < -8.5 - n * 3.6 && n < 4) { this.vers([2, 1, 0, 5][n], j.pos.x - 1.6, 5.3 + 1.6 * doux(j.pos.x, -17, -6), 6.5, 1, 2.6); s.jouer("lanterne", { g: 0.16, vitesse: 0.8 + n * 0.12 }); n++; } });
+    const F = x.F; await this.geste1({ ou: V(F.x + 0.2, F.y + 0.75, F.z), mot: "Regarder", pres: 2.5 }); this.libre = false; j.v = 0; ou(); ronce.value = -30; this.tais();
     // un feu tout prêt, que personne n'a allumé
     j.pos.set(F.x + 1.5, 0, F.z + 1.15); j.cap = -2.2; j.y = l.pied(j.pos.x, j.pos.z); j.corps.vise = F.clone(); this.fais(null, GENOU); j.corps.racine.visible = false; s.nappe("oiseaux", 0.25, 2); cam.poser([V(F.x + 2.05, F.y + 1.45, F.z + 1.75), V(F.x + 0.02, F.y + 0.12, F.z + 0.02), 44], [V(F.x + 1.60, F.y + 1.10, F.z + 1.50), V(F.x + 0.12, F.y + 0.14, F.z - 0.02), 40], 6.5, { fondu: 0 }); await this.dit(DIT.foyer[0], { quand: 1.4 }); await this.attends(0.4);
     { const p = i.racine.position; p.set(-21.40, l.pied(-21.40, 5.35), 5.35); this.iMode = "genou"; this.iVa = null; i.racine.rotation.y = this.iCap = 1.32; i.prendre(ACCROUPIE, 0); i.poidsClip = 0; i.mainVers("R", null); if (i.main.R) i.main.R.f = 0; i.miclos = 0.32; i.avance(0.02); this.regardLibre = false; i.vise = F.clone(); i.visageV.sourire = 0; i.visageV.triste = 0.35; i.racine.visible = false; await this.attends(0.05); i.racine.visible = true; this.eclairer(V(-19.4, F.y + 1.35, 6.9), 2.2); cam.poser([V(-18.75, F.y + 0.98, 6.62), V(-21.25, F.y + 0.86, 5.38), 44], [V(-18.95, F.y + 1.04, 6.52), V(-21.26, F.y + 0.92, 5.38), 40], 6, { courbe: "net" }); setTimeout0(this, 1.9, () => { i.vise = V(F.x + 7, F.y + 1.9, F.z + 9); i.visageV.sourcils_haut = 0.45; }); } await this.dit(DIT.foyer[1], { quand: 0.4 });

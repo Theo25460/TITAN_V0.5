@@ -5,9 +5,10 @@ const { matiere } = L.morceaux, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y,
 const hasard = (s) => () => ((s = (Math.imul(s ^ (s >>> 15), 2246822519) + 0x9e3779b9) | 0) >>> 0) / 4294967296;
 const doux = (v, a, b) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const milieu = (x) => 5.2 + 3 * doux(x, -17, -6);                                          // le chemin du pont
-const SOMMET = `attribute vec3 aAxe; attribute vec4 aInfo; attribute vec3 aTe; uniform float uRonce, uVent; varying vec3 vN, vTe;
+const SOMMET = `attribute vec3 aAxe; attribute vec4 aInfo; attribute vec3 aTe; uniform float uRonce, uVent, uPlie; varying vec3 vN, vTe;
 void main(){ float pousse = (1. - smoothstep(uRonce - .8, uRonce + 2.6, aInfo.y)) * 1.18, k = clamp((pousse - aInfo.x) * 7., 0., 1.); vec3 P = aAxe + (position - aAxe) * k;
-  P.y -= (1. - smoothstep(0., 1., pousse)) * aInfo.x * .35; float v = sin(uTemps * 1.3 + aInfo.z) * .5 + sin(uTemps * 2.9 + aInfo.z * 2.) * .22; P += vec3(.022, .010, .018) * v * uVent * aInfo.x * (1. + aInfo.w * .8);
+  P.y -= (1. - smoothstep(0., 1., pousse)) * aInfo.x * .35; float v = sin(uTemps * 1.3 + aInfo.z) * .5 + sin(uTemps * 2.9 + aInfo.z * 2.) * .22; { float f = smoothstep(uRonce - 3.8, uRonce - .4, aInfo.y) * aInfo.x * (1.6 - .6 * aInfo.x), g = uPlie * (.75 + .25 * sin(aInfo.z * 3.)); P.z -= g * f; P.y -= abs(g) * f * .30; P.x -= abs(g) * f * .22; }
+  P += vec3(.022, .010, .018) * v * uVent * aInfo.x * (1. + aInfo.w * .8);
   vN = normal; vTe = aTe; sortie(P); gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.); }`;
 const FRAGMENT = `varying vec3 vN, vTe; void main(){ vec3 n = normalize(vN), V = normalize(cameraPosition - vP); float dos = dot(n, V) < 0. ? -1. : 1.; n *= dos; vec3 a = teinte(vTe); float b = pow(1. - abs(dot(n, V)), 3.), tr = max(-dot(n, uAubeD), 0.) * .45;
   vec3 c = a * (uCielC * (.50 + .50 * n.y) + uAubeC * (max(dot(n, uAubeD), 0.) * 1.3 + tr) + uLuneC * max(dot(n, uLuneD), 0.) + lanterne(vP, n, .4)) + (uCielC * .05 + uLuneC * .05) * b; gl_FragColor = vec4(finir(c), 1.); }`;
@@ -32,6 +33,8 @@ export function planterRonces(lieu) {
   // devant : quelques grandes tiges nettes ; derrière, de plus en plus emmêlées
   const D = [[-8.9, 1, 3.1, 0.16, 0.015, 1.3, 0.55], [-9.2, -1, 2.7, 0.62, 0.018, 1.3, -0.35], [-9.5, 1, 2.2, 0.22, 0.013, 1.4, -0.9], [-9.9, 1, 3.5, 1.02, 0.021, 1.2, 0.25], [-10.2, -1, 2.4, 0.34, 0.014, 1.4, 0.8], [-10.6, -1, 3.6, 1.30, 0.021, 1.1, -0.15], [-10.9, 1, 2.5, 0.52, 0.016, 1.3, -0.6]]; for (const q of D) tige(...q);
   for (let i = 0; i < 17; i++) tige(-11.3 - i * 0.50 - g() * 0.5, g() < 0.5 ? 1 : -1, 2.0 + g() * 1.6, 0.25 + g() * g() * 1.25, 0.012 + g() * 0.007, i < 9 ? 1.0 : 0.6);
+  // deux endroits où elles barrent vraiment le passage, à hauteur de poitrine : c'est là qu'on les écarte
+  for (const x of [-11.0, -14.6]) for (let i = 0; i < 9; i++) tige(x - i * 0.10 - g() * 0.08, i % 2 ? 1 : -1, 2.5 + g() * 0.9, 0.45 + (i % 3) * 0.42 + g() * 0.18, 0.012 + g() * 0.009, 0.95, (g() - 0.5) * 0.7);
   const o = new T.BufferGeometry(), f = (nom, v, k) => o.setAttribute(nom, new T.Float32BufferAttribute(v, k)); f("position", P, 3); f("normal", N, 3); f("aAxe", A, 3); f("aInfo", Q, 4); f("aTe", C, 3); const loin = I.length; o.setIndex(I.concat(K)); o.computeBoundingSphere();
-  const m = new T.Mesh(o, matiere(SOMMET, FRAGMENT, { uRonce: L.ronce, uVent: L.U.uVent }, {}, { side: T.DoubleSide })); m.frustumCulled = true; m.onBeforeRender = (r, s, c) => { const d = Math.hypot(c.position.x + 11, c.position.z - 7); o.setDrawRange(0, d > 21 ? 0 : d > 13.5 ? loin : Infinity); };   /* de loin, les tiges seules */ lieu.m.scene.add(m); return m;
+  const m = new T.Mesh(o, matiere(SOMMET, FRAGMENT, { uRonce: L.ronce, uPlie: L.plie, uVent: L.U.uVent }, {}, { side: T.DoubleSide })); m.frustumCulled = true; m.onBeforeRender = (r, s, c) => { const d = Math.hypot(c.position.x + 11, c.position.z - 7); o.setDrawRange(0, d > 21 ? 0 : d > 13.5 ? loin : Infinity); };   /* de loin, les tiges seules */ lieu.m.scene.add(m); return m;
 }

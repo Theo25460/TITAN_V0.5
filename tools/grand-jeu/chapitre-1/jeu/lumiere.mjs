@@ -218,7 +218,7 @@ void main(){
 
 // l'herbe : des touffes répétées, éclairées par la lumière cuite du sol sous leur pied
 const HERBE_V = /* glsl */ `
-attribute vec4 aLieu; attribute vec4 aForme; attribute vec4 aCase; uniform float uRonce; uniform sampler2D uSol1, uSol2; uniform vec3 uPied; uniform float uVent;
+attribute vec4 aLieu; attribute vec4 aForme; attribute vec4 aCase; uniform float uRonce, uPlie; uniform sampler2D uSol1, uSol2; uniform vec3 uPied; uniform float uVent;
 varying vec2 vU; varying vec4 vI; varying float vH; varying float vT;
 void main(){
   float a = aLieu.w, c = cos(a), s = sin(a); vec3 q = position; float h = q.y;
@@ -226,7 +226,7 @@ void main(){
   vec2 x0 = aLieu.xz; float raf = sin(uTemps * .7 - x0.x * .16 + x0.y * .10); raf = raf * raf;
   float w = (sin(uTemps * 1.6 + x0.x * .5 + x0.y * .3) * .5 + raf * 1.3 + sin(uTemps * 4.7 + x0.x * 3.1) * .13) * uVent;
   P.xz += vec2(.80, .42) * w * h * h * aForme.y * .30;
-  if (aForme.w > .5) { float ou = smoothstep(uRonce - .8, uRonce + 2.6, x0.x), zc = 5.2 + 3. * smoothstep(-17., -6., x0.x); P.y *= mix(1., .16, ou); P.z += sign(x0.y - zc + .01) * ou * 1.25; }
+  if (aForme.w > .5) { float ou = smoothstep(uRonce - .8, uRonce + 2.6, x0.x), zc = 5.2 + 3. * smoothstep(-17., -6., x0.x); P.y *= mix(1., .16, ou); P.z += sign(x0.y - zc + .01) * ou * 1.25; P.z -= uPlie * .8 * h * aForme.y * smoothstep(uRonce - 3.6, uRonce - .4, x0.x); }
   vec2 e = x0 - uPied.xz; float d = length(e); P.xz += e / max(d, .1) * (1. - smoothstep(.15, .75, d)) * h * .35; P.y *= 1. - .45 * (1. - smoothstep(.1, .6, d));
   P += aLieu.xyz; vec2 l = (x0 - vec2(-32., -26.)) / 64.;
   vec2 A = textureLod(uSol1, l, 1.).ra, B = textureLod(uSol2, l, 1.).ra; A *= A; B *= B; vI = vec4(A.x * 1.2, B.x * 1.2, A.y * 9., B.y * 1.2);
@@ -422,8 +422,8 @@ export const decor = (c, r, pas, luisant, l1, l2) => matiere(DECOR_V, DECOR_F, {
 export const parSommet = (c, r, pas, luisant, opt = {}) => matiere(DECOR_V, DECOR_F, { uC: u(c), uR: u(r), uPas: u(pas), uLuisant: u(luisant), uL1: u(null), uL2: u(null), uCouleur: u(V3(1, 1, 1)) }, { SOMMETS: 1 }, { userData: { relief: true }, ...opt });
 export const sol = (t) => matiere(SOL_V, SOL_F, { uHc: u(t.herbeC), uBc: u(t.boueC), uGc: u(t.cheminC), uHr: u(t.herbeR), uBr: u(t.boueR), uGr: u(t.cheminR) }, {}, { userData: { relief: true } });
 export const feuilles = (c) => matiere(FEUILLE_V, FEUILLE_F, { uC: u(c), uVent: U.uVent }, {}, { side: T.DoubleSide });
-export const ronce = u(-8.2);
-export const herbe = (c) => matiere(HERBE_V, HERBE_F, { uC: u(c), uVent: U.uVent, uRonce: ronce }, {}, { side: T.DoubleSide });
+export const ronce = u(-8.2), plie = u(0);                                    // jusqu'où les ronces sont ouvertes ; de combien le doigt les écarte (de côté, en mètres)
+export const herbe = (c) => matiere(HERBE_V, HERBE_F, { uC: u(c), uVent: U.uVent, uRonce: ronce, uPlie: plie }, {}, { side: T.DoubleSide });
 U.uVent = u(1);
 // objets mobiles éclairés par le lieu où ils sont (uIci : lune, ciel, lanterne, aube)
 export function gens({ carte, normale = null, deux2 = false, tete = false, poil = false, peau = 0, rude = 0.8, decoupe = false, seuil = 0.5, couleur = null, vraie = 0, oeil = false, lin = false, ici, deux = false, cou = null, voile = null, noir = null, teintes = false, face = null, front = null, souffle = null }) {
