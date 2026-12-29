@@ -12,7 +12,7 @@ export const U = {
   uFeu: { value: V3(0, 0.52, 0) }, uFeuC: { value: V3() },
   uLuneC: { value: V3() }, uLuneD: { value: V3(-0.72, 0.62, 0.42).normalize() },
   uCielC: { value: V3() }, uAubeC: { value: V3() }, uAubeD: { value: V3(0.62, 0.3, 0.62).normalize() },
-  uLant: { value: V3(0, -50, 0) }, uLantC: { value: V3() },
+  uLantB: { value: 1 }, uLant: { value: V3(0, -50, 0) }, uLantC: { value: V3() },
   uVie: { value: [V4(), V4(), V4(), V4(), V4(), V4()] }, uVieG: { value: 0.1 }, uGris: { value: V4(0, 0, 1, 0) },
   uAirC: { value: V3() }, uAir: { value: V4(0.012, 0.6, 1.6, -1.25) },
   uExpo: { value: 1 },
@@ -23,7 +23,7 @@ export const U = {
 };
 
 const SOMMET = /* glsl */ `
-uniform float uTemps, uVieG; uniform vec4 uVie[6]; uniform vec4 uGris, uAir; uniform vec3 uAirC, uFeu, uFeuC, uLant, uLantC, uAubeC, uAubeD;
+uniform float uTemps, uVieG, uLantB; uniform vec4 uVie[6]; uniform vec4 uGris, uAir; uniform vec3 uAirC, uFeu, uFeuC, uLant, uLantC, uAubeC, uAubeD;
 varying vec3 vP; varying float vVie; varying vec4 vBrume;
 float vieEn(vec2 q){
   float s = uVieG;
@@ -42,7 +42,7 @@ vec4 brume(vec3 P){
   float ouest = smoothstep(-25., -50., P.x) * .85 * exp(-max(P.y - .4, 0.) / 3.4);
   float t = exp(-L * uAir.x - (1. - exp(-L * .045)) * lac * exp(-max(P.y - uAir.w, 0.) / uAir.z) - (1. - exp(-L * .030)) * ouest);
   vec3 c = uAirC + uAubeC * .22 * pow(max(dot(d, uAubeD), 0.), 6.);
-  return vec4(c * (1. - t) + uFeuC * .0105 * lueur(cameraPosition, d, L, uFeu) + uLantC * .010 * lueur(cameraPosition, d, L, uLant), t);
+  return vec4(c * (1. - t) + uFeuC * .0105 * lueur(cameraPosition, d, L, uFeu) + uLantC * .010 * uLantB * lueur(cameraPosition, d, L, uLant), t);
 }
 void sortie(vec3 P){ vP = P; vVie = vieEn(P.xz); vBrume = brume(P); }
 `;
@@ -303,10 +303,13 @@ void main(){
   Ef = mix(Ef, dot(Ef, vec3(.40, .50, .10)) * vec3(1.27, .97, .70), max(peau * .88, lin * .72));                 // le feu réchauffe la peau, il ne la peint pas en orange
   vec3 Au = mix(uAubeC, dot(uAubeC, vec3(.35, .50, .15)) * vec3(1.12, .97, .80), peau * .5);
 #ifdef TETE
-  creux = max(oeil, smoothstep(.015, .10, dot(t.rgb, vec3(.33)))) * (gl_FrontFacing ? 1. : .15); alb *= mix(.4, 1., creux) * mix(1., .80, bouche); creux *= 1. - bouche;                         // les dents restent dans l'ombre de la bouche
+  alb *= mix(vec3(1.), vec3(.50, .47, .46), oeil); creux = max(oeil * .72, smoothstep(.015, .10, dot(t.rgb, vec3(.33)))) * (gl_FrontFacing ? 1. : .15); alb *= mix(.4, 1., creux) * mix(1., .80, bouche); creux *= 1. - bouche;                         // les dents restent dans l'ombre de la bouche
 #endif
 #ifdef POIL
   n = normalize(mix(n, normalize(vP - uTeteP), .72)); creux = .04 + .5 * smoothstep(.03, .16, t.g); soleil = .42; cie *= .35; lune *= .6;
+#endif
+#ifdef LIN
+  soleil *= smoothstep(.02, .34, dot(ng, V)); creux *= smoothstep(-.02, .12, dot(ng, V));                          // l'arête d'un pli n'attrape pas le soleil d'en face
 #endif
   float nl = dot(n, lf); vec3 dif = vec3(max(nl, 0.)); 
   dif = mix(dif, max((nl + vec3(.15, .08, .05)) / vec3(1.15, 1.08, 1.05), 0.), peau);
@@ -319,7 +322,7 @@ void main(){
   c += creux * (lune * .55 + min(cie, vec3(.16)) * .8) * bord * (.35 + .65 * max(dot(n, normalize(vec3(uLuneD.x, .3, uLuneD.z))), 0.)) * (.25 + .75 * uIci.x) * mix(.55, .50, peau) * .7 * (1. - oeil);
 #ifdef TETE
   // l'œil est mouillé : la flamme et le ciel s'y voient
-  { vec3 Re = reflect(-V, ng); c += oeil * (Ef * o * (pow(max(dot(Re, lf), 0.), 220.) * .6 + pow(max(dot(Re, normalize(lf + vec3(0., .35, 0.))), 0.), 40.) * .05) + uCielC * smoothstep(-.1, .9, Re.y) * .5 + uLuneC * uIci.x * pow(max(dot(Re, uLuneD), 0.), 200.) * 2.5); }
+  { vec3 Re = reflect(-V, ng); c += oeil * (Ef * o * (pow(max(dot(Re, lf), 0.), 260.) * .30 + pow(max(dot(Re, normalize(lf + vec3(0., .35, 0.))), 0.), 40.) * .05) + uCielC * smoothstep(-.1, .9, Re.y) * .16 + uLuneC * uIci.x * pow(max(dot(Re, uLuneD), 0.), 260.) * 1.2); }
 #endif
   c += uAubeC * bord * uIci.w * mix(.10, .06, peau) * creux * max(dot(n, uAubeD) + .3, 0.);
 #ifdef VOILE
