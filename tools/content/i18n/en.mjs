@@ -4,6 +4,9 @@
 // Glossary (mobile/src/i18n/glossary.ts): session, log, HQ, XP, level, credits, adventure, world, guardian, quest, chronicle, guild,
 // rope team, record, goal, offline, sync, account deletion, workshop, recap. British spelling. Informal "you".
 import { ETAT } from "../../lib/etat-commercial.mjs";
+import { prixPlus } from "../../lib/prix.mjs";
+
+const PLUS_PRICE = prixPlus("en");
 
 export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPORT, layouts, table, frLink }) {
   const nb = (n) => n.toLocaleString("en-GB");
@@ -77,7 +80,7 @@ export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
   <article class="pub-card" data-plan="coach"><p class="pub-eyebrow">Coach Ultra</p><h3>Support 15 athletes.</h3><p class="pub-price">Price shown by Google Play</p>${check(["You + 15 athletes with TITAN+ included as long as they are linked to you", "Exactly the same suite as Coach: you pay for capacity, not for features", "TITAN+ for you"])}</article>
 </div><p class="pub-fine">A TITAN+ seat is active only while the athlete accepts being followed and the coach’s offer is active; after that, the athlete gets their personal rights back, without losing any of their history. Following athletes requires a Coach offer: 5 with Coach, 15 with Coach Ultra; TITAN+ alone does not include it. Being followed by a coach stays free. A coach sees no private data without the athlete’s consent, for each piece of data shared. The price that applies to your account is shown by Google Play before any purchase.</p><div class="pub-grid cols-2">
   <article class="pub-card"><p class="pub-eyebrow">Classic</p><h3>Everything that helps you progress.</h3><p class="pub-price">€0 <small>with no time limit</small></p>${check(FREE)}<a class="asc-btn asc-btn-secondary" href="/onboarding">Start for free</a></article>
-  <article class="pub-card is-plus"><p class="pub-eyebrow">TITAN+</p><h3>Perspective on your practice.</h3><p class="pub-price">Price shown by Google Play</p>${check(PLUS)}<p class="pub-fine">The subscription can only be taken out in the Android app, with Google Play, which shows the price before any purchase.</p></article>
+  <article class="pub-card is-plus"><p class="pub-eyebrow">TITAN+</p><h3>Perspective on your practice.</h3><p class="pub-price">${PLUS_PRICE.prix}</p>${check(PLUS)}<p class="pub-fine">${PLUS_PRICE.regle} The subscription can only be taken out in the Android app, with Google Play, which shows the price before any purchase.</p></article>
 </div>
 <div class="pub-card"><p class="pub-eyebrow">What TITAN+ never changes</p><p>No extra XP, no extra credits, no raised cap, no head start on guardians, rankings or shared challenges. We don’t sell progression.</p></div>`;
   const home = {

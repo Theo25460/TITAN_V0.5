@@ -431,9 +431,9 @@ writeFileSync(
             <button type="button" class="asc-btn asc-btn-ghost" data-family-toggle data-place="Voir les ${list.length} sports" hidden aria-controls="list-${fam}" aria-expanded="false"></button></div>
             <div><p id="list-${fam}" class="pub-prose">${list.slice().sort((a,b) => order(a[0])-order(b[0]) || a[1].localeCompare(b[1], "fr")).map(([id,label]) =>
               `<a href="/onboarding?sport=${encodeURIComponent(id)}">${esc(label)}</a>`).join(" ")}</p>
-            <p class="pub-lead pub-fine">${list.length} sports. ${FAMILY_TEXT[fam] || ""}</p>${guides.map(([href, label]) => `<a class="pub-link" href="${href}">${label} ${icon("arrow")}</a>`).join("")}</div></div></section>`;
+            <p class="pub-lead pub-fine">${list.length} sports. ${FAMILY_TEXT[fam] || ""}</p>${guides.map(([href, label]) => `<a class="pub-link" href="${href}">${label}</a>`).join("")}</div></div></section>`;
         })
-        .join("")}${sportif("/sports")}<div class="pub-wrap"><div class="pub-prose"><p class="pub-lead">TITAN adapte la saisie à ta discipline et calcule l’effort de la même façon pour tous : la durée et ton ressenti.</p><a class="pub-link" href="/suivi-sportif">Découvrir le suivi multisport ${icon("arrow")}</a><a class="pub-link" href="/outils-sport">Calculer une allure, une pente ou un volume de séance ${icon("arrow")}</a></div></div>${finalCta({ visuel: ecran("/sports") })}`,
+        .join("")}${sportif("/sports")}<div class="pub-wrap"><div class="pub-prose"><p class="pub-lead">TITAN adapte la saisie à ta discipline et calcule l’effort de la même façon pour tous : la durée et ton ressenti.</p><a class="pub-link" href="/suivi-sportif">Découvrir le suivi multisport</a><a class="pub-link" href="/outils-sport">Calculer une allure, une pente ou un volume de séance</a></div></div>${finalCta({ visuel: ecran("/sports") })}`,
   }),
 );
 

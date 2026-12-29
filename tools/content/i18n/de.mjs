@@ -4,6 +4,9 @@
 // Wächter, Quest, Chronik, Gilde, Seilschaft, Rekord, Ziel, offline, Synchronisierung, Kontolöschung, Werkstatt, Rückblick, Konto,
 // Passwort, Datenschutz, Einwilligung, Berechtigung. Informal « du ».
 import { ETAT } from "../../lib/etat-commercial.mjs";
+import { prixPlus } from "../../lib/prix.mjs";
+
+const PLUS_PRICE = prixPlus("de");
 
 export default function de({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPORT, layouts, table, frLink }) {
   const nb = (n) => n.toLocaleString("de-DE");
@@ -77,7 +80,7 @@ export default function de({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
   <article class="pub-card" data-plan="coach"><p class="pub-eyebrow">Coach Ultra</p><h3>Begleite 15 Sportler.</h3><p class="pub-price">Preis wird von Google Play angezeigt</p>${check(["Du + 15 Sportler mit TITAN+ inklusive, solange sie mit dir verbunden sind", "Genau dieselbe Suite wie Coach: Du bezahlst die Kapazität, nicht die Funktionen", "TITAN+ für dich"])}</article>
 </div><p class="pub-fine">Ein TITAN+-Platz ist nur aktiv, solange der Sportler die Begleitung annimmt und das Angebot des Coachs aktiv ist; danach erhält der Sportler seine persönlichen Rechte zurück, ohne etwas von seinem Verlauf zu verlieren. Um Sportler zu begleiten, brauchst du ein Coach-Angebot: 5 mit Coach, 15 mit Coach Ultra; TITAN+ allein reicht nicht. Von einem Coach begleitet zu werden bleibt kostenlos. Ein Coach sieht keine privaten Daten ohne die Einwilligung des Sportlers, für jede geteilte Angabe. Der für dein Konto geltende Preis wird von Google Play vor jedem Kauf angezeigt.</p><div class="pub-grid cols-2">
   <article class="pub-card"><p class="pub-eyebrow">Klassisch</p><h3>Alles, was dich weiterbringt.</h3><p class="pub-price">0 € <small>ohne zeitliche Begrenzung</small></p>${check(FREE)}<a class="asc-btn asc-btn-secondary" href="/onboarding">Kostenlos loslegen</a></article>
-  <article class="pub-card is-plus"><p class="pub-eyebrow">TITAN+</p><h3>Mehr Überblick über dein Training.</h3><p class="pub-price">Preis wird von Google Play angezeigt</p>${check(PLUS)}<p class="pub-fine">Das Abo wird nur in der Android-App über Google Play abgeschlossen, das den Preis vor jedem Kauf anzeigt.</p></article>
+  <article class="pub-card is-plus"><p class="pub-eyebrow">TITAN+</p><h3>Mehr Überblick über dein Training.</h3><p class="pub-price">${PLUS_PRICE.prix}</p>${check(PLUS)}<p class="pub-fine">${PLUS_PRICE.regle} Das Abo wird nur in der Android-App über Google Play abgeschlossen, das den Preis vor jedem Kauf anzeigt.</p></article>
 </div>
 <div class="pub-card"><p class="pub-eyebrow">Was TITAN+ nie ändert</p><p>Keine zusätzlichen XP, keine zusätzlichen Credits, keine angehobene Obergrenze, kein Vorsprung bei Wächtern, Ranglisten oder gemeinsamen Herausforderungen. Wir verkaufen keinen Fortschritt.</p></div>`;
   const home = {
