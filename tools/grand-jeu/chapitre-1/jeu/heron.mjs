@@ -65,6 +65,9 @@ export class Heron {
   fond(x, z) { return Math.max(this.l.pied(x, z), U.uAir.value.w - 1.1); }
   aller(x, z, duree = 2.7) { this.but = V(x, 0, z); this.duree = duree; return this; }
   tete(v = V()) { return this.la ? this.os.head.getWorldPosition(v) : v.copy(this.nez); }
+  // le cou garde son pli tant que le geste ne le redresse pas : on le note avant de se baisser, on le rend après
+  cou() { return this.la ? COU.map((n) => this.os[n].quaternion.clone()) : null; }
+  redresser(q) { this.nezV = null; this.pencheV = this.penche = this.profil = 0; if (q && this.la) COU.forEach((n, i) => this.os[n].quaternion.copy(q[i])); this.net = true; }
   loin() { return this.but ? Math.hypot(this.but.x - this.p.x, this.but.z - this.p.z) : 0; }
   // tourner un os, dans le repère du monde
   monde(o, q) { const p = o.parent.getWorldQuaternion(Q()); o.quaternion.premultiply(p.clone().invert().multiply(q).multiply(p)); o.updateMatrixWorld(true); }
