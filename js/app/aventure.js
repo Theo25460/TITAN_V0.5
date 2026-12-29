@@ -76,6 +76,16 @@
         .reduce((avant, adresse) => avant.then(() => script(adresse)), style).then(() => atlas.cordee()).then(() => { atlas.pret = true; root.TitanAtlasPage.ouvrir(); }, () => { atlas.rate = true; }).finally(() => { dessiner(); });
     },
   };
+  /** Le village vu de dessus : derrière « screens.village », il prend la place de la carte. Fermé, ou serveur sans lui : rien ne change ici. */
+  const village = {
+    pret: false, vol: null, rate: false,
+    ouvert: () => !village.rate && root.titanFlags?.enabled?.("screens.village", false) === true && (!village.pret || root.TitanVillageEtat.ouvert()),
+    charger() {
+      const style = new Promise((ok, non) => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "/css/titan/village.css?v=1"; l.onload = ok; l.onerror = non; document.head.append(l); });
+      village.vol ||= ["/js/core/atlas-moteur.js?v=1", "/js/core/village-moteur.js?v=1", "/js/core/village-vie.js?v=1", "/js/core/village-phrases.js?v=1", "/js/core/village-partie.js?v=1", "/js/core/village-liste.js?v=1", "/js/core/village-messages.js?v=1", "/js/textes/village.js?v=1", "/js/app/village-etat.js?v=1", "/js/app/village.js?v=1"]
+        .reduce((avant, adresse) => avant.then(() => atlas.script(adresse)), style).then(() => { village.pret = true; }, () => { village.rate = true; }).finally(() => { dessiner(); });
+    },
+  };
   /** pas : les pages ouvertes depuis la carte ; clique : la prochaine vient d'un lien d'ici, pas du retour du téléphone. */
   let page = null, entete = null, vue = "", pas = 0, clique = false;
   let choisi = new URLSearchParams(location.search).get("world"), dessinee = "";
@@ -264,12 +274,28 @@
     return true;
   }
 
+  /** Rend vrai si le village tient l'écran, à la place de la carte. */
+  function villageDessine(hote) {
+    const la = village.ouvert(), zone = hote.querySelector("[data-village]");
+    page.toggleAttribute("data-village-ouvert", la);
+    zone.hidden = !la;
+    if (!la) { root.TitanVillagePage?.quitter(); return false; }
+    for (const x of hote.querySelectorAll("[data-carte], [data-mission], [data-atlas]")) x.hidden = true;
+    page.removeAttribute("data-atlas-ouvert");
+    root.TitanAtlasPage?.quitter();
+    page.querySelector("#aventure").setAttribute("aria-busy", String(!village.pret));
+    if (!village.pret) { titre(T("titre"), "", ""); village.charger(); return true; }
+    root.TitanVillagePage.montrer(zone, titre);
+    return true;
+  }
+
   let recherche = "";
   function dessiner() {
     if (!page) return;
     recherche = location.search;
     const s = releve(), nom = pageDe(location.hash), hote = montrerPage(nom), attend = !s && A()?.status !== "error";
     page.querySelector("#aventure").setAttribute("aria-busy", String(attend));
+    if (nom !== "carte") root.TitanVillagePage?.quitter(); else if (villageDessine(hote)) return;
     hameau.charger();
     trouvailles.charger();
     personnage.charger();
@@ -471,6 +497,7 @@
     const b = e.target instanceof Element ? e.target.closest("button, a") : null;
     if (!b) return;
     const d = b.dataset;
+    if (d.vi && root.TitanVillagePage?.toucher(b)) return;
     if (d.at && root.TitanAtlasPage?.toucher(b, e)) return;
     if (d.ha && hameau.vue?.toucher(b)) return;
     if (d.tr && trouvailles.vue?.toucher(b)) return;
@@ -528,7 +555,7 @@
     if (!demarre) {
       demarre = true;
       entete = page.querySelector("header");
-      page.querySelector("#aventure").innerHTML = `<div class="cr-page" data-page="carte"><div class="cr-carte" data-carte role="group" aria-label="${esc(T("titre"))}"></div><section class="cr-mission" data-mission="attente"></section><div data-atlas hidden></div></div>${["hameau", "trouvailles", "carnet", "rencontres", "personnage", "sac", "histoire", "monde"].map((p) => `<div data-page="${p}" hidden></div>`).join("")}`;
+      page.querySelector("#aventure").innerHTML = `<div class="cr-page" data-page="carte"><div data-village hidden></div><div class="cr-carte" data-carte role="group" aria-label="${esc(T("titre"))}"></div><section class="cr-mission" data-mission="attente"></section><div data-atlas hidden></div></div>${["hameau", "trouvailles", "carnet", "rencontres", "personnage", "sac", "histoire", "monde"].map((p) => `<div data-page="${p}" hidden></div>`).join("")}`;
       SP()?.ensure?.();
       page.addEventListener("click", surClic);
       const carte = page.querySelector("[data-carte]"), mission = page.querySelector("[data-mission]");
@@ -551,6 +578,7 @@
   for (const ev of ["titan:adventure-updated", "titan:history-updated", "titan:account-changed", "titan:carnet-updated", "titan:flags-updated"]) root.addEventListener(ev, suivre);
   // L'Atlas s'ouvre ou se ferme sur la réponse du serveur, qui peut arriver en dernier : la page change alors d'Aventure.
   root.addEventListener("titan:atlas-updated", () => { if (page && atlas.pret && page.hasAttribute("data-atlas-ouvert") !== atlas.ouvert()) suivre(); });
+  root.addEventListener("titan:village-updated", () => { if (page && village.pret && page.hasAttribute("data-village-ouvert") !== village.ouvert() && vue === "carte") suivre(); });
   root.addEventListener("online", () => { repartir(); suivre(); });
   root.addEventListener("titan:periodic-quests-updated", (e) => {
     suivre();

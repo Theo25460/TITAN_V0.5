@@ -1,0 +1,59 @@
+// Le contrat du cadre isolé : le jeu n'est jamais cru sur parole, et les règles de sécurité du site ne bougent pas.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { enTetes, regles } from "../tools/lib/en-tetes.mjs";
+
+const M = createRequire(import.meta.url)("../js/core/village-messages.js"), lire = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), toml = lire("netlify.toml");
+const dit = (type, corps) => M.lire(M.ecrire(type, corps));
+
+test("les messages du jeu se lisent, reconstruits et sans rien de plus", () => {
+  assert.deepEqual(dit("pret"), { type: "pret" });
+  assert.deepEqual(dit("geste", { n: 1, action: { v: "batir", id: "tour" } }), { type: "geste", n: 1, action: { v: "batir", id: "tour" } });
+  assert.deepEqual(dit("geste", { n: 2, action: { v: "regarder", defenses: ["eau"] } }).action, { v: "regarder", defenses: ["eau"] });
+  assert.deepEqual(dit("ouvrir", { quoi: "seance" }), { type: "ouvrir", quoi: "seance" });
+  assert.deepEqual(dit("vu", { change: "fete-crepes-2027", surprises: ["passe"], dite: "marthe/calme/11czwcj", nouvelles: true }), { type: "vu", change: "fete-crepes-2027", surprises: ["passe"], dite: "marthe/calme/11czwcj", nouvelles: true });
+  const defenses = ["eau"], lu = dit("geste", { n: 2, action: { v: "regarder", defenses } });
+  defenses.push("corde");
+  assert.deepEqual(lu.action.defenses, ["eau"], "une copie, pas le même objet");
+});
+
+test("toute autre forme est ignorée, sans jamais lever d'erreur", () => {
+  const bon = M.ecrire("geste", { n: 1, action: { v: "batir", id: "tour" } }), piege = { get titan() { throw new Error("piège"); } };
+  const mauvais = [undefined, null, 0, "", "geste", [], [bon], new Map(), new Date(), () => bon, piege, {}, Object.create(bon), { ...bon, titan: "titan" }, { ...bon, version: "1" }, { ...bon, version: 2 },
+    ...["__proto__", "constructor", "toString", "hasOwnProperty", "etat", "refus", 1, null].map((type) => ({ ...bon, type })), { ...bon, compte: "x" }, ...[-1, 1.5, NaN, Infinity, "1", null, 1e12].map((n) => ({ ...bon, n })),
+    ...[null, "batir", [], {}, { id: "tour" }, { v: 3 }, { v: "" }, { v: "Batir" }, { v: "a".repeat(60) }, { v: "batir", id: 3 }, { v: "batir", id: null }, { v: "batir", id: { toString: () => "tour" } }, { v: "batir", id: "tour", prix: 0 }, { v: "batir", id: "../tour" }, { v: "batir", id: "<b>" },
+      { v: "acheter", style: ["cape-1"] }, { v: "regarder", defenses: "eau" }, { v: "regarder", defenses: ["eau", "corde", "bruit"] }, { v: "regarder", defenses: [{}] }].map((action) => ({ ...bon, action })),
+    ...["", "https://example.com", "javascript:alert(1)", "constructor", 1, null, ["seance"]].map((quoi) => M.ecrire("ouvrir", { quoi })),
+    ...[{ change: { id: "x" } }, { change: "" }, { surprises: "passe" }, { surprises: Array(9).fill("passe") }, { dite: "x".repeat(81) }, { dite: "<b>" }, { nouvelles: false }, { memoire: {} }].map((x) => M.ecrire("vu", x)), M.ecrire("pret", { origine: "x" })];
+  for (const m of mauvais) assert.equal(M.lire(m), null);
+  assert.equal(M.lire(JSON.parse('{"titan":"titan-village","version":1,"type":"pret","__proto__":{"a":1}}')), null);
+});
+
+test("un jeu qui s'emballe est ralenti, puis réentendu", () => {
+  const passe = M.debit({ avance: 30, parSeconde: 3 });
+  assert.equal(Array.from({ length: 300 }, () => passe(1000)).filter(Boolean).length, 30);
+  assert.equal(Array.from({ length: 10 }, () => passe(2000)).filter(Boolean).length, 3);
+  assert.equal(passe(500), false, "une horloge qui recule ne rend rien");
+  assert.equal(Array.from({ length: 300 }, () => passe(1e6)).filter(Boolean).length, 30);
+});
+
+test("le cadre a sa propre règle de sécurité ; celle du site est la même qu'avant, partout ailleurs", () => {
+  const cadre = enTetes(toml, "/village/"), page = enTetes(toml, "/adventure"), general = regles(toml).find((r) => r.pour === "/*").valeurs;
+  // Isolé même si quelqu'un ouvre l'adresse seule, sans aucun réseau, et posé seulement par le site.
+  for (const d of ["sandbox allow-scripts", "default-src 'none'", "connect-src 'none'", "frame-ancestors 'self'", "form-action 'none'"]) assert.ok(cadre["Content-Security-Policy"].split("; ").includes(d), d);
+  assert.doesNotMatch(cadre["Content-Security-Policy"], /allow-same-origin|unsafe|https?:|\*/);
+  assert.equal(page["Content-Security-Policy"], general["Content-Security-Policy"]);
+  assert.match(general["Content-Security-Policy"], /frame-ancestors 'none'/);
+  assert.equal(page["X-Frame-Options"], "DENY");
+  // Aucune autre adresse ne reçoit une règle plus souple.
+  for (const r of regles(toml)) if (!["/*", "/village/*"].includes(r.pour)) for (const k of ["Content-Security-Policy", "X-Frame-Options", "Cross-Origin-Resource-Policy", "Access-Control-Allow-Origin"]) assert.equal(r.valeurs[k], undefined, `${r.pour} ${k}`);
+  assert.match(lire("js/app/village.js"), /setAttribute\("sandbox", "allow-scripts"\)/);
+});
+
+test("la page n'envoie rien au jeu qui désigne la personne", () => {
+  const code = lire("js/app/village.js"), envois = [...code.matchAll(/dire\("(\w+)", (\{.*?\})\)/g)].map((m) => m[0]).join("\n");
+  assert.ok(envois.includes('"etat"') && envois.includes('"refus"'));
+  assert.doesNotMatch(envois, /user|email|token|session|compte|history|logs/i);
+});

@@ -1,7 +1,7 @@
-// Les textes de l'Atlas, de la Cordée, du personnage, du hameau, du cairn, de la crête du plan et des trouvailles ont une seule source :
-// mobile/src/i18n/messages/atlas.ts, commune.ts, personnage.ts, hameau.ts, cairn.ts, crete.ts et trouvailles.ts (français, anglais, allemand). Le
-// site connecté reste en français : ce script en tire js/textes/atlas.js, commune.js, personnage.js, hameau.js, cairn.js, crete.js et
-// trouvailles.js, chargés seulement par les écrans qui les montrent, quand leur drapeau est ouvert.
+// Les textes de l'Atlas, de la Cordée, du personnage, du hameau, du cairn, de la crête du plan, des trouvailles et du village ont une seule source :
+// mobile/src/i18n/messages/atlas.ts, commune.ts, personnage.ts, hameau.ts, cairn.ts, crete.ts, trouvailles.ts et village.ts (français, anglais, allemand). Le
+// site connecté reste en français : ce script en tire js/textes/atlas.js, commune.js, personnage.js, hameau.js, cairn.js, crete.js,
+// trouvailles.js et village.js, chargés seulement par les écrans qui les montrent, quand leur drapeau est ouvert.
 //   node tools/build-atlas-textes.mjs           → écrit les fichiers
 //   node tools/build-atlas-textes.mjs --check   → refuse une différence (lancé par tests/atlas-textes.test.mjs)
 import { readFileSync, writeFileSync } from "node:fs";
@@ -11,7 +11,7 @@ import ts from "typescript";
 const RACINE = fileURLToPath(new URL("..", import.meta.url));
 export const sortie = (nom) => `js/textes/${nom}.js`;
 export const SORTIE = sortie("atlas");
-const NOMS = ["atlas", "commune", "personnage", "hameau", "cairn", "crete", "trouvailles"];
+const NOMS = ["atlas", "commune", "personnage", "hameau", "cairn", "crete", "trouvailles", "village"];
 
 /** Les trois langues d'un catalogue de l'application, lues sans la lancer. */
 export function catalogue(nom = "atlas") {

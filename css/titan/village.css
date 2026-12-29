@@ -1,0 +1,16 @@
+/* TITAN · Le village : le cadre du jeu, et la même chose en liste. Demandé par js/app/aventure.js quand « screens.village » est ouvert.
+   Les valeurs viennent de jetons.css (tests/jetons.test.mjs). */
+[data-village] { height: 100%; }
+[data-village][hidden] { display: none; }
+.vi-cadre { display: block; width: 100%; height: 100%; border: 0; background: var(--fond); color-scheme: dark; }
+.vi-liste { height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: calc(var(--safe-t) + var(--haut) + 7rem) var(--pad) 40px; }
+.vi-colonne { display: grid; gap: 24px; max-width: 560px; }
+.vi-nouvelles { display: grid; gap: 8px; }
+.vi-geste { display: grid; gap: 8px; }
+.vi-geste > h2:focus { outline: none; }
+.vi-geste > .bt { margin-top: 8px; }
+.vi-gestes { display: grid; gap: 8px; margin-top: 16px; }
+.vi-defenses > .lig[aria-pressed="true"] { background: var(--creux); box-shadow: inset 3px 0 var(--espace); }
+/* Un message se pose au bas de l'écran : il n'y a pas de mission sous la carte. */
+body:has(> .cr-main[data-vue="carte"][data-village-ouvert]) > .messages { bottom: calc(var(--tabbar) + var(--safe-b)); height: auto; align-items: end; }
+@media (min-width: 700px) { body:has(> .cr-main[data-vue="carte"][data-village-ouvert]) > .messages { inset-inline: calc(var(--rail) + 24px) auto; bottom: 24px; } }

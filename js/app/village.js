@@ -1,0 +1,258 @@
+/* TITAN · Le village dans l'onglet Aventure : le jeu dans son cadre isolé, ou la même chose en liste, avec de vrais boutons.
+   Chargé par js/app/aventure.js quand « screens.village » est ouvert. La partie est dans js/app/village-etat.js, ce qu'il y a à faire dans
+   js/core/village-liste.js, le contrat du cadre dans js/core/village-messages.js.
+   La liste n'est pas un dépannage : lecteur d'écran, clavier, hors ligne ou téléphone trop faible, tout se joue depuis elle. */
+(function (root) {
+  "use strict";
+  const UI = root.TitanUI, { ecrire, bouton, boutonIcone, rangee } = UI;
+  const T = (cle, v) => UI.texte(`village.${cle}`, v), E = () => root.TitanVillageEtat, L = () => root.TitanVillageListe, M = () => root.TitanVillageMessages, W = () => root.TitanVillageVie;
+  const ADRESSE = "/village/", ATTENTE = 12000, SILENCE = 4000, CLE_LISTE = "titan_village_liste";
+  const nom = (id) => T(`nom.${id}`), gens = (id) => W().HABITANTS[id].nom, liste = (ids) => ids.map((id) => nom(id).toLocaleLowerCase("fr-FR")).join(", ");
+  const jourDit = (j) => new Date(`${j}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+
+  let hote = null, cadre = null, casse = false, dites = null, feuille = null;
+  /** Hors ligne, le navigateur ne sert pas un cadre isolé depuis le cache du site : la liste prend le relais. Un jeu déjà ouvert continue. */
+  const enListe = () => { if (casse || (!cadre && root.navigator.onLine === false)) return true; try { return root.localStorage.getItem(CLE_LISTE) === "1"; } catch { return false; } };
+  const calme = () => root.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "reduced";
+
+  /** Ce que l'écran montre aujourd'hui, ou null. */
+  function lire() {
+    const v = E().vue();
+    return v && { ...v, vie: E().aVoir(), ecran: L().ecran(v.etat, v.jour, { moment: E().aVoir()?.moment }) };
+  }
+
+  /* ---------- Jouer ---------- */
+  const refusDit = (code) => T(code === "PIECES" ? "non.PIECES" : "non.autre");
+  /** Joue un geste depuis la page. Rend ses événements, ou null : la raison est alors dite. */
+  function jouer(action) {
+    try { return E().agir(action); } catch (e) { UI.message({ texte: refusDit(e.code) }); return null; }
+  }
+  const annuler = { libelle: T("bati.annuler"), faire: () => { if (jouer({ v: "annuler" })) UI.message({ texte: T("bati.annule") }); } };
+  function raconter(evenements) {
+    for (const e of evenements || []) {
+      if (e.type === "batir") UI.message({ texte: T(e.fini ? "bati.leve" : "bati.pose", { nom: nom(e.id), n: e.fini ? e.niveau : e.etape, de: e.sur }), action: annuler });
+      else if (e.type === "regarder") UI.message({ texte: e.crans ? T("defense.abime", { choses: liste(E().vue().etat.degats?.choses || []) }) : T("defense.gagne") });
+      else if (["reparer", "finir"].includes(e.type)) UI.message({ texte: T("reparer.fait") });
+      else if (e.type === "laisser") UI.message({ texte: T("reparer.laisse") });
+      else if (e.type === "partir") UI.message({ texte: T("partir.fait") });
+    }
+    return evenements;
+  }
+
+  /* ---------- Les feuilles ---------- */
+  function ouvrir(cle, titre, contenu) {
+    feuille?.d.close();
+    const d = UI.feuille({ titre, espace: "aventure", contenu: contenu(), surFermeture: () => { if (feuille?.d === d) feuille = null; } });
+    d.dataset.feuille = `village-${cle}`;
+    feuille = { d, contenu };
+    d.addEventListener("click", (e) => { const b = e.target instanceof Element ? e.target.closest("[data-vi]") : null; if (b) toucher(b); });
+    return d;
+  }
+  /** Un geste depuis une feuille : elle se ferme d'abord, pour que son message reste sous les yeux. */
+  function depuisFeuille(action) { feuille?.d.close(); return raconter(jouer(action)); }
+
+  function batimentDetail(b) {
+    if (!b.vers) return T("bati.fini");
+    const ou = b.sur > 1 && b.etape > 1 ? T("bati.etape", { n: b.etape, de: b.sur }) : b.niveau ? T("bati.niveau", { n: b.niveau }) : T(`sert.${b.id}`);
+    if (b.attend) return b.attend.habitant ? T("bati.habitant") : b.attend.batiment ? T("bati.apres", { nom: nom(b.attend.batiment) }) : T("bati.niveaux", { n: b.attend.niveaux });
+    return ou;
+  }
+  const FEUILLES = {
+    batir: () => ouvrir("batir", T("rang.batiments"), () => {
+      const { ecran: x } = lire(), rang = (b) => (b.non === null ? 0 : b.attend ? 2 : b.vers ? 1 : 3);
+      const lignes = [...x.batiments].sort((a, b) => rang(a) - rang(b) || Number(b.commence) - Number(a.commence));
+      return `<div>${x.finir.map((r) => rangee({ titre: nom(r.id), detail: r.manque ? T("bati.manque", { n: r.manque }) : T("bati.finir"), complement: T("pieces", { n: r.prix }), action: !r.manque, chevron: false, attrs: r.manque ? {} : { "data-vi": "finir", "data-id": r.id } })).join("")}${lignes.map((b) => rangee({
+        titre: nom(b.id), detail: b.non === "PIECES" ? T("bati.manque", { n: b.manque }) : b.non === "BOUGER" ? T("bati.bouger") : batimentDetail(b),
+        complement: b.vers && !b.attend ? T("pieces", { n: b.prix }) : "", action: b.non === null, chevron: false, attrs: { "data-batiment": b.id, ...(b.non === null && { "data-vi": "batir", "data-id": b.id }) },
+      })).join("")}</div>`;
+    }),
+    defendre: () => ouvrir("defendre", T("defense.titre"), () => {
+      const { attaque: a } = lire().ecran;
+      if (!a?.la) return `<p class="t-texte">${ecrire(T("non.autre"))}</p>`;
+      const vu = a.indices.length < root.TitanVillageMoteur.FAIBLESSES.length;
+      return `<p class="t-texte">${ecrire(a.poses > 1 ? T("defense.poses", { n: a.poses }) : T("defense.phrase"))}</p><div class="vi-defenses" data-poses="${a.poses}">${root.TitanVillageMoteur.FAIBLESSES.map((f) => rangee({
+        titre: T(`defense.${f}`), detail: vu && a.indices.includes(f) ? T("defense.indice") : "", action: true, chevron: false, attrs: { "data-vi": "defense", "data-id": f, "aria-pressed": "false" },
+      })).join("")}</div>${a.poses > 1 ? bouton({ libelle: T("geste.defendreBouton"), attrs: { "data-vi": "regarder" } }) : ""}`;
+    }),
+    reparer: () => ouvrir("reparer", T("reparer.titre"), () => {
+      const { degats: d } = lire().ecran;
+      if (!d) return `<p class="t-texte">${ecrire(T("reparer.fait"))}</p>`;
+      const ligne = (titre, prix, manque, attrs) => rangee({ titre, detail: manque ? T("bati.manque", { n: manque }) : "", complement: T("pieces", { n: prix }), action: !manque, chevron: false, attrs: manque ? {} : attrs });
+      const suite = [d.ferme ? T("reparer.ferme", { n: d.reste }) : T("reparer.ouvert"), d.plusTard ? T("reparer.plusTard", { n: d.plusTard }) : ""].filter(Boolean).join(" ");
+      return `<div>${d.choses.length > 1 ? ligne(T("reparer.tout"), d.total, Math.max(0, d.total - lire().ecran.pieces), { "data-vi": "reparer" }) : ""}${d.choses.map((c) => ligne(nom(c.id), c.prix, c.manque, { "data-vi": "reparer", "data-id": c.id })).join("")}${d.laisse ? "" : rangee({ titre: T("reparer.laisser"), detail: suite, action: true, chevron: false, attrs: { "data-vi": "laisser" } })}</div>`;
+    }),
+    gens: () => ouvrir("gens", T("rang.gens"), () => {
+      const { ecran: x } = lire();
+      return `<div>${x.gens.map((id) => rangee({ titre: gens(id), detail: W().HABITANTS[id].metier, alerte: x.moment?.qui === id ? T("rang.moment", { nom: gens(id) }) : "", action: true, attrs: { "data-vi": "parler", "data-id": id } })).join("")}</div>`;
+    }),
+    quete: () => ouvrir("quete", T("rang.quete"), () => {
+      const { quete: q } = lire().ecran;
+      return q?.etat !== "offerte" ? `<p class="t-texte">${ecrire(T("non.autre"))}</p>` : `<p class="t-titre">${ecrire(T("quete.phrase", { n: q.but }))}</p><p class="t-secondaire">${ecrire(T("quete.aide"))}</p><div class="vi-gestes">${bouton({ libelle: T("quete.oui"), attrs: { "data-vi": "accepter" } })}${bouton({ libelle: T("quete.non"), genre: "texte", attrs: { "data-vi": "refuser" } })}</div>`;
+    }),
+    autres: () => ouvrir("autres", T("rang.autres"), () => {
+      const { ecran: x } = lire(), l = (cle, geste) => rangee({ titre: T(`autres.${cle}`), detail: T(`autres.${cle}Detail`), action: true, chevron: false, attrs: { "data-vi": geste } });
+      return `<div>${x.malus?.quoi === "pacte" ? l("rompre", "lever") : x.pacte ? l("pacte", "pactiser") : ""}${x.pause ? "" : l("pause", "pause")}</div>`;
+    }),
+  };
+
+  /** Un habitant parle. S'il a quelque chose à montrer, c'est cela : le moment se vit une fois. */
+  function parler(id) {
+    const { ecran: x, vie, vu, jour } = lire(), P = root.TitanVillagePhrases;
+    let dit = "";
+    if (x.moment?.qui === id && jouer({ v: "vivre", id: x.moment.id })) dit = vie.moment.texte;
+    else {
+      const seances = (root.TitanData?.logs?.() || []).map(P.seanceDeTitan).filter(Boolean), p = P.phrase({ habitant: id, derniere: seances[0] || null, historique: seances.slice(1), jour, dites: vu.dites });
+      dit = p.texte;
+      E().aVu({ dite: p.id });
+    }
+    ouvrir("parler", gens(id), () => `<p class="t-secondaire">${ecrire(W().HABITANTS[id].metier)}</p><p class="t-titre">${ecrire(dit)}</p>`);
+  }
+
+  /* ---------- La liste ---------- */
+  function gesteHtml(x) {
+    const g = x.geste, bloc = (titre, phrase, b) => `<section class="vi-geste" data-geste="${g.genre}"><h2 class="t-section" tabindex="-1">${ecrire(titre)}</h2><p class="t-secondaire">${ecrire(phrase)}</p>${b}</section>`;
+    const seance = () => bouton({ libelle: T("seance"), seance: true, href: "/training" });
+    switch (g.genre) {
+      case "batir": return bloc(nom(g.id), g.sur > 1 ? T("bati.etape", { n: g.etape, de: g.sur }) : T(`sert.${g.id}`), bouton({ libelle: T("geste.batirBouton", { n: g.prix }), attrs: { "data-vi": "batir", "data-id": g.id } }));
+      case "choisir": return bloc(T("geste.choisir"), T("geste.choisirPhrase", { n: x.etapes }), bouton({ libelle: T("geste.choisirBouton"), attrs: { "data-vi": "ouvrir", "data-id": "batir" } }));
+      case "defendre": return bloc(T(x.attaque.geant ? "geste.defendreGeant" : "geste.defendre"), T("geste.defendrePhrase"), bouton({ libelle: T("geste.defendreBouton"), attrs: { "data-vi": "ouvrir", "data-id": "defendre" } }));
+      case "reparer": return bloc(T("geste.reparer"), T("geste.reparerPhrase"), bouton({ libelle: T("geste.reparerBouton"), attrs: { "data-vi": "ouvrir", "data-id": "reparer" } }));
+      case "reprendre": return bloc(T("geste.reprendre"), T("geste.reprendrePhrase"), bouton({ libelle: T("geste.reprendreBouton"), attrs: { "data-vi": "reprendre" } }));
+      default: return g.id ? bloc(T("geste.manque", { nom: nom(g.id) }), T("geste.manquePhrase", { n: g.manque }), seance()) : bloc(T("geste.seance"), T("geste.seancePhrase"), seance());
+    }
+  }
+  /** Ce qui a changé depuis la dernière fois : trois lignes au plus, dites une fois par visite. */
+  function nouvellesDe(v) {
+    const n = v.nouvelles, m = v.ecran.malus;
+    return [...n.arrivees.slice(-2).map((id) => T("nouvelle.arrivee", { nom: gens(id) })), n.gain && T("nouvelle.gain", { n: n.gain }), n.reparees.length && T("nouvelle.reparees", { choses: liste(n.reparees) }), v.vie?.change?.texte,
+      m && ["arret", "rancune", "pacte"].includes(m.quoi) && T(`malus.${m.quoi}`, { nom: m.id && m.quoi === "arret" ? nom(m.id) : "", jour: m.fin ? jourDit(m.fin) : "" })].filter(Boolean).slice(0, 3);
+  }
+  function listeHtml(v) {
+    const x = v.ecran, l = ({ attrs, ...o }) => rangee({ action: true, ...o, attrs: { "data-rang": attrs["data-id"] || attrs["data-vi"], ...attrs } }), lignes = [
+      x.attaque && !x.attaque.la && rangee({ titre: T(x.attaque.geant ? "rang.approcheGeant" : "rang.approche"), detail: T("rang.arrive", { jour: jourDit(x.attaque.arrive) }), attrs: { "data-approche": true } }),
+      x.degats && x.geste.genre !== "reparer" && l({ titre: T("reparer.titre"), detail: liste(x.degats.choses.map((c) => c.id)), attrs: { "data-vi": "ouvrir", "data-id": "reparer" } }),
+      x.quete && (x.quete.etat === "offerte" ? l({ titre: T("rang.quete"), detail: T("quete.phrase", { n: x.quete.but }), attrs: { "data-vi": "ouvrir", "data-id": "quete" } }) : rangee({ titre: T("rang.quetePrise"), detail: T("rang.queteFait", { n: x.quete.fait, de: x.quete.but }) })),
+      x.expedition?.dehors.length ? rangee({ titre: T("rang.dehors"), detail: T("rang.partirDetail", { n: x.expedition.dehors[0] }) }) : "",
+      x.expedition?.libre && l({ titre: T("rang.partir"), detail: T("rang.partirDetail", { n: root.TitanVillageMoteur.EXPEDITION_JOURS }), chevron: false, attrs: { "data-vi": "partir" } }),
+      l({ titre: T("rang.gens"), detail: x.moment ? "" : T("rang.gensNombre", { n: x.gens.length }), alerte: x.moment ? T("rang.moment", { nom: gens(x.moment.qui) }) : "", attrs: { "data-vi": "ouvrir", "data-id": "gens" } }),
+      x.geste.genre !== "choisir" && l({ titre: T("rang.batiments"), attrs: { "data-vi": "ouvrir", "data-id": "batir" } }),
+      !(x.pause && x.malus?.quoi !== "pacte") && l({ titre: T("rang.autres"), attrs: { "data-vi": "ouvrir", "data-id": "autres" } }),
+    ].filter(Boolean).join("");
+    return `<div class="vi-liste"><div class="vi-colonne">${dites?.length ? `<div class="vi-nouvelles" data-nouvelles>${dites.map((t) => `<p class="t-texte">${ecrire(t)}</p>`).join("")}</div>` : ""}${gesteHtml(x)}<div class="vi-rangs">${lignes}</div>${v.attend ? `<p class="t-legende" role="status" data-attend="${v.attend}">${ecrire(T("attend", { n: v.attend }))}</p>` : ""}</div></div>`;
+  }
+
+  /* ---------- Le cadre isolé ---------- */
+  /** Pose le jeu. sandbox sans « allow-same-origin » : pour le navigateur, il vient d'une autre origine. Il n'atteint ni la page, ni la session,
+      ni le stockage, et la page ne lui répond que par messages. */
+  function poserCadre(zone) {
+    const f = document.createElement("iframe"), passe = M().debit();
+    f.className = "vi-cadre";
+    f.title = T("cadre");
+    f.setAttribute("sandbox", "allow-scripts");
+    f.setAttribute("allow", "");
+    f.referrerPolicy = "no-referrer";
+    let pret = false, charges = 0;
+    const abandonner = () => { quitterCadre(); casse = true; dessiner(); };
+    let minuterie = setTimeout(abandonner, ATTENTE);
+    const dire = (type, corps) => f.contentWindow?.postMessage(M().ecrire(type, corps), "*"); // une origine isolée n'a pas de nom ; seul ce cadre reçoit
+    function entendre(e) {
+      if (e.source !== f.contentWindow || e.origin !== "null") return;
+      const m = M().lire(e.data);
+      if (!m || !passe(performance.now())) return;
+      if (m.type === "pret") { pret = true; clearTimeout(minuterie); f.dataset.pret = ""; envoyer(); return; }
+      if (m.type === "panne") { abandonner(); return; }
+      if (!pret) return;
+      if (m.type === "geste") {
+        try { E().agir(m.action); } catch (x) { dire("refus", { n: m.n, code: String(x.code || "INCONNU"), phrase: refusDit(x.code) }); }
+      } else if (m.type === "ouvrir") {
+        if (m.quoi === "seance") root.location.assign("/training"); else if (m.quoi === "liste") basculer(true); else FEUILLES[m.quoi]();
+      } else if (m.type === "vu") {
+        const vie = E().aVoir();
+        if (m.nouvelles) E().raconte();
+        E().aVu({ change: vie?.change?.id === m.change ? vie.change : undefined, surprises: m.surprises && (vie?.surprises || []).filter((s) => m.surprises.includes(s.id)), dite: m.dite });
+      }
+    }
+    function envoyer(evenements = []) {
+      const v = pret && lire();
+      if (!v) return;
+      dire("etat", { etat: v.etat, jour: v.jour, ecran: v.ecran, vie: v.vie, nouvelles: v.nouvelles, evenements, calme: calme(), textes: textesDuJeu(v.ecran) });
+    }
+    // Un cadre qui se recharge ou qui part ailleurs n'est plus le nôtre.
+    f.addEventListener("load", () => {
+      if (++charges > 1) { abandonner(); return; }
+      if (!pret) { clearTimeout(minuterie); minuterie = setTimeout(abandonner, SILENCE); } // la page du jeu est là : il se présente tout de suite, ou jamais
+    });
+    root.addEventListener("message", entendre);
+    f.src = ADRESSE;
+    zone.append(f);
+    cadre = { f, envoyer, dire, retirer: () => { clearTimeout(minuterie); root.removeEventListener("message", entendre); f.remove(); } };
+  }
+  const quitterCadre = () => { cadre?.retirer(); cadre = null; };
+  /** Le jeu n'a aucun texte à lui tant que la vraie version n'est pas posée. */
+  const textesDuJeu = (x) => ({ noms: Object.fromEntries(x.batiments.map((b) => [b.id, nom(b.id)])), ...(({ geste: g }) => {
+    const h = document.createElement("div");
+    h.innerHTML = gesteHtml(x);
+    return { genre: g.genre, titre: h.querySelector("h2").textContent, phrase: h.querySelector("p").textContent, bouton: h.querySelector(".bt").textContent };
+  })(x) });
+
+  /* ---------- L'écran ---------- */
+  function basculer(enListeVoulue) {
+    if (!enListeVoulue) casse = false;
+    try { if (enListeVoulue) root.localStorage.setItem(CLE_LISTE, "1"); else root.localStorage.removeItem(CLE_LISTE); } catch { casse = enListeVoulue; }
+    dessiner();
+    hote?.zone.querySelector(enListeVoulue ? ".vi-geste > h2" : ".vi-cadre")?.focus({ preventScroll: true });
+  }
+  function dessiner() {
+    if (!hote?.zone.isConnected || hote.zone.hidden) return;
+    const { zone, titre } = hote, v = lire(), statut = E().statut();
+    const carnet = boutonIcone({ icone: "journal", nom: UI.texte("aventure.carnet"), href: "#carnet", attrs: { "data-vers": "carnet" } });
+    if (!v) {
+      quitterCadre();
+      titre(T("titre"), "", carnet);
+      UI.poser(zone, `<div class="vi-liste"><div class="vi-colonne">${["erreur", "appareil"].includes(statut) ? `<p class="t-texte" role="alert">${ecrire(T(statut === "appareil" ? "place" : "absent"))}</p>${bouton({ libelle: UI.texte("commun.reessayer"), attrs: { "data-vi": "relire" } })}` : UI.squelette({ nombre: 3 })}</div></div>`);
+      return;
+    }
+    const la = enListe();
+    titre(T("titre"), T("pieces", { n: v.ecran.pieces }), boutonIcone({ icone: la ? "map" : "menu", nom: T(la ? "versJeu" : "versListe"), attrs: { "data-vi": "basculer", "data-id": la ? "jeu" : "liste" } }) + carnet);
+    if (la) {
+      quitterCadre();
+      if (!dites) { dites = nouvellesDe(v); if (v.vie?.change) E().aVu({ change: v.vie.change }); E().raconte(); }
+      UI.poser(zone, listeHtml(v));
+    } else if (cadre?.f.isConnected) cadre.envoyer();
+    else { UI.poser(zone, ""); poserCadre(zone); }
+  }
+
+  const GESTES = { batir: (id) => ({ v: "batir", id }), finir: (id) => ({ v: "finir", id }), reparer: (id) => ({ v: "reparer", ...(id && { id }) }) };
+  /** Rend vrai si le bouton est à nous. */
+  function toucher(b) {
+    const { vi, id } = b.dataset;
+    if (!vi) return false;
+    if (vi === "ouvrir") FEUILLES[id]();
+    else if (vi === "parler") parler(id);
+    else if (vi === "basculer") basculer(id === "liste");
+    else if (vi === "relire") void E().relire();
+    else if (vi === "defense") {
+      const zone = b.closest(".vi-defenses"), max = Number(zone.dataset.poses), pose = b.getAttribute("aria-pressed") === "true";
+      if (max === 1) depuisFeuille({ v: "regarder", defenses: [id] });
+      else if (pose || zone.querySelectorAll('[aria-pressed="true"]').length < max) b.setAttribute("aria-pressed", String(!pose));
+    } else if (vi === "regarder") depuisFeuille({ v: "regarder", defenses: [...feuille.d.querySelectorAll('[aria-pressed="true"]')].map((x) => x.dataset.id) });
+    else depuisFeuille(GESTES[vi]?.(id) || { v: vi });
+    return true;
+  }
+  /** Appelé par l'onglet Aventure à chaque dessin. titre(nom, compte, outils) écrit l'en-tête commun. */
+  function montrer(zone, titre) {
+    const arrivee = hote?.zone !== zone;
+    hote = { zone, titre };
+    dessiner();
+    if (arrivee) void E().relire();
+  }
+  function quitter() { quitterCadre(); feuille?.d.close(); hote = null; dites = null; }
+
+  root.addEventListener("titan:village-updated", (e) => {
+    if (e.detail?.refuses?.length) UI.message({ texte: T("refuse") });
+    if (cadre && e.detail?.evenements && hote) cadre.envoyer(e.detail.evenements); else dessiner();
+  });
+  root.addEventListener("online", () => { if (hote) dessiner(); });
+  root.addEventListener("titan:account-changing", quitter);
+  root.TitanVillagePage = { montrer, quitter, toucher };
+})(window);

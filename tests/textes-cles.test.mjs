@@ -9,6 +9,7 @@ const { TEXTES } = require("../js/textes/fr.js");
 TEXTES.atlas = require("../js/textes/atlas.js");
 TEXTES.commune = require("../js/textes/commune.js");
 TEXTES.cairn = require("../js/textes/cairn.js");
+TEXTES.village = require("../js/textes/village.js");
 // Le laboratoire (N7) a son propre fichier, chargé avec lui : ses clés se vérifient comme les autres.
 TEXTES.laboratoire = require("../js/textes/laboratoire.js").TEXTES;
 // La crête du plan (F20) aussi.

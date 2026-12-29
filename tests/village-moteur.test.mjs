@@ -146,3 +146,29 @@ test("les phrases courtes disent les mêmes nombres que les longues", async () =
   assert.equal(courtes.malus(neuf()), null);
   assert.deepEqual(nombres(courtes.signerPacte()), nombres(longues.signerPacte()));
 });
+
+test("les nombres des phrases courtes sont ceux que les règles appliquent ensuite", () => {
+  const courtes = V.M["partage/phrases.mjs"], nombres = (t) => (t.match(/\d+(?: \d{3})*/g) || []).map((n) => Number(n.replace(/ /g, "")));
+  const depart = (casses, ferme) => ({ ...neuf({ pieces: 9000 }), batiments: { tour: 3, forge: 2, marche: 1, remparts: 2 }, degats: { choses: casses, semaine: "2027-01-04", reste: 3, ferme } });
+  for (const casses of [["tour"], ["marche", "tour", "forge"]]) for (const ferme of [true, false]) {
+    const s = depart(casses, ferme), dit = nombres(courtes.laisserFaire(s));
+    const repare = V.agir(s, { v: "reparer" }).etat, laisse = V.agir(s, { v: "laisser" }).etat;
+    // Payer tout de suite coûte le second prix annoncé ; laisser faire ne coûte rien ce jour-là.
+    assert.equal(9000 - repare.pieces, dit.at(-1));
+    assert.equal(laisse.pieces, 9000);
+    // Le village rouvre après le nombre annoncé de semaines où l'on bouge, celle des dégâts non comprise ; tout finit par tenir debout.
+    const seances = [];
+    let s2 = laisse, fermees = 0;
+    for (let n = 7; s2.degats && n < 120; n += 7) { const jour = jourN("2027-01-04", n); seances.push({ jour, minutes: 30, cree: jour }); if (s2.degats.ferme) fermees++; s2 = V.avancer(s2, seances, jour).etat; }
+    assert.equal(s2.degats, null);
+    assert.equal(fermees, ferme ? dit[0] : 0);
+    // Remettre à neuf coûte alors le premier prix annoncé.
+    let remis = { ...s2, pieces: 9000, attaque: { ...s2.attaque, arrive: null }, degats: null };
+    for (const id of Object.keys(remis.rafistoles)) remis = V.agir(remis, { v: "finir", id }).etat;
+    assert.equal(9000 - remis.pieces, dit.at(-2));
+  }
+  // Le pacte : la durée annoncée est celle que la règle écrit.
+  const { s } = vivreJusqua(neuf(), 70, (d) => d % 3 === 0), jour = jourN(s.ouvert, 69);
+  const pacte = V.agir({ ...s, malus: null, degats: null, attaque: { ...s.attaque, arrive: null }, batiments: { tour: 1, auberge: 1, remparts: 2 } }, { v: "pactiser" }).etat;
+  assert.equal(nombre(pacte.malus.fin) - nombre(jour), nombres(courtes.signerPacte())[0] * 7);
+});

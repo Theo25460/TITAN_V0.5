@@ -1,0 +1,72 @@
+// Outils communs aux parcours du village : le drapeau ouvert, un serveur simulé qui applique les vraies règles (js/core/village-moteur.js), et les
+// vrais en-têtes de netlify.toml sur la page et sur le cadre. Aucun hôte externe n'est joint.
+import { readFileSync } from "node:fs";
+import { ouvrir as ouvrirAventure } from "./_aventure.mjs";
+import { completer } from "./_completer.mjs";
+import { enTetes } from "../../tools/lib/en-tetes.mjs";
+export { demarrer, etat, plat, feuille, refermee, axe } from "./_aventure.mjs";
+
+/* Dans la page : le serveur garde le village du compte (localStorage). window.villageSrv.mode : "" | "echec" | "absente" | un code de refus. */
+function serveurVillage({ depart, mode, seances }) {
+  const CLE = "__serveur_village", lire = () => JSON.parse(localStorage.getItem(CLE)), ecrire = (s) => localStorage.setItem(CLE, JSON.stringify(s));
+  if (!lire()) ecrire({ etat: depart, recus: {}, appels: [], gestes: [], vu: {}, mode });
+  window.villageSrv = { get tout() { return lire(); }, set mode(m) { ecrire({ ...lire(), mode: m }); } };
+  const client = window.titanClient || window.initTitanSupabaseClient(), direct = client.rpc.bind(client);
+  client.rpc = (nom, p) => {
+    if (!nom.startsWith("titan_village_")) return direct(nom, p);
+    const faire = async () => {
+      const s = lire(), V = window.TitanVillageMoteur, jour = window.TitanFormat.dateKey(new Date());
+      s.appels.push(nom);
+      ecrire(s);
+      if (s.mode === "echec") throw new TypeError("Failed to fetch");
+      if (s.mode === "absente") return { data: null, error: { code: "PGRST202", message: "Could not find the function" } };
+      if (nom === "titan_village_seen_v1") { s.vu = p.p_seen; ecrire(s); return { data: s.vu, error: null }; }
+      const act = nom === "titan_village_act_v1";
+      if (act && s.mode) return { data: null, error: { code: "P0001", message: s.mode } };
+      s.etat = V.avancer(s.etat || V.nouvelle({ ouvert: jour, graine: 7, pieces: 200 }), seances, act ? p.p_day : jour).etat;
+      if (act && !s.recus[p.p_action_id]) {
+        try { s.etat = V.agir(s.etat, p.p_action).etat; } catch (e) { ecrire(s); return { data: null, error: { code: "P0001", message: `VILLAGE_${e.code}` } }; }
+        s.recus[p.p_action_id] = true;
+        s.gestes.push(p.p_action);
+      }
+      ecrire(s);
+      return { data: structuredClone({ state: s.etat, seen: s.vu, today: jour }), error: null };
+    };
+    const r = faire(), q = { setHeader: () => q, then: (oui, non) => r.then(oui, non), catch: (non) => r.catch(non) };
+    return q;
+  };
+}
+
+/** L'état d'un village après une liste de jours actifs et de gestes : { ouvert, etat, seances }. fin : change l'état obtenu. */
+export async function partie({ il_y_a = 0, actifs = [], pieces = 200, gestes = [], fin = null } = {}) {
+  const { createRequire } = await import("node:module"), require = createRequire(import.meta.url);
+  globalThis.TitanAtlas ||= require("../../js/core/atlas-moteur.js");
+  const V = require("../../js/core/village-moteur.js"), jour = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" }), ouvert = V.plus(jour, -il_y_a);
+  const seances = actifs.map((n) => ({ jour: V.plus(ouvert, n), minutes: 40, cree: V.plus(ouvert, n) }));
+  let etat = V.nouvelle({ ouvert, graine: 7, pieces });
+  for (let n = 0; n <= il_y_a; n++) {
+    etat = V.avancer(etat, seances, V.plus(ouvert, n)).etat;
+    for (const [quand, action] of gestes) if (quand === n) etat = V.agir(etat, action).etat;
+  }
+  return { etat: fin ? fin(etat, { V, jour }) : etat, seances, V, jour };
+}
+/** cadre : false sert une adresse vide à la place du jeu. reglesDuSite : false enlève celles de la page, qui refusent l'outil d'accessibilité. liste : la personne a choisi la liste. */
+export async function ouvrir({ depart = null, mode = "", drapeau = true, liste = false, cadre = true, reglesDuSite = true, chemin = "/adventure", ...options } = {}) {
+  const p = depart || await partie({ actifs: [0] });
+  const f = await ouvrirAventure("regulier", null, { ...options, changer: (data) => {
+    if (drapeau) data.flags["screens.village"] = data.rpc.titan_feature_flags_v1.flags["screens.village"] = true;
+    // L'historique du compte dit les mêmes jours que le serveur.
+    const modele = data.history[0];
+    data.history = p.seances.map((s, i) => { const id = `00000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`, quand = `${s.jour}T06:00:00.000Z`; return { ...structuredClone(modele), id, client_event_id: id, sport: "running", unit: "min", val: s.minutes, created_at: quand, date: quand, performed_at: quand, details: { duration: s.minutes, client_event_id: id } }; });
+  } });
+  if (liste) await f.context.addInitScript(() => { if (window === top) localStorage.setItem("titan_village_liste", "1"); });
+  await f.context.route((url) => url.pathname === "/js/app/village-etat.js", (route) => completer(route, `;(${serveurVillage.toString()})(${JSON.stringify({ depart: p.etat, mode, seances: p.seances })});`));
+  // Les en-têtes du site publié, sans la règle qui force https : l'essai est servi en http.
+  const poser = (route, chemin) => fetch(route.request().url()).then(async (r) => route.fulfill({ status: r.status, headers: { "content-type": r.headers.get("content-type"), ...enTetes(readFileSync(new URL("../../netlify.toml", import.meta.url), "utf8"), chemin, { local: true }) }, body: Buffer.from(await r.arrayBuffer()) })).catch(() => route.abort());
+  await f.context.route((url) => url.pathname === "/adventure" || url.pathname.startsWith("/village/"), (route) => {
+    const { pathname } = new URL(route.request().url());
+    return !reglesDuSite && pathname === "/adventure" ? route.fallback() : cadre || !pathname.startsWith("/village/") ? poser(route, pathname) : route.fulfill({ status: 404, body: "" });
+  });
+  if (chemin) await f.aller(chemin);
+  return { ...f, serveur: () => f.page.evaluate(() => window.villageSrv.tout), jeu: () => f.page.frameLocator(".vi-cadre") };
+}

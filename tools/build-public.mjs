@@ -8,7 +8,7 @@ import { buildContext, previewHeaders } from './lib/build-context.mjs';
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const dist = resolve(root, 'dist');
 
-const publicDirs = ['css', 'js', 'licenses', 'assets'];
+const publicDirs = ['css', 'js', 'licenses', 'assets', 'village'];
 // Translated public pages (C2, V2.1: English and German, written by tools/build-public-i18n.mjs). Only their HTML files are published.
 const languageDirs = ['en', 'de'];
 const publicFiles = [
