@@ -36,9 +36,9 @@ def Rz(a):
 # ------------------------------------------------------------------ les deux bêtes
 # ech : échelle ; z0 : hauteur du dos ; g : embonpoint ; poil : épaisseur du pelage ; tete : (place, taille) ; queue : (longueur, rayons)
 BETES = {
-    'renard': dict(ech=.92, z0=.335, g=1.0, poil=1.0, tete=((0, -.268, .500), 1.16), museau=.062, bout=.0100, crane=(.0360, .0460, .0335), front=.0240, joue=1.04, ptete=1.10, oeil=.0106, ecart=.0240, oreille=(.080, .0320), iris=(.40, .15, .02), pup=(.42, .66),
+    'renard': dict(ech=.92, queue_sol=np.array((.026, .040, .040, .030, .010)), z0=.335, g=1.0, poil=1.0, tete=((0, -.268, .500), 1.16), museau=.062, bout=.0100, crane=(.0360, .0460, .0335), front=.0240, joue=1.04, ptete=1.10, oeil=.0106, ecart=.0240, oreille=(.080, .0320), iris=(.40, .15, .02), pup=(.42, .66),
                    queue=(.40, (.024, .029, .040, .047, .045, .035, .020, .008), .048), patte=1.0, meches=170),
-    'chat': dict(ech=1.0, z0=.262, g=.74, poil=.42, tete=((0, -.212, .392), 1.10), museau=.024, bout=.0112, crane=(.0400, .0420, .0350), front=.0270, joue=.94, ptete=.55, oeil=.0128, ecart=.0225, oreille=(.056, .0300), iris=(.36, .42, .06), pup=(.30, .70),
+    'chat': dict(ech=1.0, queue_sol=np.array((.006, .012, .012, .012, .018)), z0=.262, g=.74, poil=.42, tete=((0, -.212, .392), 1.10), museau=.024, bout=.0112, crane=(.0400, .0420, .0350), front=.0270, joue=.94, ptete=.55, oeil=.0128, ecart=.0225, oreille=(.056, .0300), iris=(.36, .42, .06), pup=(.30, .70),
                  queue=(.345, (.0150, .0150, .0148, .0146, .0142, .0138, .0130, .0080), .018), patte=.92, meches=50),
 }
 TEINTES = {
@@ -507,7 +507,7 @@ def pelage(nom, b, T, f, V, F, P, N, J, graine=5, n=52000):
     return X * (.50 + .50 * ao)[:, None] * (.86 + .14 * np.clip(N[:, 2] + .6, 0, 1))[:, None]
 
 
-def batir(nom, n=512, triangles=3500):
+def batir(nom, n=512, triangles=5200):
     b, T = BETES[nom], dict(TEINTES[nom])
     T['patte'] = T['noir'] if nom == 'renard' else T['roux']
     T['bout'] = T['clair'] if nom == 'renard' else T['noir']
@@ -520,7 +520,8 @@ def batir(nom, n=512, triangles=3500):
     face = np.linalg.norm(V - m - t * np.array([0, -.03, -.01]), axis=1)
     garde = np.clip(1 - (face - .05 * t) / .05, 0, 1) * .85
     pied = np.clip((.055 - V[:, 2]) / .02, 0, 1) * .35
-    V, F = alleger(V, F, triangles, np.maximum(garde, pied))
+    dos = np.clip((V[:, 2] - .55 * b['z0']) / .03, 0, 1) * .40                     # le dos, les flancs et la queue : ils font le contour quand la bête dort en rond
+    V, F = alleger(V, F, triangles, np.maximum(np.maximum(garde, pied), dos))
     N = f.normale(V)
     W = f.poids(V, J)
     vois = [set() for _ in V]
@@ -647,7 +648,7 @@ def repere(d, x):
 class Corps:
     def __init__(s, J, b):
         r, p = np.array(b['queue'][1]), b['queue'][2]
-        s.rq = np.interp((.38, .58, .78, .90, 1.), np.linspace(0, 1, len(r)), r) * .85 + p * .20      # la hauteur de la queue posée au sol, os par os
+        s.rq = np.interp((.38, .58, .78, .90, 1.), np.linspace(0, 1, len(r)), r) * .85 + p * .20 + b['queue_sol']      # la hauteur de la queue posée au sol, os par os
         s.J, s.ix = J, IX
         s.j = {n: J[i] for n, i in IX.items()}
         l = lambda a, b: float(np.linalg.norm(s.j[a] - s.j[b]))

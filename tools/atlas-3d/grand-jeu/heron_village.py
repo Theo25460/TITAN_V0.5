@@ -527,10 +527,27 @@ def etale(A, h, w):
 TONS = dict(p=(.022, .026, .036), s=(.037, .044, .060), sb=(.090, .105, .130), g=(.128, .152, .185), gb=(.26, .295, .335), m=(.172, .202, .242), mb=(.33, .365, .405), l=(.222, .258, .300), lb=(.45, .485, .52), d=(.176, .207, .247), db=(.43, .465, .50),
             j=(.66, .65, .61), jb=(.80, .79, .75), q=(.128, .152, .185), qb=(.25, .285, .325), c=(.012, .014, .018), cb=(.035, .040, .050), h=(.085, .105, .045), b=(.016, .018, .024), dos=(.176, .207, .247), ventre=(.60, .59, .56), cou=(.60, .585, .55), raie=(.022, .024, .030), joue=(.78, .77, .73), bande=(.014, .016, .022),
             bec=(.60, .32, .060), becb=(.72, .45, .12), patte=(.24, .175, .085), oeil=(.80, .56, .06))
+CLARTE = np.array([.30, .55, .15])                                             # la clarté que lit le jeu pour faire le gris
+
+
+def vives(T):
+    """La robe d'un grand héron bleu : manteau bleu ardoise, cou rosé, cuisses et pli de l'aile roux. Chaque teinte garde sa clarté : le gris de l'Effacé ne bouge pas, seul le retour des couleurs se voit."""
+    pareil = lambda c, d: d * (c @ CLARTE) / (d @ CLARTE)
+    for k in ('s', 'sb', 'g', 'gb', 'm', 'mb', 'l', 'lb', 'd', 'db', 'q', 'qb', 'dos'):
+        c = T[k]
+        f = .75 if k in ('lb', 'db', 'mb') else 1.
+        T[k] = pareil(c, c * (1 + f * (np.array([.76, 1.0, 1.24]) - 1)))
+    T['p'] = pareil(T['p'], np.array([.017, .025, .044]))
+    T['roux'], T['rose'] = np.array([.36, .15, .065]), pareil(T['cou'], np.array([.72, .52, .43]))
+    T['j'], T['jb'] = pareil(T['j'], np.array([.80, .57, .40])), pareil(T['jb'], np.array([.96, .76, .56]))
+    T['ventre'] = pareil(T['ventre'], np.array([.68, .58, .46]))
+    T['b'] = np.array([.044, .019, .012])
+    T['bec'], T['becb'], T['patte'] = pareil(T['bec'], np.array([.86, .28, .02])), pareil(T['becb'], np.array([.95, .42, .04])), pareil(T['patte'], np.array([.36, .165, .055]))
+    return T
 
 
 def peindre(G, n=1024):
-    T = {k: np.array(v) for k, v in TONS.items()}
+    T = vives({k: np.array(v) for k, v in TONS.items()})
     I = np.zeros((n, n, 3)) + T['dos']
     r = np.random.default_rng(6)
 
@@ -551,7 +568,7 @@ def peindre(G, n=1024):
         pose('g' + i, lambda h, w: une_plume(h, w, r, T['g'] * .7, T['g'], T['gb'], fentes=3))
         pose('m' + i, lambda h, w: une_plume(h, w, r, T['m'] * .7, T['m'], T['mb'], fentes=2))
         pose('l' + i, lambda h, w: une_plume(h, w, r, T['l'] * .7, T['l'], T['lb'], fentes=2))
-    pose('b1', lambda h, w: une_plume(h, w, r, T['b'], T['b'] * 1.3, T['m'] * .8, T['m'] * .9, fentes=2))
+    pose('b1', lambda h, w: une_plume(h, w, r, T['b'], T['b'] * 1.6, T['roux'] * .8, T['roux'], fentes=2))
     pose('q1', lambda h, w: une_plume(h, w, r, T['q'] * .8, T['q'], T['qb'], fentes=4))
     pose('j1', lambda h, w: une_plume(h, w, r, T['j'] * .75, T['j'], T['jb'], fentes=8, tige=1.1))
     pose('c1', lambda h, w: une_plume(h, w, r, T['c'], T['c'], T['cb'], fentes=0, tige=1.6))
@@ -574,6 +591,7 @@ def peindre(G, n=1024):
         dv = dv * s
         pl, re_ = HT.plumage(h, w, h * .10, w * .10, 9)
         c = np.broadcast_to(T['cou'], (h, w, 3)) * (.86 + .22 * np.clip(dv, 0, 1))[..., None]
+        c = M_(c, np.broadcast_to(T['rose'], (h, w, 3)), L_(.75, .15, dv) * (.85 + .15 * bruit(r, h, w, (8, 5)).clip(-1, 1)))      # la gorge reste blanche, les côtés sont rosés
         k = L_(.30, .02, t + .05 * bruit(r, h, w, (10, 5)))
         c = M_(c, np.broadcast_to(T['dos'], (h, w, 3)), k * L_(.5, -.4, dv))
         an = np.abs(np.arctan2(np.cos(a), dv))

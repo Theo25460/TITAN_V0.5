@@ -61,10 +61,10 @@ Quelques gestes du jeu sont retouchés : Isaure balance moins les bras (`marche`
 
 ## Le Grand Héron de l'attaque
 
-Aperçus : `apercu/heron-gestes.webp`, `apercu/heron-telephone.webp`, `apercu/heron-gris.webp`.
+Aperçus : `apercu/heron-gestes.webp`, `apercu/heron-telephone.webp`, `apercu/heron-gris.webp`, `apercu/heron-couleurs.webp`.
 
 - `heron.glb` : 4,2 m de haut en `attente`, 7,5 m d'envergure en `plane`, un maillage, 4 860 triangles, une matière double face, 35 os, 4 poids au plus. Même repère que les habitants, sans compression.
-- `heron.png` : 1024 x 1024, sRGB, en vraies couleurs, sans transparence.
+- `heron.png` : 1024 x 1024, sRGB, en vraies couleurs, sans transparence. La robe est celle d'un grand héron bleu : manteau ardoise, cou rosé, pli de l'aile roux. Chaque teinte garde la clarté que le jeu lit pour faire le gris : le gris ne change donc pas.
 - En boucle : `vol` 0,9 s, `plane` 2 s, `attente` 4 s, `guette` 3 s, `marche` 1,6 s (avancer à 1,29 m/s). Une fois : `arrivee` 1,8 s (part de `plane`, pieds au sol à 1,2 s), `coup_bec` 1,6 s (à 0,8 s la pointe est à 2,60 m devant et 3,20 m de haut), `coup_aile` 1,8 s (souffle à 0,9 s), `repousse` 2 s, `reprise` 3 s, `depart` 1,6 s (pieds libres à 0,7 s, finit sur la première image de `vol`). Les autres gestes uniques partent d'`attente` et y reviennent.
 - S'arrêter de marcher : commencer le fondu de 0,30 s vers `attente` à 0,40 s ou 1,05 s du pas, et ralentir avec le même poids. Le pied posé glisse alors de 5 cm ; au pire instant, de 91 cm.
 - Pieds pendants : jusqu'à 12 cm sous zéro dans `arrivee` avant 1,1 s, et 7 cm dans `depart` juste après 0,7 s.
@@ -82,7 +82,7 @@ Corps des habitants : MakeHuman / MPFB2, licence CC0 1.0. Habits, cheveux, geste
 
 ## Le renard et le chat
 
-Un seul squelette de 33 os pour les deux, mêmes noms de gestes, 4 194 et 4 074 triangles, une image de 512, 0,4 Mo chacun avant compression. Le renard reprend les formes et la tête du compagnon adulte (branche `claude/f25-trouvailles-compagnon`). Tout est calculé, sans modèle ni image extérieurs. Faits par `betes_village.py renard chat` et `betes_gestes.py`, dans `tools/atlas-3d/grand-jeu`.
+Un seul squelette de 33 os pour les deux, mêmes noms de gestes, 5 894 et 5 774 triangles, une image de 512, 0,46 à 0,48 Mo chacun avant compression. Le renard reprend les formes et la tête du compagnon adulte (branche `claude/f25-trouvailles-compagnon`). Tout est calculé, sans modèle ni image extérieurs. Faits par `betes_village.py renard chat` et `betes_gestes.py`, dans `tools/atlas-3d/grand-jeu`.
 
 | Geste | Durée | Boucle | Vitesse au sol, renard / chat |
 |---|---|---|---|
@@ -97,3 +97,4 @@ Un seul squelette de 33 os pour les deux, mêmes noms de gestes, 4 194 et 4 074 
 
 - `assoir` et `coucher` se jouent à l'envers pour se relever.
 - `caresse` et le `caresser` de Nine partent au même instant. La bête est posée à x = 0,07 et z = 0,42 dans le repère de Nine, tournée de +90 degrés : la main suit le dos, du cou vers la queue.
+- Un seul renard et un seul chat dans le village. Ils arrivent après l'attaque, avec Nine.
