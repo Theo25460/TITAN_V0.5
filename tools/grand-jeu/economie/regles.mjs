@@ -109,9 +109,10 @@ export const ENTRAIDE = [1, 1, 2, 3];
 /** Ce qu'ils réparent ne coûte rien ce jour-là, mais le double plus tard, à payer avant le niveau suivant du bâtiment. Les fois s'ajoutent, trois au plus. */
 export const PLUS_TARD = 2;
 export const PLUS_TARD_MAX = 3;
-export const prixPlusTard = (id, batiments, fois = 1) => prixReparation(id, batiments) * PLUS_TARD * fois;
+export const prixPlusTard = (id, batiments, fois = 1, tarif = REPARER) => prixReparation(id, batiments, tarif) * PLUS_TARD * fois;
 export const REMISE = [0, 0.2, 0.35, 0.5];
-export const prixReparation = (id, batiments) => Math.round(REPARER[batiments[id] || 0] * (1 - REMISE[batiments.infirmerie || 0]));
+/** tarif : une autre table de prix, pour ../progression. */
+export const prixReparation = (id, batiments, tarif = REPARER) => Math.round(tarif[batiments[id] || 0] * (1 - REMISE[batiments.infirmerie || 0]));
 /** Ce que le n-ième Effacé abîme : des bâtiments déjà bâtis, décidés d'avance. Le niveau n'est jamais perdu. */
 export function touches(graine, n, crans, batiments) {
   const la = Object.keys(BATIMENTS).filter((id) => batiments[id]).map((id, i) => [tirage(graine ^ 0x2f6e2b1, n * 16 + i), id]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);

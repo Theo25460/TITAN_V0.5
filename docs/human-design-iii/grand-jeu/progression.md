@@ -1,64 +1,151 @@
 # Le grand jeu : la progression
 
-**Proposition du 29/12/2026, étape 1, en attente d'avis.** Rien n'est branché et `regles-definitives.md` n'a pas changé. Les nombres viennent d'une maquette jetable qui rejoue le
-moteur de `tools/grand-jeu/economie/`, cinq graines par joueur. Les surprises de chaque jour n'y sont pas encore comptées.
+**Proposition du 29/12/2026. Rien n'est branché**, et `regles-definitives.md` n'a pas changé. Le code est dans `tools/grand-jeu/progression/`, les tableaux complets dans
+`tools/grand-jeu/progression/resultats.md`, les essais dans `tests/grand-jeu-progression.test.mjs`.
 
-## A. Ce que vit une personne qui bouge trois fois par semaine
+## En une minute
 
-| Quand | Qui est là | Ce qu'on bâtit | Ce qu'on découvre |
+**La première semaine, tout commence.** En trois séances, quatre habitants sont là et trois bâtiments sont debout. Tu choisis lequel monter, dès le premier jour.
+
+**Ensuite, ça ralentit doucement.** Cinq bâtiments au bout d'un mois, le huitième au cinquième mois, le onzième au dixième. Un nouvel habitant arrive toutes les trois ou quatre semaines, jusqu'à la fin de
+la première année. Tout finir demande environ seize mois à trois séances par semaine, et plus d'un an même en bougeant six fois.
+
+**On ne regarde jamais une barre qui se remplit.** Chaque jour où tu bouges te donne une étape de chantier. Un gros bâtiment monte morceau par morceau.
+
+**Il y a toujours une raison de passer.** Chaque jour, une ou deux petites choses à voir : Joren qui cherche son seau, un renard, la première neige. Elles ne rapportent rien. Si tu ne passes pas, tu ne
+perds rien.
+
+**Les habitants se dévoilent.** Seize personnes, six moments importants chacune. Ils t'attendent, dans l'ordre, aussi longtemps qu'il faut. Un moment par semaine environ, pendant deux ans.
+
+**La deuxième année vit aussi.** Quand tout est bâti, il reste les moments, neuf fêtes par an, les saisons qui ne reviennent pas pareilles, un arbre qui grandit, et Nine aussi.
+
+**Se reposer n'est jamais puni.** La sixième séance de la semaine ne donne rien de plus. Un jour de repos montre toujours quelque chose. Après deux mois d'absence, personne n'est parti et rien n'a cassé.
+
+**Ce qu'on ne sait pas.** Un ordinateur a compté les nouveautés. Il ne sait pas si elles font sourire. Pour cela, il faut des gens qui jouent.
+
+## A. Le calendrier, à trois séances par semaine
+
+| Quand | Qui est là | Ce qui est bâti | Ce qu'on découvre |
 |---|---|---|---|
-| Jour 1 | Isaure, puis Joren dès que le puits marche | Le puits (offert), la tour | Le village vit déjà ; chacun a une manie |
-| Jour 3 | Marthe | Les remparts | On voit qui se connaît |
-| Jour 7 | Lison : **quatre habitants** | L'auberge : **quatre bâtiments** | Le premier voyageur et sa quête |
-| Semaine 2 | Tomaz | La forge, l'écurie | Le premier Effacé, annoncé deux jours avant |
-| Semaine 4 | Odile, puis Sacha | L'infirmerie, la tanière. Le marché la semaine d'après | La première expédition rentrée |
-| 3 mois | Thaïs, Gil, Solène : 10 | Le four, puis les premiers niveaux 2 | Le premier géant ; les amitiés se dessinent |
-| 6 mois | Cyprien, Anselme, Ruben : 13 | Le moulin, la scène, six niveaux 2 sur huit | L'hiver est devenu l'été ; les habitudes ont bougé |
-| 1 an | Basile, Nine, Maïa : 16 | 23 niveaux sur 27 | La ronde des saisons est complète |
-| Vers 16 mois | Tous | Tout est bâti | La fête du village entier |
-| 2 ans | Tous | Plus rien à bâtir | Styles, saisons, relations, surprises |
+| Jour 1 | Isaure et Joren | Le puits (offert), la tour | Le village vit déjà ; chacun a une manie |
+| Jour 3 | Marthe | Les remparts | Qui parle à qui |
+| Jour 7 | Lison : **4 habitants** | L'auberge : **3 bâtiments** | Une ou deux petites choses par jour |
+| Semaine 2 | Les mêmes ; Tomaz arrive au jour 15 | La tour passe au niveau 2 au jour 15 | Le premier Effacé, le premier moment de vie |
+| Semaine 4 | 5 | L'écurie ; la tanière au jour 29 : **5 bâtiments** | Un sentier se dessine. Une première fête |
+| 3 mois | Thaïs, Odile, Solène : 8 | La forge, l'infirmerie : 7. Deux autres niveaux 2 | Le printemps. Les amitiés se voient |
+| 6 mois | Cyprien, Sacha, Basile : 11 | Le marché (jour 129) et le four (jour 176) : 9 | L'été. 25 moments de vie vécus |
+| 1 an | Ruben, Nine, Gil, Maïa, Anselme : 16 | Le moulin, la scène : 11. 23 niveaux sur 27 | 51 moments. Le tour des saisons |
+| Vers 16 mois | 16 | **Tout est bâti**, semaine 72 (65 sans rien dépenser en styles) | Un moment tous les huit jours |
+| 2 ans | 16 | Rien à bâtir depuis sept mois | Les 96 moments. Nine touche enfin la corde du puits |
 
 ## B. Les règles qui changent
 
-Six changements. **Les gains, les prix, les réparations, les malus, les styles et la caravane ne bougent pas.**
+**Les gains, les prix des huit bâtiments, les malus, les styles et la caravane ne bougent pas.**
 
 | | Avant | Après | Pourquoi |
 |---|---|---|---|
-| 1. Bâtir | Un travail par semaine | **Une étape par jour où l'on a bougé** (cinq par semaine au plus, comme les pièces). L'étape gagnée ne se perd jamais et peut se poser un jour de repos | Une semaine donnait un seul bâtiment, avec 370 pièces qui dormaient. Le frein devient le prix, sans interdiction |
-| 2. Gros travaux | Un niveau se paie d'un coup | Même prix, **en trois étapes** au niveau 2, **en cinq** au niveau 3. Le bâtiment sert pendant les travaux | On n'attend plus cinq semaines devant rien : le chantier monte environ chaque semaine |
-| 3. Habitants | Dix, tous là en huit semaines, puis plus personne | Seize. Quatre la première semaine, puis au fil des **semaines où l'on a bougé**, et souvent après « leur » bâtiment. Sans ce bâtiment, ils viennent plus tard | La régularité compte, pas la quantité : une ou six séances par semaine font venir les gens presque au même rythme |
-| 4. Effacés | 7 jours au moins entre deux | **14 jours** | À trois séances : 51 attaques par an pour quatre visages, contre 16 à une séance. Bouger plus attirait plus d'ennuis |
-| 5. Absence | L'Effacé annoncé frappe dès le retour | Après sept jours sans séance, il laisse deux jours pour se préparer, comme après une pause | **Défaut constaté dans le code** : après 68 jours d'absence, le village est abîmé le jour du retour |
-| 6. Chaque jour | Rien de prévu | Une ou deux petites choses à voir. Aucune pièce, aucune série, aucun compte à rebours. Les moments importants **attendent** la personne | Une raison de passer, jamais une obligation |
+| 1. Bâtir | Un travail par semaine | **Une étape par jour où l'on a bougé**, cinq par semaine au plus, comme les pièces. Elle ne se perd jamais et se pose aussi un jour de repos | La première semaine ne donnait qu'un bâtiment |
+| 2. Gros travaux | Un niveau se paie d'un coup | Même prix, en **trois étapes** au niveau 2, **cinq** au niveau 3. Le bâtiment sert pendant les travaux | On ne regarde plus ses économies pendant cinq semaines |
+| 3. Ouvrir | Tout le niveau 1 dès le début ; niveau 2 après 5 travaux, niveau 3 après 14 | Tour, remparts, auberge d'abord. Les autres s'ouvrent **quand leur habitant arrive** ; la tanière, après l'écurie. Niveau 2 après 2 niveaux, niveau 3 après 8 | Étaler les découvertes sans rien augmenter. Il reste toujours deux choix au moins |
+| 4. Habitants | Dix, tous là en huit semaines | Seize. Quatre par les premiers jours, puis selon les **semaines où l'on a bougé** | La régularité compte, pas la quantité : une ou six séances font venir les gens au même rythme |
+| 5. Effacés | 7 jours et 2 jours actifs entre deux ; réparer coûte 40, 50, 90, 120 | **10 jours et 3 jours actifs, deux au plus en 30 jours** ; réparer coûte 80, 110, 190, 250 | 51 attaques par an deviennent 24. Chacune compte davantage : les réparations restent entre 7 et 10 % des gains |
+| 6. Absence | L'Effacé annoncé frappe le jour du retour | Après sept jours sans séance, il laisse deux jours | **Défaut constaté** : après 68 jours d'absence, le village était abîmé au retour |
+| 7. Trois petits bâtiments | Rien | Four 320, moulin 420, scène 520. Un seul niveau, deux étapes. Aucun effet sur les pièces ni les attaques | De quoi bâtir entre six et dix mois |
+| 8. Chaque jour | Rien de prévu | Une ou deux petites choses à voir, un moment de vie quand il est prêt, un changement du village quand il y en a un. **Aucune pièce, aucune série, aucun compte à rebours** | Une raison de passer, jamais une obligation |
 
-**En option : le four (320), le moulin (420), la petite scène (520)**, un seul niveau, deux étapes. Ils n'ont aucun effet sur les combats ni sur les pièces : ils font vivre le village.
-Ils demandent trois dessins. Sans eux, tout tient aussi, mais plus juste.
+Ce que l'écran doit dire de plus tient en une phrase : « Tu as bougé : une étape à poser. »
 
-### Les façons de faire comparées
+## C. Les surprises
 
-- **Garder un travail par semaine, sauf le premier mois** : deux règles à expliquer, et l'attente du niveau 3 reste.
-- **Tout ouvrir, sans étapes** : simple, mais cinq semaines d'économies sans rien voir bouger.
-- **Une étape par jour où l'on bouge** (proposé) : une seule règle, du premier jour au dernier.
+`surprises.mjs` choisit, `bibliotheque.mjs` contient les textes. Même village, même jour : même réponse, sans horloge ni hasard ni lieu.
 
-## Les premiers chiffres
+- **191 petites choses**, en quinze familles : à deux 28, bâtiments 23, manies 22, animaux 16, liens 15, en solitaire 14, météo 14, matin et soir 12, fausses alertes 9, été, automne et hiver 7 chacun,
+  printemps 6, jour de séance 6, jour de repos 5. Rareté : 116 courantes, 66 rares, 9 très rares.
+- **Une ou deux par jour.** Le premier mois, presque tout est inédit. Ensuite, une chose jamais vue tous les cinq jours environ : la réserve dure deux ans.
+- **Pas de répétition visible** : 24 jours au moins avant de revoir une courante, 60 une rare, 200 une très rare. Jamais moins de 14 jours, même quand le village est petit.
+- La météo est **inventée** d'après la saison. L'application ne demande aucun lieu. Les saisons sont celles de l'hémisphère nord.
+- Les fausses alertes (une ombre au loin, Ruben qui sonne pour un nuage) comblent l'espace entre deux Effacés.
+- **98 sont faisables avec les gestes et les objets du prototype.** Les autres portent la liste de ce qu'il faut dessiner (`dessins.mjs`). Le moteur sait se limiter à ce qui est dessiné.
+- Pour les 96 moments de vie, 23 sont faisables aujourd'hui.
 
-| Trois séances par semaine | Aujourd'hui | Proposé |
-|---|---|---|
-| Bâtiments après 7 jours, puits compris | 2 | **4** |
-| Bâtiments après 30 jours | 6 | 8 |
-| Plus longue attente sans rien poser, la première année | 38 jours | **9 jours** |
-| Plus longue attente sans rien de neuf, la première année | 22 jours | **7 à 10 jours** |
-| Village complet | semaines 63 à 65 | semaines 67 à 70 (62 à 64 sans les trois petits) |
-| Réparations, part des gains | 8 % | 5 % |
+### Ce qu'il faudrait dessiner d'abord
 
-Village complet, proposé : une séance, semaines 95 à 97 ; cinq ou six séances, **semaines 58 à 60** ; irrégulier, 85 à 99 ; arrêt de huit semaines, 75 à 77.
-Supprimer la limite d'un travail par semaine ne raccourcit rien : ce sont les pièces qui commandent. À cinq séances, sans les trois petits bâtiments, la fin tombe semaine 54 ou 55 :
-plus d'un an, mais de peu.
+| Dessin | Ce qu'il débloque |
+|---|---|
+| Nine | 8 surprises et 15 moments de vie : la personne qui débloque le plus |
+| Les six autres habitants | 13 surprises et 44 moments de vie, dont certains demandent aussi autre chose |
+| La lumière du soir et de la nuit | 13 surprises et deux fêtes |
+| La pluie, la neige, la brume, l'orage | 13 surprises et le visage des saisons |
+| Une flûte, un bol | 12 moments de vie |
+| Un petit animal au sol (renard, chat, hérisson) | une surprise ou deux chacun : à faire en dernier |
+
+### L'année qui change toute seule
+
+`annee.mjs` : neuf fêtes par an, trois visages par saison, dix-sept changements lents (l'arbre, le lierre, Nine qui grandit). Une seule chose par jour. Une fête attend un mois que la personne passe ; un
+changement attend toujours.
+
+## D. Les seize habitants
+
+Jour d'arrivée à trois séances par semaine. Le détail des 96 moments est dans `habitants.mjs`.
+
+| Jour | Qui | Manie | Liens | Au fil des mois | Ce qui reste visible |
+|---|---|---|---|---|---|
+| 1 | **Isaure**, éclaireuse, garde le feu | remet une bûche dès qu’on la regarde | Joren : il remplit son bol sans rien demander ; Nine : elle lui confie le feu | seule près du feu → laisse sa porte ouverte le jour → partage la garde du feu avec Nine | un deuxième bol près du feu ; sa porte ouverte le jour ; Nine garde parfois le feu |
+| 1 | **Joren**, porteur d’eau et de nouvelles | arrive toujours un peu en retard | Isaure : il s’inquiète pour elle en silence ; Gil : ils parlent d’eau pendant des heures | compte ses seaux → ses nouvelles arrivent un peu plus tôt → ses nouvelles sont écrites, avec la date | un tambour près du feu ; un panneau de nouvelles au puits |
+| 3 | **Marthe**, jardinière | fait la leçon aux mauvaises herbes | Lison : des pommes contre du pain ; Nine : elle lui donne un rang | jardine seule, tôt le matin → échange ses récoltes → apprend à Nine | le rouge-gorge de Marthe ; une rangée de plus au potager ; le rang de Nine ; un banc au potager |
+| 5 | **Lison**, boulangère | fait goûter tout le monde | Marthe : du pain contre des pommes ; Basile : il commande, elle rit | cuit au bord du feu → nourrit tout le village → apprend le pain à Nine | le pain de Nine, plus petit, dans la corbeille |
+| 15 | **Tomaz**, charpentier | tape le bois pour l’écouter | Thaïs : son bois, son fer ; Nine : elle lit ses marques | parle à ses poutres → travaille avec Thaïs → explique enfin ses marques | une marque sous chaque toit ; leur banc sur la place |
+| 36 | **Thaïs**, forgeronne | donne un prénom à ses marteaux | Tomaz : ils travaillent sans un mot ; Maïa : elles battent la mesure ensemble | parle fort, travaille seule → forge pour les autres → ses coups de marteau suivent la musique | le marteau suit la musique |
+| 57 | **Odile**, messagère | une pomme dans chaque poche | Basile : il lui garde une chambre ; Gil : ils attendent bien ensemble | repart chaque matin → laisse des choses derrière elle → pose son sac pour de bon | des fleurs inconnues au potager ; son bâton contre le mur ; son sac pendu à un clou |
+| 85 | **Solène**, guérisseuse | sent tout avant d’y toucher | Marthe : la moitié d’un pied de menthe ; Isaure : elles se taisent bien ensemble | fait boire tout le monde → connaît le goût de chacun → laisse Nine soigner les branches | des herbes qui sèchent ; une branche avec un fil rouge |
+| 113 | **Cyprien**, marchand | marchande même quand c’est offert | Lison : il paie toujours le double ; Nine : elle vend mieux que lui | vend des choses inutiles → perd ses paris et reste → laisse son étal à Nine | l’enclume en collier de Thaïs ; un tas de cailloux sur l’étal |
+| 141 | **Sacha**, invente des jeux, pend les lanternes | tout de travers, exprès | Isaure : elle redresse ses lanternes ; Gil : une minute de silence | joue à tout, tout le temps → invente des jeux pour les autres → laisse Nine gagner | une lanterne penchée sur la place ; un jeu tracé sur la place |
+| 169 | **Basile**, aubergiste | ajoute une chaise, au cas où | Ruben : un bol chaud, chaque soir ; Odile : une chambre toujours prête | compte les chaises vides → connaît le plat préféré de chacun → n’a plus de chaise libre | une chaise de plus devant l’auberge |
+| 197 | **Ruben**, guetteur | voit très loin, trébuche de près | Nine : c’est sa fille ; Basile : un bol chaud contre une histoire | reste là-haut → descend quand on l’appelle → descend tout seul pour la soupe | un caillou sur le rebord de la tour ; sa place au coin du feu |
+| 225 | **Nine**, sept ans | donne un nom à ses cailloux | Ruben : c’est son père ; Tomaz : il grave sa taille | cache ses cailloux partout → aide à tout, surtout à goûter → a grandi, et sait écrire son nom | un caillou planté au potager ; une première marque sur le poteau ; « Nine » écrit un peu partout ; une deuxième marque, plus haute |
+| 253 | **Gil**, pêcheur | relâche presque tout | Joren : l’eau du puits contre l’eau du lac ; Isaure : une seule sortie en barque | pêche seul au ponton → emmène Nine écouter → emmène Isaure sur le lac | deux places dans la barque |
+| 281 | **Maïa**, musicienne | cherche une note dans chaque objet | Thaïs : le marteau donne la mesure ; Ruben : il siffle, elle répond | joue les airs des autres → joue avec chacun → a écrit l’air du village | l’air du village, certains soirs |
+| 309 | **Anselme**, écrit ce que le village oublierait | cherche ses lunettes, sur son front | Isaure : il lui lit un nom ; Nine : il lui apprend à écrire | pose des questions à tous → connaît les secrets, n’en dit aucun → lit l’histoire du village à voix haute | un livre sur la table de l’auberge |
+
+**Comment on les découvre.** Le premier moment de chacun montre une manie, les suivants un lien, le dernier ce qui a changé. Un moment tous les sept jours la première année, tous les huit ensuite. Celui
+d'Anselme, où il lit l'histoire du village, vient après tous les autres. Un moment n'exige jamais un bâtiment : qui ne bâtit pas les vit quand même.
+
+**Deux noms à vérifier avec la bible de l'histoire** : un gardien s'y appelle déjà Basile, et Solenne est proche de Solène.
+
+## E. La simulation
+
+Sept personnes, deux ans, jour après jour. « Grande nouveauté » : un habitant, un bâtiment, un niveau, un Effacé jamais vu, un moment de vie, une fête ou un changement.
+
+| Personne | Habitants à 7 j, 30 j, 1 an | Bâtiments à 7 j, 30 j, 1 an | Tout bâti | Sans rien de neuf, au plus long : an 1, an 2 | Sans grande nouveauté : an 1, an 2 | Attente entre deux étapes, au plus long |
+|---|---|---|---|---|---|---|
+| Occasionnel, 1 séance | 2, 5, 16 | 1, 4, 11 | semaine 104 | 7 et 8 jours | 7 et 13 jours | 21 jours |
+| Régulier, 3 séances | 4, 5, 16 | 3, 5, 11 | semaine 72 | 5 et 6 jours | 7 et 9 jours | 14 jours |
+| Très actif, 5 ou 6 séances | 4, 5, 16 | 3, 5, 11 | semaine 63 | 5 et 6 jours | 7 et 10 jours | 14 jours |
+| Irrégulier, 0 à 4 séances | 2, 5, 14 | 0, 3, 10 | semaine 100 | 7 et 9 jours | 9 et 12 jours | 30 jours |
+| Interruption de 8 semaines | 4, 5, 16 | 3, 5, 11 | semaine 81 | 6 et 6 jours | 7 et 9 jours | 14 jours |
+| Constructeur, 3 séances | 4, 5, 16 | 3, 5, 11 | semaine 65 | 5 et 5 jours | 7 et 9 jours | 14 jours |
+| Personnalisation, 3 séances | 4, 5, 16 | 3, 5, 8 | ne bâtit que le début | 5 et 6 jours | 7 et 9 jours | sans objet |
+
+Valeurs du milieu sur sept graines pour les quatre dernières colonnes ; les autres viennent de la graine de référence.
+
+- **Récompenses.** Une tous les 2 jours en moyenne à trois séances, tous les 4 ou 5 jours à une séance ; jamais plus de 3 et 7 jours. L'irrégulier peut attendre 16 jours : ses semaines vides ne paient pas.
+- **Équilibre.** Les réparations prennent 7 à 9 % des gains selon la personne, la première année, et 6 % chez qui bâtit peu.
+- **Ennui** (plus de dix jours sans grande nouveauté), sept graines : aucun la première année, sauf chez l'irrégulier pour deux graines ; la seconde, une à cinq fois chez l'occasionnel, une ou deux chez
+  l'irrégulier, presque jamais chez les autres. Il reste alors les petites surprises.
+- **La preuve que le contenu porte la deuxième année** : sans les moments, les fêtes ni les surprises, le régulier passe 233 jours sans grande nouveauté, le très actif 280.
+- **Passer chaque jour ne rapporte rien** : même nombre de pièces, à 2 % près, que passer seulement les jours de séance.
+
+Les essais échouent si l'une de ces exigences n'est plus tenue. Vérifié en cassant sept règles une par une.
+
+## Ce que la simulation ne prouve pas
+
+1. **Elle compte, elle ne ressent rien.** Une surprise jamais vue peut laisser froid ; une surprise revue peut plaire encore.
+2. Ses joueurs regardent tout et choisissent bien. Une vraie personne passe à côté de certaines choses.
+3. Elle suppose **tout dessiné**. Aujourd'hui, 9 habitants sur 16, 3 bâtiments sur 12 et une seule lumière existent.
 
 ## Ce qui reste faible
 
-1. **La deuxième année.** Après la semaine 70, il n'y a plus rien à bâtir et plus personne à accueillir. Sans surprises ni relations qui avancent, il ne reste que les styles. C'est le vrai travail
-   des étapes C et D.
-2. **Qui ne dépense que pour s'habiller** a tout ce qu'on peut acheter sans marché au bout d'un an environ, puis plus rien. Avec un marché au niveau 2, la seconde année tient mieux (jusqu'à 70 jours sans rien de neuf).
-3. **Seize personnes ne sont pas dessinées**, ni les niveaux 2 et 3. Le chantier par étapes, lui, semble gratuit : le prototype pose déjà les pierres une à une.
-4. Ces chiffres comptent des nouveautés. Ils ne mesurent pas le plaisir.
+1. **L'occasionnel démarre lentement** : deux habitants et un bâtiment la première semaine, puisqu'il ne bouge qu'une fois. Marthe arrive la deuxième.
+2. **L'irrégulier peut attendre 37 jours entre deux étapes** quand plusieurs semaines vides se suivent. Il garde deux choix et des moments de vie, mais le chantier s'arrête.
+3. **Qui passe tous les jours a vu presque toutes les surprises en deux ans.** Il faudra en écrire d'autres pour la troisième année.
+4. **Une réparation coûte environ deux fois plus cher qu'avant.** La part des gains est la même, mais la note se remarque davantage.

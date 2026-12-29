@@ -14,9 +14,9 @@ const copie = (x) => JSON.parse(JSON.stringify(x));
 const refus = (code, plusDe = {}) => Object.assign(new Error(code), { code, ...plusDe });
 
 /** Une partie neuve. pieces : le solde de crédits du compte, repris tel quel. ouvert : le jour de la bascule, ou de l'inscription. */
-export function nouvelle({ ouvert, graine = 1, pieces = BIENVENUE, premier = PREMIER, permis = TOUS, mondes = [] }) {
+export function nouvelle({ ouvert, graine = 1, pieces = BIENVENUE, premier = PREMIER, permis = TOUS, mondes = [], tarif }) {
   return {
-    v: VERSION, graine, ouvert, pieces, premier,
+    v: VERSION, graine, ouvert, pieces, premier, ...(tarif && { tarif: [...tarif] }), // tarif : une autre table de réparations que celle de regles.mjs
     isaure: null, // le jour où Isaure a donné ses quatre Élan : au compte, pas à la région ni à l'appareil
     livre: {}, // { lundi: pièces payées }, tenu par la même fonction que le livre d'Élan
     acquis: {}, // { lundi: pièces déjà dépensées d'une séance retirée } : on ne les redemande jamais
@@ -109,7 +109,7 @@ export function avancer(etat, seances, jour, pas = []) {
 }
 
 /** Les choses à réparer, de la moins chère à la plus chère. */
-const parPrix = (s) => [...s.degats.choses].sort((a, b) => prixReparation(a, s.batiments) - prixReparation(b, s.batiments));
+const parPrix = (s) => [...s.degats.choses].sort((a, b) => prixReparation(a, s.batiments, s.tarif) - prixReparation(b, s.batiments, s.tarif));
 const attente = (s, choses) => Math.max(...choses.map((id) => ENTRAIDE[s.batiments[id] || 0]));
 /** Enlève des choses réparées, payées ou non : le village rouvre, et les habitants passent à la suivante. Modifie l'état donné. */
 function retirer(s, ids) {
@@ -119,13 +119,13 @@ function retirer(s, ids) {
 /** Le village complet : tous les niveaux, et rien qui ne tienne que par les habitants. Une attaque ensuite n'y change rien : l'écran garde la date. */
 export const complet = (s) => travaux(s.batiments) >= TRAVAUX_TOTAL && !Object.keys(s.rafistoles).length;
 /** Tout ce que coûterait la réparation d'aujourd'hui. */
-export const note = (s) => (s.degats ? s.degats.choses.reduce((t, id) => t + prixReparation(id, s.batiments), 0) : 0);
+export const note = (s) => (s.degats ? s.degats.choses.reduce((t, id) => t + prixReparation(id, s.batiments, s.tarif), 0) : 0);
 
 /** L'Effacé annoncé, ou null. */
 export const approche = (etat) => (etat.attaque.arrive ? quiVient(etat.graine, etat.attaque.faites + 1) : null);
 
 /** Le prix du prochain niveau, avec la réparation que les habitants ont laissée à finir. */
-export const prixTravail = (s, id) => prochain(s.batiments, id).prix + prixPlusTard(id, s.batiments, s.rafistoles[id] || 0) + (s.degats?.choses.includes(id) ? prixReparation(id, s.batiments) : 0);
+export const prixTravail = (s, id) => prochain(s.batiments, id).prix + prixPlusTard(id, s.batiments, s.rafistoles[id] || 0, s.tarif) + (s.degats?.choses.includes(id) ? prixReparation(id, s.batiments, s.tarif) : 0);
 
 /** Pourquoi un bâtiment ne peut pas monter aujourd'hui : un code, ou null. L'écran le dit avant l'appui. */
 export function empeche(s, id, jour) {
@@ -206,7 +206,7 @@ export function agir(etat, action, { jour, habitants = 0, rallumes = [] }) {
       if (action.id && !s.degats.choses.includes(action.id)) throw refus("RIEN_A_REPARER");
       const choses = action.id ? [action.id] : parPrix(s), aide = action.planches ? PLANCHES : 0;
       let total = 0, faits = 0;
-      while (choses.length && total + prixReparation(choses[0], s.batiments) <= s.pieces + aide) { const id = choses.shift(); total += prixReparation(id, s.batiments); retirer(s, [id]); faits++; }
+      while (choses.length && total + prixReparation(choses[0], s.batiments, s.tarif) <= s.pieces + aide) { const id = choses.shift(); total += prixReparation(id, s.batiments, s.tarif); retirer(s, [id]); faits++; }
       if (!faits) throw refus("PIECES");
       if (action.planches) s.caravane.planches = 0;
       const prix = Math.max(0, total - aide);
@@ -217,7 +217,7 @@ export function agir(etat, action, { jour, habitants = 0, rallumes = [] }) {
     case "finir": {
       // Réparer pour de bon ce que les habitants ont fait tenir.
       if (!s.rafistoles[action.id]) throw refus("RIEN_A_REPARER");
-      const prix = prixPlusTard(action.id, s.batiments, s.rafistoles[action.id]);
+      const prix = prixPlusTard(action.id, s.batiments, s.rafistoles[action.id], s.tarif);
       if (s.pieces < prix) throw refus("PIECES");
       s.pieces -= prix;
       delete s.rafistoles[action.id];

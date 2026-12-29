@@ -11,12 +11,12 @@ const fr = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, " "), date = (j) => `${j
 const pieces = (n) => `${fr(n)} pièce${n > 1 ? "s" : ""}`, semaines = (n) => `${n} semaine${n > 1 ? "s" : ""} où tu bouges`, grand = (t) => t[0].toUpperCase() + t.slice(1);
 
 /** Ce que coûtera plus tard ce que les habitants répareraient aujourd'hui. */
-export const plusTard = (s) => (s.degats?.choses || []).filter((id) => id !== CLOTURE && (s.rafistoles[id] || 0) < PLUS_TARD_MAX).reduce((t, id) => t + prixPlusTard(id, s.batiments), 0);
+export const plusTard = (s) => (s.degats?.choses || []).filter((id) => id !== CLOTURE && (s.rafistoles[id] || 0) < PLUS_TARD_MAX).reduce((t, id) => t + prixPlusTard(id, s.batiments, 1, s.tarif), 0);
 
 /* ---------------------------------------------------------------- réparer */
 /* Les trois choix se montrent ensemble dès que le village est abîmé, avant tout appui : le délai et le prix à venir ne surprennent jamais. */
 export const reparerTout = (s) => `Tout réparer : ${pieces(Math.max(0, note(s) - (s.caravane.planches ? PLANCHES : 0)))}${s.caravane.planches ? ", planches comprises" : ""}${s.degats.ferme ? ", et le village rouvre tout de suite" : ""}.`;
-export const reparerUne = (s, id) => `Réparer ${NOMS[id]} seulement : ${pieces(prixReparation(id, s.batiments))}${s.degats.ferme ? ", et le village rouvre tout de suite" : ""}${s.degats.choses.length > 1 ? " ; les habitants s'occupent du reste" : ""}.`;
+export const reparerUne = (s, id) => `Réparer ${NOMS[id]} seulement : ${pieces(prixReparation(id, s.batiments, s.tarif))}${s.degats.ferme ? ", et le village rouvre tout de suite" : ""}${s.degats.choses.length > 1 ? " ; les habitants s'occupent du reste" : ""}.`;
 export function laisserFaire(s) {
   const n = plusTard(s), debut = s.degats.ferme ? `rien à payer aujourd'hui, mais le village reste fermé ${semaines(s.degats.reste)}` : "rien à payer aujourd'hui, le village reste ouvert";
   return `Laisser faire les habitants : ${debut}${n ? `, et ${s.degats.choses.length > 1 ? "les" : "le"} remettre à neuf coûtera ensuite ${pieces(n)} au lieu de ${fr(note(s))}, quand tu voudras` : ""}.`;
@@ -43,7 +43,7 @@ export const signerPacte = () => `Signer le pacte : un niveau de rempart en moin
 export function malus(s) {
   const m = s.malus, fin = m && date(m.fin);
   if (!m) return null;
-  if (m.quoi === "arret") return `${grand(NOMS[m.id])} perd l'avantage de son dernier niveau jusqu'au ${fin}, sauf si tu finis ses réparations pour ${pieces(prixPlusTard(m.id, s.batiments, s.rafistoles[m.id]))}.`;
+  if (m.quoi === "arret") return `${grand(NOMS[m.id])} perd l'avantage de son dernier niveau jusqu'au ${fin}, sauf si tu finis ses réparations pour ${pieces(prixPlusTard(m.id, s.batiments, s.rafistoles[m.id], s.tarif))}.`;
   if (m.quoi === "brume") return `La brume tient jusqu'au ${fin} : chaque chemin coûte un Élan de plus, sauf si tu rallumes la balise pour ${MALUS.brume.balise} Élan.`;
   if (m.quoi === "rancune") return `Cet Effacé t'en veut jusqu'au ${fin} : s'il revient, il frappera plus fort une fois, sauf si tu rallumes son lieu.`;
   return `Le pacte tient jusqu'au ${fin} : un niveau de rempart en moins, puis une page rare ; tu peux le rompre, sans la page.`;
