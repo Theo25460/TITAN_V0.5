@@ -439,6 +439,24 @@ pas de réparer en ligne.
      (§ 4.1 et § 5 : d'où viennent les crédits, semaine tenue à 50), `titan-plus` (« pas de crédits en plus » : TITAN+ reçoit sans pub les pièces que les
      autres reçoivent après une pub), la confidentialité et la page de suppression (une ligne par jour pris), l'aide de l'application, en trois langues.
      Les écrans connectés changent seuls : ils lisent le drapeau et les montants du serveur.
+- **La pub au choix sur Android** : `ads.android.rewarded`, douze pièces, une fois par jour, comme sur iPhone. Après le lundi des pièces, dans cet ordre. Aucun
+  identifiant ne s'écrit dans le dépôt. Les noms des boutons d'AdMob peuvent varier un peu.
+  1. créer le bloc : sur `apps.admob.com`, « Applications », TITAN (Android), « Blocs d'annonces », « Ajouter un bloc d'annonces », « Avec récompense » (pas
+     « Interstitiel avec récompense »). Nom `TITAN_Android_Rewarded`, montant 12, élément `pieces`, le reste sans y toucher. Copier l'identifiant qui
+     contient une barre « / » ;
+  2. dans GitHub, la variable `TITAN_ANDROID_AD_REWARDED` ; dans Netlify, pour les fonctions seulement, `ADMOB_ANDROID_REWARDED_UNIT` et
+     `ADMOB_SSV_ENABLED` à `true` (**ACCORD**) ;
+  3. dans AdMob, ouvrir le bloc, « Paramètres avancés », « Validation côté serveur », coller `https://titan-app.fr/functions/admob-ssv`, puis valider. Avant
+     le point 2, cette validation échoue : c'est normal ;
+  4. essayer une version `ads=test` sur un vrai téléphone Android. Ne jamais toucher une vraie pub de TITAN : Google peut fermer le compte ;
+  5. ouvrir le drapeau (**ACCORD**). Le fermer retire la carte et n'efface rien.
+
+  À régler avant de l'ouvrir :
+  - l'âge pour consentir seul est 16 ans en Allemagne, et TITAN demande 15 ans partout, site et iPhone compris : à faire vérifier par un juriste ;
+  - les bannières Android, fermées, peuvent demander des pubs personnalisées dès 15 ans : à revoir avant d'ouvrir `ads.android` ;
+  - les règles de Google pour les moins de 18 ans, à lire dans ses pages d'aide : elles n'ont pas pu être ouvertes pendant ce travail ;
+  - une annonce d'essai vue en entier sur un téléphone Android, avec les douze pièces reçues une seule fois ;
+  - les textes : confidentialité, « Sécurité des données » et « Annonces » de Google Play (`docs/ADMOB_V2_RECETTE.md`, § 6 bis).
 - **Mon carnet** (F21) : `screens.carnet` s'ouvre dans cet ordre. Tant que la clé n'existe pas, tout marche : le carnet s'enregistre, et l'écran dit
   clairement qu'il n'est pas scellé.
   1. appliquer `v2-39` (**ACCORD**). Rien ne se voit. À faire **avant la clé** : un carnet scellé avant ce paquet ne dit pas de quel compte il
