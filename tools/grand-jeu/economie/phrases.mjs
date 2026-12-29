@@ -39,14 +39,14 @@ export function rempart(s, id = null) {
   return `${quoi} : même la bonne défense laissera passer un dégât${suite}.`;
 }
 /* ---------------------------------------------------------------- les malus */
-export const signerPacte = () => `Signer le pacte : un niveau de rempart en moins pendant ${MALUS.pacte.jours / 7} semaines. En échange, une page rare si tu reçois un Effacé.`;
+export const signerPacte = () => `Signer le pacte : un niveau de rempart en moins pendant ${MALUS.pacte.jours / 7} semaines, contre une page rare si tu reçois au moins un Effacé.`;
 export function malus(s) {
   const m = s.malus, fin = m && date(m.fin);
   if (!m) return null;
-  if (m.quoi === "arret") return `${grand(NOMS[m.id])} perd l'avantage de son dernier niveau jusqu'au ${fin}. Finir ses réparations le rend tout de suite : ${pieces(prixPlusTard(m.id, s.batiments, s.rafistoles[m.id], s.tarif))}.`;
-  if (m.quoi === "brume") return `La brume tient jusqu'au ${fin}. Chaque chemin coûte plus cher. Rallumer la balise la chasse.`;
-  if (m.quoi === "rancune") return `Cet Effacé t'en veut jusqu'au ${fin} : il frappera plus fort, une fois. Rallumer son lieu le calme.`;
-  return `Le pacte tient jusqu'au ${fin} : un niveau de rempart en moins, puis une page rare. Tu peux le rompre, sans la page.`;
+  if (m.quoi === "arret") return `${grand(NOMS[m.id])} perd l'avantage de son dernier niveau jusqu'au ${fin}, sauf si tu finis ses réparations pour ${pieces(prixPlusTard(m.id, s.batiments, s.rafistoles[m.id], s.tarif))}.`;
+  if (m.quoi === "brume") return `La brume tient jusqu'au ${fin} : chaque chemin coûte un Élan de plus, sauf si tu rallumes la balise pour ${MALUS.brume.balise} Élan.`;
+  if (m.quoi === "rancune") return `Cet Effacé t'en veut jusqu'au ${fin} : s'il revient, il frappera plus fort une fois, sauf si tu rallumes son lieu.`;
+  return `Le pacte tient jusqu'au ${fin} : un niveau de rempart en moins, puis une page rare ; tu peux le rompre, sans la page.`;
 }
 /* ---------------------------------------------------------------- la caravane */
 export const CARAVANE = Object.freeze({

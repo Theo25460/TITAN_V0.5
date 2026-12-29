@@ -1113,10 +1113,6 @@ const plusTard = (s) => (s.degats?.sansSuite ? [] : s.degats?.choses || []).filt
 /* Les trois choix se montrent ensemble dès que le village est abîmé, avant tout appui : le délai et le prix à venir ne surprennent jamais. */
 const reparerTout = (s) => `Tout réparer : ${pieces(Math.max(0, note(s) - (s.caravane.planches ? PLANCHES : 0)))}${s.caravane.planches ? ", planches comprises" : ""}${s.degats.ferme ? ", et le village rouvre tout de suite" : ""}.`;
 const reparerUne = (s, id) => `Réparer ${NOMS[id]} seulement : ${pieces(prixReparation(id, s.batiments, s.tarif))}${s.degats.ferme ? ", et le village rouvre tout de suite" : ""}${s.degats.choses.length > 1 ? " ; les habitants s'occupent du reste" : ""}.`;
-function laisserFaire(s) {
-  const n = plusTard(s), debut = s.degats.ferme ? `rien à payer aujourd'hui, mais le village reste fermé ${semaines(s.degats.reste)}` : "rien à payer aujourd'hui, le village reste ouvert";
-  return `Laisser faire les habitants : ${debut}${n ? `, et ${s.degats.choses.length > 1 ? "les" : "le"} remettre à neuf coûtera ensuite ${pieces(n)} au lieu de ${fr(note(s))}, quand tu voudras` : ""}.`;
-}
 /* ---------------------------------------------------------------- bâtir */
 function batir(s, id) {
   const p = prochain(s.batiments, id), total = prixTravail(s, id), enPlus = total - p.prix;
@@ -1135,15 +1131,6 @@ function rempart(s, id = null) {
   return `${quoi} : même la bonne défense laissera passer un dégât${suite}.`;
 }
 /* ---------------------------------------------------------------- les malus */
-const signerPacte = () => `Signer le pacte : un niveau de rempart en moins pendant ${MALUS.pacte.jours / 7} semaines. En échange, une page rare si tu reçois un Effacé.`;
-function malus(s) {
-  const m = s.malus, fin = m && date(m.fin);
-  if (!m) return null;
-  if (m.quoi === "arret") return `${grand(NOMS[m.id])} perd l'avantage de son dernier niveau jusqu'au ${fin}. Finir ses réparations le rend tout de suite : ${pieces(prixPlusTard(m.id, s.batiments, s.rafistoles[m.id], s.tarif))}.`;
-  if (m.quoi === "brume") return `La brume tient jusqu'au ${fin}. Chaque chemin coûte plus cher. Rallumer la balise la chasse.`;
-  if (m.quoi === "rancune") return `Cet Effacé t'en veut jusqu'au ${fin} : il frappera plus fort, une fois. Rallumer son lieu le calme.`;
-  return `Le pacte tient jusqu'au ${fin} : un niveau de rempart en moins, puis une page rare. Tu peux le rompre, sans la page.`;
-}
 /* ---------------------------------------------------------------- la caravane */
 const CARAVANE = Object.freeze({
   planches: `Des planches : ${PLANCHES} pièces de moins sur ta prochaine réparation.`,
@@ -1152,7 +1139,7 @@ const CARAVANE = Object.freeze({
   trouvaille: "Une trouvaille de cette route, à garder dans ton carnet.",
   recit: "Un récit de la route.",
 });
-return { NOMS, plusTard, reparerTout, reparerUne, laisserFaire, batir, rempartFaible, rempart, signerPacte, malus, CARAVANE };
+return { NOMS, plusTard, reparerTout, reparerUne, batir, rempartFaible, rempart, CARAVANE };
   })();
   M["progression/phrases.mjs"] = (() => {
 /* Les phrases des étapes, avec les vrais nombres. Les autres (réparer, malus, caravane) restent dans ../economie/phrases.mjs. */
@@ -1181,7 +1168,34 @@ function attend(s, id, jour) {
 }
 return { NOMS, enMain, etape, attend };
   })();
-  const api = Object.assign({ M }, M["economie/partie.mjs"], M["economie/phrases.mjs"], M["economie/regles.mjs"], M["progression/phrases.mjs"], M["progression/regles.mjs"], M["progression/partie.mjs"], M["partage/partie.mjs"]);
+  M["partage/phrases.mjs"] = (() => {
+/* Les trois choix que l'application dit en phrases de douze mots au plus (tests/ecriture.test.mjs), avec les nombres des règles.
+   ../economie/phrases.mjs les dit en une seule longue phrase : le site et l'application ne la reçoivent pas (AILLEURS dans tools/build-village.mjs). */
+const { prixPlusTard } = M["economie/regles.mjs"];
+const { MALUS } = M["economie/malus.mjs"];
+const { NOMS, plusTard } = M["economie/phrases.mjs"];
+const { note } = M["economie/partie.mjs"];
+
+const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+const fr = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, " "), pieces = (n) => `${fr(n)} pièce${n > 1 ? "s" : ""}`, grand = (t) => t[0].toUpperCase() + t.slice(1);
+const date = (j) => `${j.endsWith("-01") ? "1er" : Number(j.slice(8))} ${MOIS[Number(j.slice(5, 7)) - 1]}`;
+
+function laisserFaire(s) {
+  const n = plusTard(s), r = s.degats.reste, ferme = s.degats.ferme ? `Le village reste fermé ${r} semaine${r > 1 ? "s" : ""} où tu bouges.` : "Le village reste ouvert.";
+  return `Laisser faire les habitants : rien à payer aujourd'hui. ${ferme}${n ? ` Remettre à neuf coûtera ensuite ${pieces(n)}, au lieu de ${fr(note(s))}.` : ""}`;
+}
+const signerPacte = () => `Signer le pacte : un niveau de rempart en moins pendant ${MALUS.pacte.jours / 7} semaines. En échange, une page rare si tu reçois un Effacé.`;
+function malus(s) {
+  const m = s.malus, fin = m && date(m.fin);
+  if (!m) return null;
+  if (m.quoi === "arret") return `${grand(NOMS[m.id])} perd l'avantage de son dernier niveau jusqu'au ${fin}. Finir ses réparations le rend tout de suite, pour ${pieces(prixPlusTard(m.id, s.batiments, s.rafistoles[m.id], s.tarif))}.`;
+  if (m.quoi === "brume") return `La brume tient jusqu'au ${fin}. Chaque chemin coûte plus cher. Rallumer la balise la chasse.`;
+  if (m.quoi === "rancune") return `Cet Effacé t'en veut jusqu'au ${fin}. S'il revient, il frappera plus fort, une fois. Rallumer son lieu le calme.`;
+  return `Le pacte tient jusqu'au ${fin}. Un niveau de rempart en moins, puis une page rare. Tu peux le rompre, sans la page.`;
+}
+return { laisserFaire, signerPacte, malus };
+  })();
+  const api = Object.assign({ M }, M["partage/phrases.mjs"], M["economie/partie.mjs"], M["economie/phrases.mjs"], M["economie/regles.mjs"], M["progression/phrases.mjs"], M["progression/regles.mjs"], M["progression/partie.mjs"], M["partage/partie.mjs"]);
   root.TitanVillageMoteur = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

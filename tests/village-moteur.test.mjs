@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
-import { MIGRATION, MODULES, avecRegles, tout } from "../tools/build-village.mjs";
+import { AILLEURS, MIGRATION, MODULES, avecRegles, tout } from "../tools/build-village.mjs";
 const require = createRequire(import.meta.url), lire = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
 globalThis.TitanAtlas = require("../js/core/atlas-moteur.js");
 const V = require("../js/core/village-moteur.js"), W = require("../js/core/village-vie.js"), P = require("../js/core/village-phrases.js");
@@ -35,8 +35,10 @@ test("rien n'est perdu en route : chaque export des sources est dans le module, 
   assert.ok(Object.keys(M).length >= 18);
   for (const [chemin, exports] of Object.entries(M)) {
     const source = await import(`../tools/grand-jeu/${chemin}`);
-    assert.deepEqual(Object.keys(exports).sort(), Object.keys(source).sort(), chemin);
-    for (const [nom, v] of Object.entries(source)) if (nom !== "Atlas") assert.equal(plat(exports[nom]), plat(v), `${chemin} : ${nom}`);
+    const ailleurs = AILLEURS[chemin] || [];
+    assert.deepEqual(Object.keys(exports).sort(), Object.keys(source).filter((nom) => !ailleurs.includes(nom)).sort(), chemin);
+    for (const nom of ailleurs) assert.ok(nom in source && nom in M["partage/phrases.mjs"], `${chemin} : ${nom} est redit dans partage/phrases.mjs`);
+    for (const [nom, v] of Object.entries(source)) if (!ailleurs.includes(nom) && nom !== "Atlas") assert.equal(plat(exports[nom]), plat(v), `${chemin} : ${nom}`);
   }
   assert.ok(MODULES.every((m) => !/\b(document|window\.|fetch|localStorage|Date\.now|Math\.random)\b/.test(lire(m.fichier).replace(/typeof window[^\n]*/g, ""))), "ni page, ni réseau, ni horloge, ni hasard");
 });
@@ -98,4 +100,22 @@ test("ce qu'on raconte au retour : une arrivée, des pièces, un Effacé annonc�
   const a = neuf({ paye: "2027-01-04" }), b = V.avancer(a, [{ jour: "2027-01-04", minutes: 30, cree: "2027-01-04" }], "2027-01-04").etat;
   assert.deepEqual(V.nouvelles(a, b), { arrivees: ["isaure", "joren"], gain: 160, annonce: null, quete: false, reparees: [] });
   assert.deepEqual(V.nouvelles(b, b), { arrivees: [], gain: 0, annonce: null, quete: false, reparees: [] });
+});
+
+test("les phrases courtes disent les mêmes nombres que les longues", async () => {
+  const longues = await import("../tools/grand-jeu/economie/phrases.mjs"), courtes = V.M["partage/phrases.mjs"];
+  const nombres = (t) => (t.match(/\d+(?: \d{3})*|1er/g) || []).sort();
+  const batiments = { tour: 3, forge: 2, marche: 1, remparts: 2 };
+  for (const casses of [["tour"], ["marche", "tour", "forge"]]) for (const ferme of [true, false]) {
+    const s = { ...neuf(), batiments, degats: { choses: casses, reste: 3, ferme } };
+    assert.deepEqual(nombres(courtes.laisserFaire(s)), nombres(longues.laisserFaire(s)));
+  }
+  for (const quoi of ["arret", "brume", "rancune", "pacte"]) {
+    const s = { ...neuf(), batiments, rafistoles: { tour: 1 }, malus: { quoi, id: "tour", fin: "2027-02-01" } }, dit = courtes.malus(s);
+    // La brume et sa balise se paient en Élan, un mot que seul l'Atlas affiche : la phrase courte dit la date.
+    assert.deepEqual(nombres(dit), quoi === "brume" ? ["1"] : nombres(longues.malus(s)), dit);
+    assert.doesNotMatch(dit, /undefined|NaN|null/);
+  }
+  assert.equal(courtes.malus(neuf()), null);
+  assert.deepEqual(nombres(courtes.signerPacte()), nombres(longues.signerPacte()));
 });

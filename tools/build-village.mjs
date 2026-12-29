@@ -11,10 +11,12 @@ const RACINE = fileURLToPath(new URL("..", import.meta.url)), JEU = join(RACINE,
 
 /** Un module : ses entrées (nom public → source), et le nom global des modules déjà chargés dont il se sert. */
 export const MODULES = [
-  { fichier: "js/core/village-moteur.js", nom: "TitanVillageMoteur", quoi: "les règles et le calcul d'une partie", entrees: ["partage/partie.mjs", "progression/partie.mjs", "progression/regles.mjs", "progression/phrases.mjs", "economie/regles.mjs", "economie/phrases.mjs", "economie/partie.mjs"] },
+  { fichier: "js/core/village-moteur.js", nom: "TitanVillageMoteur", quoi: "les règles et le calcul d'une partie", entrees: ["partage/partie.mjs", "progression/partie.mjs", "progression/regles.mjs", "progression/phrases.mjs", "economie/regles.mjs", "economie/phrases.mjs", "economie/partie.mjs", "partage/phrases.mjs"] },
   { fichier: "js/core/village-vie.js", nom: "TitanVillageVie", quoi: "les habitants, les surprises, les fêtes et les saisons", avec: "TitanVillageMoteur", entrees: ["progression/visite.mjs", "progression/habitants.mjs", "progression/surprises.mjs"] },
   { fichier: "js/core/village-phrases.js", nom: "TitanVillagePhrases", quoi: "ce que disent les habitants quand on les touche", entrees: ["phrases/choisir.mjs", "phrases/depuis-titan.mjs"] },
 ];
+/** Ce que la source dit en une phrase trop longue pour l'application : partage/phrases.mjs le dit en phrases courtes. */
+export const AILLEURS = { "economie/phrases.mjs": ["laisserFaire", "signerPacte", "malus"] };
 export const MIGRATION = "supabase/migrations/20270105370100_village.sql";
 const DEBUT = "-- BEGIN GENERATED SEED (tools/build-village.mjs)\n", FIN = "-- END GENERATED SEED";
 const cle = (chemin) => relative(JEU, chemin).replace(/\\/g, "/");
@@ -59,7 +61,13 @@ export function produire(module, dejaLa = new Set()) {
     if (faits.has(la) || dejaLa.has(la)) return;
     if (enCours.has(la)) throw new Error(`${la} : import en rond`);
     enCours.add(la);
-    const chemin = join(JEU, la), texte = readFileSync(chemin, "utf8"), avant = [];
+    const chemin = join(JEU, la), avant = [];
+    let texte = readFileSync(chemin, "utf8");
+    for (const nom of AILLEURS[la] || []) {
+      const reste = texte.replace(new RegExp(`^export (?:const ${nom} = .*|function ${nom}\\([\\s\\S]*?\\n\\})\\n`, "m"), "");
+      if (reste === texte || new RegExp(`\\b${nom}\\(`).test(reste)) throw new Error(`${la} : ${nom} ne se retire pas`);
+      texte = reste;
+    }
     const corps = traduire(texte, chemin, (x) => avant.push(x));
     for (const x of avant) lire(x);
     faits.set(la, corps);
