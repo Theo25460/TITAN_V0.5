@@ -8,7 +8,7 @@ for (const k of niveau ? [+niveau] : [1, 2, 3]) {
   await p.evaluate(() => {
     window.passe = (s) => { for (let k = 0; k < s * 30; k++) J.m.avance(1 / 30); }; J.p.etat = "libre"; J.i.r.classList.remove("ouvre"); const T = () => J.p.vague.toits;
     // une vague passée dès le début, qui touche ces bâtiments-là, puis sept secondes pour que tout retombe
-    window.vague = async (L) => { const v = J.p.vague; await v.preter(38); v.commencer(); v.prevu = v.prevu0 = { ...v.prevu, choses: L }; T().preparer(L); passe(2); J.p.passerVague(); passe(7); J.i.fermer(); };
+    window.vague = async (L) => { const v = J.p.vague; await v.preter(38); v.commencer(); await T().charger(L); v.prevu = { ...v.prevu, coups: L.map((chose, i) => ({ tour: 1, ombre: i + 1, chose })), choses: L }; passe(1); v.lancer(); passe(1); J.p.passerVague(); passe(7); J.i.fermer(); };
     // les morceaux du toit : combien par terre, à leur place ; combien en tas
     window.etat = (n) => { const s = J.l.sites[n], r = T().reps[n], ici = (M, L) => L.some((q) => Math.hypot(M[12] - q.elements[12], M[13] - q.elements[13], M[14] - q.elements[14]) < 0.12), O = r.r.A.charge.map((i) => r.r.c.ou[i].elements), D = r.r.A.charge.map((i) => r.r.c.vus[i]); return { abime: !!s.abime, bord: !!s.bord, prix: J.p.vague.prix(n), neuf: s.neuf, terre: O.filter((M, k) => D[k] && ici(M, r.sol)).length, tas: O.filter((M, k) => D[k] && ici(M, r.tas)).length, morceaux: O.length, pris: r.pris.filter(Boolean).length }; };
     window.repare = (n) => { J.p.pieces = 5000; J.p.reparer(n); let k = 0; while (J.p.vague.toits.enCours && k++ < 200) passe(1); return k; };

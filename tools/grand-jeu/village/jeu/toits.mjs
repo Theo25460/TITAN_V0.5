@@ -24,6 +24,8 @@ export class Toits {
   vue(n) { const { x, z, zoom } = this.reps[n].plan.vue; return [x, z, zoom]; }
   // large : plusieurs toits à la fois, la vue ne va pas sur celui-ci
   reparer(n, fin, large) { this.reps[n].commencer(this.jeu.l.sites[n].bord, fin, large); }
+  // « Passer » pendant une réparation : ceux qui sont commencés et ceux qui attendaient leur tour, noms
+  finir(noms) { for (const n of noms) { this.guerir(n, 0); this.reps[n].ranger(); } for (const r of Object.values(this.reps)) r.finir(); }
   // le toit est refait ; « bord » : par les habitants, avec ce qu'ils avaient, en attendant mieux
   guerir(n, bord) { const s = this.jeu.l.sites[n], t = this.trous[n]; s.abime = false; s.bord = !!bord; if (t.casse) { t.casse.guerir(bord); this.jeu.m.refaire(); } else { t.uRefait.value.set(1, bord); this.peindre(n, bord ? t.perce : t.sain); } if (bord) this.reps[n].attendreNeuf(); }
   // dresser : le mât de levage se met en place quand personne ne regarde

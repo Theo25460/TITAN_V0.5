@@ -22,9 +22,10 @@ export class Reparation extends Chantier {
   dresser(tout) { const h = this.plan.chevre; if (!this.r.couchee || (!tout && this.jeu.metiers.vu(h.x, h.z, 2.4))) return false; this.r.dresser(true); return true; }
   // une semaine plus tard : le trou est bouché, et de quoi le refaire à neuf attend en tas
   attendreNeuf() { const { c, A } = this.r; A.charge.forEach((i, k) => { this.liberer(k); c.mettre(i, this.tas[k]); }); this.enTas = 1; this.r.dresser(true); }
+  // large : plusieurs toits à la fois. Deux personnes suffisent alors par toit, pour que tous avancent ensemble
   commencer(bord, fin, large) {
-    const { h, vie, v } = this.jeu, [x, , z] = this.trou.ou; Object.assign(this, { bord, fin, t: 0, k: 0, mis: 0, etape: "batir", arrives: 0, prete: null, accroche: 0, posees: 0 }); this.dresser(true); this.total = this.r.A.charge.length; if (!large) v.cadrer(this.plan.vue, 1.4);
-    const L = h.tous.filter((p) => !p.absent && !vie.mainsPleines(p) && !vie.appels.has(p.nom) && p.nom !== "nine").sort((a, b) => Math.hypot(a.x - x, a.z - z) + (a.nom === "isaure" ? 40 : 0) - Math.hypot(b.x - x, b.z - z) - (b.nom === "isaure" ? 40 : 0)).slice(0, this.enTas ? 2 : 3); this.noms = L.map((p) => p.nom); const F = [(p) => this.f_hisse(p), ...(this.enTas ? [(p) => this.f_charges(p)] : []), () => this.f_ramasse([0, 2], 0), () => this.f_ramasse([1], 1)]; vie.appeler(this.noms, (q, i) => F[i](h.par[q])); for (const q of this.noms) vie.rapprocher(h.par[q], 7);
+    const { h, vie, v } = this.jeu, [x, , z] = this.trou.ou; Object.assign(this, { bord, fin, large, vite: 0, t: 0, k: 0, mis: 0, etape: "batir", arrives: 0, prete: null, accroche: 0, posees: 0 }); this.dresser(true); this.total = this.r.A.charge.length; if (!large) v.cadrer(this.plan.vue, 1.4);
+    const L = h.tous.filter((p) => !p.absent && !vie.mainsPleines(p) && !vie.appels.has(p.nom) && p.nom !== "nine").sort((a, b) => Math.hypot(a.x - x, a.z - z) + (a.nom === "isaure" ? 40 : 0) - Math.hypot(b.x - x, b.z - z) - (b.nom === "isaure" ? 40 : 0)).slice(0, this.enTas || large ? 2 : 3); this.noms = L.map((p) => p.nom); const F = [(p) => this.f_hisse(p), ...(this.enTas ? [(p) => this.f_charges(p)] : large ? [() => this.f_ramasse([0, 1, 2], 0)] : []), () => this.f_ramasse([0, 2], 0), () => this.f_ramasse([1], 1)]; vie.appeler(this.noms, (q, i) => F[i](h.par[q])); for (const q of this.noms) vie.rapprocher(h.par[q], 7);
   }
   // un morceau par terre, sous le crochet, chacun son tour
   f_ramasse(L, qui) {
@@ -39,14 +40,16 @@ export class Reparation extends Chantier {
   }
   avance(dt) {
     if (!["batir", "joie"].includes(this.etape)) return; this.t += dt; const { h, vie, sons, pou, v, metiers } = this.jeu, [x, y, z] = this.trou.vise;
-    if (this.etape === "batir") { const tout = this.mis >= this.total || this.t > 60, plafond = tout ? 1 : this.mis / this.total, a = this.k; this.k = Math.min(1, Math.max(this.k, Math.min(plafond, this.k + dt / 2.6))); this.jeu.vague.toits.refaire(this.n, this.k, this.bord); if (this.k > a && (this.nu = (this.nu || 0) - dt) < 0) { this.nu = 0.3; pou.souffler(x + (Math.random() - 0.5) * 1.5, y + Math.random() * 0.4, z + (Math.random() - 0.5) * 1.5, { n: 2, r: 0.3, t: 0.55, v: 0.5, ton: PAILLE }); }
+    if (this.etape === "batir") { const tout = this.vite || this.mis >= this.total || this.t > 60, plafond = tout ? 1 : this.mis / this.total, a = this.k; this.k = this.vite ? 1 : Math.min(1, Math.max(this.k, Math.min(plafond, this.k + dt / 2.6))); this.jeu.vague.toits.refaire(this.n, this.k, this.bord); if (this.k > a && (this.nu = (this.nu || 0) - dt) < 0) { this.nu = 0.3; pou.souffler(x + (Math.random() - 0.5) * 1.5, y + Math.random() * 0.4, z + (Math.random() - 0.5) * 1.5, { n: 2, r: 0.3, t: 0.55, v: 0.5, ton: PAILLE }); }
       if (this.k >= 1) { this.etape = "joie"; this.t = 0; sons.jouer("motif_laine", { g: 1.0 }); this.refait?.(); for (const n of this.noms) { const p = h.par[n]; vie.donner(p, [{ faire: "joie", cap: Math.atan2(v.x - p.x, -14), d: 3.4, dit: "joie", vitesse: 0.9 + Math.random() * 0.2 }]); } } }
-    else if (this.t > 3.0) { this.etape = "fini"; vie.liberer(this.noms); this.ranger(); this.fin?.(); }
+    else if (this.t > (this.vite ? 1.2 : this.large ? 2 : 3)) { this.etape = "fini"; vie.liberer(this.noms); this.ranger(); this.fin?.(); }
   }
+  // « Passer » : le toit est refait tout de suite
+  finir() { if (this.etape === "batir") this.vite = 1; }
   // la place d'un morceau ramassé est de nouveau libre
   liberer(k) { if (this.pris[k]) this.jeu.ch.bloquer(this.cases[k], -1); this.pris[k] = false; }
   // tout s'en va quand on ne regarde plus
-  ranger() { const { x, z } = this.plan.chevre; this.oublier(); this.jeu.metiers.perdus.push((this.rangement = { x, z, r: 2.6, f: () => { this.rangement = null; this.r.c.cacher(...this.r.A.charge); this.r.dresser(false); this.enTas = 0; } })); }
+  ranger() { const { x, z } = this.plan.chevre; this.oublier(); this.jeu.metiers.perdus.push((this.rangement = { x, z, r: 2.6, f: () => { this.rangement = null; this.r.c.cacher(...this.r.A.charge); this.cases.forEach((_, k) => this.liberer(k)); this.r.dresser(false); this.enTas = 0; } })); }
   // le toit s'abîme de nouveau avant qu'on ait rangé : ce qui vient de tomber ne doit pas disparaître
   oublier() { const L = this.jeu.metiers.perdus, i = L.indexOf(this.rangement); if (i >= 0) L.splice(i, 1); this.rangement = null; }
   fermer() { this.oublier(); this.r.dresser(false); this.cases.forEach((_, k) => this.liberer(k)); this.r.c.fermer(); }

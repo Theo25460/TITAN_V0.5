@@ -1,6 +1,6 @@
 // Les monstres d'une attaque : ils sortent du brouillard en courant, vont droit sur un bâtiment et le frappent. Battus, ils partent en fumée ; sinon ils passent au suivant, se retrouvent à la lisière, se retournent un instant, et la forêt les avale. Qui fait quoi vient du plan (attaque.mjs), à quoi ils ressemblent de monstres.mjs ; ici, seulement comment ils bougent.
 import { LISIERE, RIVE, SORTES } from "./attaque.mjs";
-const borne = (a) => Math.atan2(Math.sin(a), Math.cos(a)), loin = (a, b, c, d) => Math.hypot(a - c, b - d), FORET = 22.4, PRESENT = ["court", "attente", "fuit", "frappe", "recule", "pris"];
+const borne = (a) => Math.atan2(Math.sin(a), Math.cos(a)), loin = (a, b, c, d) => Math.hypot(a - c, b - d), FORET = 22.4, presse = ({ sorte, hate = 1 }) => { const s = SORTES[sorte]; return { ...s, vite: s.vite * hate, vif: s.vif * hate, cogne: s.cogne / hate }; }, PRESENT = ["court", "attente", "fuit", "frappe", "recule", "pris"];
 export class Horde {
   constructor(monstres, ch) { this.o = monstres; this.ch = ch; this.L = []; this.coins = {}; }
   // les cases d'où l'on peut marcher jusqu'à la place : pas un bout de rive fermé par les barques et les roseaux
@@ -26,7 +26,7 @@ export class Horde {
     // la lisière la plus proche du dernier bâtiment : ils s'y retrouvent, côte à côte, sur deux rangs
     const dz = plan.bord[1]; this.cote = Math.sign(plan.bord[0]); this.bord = []; for (let i = 0; i < 40 && this.bord.length < plan.fuient; i++) { const k = Math.ceil(i / 4) * (i % 4 < 2 ? 1 : -1), [x, z] = this.libre(this.cote * (LISIERE - (i % 2) * 2.4 - Math.abs(k) * 0.25), dz + k * 2.3 + (i % 2) * 1.1); if (!this.bord.some((b) => loin(b[0], b[1], x, z) < 1.7)) this.bord.push([x, z]); } const m = this.bord.slice(0, 12); this.milieu = m.length ? [0, 1].map((k) => m.reduce((a, b) => a + b[k], 0) / m.length) : [this.cote * 17.5, dz];
     const X = []; this.L = plan.M.map((m, i) => { const vers = this.nom({ m, j: 0 }), bx = sites[vers]?.trou[0] || 0, r = SORTES[m.sorte].large; let x = RIVE[0] + Math.max(-5, Math.min(5, bx * 0.35)) + ((i * 0.618) % 1 - 0.5) * 10, z = RIVE[1] + ((i * 0.377) % 1) * 2.4; [x, z] = this.libre(x, z); for (let k = 0; k < 16 && X.some((q) => loin(q[0], q[1], x, z) < (r + q[3]) * 0.9 && Math.abs(q[2] - m.part) < 0.6); k++) [x, z] = this.libre(RIVE[0] + ((k * 0.618 + m.k) % 1 - 0.5) * 13, RIVE[1] - 2 + ((k * 0.377 + m.k) % 1) * 4.6); X.push([x, z, m.part, r]);
-      return { m, i, j: 0, pv: m.grand ? 3 : 1, s: SORTES[m.sorte], haut: this.o.F[m.sorte].haut * SORTES[m.sorte].taille, etat: "attend", R: [], v: 0, tc: 0, q: { x, z, y: this.ch.sol(x, z), cap: Math.PI, taille: SORTES[m.sorte].taille * (m.grand ? 1 : 0.94 + m.k * 0.14), presence: 0 } }; });
+      return { m, i, j: 0, pv: m.grand ? 3 : 1, s: presse(m), haut: this.o.F[m.sorte].haut * SORTES[m.sorte].taille, etat: "attend", R: [], v: 0, tc: 0, q: { x, z, y: this.ch.sol(x, z), cap: Math.PI, taille: SORTES[m.sorte].taille * (m.grand ? 1 : 0.94 + m.k * 0.14), presence: 0 } }; });
   }
   nom(o) { const c = this.plan.casses[o.m.suite[o.j]]; return c ? c.n : o.j || this.plan.casses.length ? null : o.m.tente; }
   get vivants() { return this.L.filter((o) => o.etat !== "fini" && o.etat !== "battu"); }
@@ -75,9 +75,11 @@ export class Horde {
   jeter(o, dt) { const q = o.q, x = q.x + o.rx * dt, z = q.z + o.rz * dt; if (!this.ch.ferme(x, z)) { q.x = x; q.z = z; } o.rx *= Math.exp(-dt * 6); o.rz *= Math.exp(-dt * 6); }
   // un piège se déclenche quand les premiers y sont : ceux qu'il bat trébuchent et partent en fumée l'un après l'autre, les voisins reculent
   pieger(jeu) {
-    for (const [i, p] of this.plan.pieges.entries()) { if (p.fait) continue; const la = (o, r) => ["court", "recule"].includes(o.etat) && loin(o.q.x, o.q.z, ...p.ou) < r, V = this.L.filter((o) => o.m.piege === i); if (p.t0 === undefined) { if (this.L.some((o) => la(o, 1.7))) p.t0 = this.t; else continue; } if (this.t < p.t0 + 0.35 && !V.every((o) => la(o, 3.4))) continue;
-      p.fait = true; p.quand = this.t; const vers = (o, f) => { const a = Math.atan2(o.q.x - p.ou[0], o.q.z - p.ou[1]); o.rx = Math.sin(a) * f; o.rz = Math.cos(a) * f; }, pris = V.filter((o) => la(o, 6)); pris.forEach((o, k) => { o.etat = "pris"; o.tr = -k * 0.09; vers(o, 5); }); for (const o of V) if (!pris.includes(o)) o.m.meurt = this.t + 0.2;
-      for (const o of this.L) if (o.m.piege !== i && la(o, 5)) { o.place = null; o.etat = "recule"; o.tr = 0; vers(o, 7); this.o.jouer(o.q, "touche", { fondu: 0.05 }); } jeu.pieger(p.n, pris); }
+    // celui qui court vers un autre piège ne se laisse pas arrêter par celui-ci
+    const attendu = (o) => { const q = this.plan.pieges[o.m.piege ?? o.m.detour]; return q && !q.fait; };
+    for (const [i, p] of this.plan.pieges.entries()) { if (p.fait) continue; const la = (o, r) => ["court", "recule"].includes(o.etat) && loin(o.q.x, o.q.z, ...p.ou) < r, V = this.L.filter((o) => o.m.piege === i); if (p.t0 === undefined) { if (this.L.some((o) => la(o, 1.7))) p.t0 = this.t; else continue; } if (this.t < p.t0 + 0.9 && !V.every((o) => la(o, this.t < p.t0 + 0.35 ? 3.4 : 6))) continue; const R = (o) => loin(o.q.x, o.q.z, ...p.ou);
+      p.fait = true; p.quand = this.t; const vers = (o, f) => { const a = Math.atan2(o.q.x - p.ou[0], o.q.z - p.ou[1]); o.rx = Math.sin(a) * f; o.rz = Math.cos(a) * f; }, pris = V.filter((o) => la(o, 8)).sort((a, b) => R(a) - R(b)); pris.forEach((o, k) => { o.etat = "pris"; o.tr = -k * 0.09; vers(o, 5); }); for (const o of V) if (!pris.includes(o)) o.m.meurt = this.t + 0.2;
+      for (const o of this.L) if (o.m.piege !== i && la(o, 5) && !attendu(o)) { o.place = null; o.etat = "recule"; o.tr = 0; vers(o, 7); this.o.jouer(o.q, "touche", { fondu: 0.05 }); } jeu.pieger(p.n, pris); }
   }
   // la lumière le frappe : il recule d'un coup, puis part en fumée
   battre(o, jeu) { o.etat = "battu"; o.tb = 0; o.rx = -Math.sin(o.q.cap) * 5; o.rz = -Math.cos(o.q.cap) * 5; o.place = null; this.o.jouer(o.q, "touche", { fondu: 0.04, vitesse: 1.4 }); jeu.tirer(o, true); }

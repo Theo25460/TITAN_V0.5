@@ -51,9 +51,9 @@ export function ecart(p, a, b, c) {
 // pendant une vague, un écran large montre trop de choses à la fois : les outils posés à plus de 14 m, perdus dans le brouillard, ne sont plus dessinés
 const LARGE = 14;
 export class Choses {
-  // centre et rayon : hors de l'image, rien n'est dessiné
+  // centre et rayon : hors de l'image, rien n'est dessiné. Vu de haut, l'ombre d'une poignée d'outils (moins de 300 triangles) ne se voit pas : on ne la dessine pas
   constructor(m, im, moule, { x = 0, z = 0, r = 0, loin = 60 } = {}) {
-    const n = moule.n + 1; this.m = m; this.n = n; this.moule = moule; this.debut = [...moule.debut, moule.I.length]; this.d = new Float32Array(n * 12); this.tex = new T.DataTexture(this.d, 3, n, T.RGBAFormat, T.FloatType); this.tex.needsUpdate = true; const u = { value: this.tex }, o = (this.o = new T.Mesh(moule.geo(), L.choses(im, u))); o.frustumCulled = false; o.userData.ombre = L.profondeur.choses(u); this.vus = new Uint8Array(n); this.ou = Array.from({ length: n }, () => new T.Matrix4());
+    const n = moule.n + 1; this.m = m; this.n = n; this.moule = moule; this.debut = [...moule.debut, moule.I.length]; this.d = new Float32Array(n * 12); this.tex = new T.DataTexture(this.d, 3, n, T.RGBAFormat, T.FloatType); this.tex.needsUpdate = true; const u = { value: this.tex }, o = (this.o = new T.Mesh(moule.geo(), L.choses(im, u))); o.frustumCulled = false; o.userData.ombre = L.profondeur.choses(u); o.userData.vu = () => m.camera.position.y < 19 || o.geometry.drawRange.count > 900; this.vus = new Uint8Array(n); this.ou = Array.from({ length: n }, () => new T.Matrix4());
     if (r) { this.boule = new T.Sphere(new V3(x, 1, z), r); this.cone = new T.Frustum(); this.loin = loin; }
     this.index = o.geometry.index.array.slice(); this.trie = true; m.boucles.push((this.voir = () => { this.trier(); if (!r) return; const c = m.camera; this.cone.setFromProjectionMatrix(M.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); o.visible = c.position.distanceTo(this.boule.center) < (m.peu && c.aspect > 1.2 ? Math.min(this.loin, LARGE) : this.loin) + r && this.cone.intersectsSphere(this.boule); })); m.scene.add(o); m.mobiles.push(o);
   }
