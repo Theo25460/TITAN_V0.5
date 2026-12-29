@@ -160,7 +160,7 @@ export function agir(etat, action, o) {
     if (!s.batiments.auberge) s.quete = null;
     return { etat: s, evenements: [{ type: "annuler" }] };
   }
-  if (action.v === "poser" || action.v === "retirer") return pieger(etat, action);
+  if (action.v === "poser" || action.v === "retirer") return pieger(etat, action, jour);
   if (action.v === "regarder") return regarder(etat, jour);
   if (action.v === "pause" && !etat.pause && etat.attaque.arrive && etat.attaque.arrive <= jour) { // les ombres sont déjà là : cette vague se termine d'abord
     const la = regarder(etat, jour), r = agir(la.etat, action, o);
@@ -199,8 +199,8 @@ function rouvrir(s, avant, jour) {
   return { pieces: r.au, vague: a.arrive };
 }
 
-/** Un piège, pour la vague annoncée. Posé, il peut se reprendre jusqu'à ce qu'on la regarde, et il est rendu à son prix. */
-function pieger(etat, { v, piege }) {
+/** Un piège, pour la vague qui est là : du cor de Ruben jusqu'à ce que les ombres atteignent la place, quand `regarder` calcule le résultat. Pas les jours d'avant. */
+function pieger(etat, { v, piege }, jour) {
   const s = copie(etat), p = s.progres;
   if (!Object.hasOwn(PIEGES, piege)) throw refus("INCONNU");
   const { prix } = PIEGES[piege];
@@ -211,7 +211,7 @@ function pieger(etat, { v, piege }) {
     return { etat: s, evenements: [{ type: v, piege, prix }] };
   }
   if (s.pause) throw refus("PAUSE");
-  if (!s.attaque.arrive) throw refus("PAS_ENCORE");
+  if (!s.attaque.arrive || s.attaque.arrive > jour) throw refus("PAS_ENCORE");
   if (!prevision(s).passent) throw refus("INUTILE"); // jamais une pièce pour rien
   if (poses(s).length >= PIEGES_MAX) throw refus("COMPLET");
   if (s.pieces < prix) throw refus("PIECES");

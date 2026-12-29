@@ -51,9 +51,11 @@ Rien à choisir. Les ombres sortent du brouillard, les habitants vont au refuge,
 
 1. `s.attaque.arrive` : le jour, ou `null`. Dès l'annonce : `prevision(s)` rend `{ ombres, grande, force, arret, passent, choses, premiere, cout }`. **C'est exactement ce qui arrivera.** Phrases : `approche(s)`,
    `prevue(s)`.
-2. Les pièges : `agir(s, { v: "poser", piege: "lanternes" }, { jour })`, ou `clochettes`, `braises`. `{ v: "retirer", piege }` rend les pièces. Refus : `INUTILE` (rien ne passerait), `COMPLET`, `PIECES`,
+2. Les pièges, le jour de la vague seulement, du cor de Ruben jusqu'à ce que les ombres atteignent la place : `agir(s, { v: "poser", piege: "lanternes" }, { jour })`, ou `clochettes`, `braises`.
+   `{ v: "retirer", piege }` rend les pièces ; le jeu n'en a plus de bouton. Refus : `INUTILE` (rien ne passerait), `COMPLET`, `PIECES`,
    `PAS_ENCORE`, `PAUSE`. `poses(s)` : ce qui est posé, avec les lanternes offertes par la caravane. `conseil(s)` et `conseiller(s)` : ce qui coûte le moins en tout.
-3. Le jour venu : `agir(s, { v: "regarder" }, { jour })`. L'événement donne `id` (`ombre` ou `grande`), `ombres`, `grande`, `arretees`, `passent`, `pieges`, `choses`, `crans`, `note`, `n` (pièces gagnées) et
+   Les lanternes offertes se montrent déjà allumées si `prevision(s, []).passent > 0`. Sinon, elles restent pour une autre vague.
+3. Quand les ombres atteignent la place, une seule fois : `agir(s, { v: "regarder" }, { jour })`. L'événement donne `id` (`ombre` ou `grande`), `ombres`, `grande`, `arretees`, `passent`, `pieges`, `choses`, `crans`, `note`, `n` (pièces gagnées) et
    `premiere: true` pour la première qui abîme. Phrase : `apres(e)`.
 4. S'il y a des dégâts, montrer **ensemble** : `reparerTout(s)`, `reparerUne(s, id)` (`../economie/phrases.mjs`) et `laisserFaire(s)` (ici). Le village reste ouvert : on peut bâtir ailleurs.
    Si `chantierDabord(s, id, jour)` est vrai pour le chantier en cours, proposer d'abord l'étape : `etapeDabord()`. La personne reste libre.

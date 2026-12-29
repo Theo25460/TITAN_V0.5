@@ -145,13 +145,20 @@ test("deux, quatre ou sept mois d'absence : rien de cassé, personne de parti, e
     assert.ok(s.pieces >= avant.pieces);
   }
 });
-test("un piège compte jusqu'à ce que les ombres atteignent la place : le résultat est calculé une seule fois, à ce moment", () => {
+test("un piège se pose pendant la vague, pas les jours d'avant, et compte jusqu'à ce que les ombres atteignent la place : un seul calcul, à ce moment", () => {
   const s = prete({ attaque: { faites: 7 }, pieces: 5000 }), tard = agir(s, { v: "poser", piege: "lanternes" }, { jour: jour(0) }).etat; // les ombres sont déjà en route
   assert.equal(s.attaque.arrive, jour(0));
+  for (const i of [-2, -1]) assert.throws(() => agir(s, { v: "poser", piege: "lanternes" }, { jour: jour(i) }), { code: "PAS_ENCORE" });
   const [sans, avec] = [s, tard].map((x) => agir(x, { v: "regarder" }, { jour: jour(0) }));
   assert.ok(avec.evenements[0].arretees > sans.evenements[0].arretees);
   assert.throws(() => agir(avec.etat, { v: "poser", piege: "lanternes" }, { jour: jour(0) }), { code: "PAS_ENCORE" });
   assert.throws(() => agir(avec.etat, { v: "regarder" }, { jour: jour(0) }), { code: "PAS_ENCORE" });
+  // Les lanternes de la caravane sont là dès le début de la vague, sans rien payer ; elles restent si elles ne servent pas.
+  for (const batiments of [{ ...PLEIN, tour: 1, remparts: 1 }, PLEIN]) {
+    const offertes = { ...prete({ batiments }), caravane: { ...s.caravane, renseigne: true } }, r = agir(offertes, { v: "regarder" }, { jour: jour(0) }), utiles = V.prevision(offertes, []).passent > 0;
+    assert.equal(utiles, batiments !== PLEIN);
+    assert.deepEqual([r.evenements[0].pieges, Boolean(r.etat.caravane.renseigne)], [utiles ? ["lanternes"] : [], !utiles]);
+  }
 });
 /* ---------------------------------------------------------------- 3 bis. les vagues d'ombres */
 const PLEIN = Object.fromEntries(Object.entries(R.BATIMENTS).map(([id, b]) => [id, b.prix.length])), prete = (o = {}) => { const s = nouvelle({ ouvert: S.DEBUT, graine: 3, pieces: 5000 }); return { ...s, ...o, attaque: { ...s.attaque, faites: 5, arrive: jour(0), ...o.attaque } }; };

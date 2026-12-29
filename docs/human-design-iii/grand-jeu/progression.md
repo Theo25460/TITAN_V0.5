@@ -42,7 +42,7 @@ tu ne perds rien.
 **Une fois par semaine, les ombres sortent du brouillard.** Les habitants courent au refuge. La lumière de la tour et le rempart défendent. Tu n'as rien à choisir. Plus le village est grand, plus les ombres
 sont nombreuses : trois au début, quarante à la fin.
 
-**Tu sais tout avant.** Deux jours avant, le jeu dit combien d'ombres viennent et ce qui sera abîmé. Tu peux poser des pièges : des lanternes, des clochettes, des braises. Ils ralentissent les ombres. Avec une
+**Tu sais tout avant.** Deux jours avant, le jeu dit combien d'ombres viennent et ce qui sera abîmé. Quand elles arrivent, tu peux poser des pièges : des lanternes, des clochettes, des braises. Ils ralentissent les ombres. Avec une
 tour et un rempart entretenus, deux vagues sur trois passent sans piège.
 
 **Une vague abîme parfois quelque chose.** Une vague sur quatre, environ. Tu répares, ou les habitants le font gratuitement. Aucun niveau n'est jamais perdu, et personne ne meurt.
@@ -145,8 +145,8 @@ réduite, sans baisser le total : des étapes deux fois plus petites, et le chan
 
 - **Une tour et un rempart finis arrêtent quarante ombres** : toutes les vagues ordinaires, pour toujours. Une grande ombre demande encore des pièges.
 - **La prévision dit exactement ce qui arrivera**, avec les pièges déjà posés. Il n'y a pas de hasard caché. Avant de bâtir autre chose, le jeu prévient si les vagues ordinaires passeront (`fragile`).
-- **Trois pièges à usage unique.** Ils donnent du temps à la tour : elle arrête plus d'ombres. Trois au plus par vague. On les paie avec les pièces gagnées, on peut les reprendre au même prix avant la vague, et
-  le jeu refuse d'en vendre un inutile.
+- **Trois pièges à usage unique.** Ils donnent du temps à la tour : elle arrête plus d'ombres. Trois au plus par vague. On les paie avec les pièces gagnées. Ils se posent pendant la vague,
+  du cor de Ruben jusqu'à ce que les ombres atteignent la place : le résultat est calculé une seule fois, à ce moment. Le jeu refuse d'en vendre un inutile.
 
 | Piège | Prix | La tour et le feu arrêtent |
 |---|---|---|
