@@ -81,7 +81,8 @@
     if (diff === 0) return "aujourd’hui";
     if (diff === 1) return "hier";
     if (diff > 1 && diff < 7) return d.toLocaleDateString("fr-FR", { weekday: "long" });
-    const sameYear = d.getFullYear() === new Date(now).getFullYear();
+    // En janvier, « 28 déc. » se comprend seul : l'année ne se dit que passé six mois.
+    const sameYear = d.getFullYear() === new Date(now).getFullYear() || Math.abs(diff) < 183;
     return d.toLocaleDateString("fr-FR", sameYear ? { day: "numeric", month: "short" } : { day: "numeric", month: "short", year: "numeric" });
   }
 

@@ -337,7 +337,7 @@
         else if (!(km > 0)) fail(t("erreurs.distance"), "distance");
         else if (km > MAX_DISTANCE_KM) fail(t("erreurs.distanceMax", { n: F().number(MAX_DISTANCE_KM) }), "distance");
         else if (km > 300 && dur === null) fail(t("erreurs.dureeLongue"), "durH");
-        else if (dur !== null && dur > 0 && km / (dur / 60) > MAX_AVERAGE_KMH) fail(t("erreurs.vitesse"), "distance");
+        else if (dur !== null && dur > 0 && km / (dur / 60) > (window.TitanTraining?.maxKmhOf?.(sport) ?? MAX_AVERAGE_KMH)) fail(t("erreurs.vitesse"), "distance");
         data.val1 = km;
       }
       Object.assign(data.extras, collectExtras());

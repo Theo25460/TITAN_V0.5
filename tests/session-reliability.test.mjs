@@ -19,6 +19,11 @@ test("shared bounds match the server trigger: 1000 km, duration beyond 300 km, 1
   const codes = (m) => T.measureIssues(m).map((i) => i.code);
   assert.deepEqual(codes({ km: 10, minutes: 50 }), []);
   assert.deepEqual(codes({ km: 21.1, minutes: 7 }), ["SPEED_IMPLAUSIBLE"]);
+  // À pied, 5 km « en 3 min » est une faute de frappe ; à vélo, 45 km/h de moyenne reste possible, et un 100 m en 10 s aussi.
+  require("../js/core/sports.js");
+  assert.deepEqual(codes({ sport: "running", km: 5, minutes: 3 }), ["SPEED_IMPLAUSIBLE"]);
+  assert.deepEqual(codes({ sport: "running", km: 0.1, minutes: 10 / 60 }), []);
+  assert.deepEqual(codes({ sport: "cycling", km: 50, minutes: 60 }), []);
   assert.deepEqual(codes({ km: 350 }), ["ULTRA_NEEDS_DURATION"]);
   assert.deepEqual(codes({ km: 1200, minutes: 1400 }), ["DISTANCE_RANGE"]);
   assert.deepEqual(codes({ meters: 300001 }), ["METERS_RANGE"]);

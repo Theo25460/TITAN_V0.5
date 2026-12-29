@@ -80,7 +80,8 @@
   const human = (e, from = "") => {
     if (emailRefused(e)) {
       if (from !== "signup") return `${emailLimit(e) ? "Trop de tentatives en ce moment : l" : "L"}’e-mail n’est pas parti. Réessaie dans une heure.`;
-      return `Beaucoup d’inscriptions en ce moment : l’e-mail de confirmation n’est pas parti. ${googleOn ? "Continue avec Google, ou touche « Essayer sans compte »." : "Touche « Essayer sans compte », ou reviens dans une heure."}`;
+      const sans = globalThis.document?.querySelector("[data-guest]")?.textContent || "Essayer sans compte"; // le bouton tel qu'il est écrit
+      return `Beaucoup d’inscriptions en ce moment : l’e-mail de confirmation n’est pas parti. ${googleOn ? `Continue avec Google, ou touche « ${sans} ».` : `Touche « ${sans} », ou reviens dans une heure.`}`;
     }
     return MESSAGES.find(([re]) => re.test(String(e?.message || e)))?.[1] || "Action impossible pour le moment. Réessaie dans un instant.";
   };
@@ -122,7 +123,7 @@
         <button type="submit" class="bt j auth-submit">${signup ? "Créer mon compte" : "Se connecter"}</button>
       </form>
       <div class="auth-liens">${signup
-        ? `<button type="button" class="bt t" data-mode="signin">J’ai déjà un compte</button><button type="button" class="bt t" data-guest>Essayer sans compte</button>`
+        ? `<button type="button" class="bt t" data-mode="signin">J’ai déjà un compte</button><button type="button" class="bt t" data-guest>${garder ? "Continuer sans compte" : "Essayer sans compte"}</button>`
         : `<button type="button" class="bt t" data-forgot>Mot de passe oublié\u202f?</button><button type="button" class="bt t" data-mode="signup">Créer un compte</button>`}</div>`;
   }
 
