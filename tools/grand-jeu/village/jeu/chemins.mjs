@@ -22,10 +22,14 @@ export class Chemins {
   vue(a, b) { const d = this.d.pas * 0.4, l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(l / d); for (let k = 0; k <= n; k++) { const x = a[0] + ((b[0] - a[0]) * k) / n, z = a[1] + ((b[1] - a[1]) * k) / n; if (!this.libre(Math.floor((x - this.d.x0) / this.d.pas), Math.floor((z - this.d.z0) / this.d.pas))) return false; } return true; }
   // de A à B : une suite de points, sans les coudes inutiles ; les derniers pas vont droit à la place, même contre un banc
   aller(ax, az, bx, bz) {
-    const A = this.case(ax, az), B = this.case(bx, bz), nx = this.d.nx; if (!A || !B) return [[bx, bz]]; const t = ++this.tour, but = B[1] * nx + B[0], dep = A[1] * nx + A[0], tas = [[0, dep]], c = this.c, v = this.v, T = this.t; c[dep] = 0; T[dep] = t; v[dep] = -1;
+    const A = this.case(ax, az), B = this.case(bx, bz), nx = this.d.nx; if (!A || !B) return [[bx, bz]]; const t = ++this.tour; let but = B[1] * nx + B[0]; const dep = A[1] * nx + A[0], tas = [[0, dep]], c = this.c, v = this.v, T = this.t; c[dep] = 0; T[dep] = t; v[dep] = -1;
     const met = (q) => { let i = tas.push(q) - 1; while (i) { const p = (i - 1) >> 1; if (tas[p][0] <= q[0]) break; tas[i] = tas[p]; i = p; } tas[i] = q; }, prend = () => { const r = tas[0], q = tas.pop(); if (tas.length) { let i = 0; for (;;) { let k = 2 * i + 1; if (k >= tas.length) break; if (k + 1 < tas.length && tas[k + 1][0] < tas[k][0]) k++; if (tas[k][0] >= q[0]) break; tas[i] = tas[k]; i = k; } tas[i] = q; } return r; };
+    // on peut être dans une poche sans issue, entre un banc et le feu : les cases libres à deux pas servent aussi de départ, un peu plus chères
+    for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) { const i = A[0] + a, j = A[1] + b, n = j * nx + i, l = Math.hypot(a, b); if (!l || l > 3 || !this.libre(i, j)) continue; T[n] = t; v[n] = -1; c[n] = l * 4; met([c[n] + Math.hypot(i - B[0], j - B[1]), n]); }
     while (tas.length) { const [, k] = prend(); if (k === but) break; const i = k % nx, j = (k / nx) | 0; for (const [a, b, l] of VOISINS) { const x = i + a, y = j + b; if (!this.libre(x, y) || (a && b && (!this.libre(i + a, j) || !this.libre(i, j + b)))) continue; const n = y * nx + x, q = c[k] + l * (this.g[n] === 1 ? 1 : 1.55); if (T[n] !== t || q < c[n] - 1e-4) { T[n] = t; c[n] = q; v[n] = k; met([q + Math.hypot(x - B[0], y - B[1]), n]); } } }
-    if (T[but] !== t) return [[bx, bz]]; let L = []; for (let k = but; k >= 0; k = v[k]) L.push([this.X(k % nx), this.Z((k / nx) | 0)]); L.reverse(); L[0] = [ax, az];
+    // et l'arrivée peut être dans la même poche : on va à la case la plus proche où l'on arrive, puis les derniers pas tout droit
+    if (T[but] !== t) { let m = 9e9; for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) { const n = (B[1] + b) * nx + B[0] + a, l = Math.hypot(a, b); if (T[n] === t && l < m) { m = l; but = n; } } }
+    if (T[but] !== t) return [[bx, bz]]; let L = []; for (let k = but; k >= 0; k = v[k]) L.push([this.X(k % nx), this.Z((k / nx) | 0)]); L.reverse(); if (Math.hypot(L[0][0] - ax, L[0][1] - az) < this.d.pas) L[0] = [ax, az]; else L.unshift([ax, az]);
     const R = [L[0]]; let i = 0; while (i < L.length - 1) { let j = Math.min(L.length - 1, i + 9); while (j > i + 1 && !this.vue(R.at(-1), L[j])) j--; R.push(L[j]); i = j; } R.push([bx, bz]); return R.slice(1);
   }
 }

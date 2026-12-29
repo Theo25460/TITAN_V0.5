@@ -21,7 +21,7 @@ export class Habitants {
   // outil : un nom, ou « soi » pour ce que la personne porte d'habitude avec ce geste-là
   tenir(h, outil, geste = "") {
     const cle = outil === "soi" ? "soi " + geste : outil || ""; if (h.tient === cle) return; h.tient = cle; for (const q of h.tenus) this.outils.rendre(q); h.tenus = [];
-    const L_ = outil === "soi" && PORTE[h.nom][geste]; if (L_) for (const [n, k] of L_) h.tenus.push(this.outils.prendre(n, k && h.noeud(k))); else if (outil) h.tenus.push(this.outils.prendre(outil));
+    const L_ = outil === "soi" && PORTE[h.nom][geste]; if (L_) for (const [n, k] of L_) h.tenus.push(this.outils.prendre(n, k && h.noeud(k))); else if (outil && outil !== "soi") h.tenus.push(this.outils.prendre(outil));
   }
   avance(dt) {
     const c = this.m.camera; for (const h of this.tous) { V.set(h.x, h.y, h.z); h.loinDe = c.position.distanceTo(V) + (this.dedans(h) ? 0 : 50) - (h.plein ? 0.8 : 0); } this.rang = [...this.tous].sort((a, b) => a.loinDe - b.loinDe); this.rang.forEach((h, i) => (h.plein = i < PLEINS - (c.position.y > 16 ? 1 : 0) && h.loinDe < PRES));

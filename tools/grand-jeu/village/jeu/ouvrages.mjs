@@ -3,19 +3,19 @@
 import * as T from "../../chapitre-1/lib/three.mjs"; import { Moule, Choses, ecart, mat4, VIEUX, LIEN, PAILLE } from "./choses.mjs"; import { cadre, dev, gau, doux } from "./prises.mjs"; import { FICHES } from "./batiments.mjs"; import { LIEUX } from "./metiers.mjs";
 const P = Math.PI, V3 = T.Vector3, CLAIR = [0.95, 0.76, 0.56], RETOURNE = new T.Quaternion().setFromAxisAngle(new V3(1, 0, 0), P);
 export class Ouvrages {
-  constructor(jeu) { Object.assign(this, { jeu, la: {}, roles: {} }); jeu.metiers.ouvrages = this; }
+  constructor(jeu) { Object.assign(this, { jeu, la: {}, roles: {} }); jeu.metiers.ouvrages = this; jeu.m.boucles.push((dt) => { for (const o of Object.values(this.la)) o.vit?.avance(dt); }); }
   // un bâtiment ouvre ou grandit : ses objets se posent, ses gestes entrent dans la vie du village
   ouvrir(n, niveau) {
-    const f = FICHES[n]; if (!f.gestes) return; const o = (this.la[n] ||= new Atelier(this.jeu, n, f)); o.niveau = niveau; o.poser();
-    for (const q in this.roles) this.roles[q] = this.roles[q].filter((x) => x.n !== n); for (const [nom, g] of Object.entries(f.gestes)) { if (g.des && niveau < g.des) continue; LIEUX[nom] = g.place ? g.place(niveau) : f.modele.LIEUX[g.lieu || nom]; for (const q of g.qui) (this.roles[q] ||= []).push({ n, nom }); }
+    const f = FICHES[n]; if (!f.gestes) return; const o = (this.la[n] ||= new Atelier(this.jeu, n, f)); o.niveau = niveau; o.poser(); if (f.vit && niveau) { o.vit ||= new f.vit(this.jeu); o.vit.ouvrir(niveau); }
+    for (const q in this.roles) this.roles[q] = this.roles[q].filter((x) => x.n !== n); for (const [nom, g] of Object.entries(f.gestes)) { if ((g.des && niveau < g.des) || (g.jusque && niveau > g.jusque)) continue; LIEUX[nom] = g.place ? g.place(niveau) : f.modele.LIEUX[g.lieu || nom]; for (const q of g.qui) (this.roles[q] ||= []).push({ n, nom }); }
   }
   de(qui) { return (this.roles[qui] || []).filter((x) => !this.jeu.l.sites[x.n].chantier).map((x) => x.nom); }
-  plan(nom, p) { for (const [n, o] of Object.entries(this.la)) { const g = FICHES[n].gestes[nom]; if (g) return this.jeu.l.sites[n].chantier ? null : g.f(o, p, nom); } return null; }
+  plan(nom, p) { for (const [n, o] of Object.entries(this.la)) { const g = FICHES[n].gestes[nom]; if (g) { o.p = p; return this.jeu.l.sites[n].chantier ? null : g.f(o, p, nom); } } return null; }
   get lots() { return Object.values(this.la).map((o) => o.c); }
 }
 class Atelier {
   constructor(jeu, n, f) {
-    Object.assign(this, { jeu, n, f, P: {}, m: jeu.metiers, sol: jeu.metiers.sol }); const moule = new Moule(7), L = (this.L = f.modele.pieces?.(moule) || []); for (const q of L) (this.P[q.nom] ||= []).push(q.i);
+    Object.assign(this, { jeu, n, f, P: {}, m: jeu.metiers, sol: jeu.metiers.sol }); const moule = new Moule(7), L = (this.L = [...(f.modele.pieces?.(moule) || []), ...(f.abords?.(moule) || [])]); for (const q of L) (this.P[q.nom] ||= []).push(q.i);
     if (f.balai) { const i = moule.piece(); moule.barre([0, -0.26, 0], [0, 0.90, 0], 0.028, 0.028, CLAIR).tour([[0.03, 0.80], [0.062, 0.86], [0.075, 0.95], [0.135, 1.16], [0.02, 1.15]], [LIEN, PAILLE, PAILLE, [0.8, 0.66, 0.42]], { n: 10, mat: "chaume", ech: 2 }); this.P.balai_main = [i]; }
     const s = f.modele.SITE || jeu.l.sites[n]; let r = 3; for (const q of L) r = Math.max(r, Math.hypot(q.x - s.x, q.z - s.z) + 0.8); this.c = new Choses(jeu.m, jeu.l.im, moule, { x: s.x, z: s.z, r, loin: 34 }); this.par = Object.fromEntries(L.map((q) => [q.i, q])); this.vues = new Set();
   }
@@ -33,15 +33,22 @@ class Atelier {
   son(n, p, o) { this.m.son(n, p, o); } souffler(x, y, z, o) { this.jeu.pou.souffler(x, y, z, o); }
   // un point devant la personne : à sa gauche, en haut, devant
   devant(p, a, y, d) { const g = gau(p.cap, a), v = dev(p.cap, d); return new V3(p.x + g.x + v.x, p.y + y, p.z + g.z + v.z); }
-  // l'outil est dans sa main d'habitude (outils-gens.mjs). contacts : { k : le tour du geste, d : la durée du regard, mesure : l'écart entre l'outil et ce qu'il touche, fait : ce qui change }
-  geste(nom, { lieu = nom, contacts = [], tours = 1, dit = nom, outil = "soi", ...plus } = {}) {
-    const a = this.f.modele.LIEUX[lieu]; return [{ aller: [a.x, a.z], dit: "marche" }, { faire: nom, outil, cap: a.cap, tours, dit, place: [a.x, a.z], touches: contacts.map(({ k, d = 0.2, mesure, fait, cible, sansSuite }) => ({ k, avant: d, apres: d, nom: dit, va: { cible: cible || ((p, v) => v.copy(this.devant(p, 0, 0.85, 0.55))), mesure: () => mesure(this.jeu.h.par[this.qui]) }, fait, preuve: sansSuite ? undefined : () => this.trace() })), debut: (p) => { this.qui = p.nom; plus.debut?.(p); }, ...plus.etape }];
+  // l'outil est dans sa main d'habitude (outils-gens.mjs). via : un point par où passer. contacts : { k : le tour du geste (ou s : l'instant, en secondes), d : la durée du regard, mesure : l'écart entre l'outil et ce qu'il touche, fait : ce qui change }
+  geste(nom, { lieu = nom, contacts = [], tours = 1, dit = nom, outil = "soi", via, ...plus } = {}) {
+    const a = this.f.modele.LIEUX[lieu]; return [...(via ? [{ aller: via, dit: "marche" }] : []), { aller: [a.x, a.z], dit: "marche" }, { faire: nom, outil, cap: a.cap, tours, dit, place: [a.x, a.z], touches: contacts.map(({ s, k = s / this.jeu.h.duree(this.p, nom), d = 0.2, mesure, fait, cible, sansSuite }) => ({ k, avant: d, apres: d, nom: dit, va: { cible: cible || ((p, v) => v.copy(this.devant(p, 0, 0.85, 0.55))), mesure: () => mesure(this.jeu.h.par[this.qui]) }, fait, preuve: sansSuite ? undefined : () => this.trace() })), debut: (p) => { this.qui = p.nom; plus.debut?.(p); }, ...plus.etape }];
   }
   // l'état de tout ce qui peut changer ici : un contact qui n'y change rien est un geste dans le vide
   trace() { let h = this.jeu.pou.i; for (let i = 0; i < this.c.n; i++) if (this.c.vus[i]) { const e = this.c.ou[i].elements; h += (i + 1) * (e[12] * 3 + e[13] * 5 + e[14] * 7 + e[0] + e[1]); } return h; }
   // des points tout le long de l'outil
   sommets(p, outil) { const o = p.tenus.find((q) => q.nom === outil)?.o, A = o?.geometry.attributes.position; if (!A) return []; o.updateMatrixWorld(true); const S = Array.from({ length: A.count }, (_, i) => new V3().fromBufferAttribute(A, i).applyMatrix4(o.matrixWorld)), I = o.geometry.index.array; for (let k = 0; k < I.length; k += 3) { const a = S[I[k]], b = S[I[k + 1]], l = Math.floor(a.distanceTo(b) / 0.03); for (let q = 1; q < l; q++) S.push(a.clone().lerp(b, q / l)); } return S; }
   ecart(p, outil, nom) { const S = this.sommets(p, outil); let d = 9; for (const i of this.P[nom]) if (this.c.vus[i]) for (const v of S) { if (d > 0.004) d = Math.min(d, this.c.distance(i, v)); } return d; }
+  // les points de la main, doigts compris
+  main(p, c) {
+    const q = ((p.peaux ||= {})[c] ||= p.lods[0].pres.flatMap((o) => { const G = o.geometry.attributes, B = o.skeleton.bones.map((b) => /hand|thumb|index|middle|ring|pinky|finger/i.test(b.name) && new RegExp("[_.]" + c + "$", "i").test(b.name)), L = []; for (let i = 0; i < G.position.count; i++) { let w = 0; for (let k = 0; k < 4; k++) if (B[G.skinIndex.getComponent(i, k)]) w += G.skinWeight.getComponent(i, k); if (w > 0.6) L.push([o, i]); } return L; }));
+    p.racine.updateMatrixWorld(true); for (const o of p.lods[0].pres) o.skeleton.update(); return q.map(([o, i]) => o.getVertexPosition(i, new V3()).applyMatrix4(o.matrixWorld));
+  }
+  ecartMain(p, c, nom) { let d = 9; for (const i of this.P[nom]) if (this.c.vus[i]) for (const v of this.main(p, c)) d = Math.min(d, this.c.distance(i, v)); return d; }
+  ecartMainOutil(p, c, outil) { const S = this.sommets(p, outil); let d = 9; for (const v of this.main(p, c)) for (const w of S) d = Math.min(d, v.distanceTo(w)); return d; }
   ecartOutils(p, a, b) { const A = this.sommets(p, a), B = this.sommets(p, b), ta = boite(A), tb = boite(B); let d = 9; for (const v of B) d = Math.min(d, ta.distanceToPoint(v)); for (const v of A) d = Math.min(d, tb.distanceToPoint(v) > 0.05 ? 9 : Math.min(...B.map((w) => w.distanceTo(v)))); return d; }
   // la distance entre l'outil et le bâtiment lui-même
   ecartMur(p, outil) { const S = this.sommets(p, outil), o = this.jeu.l.sites[this.n].la, g = o.geometry, A = g.attributes.position, I = g.index.array, B = boite(S).expandByScalar(0.3), t = [new V3(), new V3(), new V3()], b = new T.Box3(); let d = 9; for (let k = 0; k < I.length; k += 3) { t.forEach((v, i) => v.fromBufferAttribute(A, I[k + i]).applyMatrix4(o.matrixWorld)); if (!b.setFromPoints(t).intersectsBox(B)) continue; for (const v of S) d = Math.min(d, ecart(v, ...t)); } return d; }

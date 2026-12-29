@@ -24,6 +24,8 @@ def sol_battu(X, Z, C, Te, A):
     for x, z, a, b in ((-10., 9.6, 4.9, 3.3), (6.6, 5.4, 1.9, 1.9), (9.4, 23.4, 2.7, 2.7), (12.3, -6.8, 2.8, 1.3)):
         r = ((np.abs(X - x) / a) ** 3.2 + (np.abs(Z - z) / b) ** 3.2) ** (1 / 3.2) + on; k = np.clip((1.12 - r) / .24, 0, 1); k = k * k * (3 - 2 * k)
         C = np.maximum(C, k * .70); Te = Te * (1 - .55 * k); A = np.maximum(A, k * .96)
+    for L_, l, f in USURE:                                                            # la cour de chaque bâtiment, et le sentier que les pas y ont fait
+        r = dist_ligne(X, Z, L_) if len(L_) > 1 else np.hypot(X - L_[0][0], Z - L_[0][1]); k = np.clip((l * (1.15 + on) - r) / (.55 * l), 0, 1); k = k * k * (3 - 2 * k); C = np.maximum(C, k * f); Te = Te * (1 - .5 * k); A = np.maximum(A, k * .9)
     return C, Te, A
 
 

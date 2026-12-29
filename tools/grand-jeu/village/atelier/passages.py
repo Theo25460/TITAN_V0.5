@@ -4,7 +4,7 @@ import json, math, os, struct, sys
 import numpy as np
 ICI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, ICI)
 from plan import *
-T, D = os.path.join(os.environ.get('JEU_TRAVAIL', '/tmp/jeu'), 'village'), os.path.join(ICI, '..', 'donnees'); PAS = .5; GX, GZ, NX, NZ = -28., -34., 112, 164; PONT = (-3.45, -1.75, 31.6, 47.2, EAU + .55)
+T, D = os.path.join(os.environ.get('JEU_TRAVAIL', '/tmp/jeu'), 'village'), os.path.join(ICI, '..', 'donnees'); PAS = .5; GX, GZ, NX, NZ = -28., -39., 112, 174; PONT = (-3.45, -1.75, 31.6, 47.2, EAU + .55)
 
 
 def lire(f):
@@ -26,7 +26,7 @@ xs, zs = GX + (np.arange(NX) + .5) * PAS, GZ + (np.arange(NZ) + .5) * PAS; XX, Z
 ferme = couvre('decor', marge=.13) | couvre('refuge', marge=.13) | (h < EAU + .10); gy, gx = np.gradient(h, PAS); ferme |= np.hypot(gx, gy) > .75
 for q in json.load(open(os.path.join(D, 'village.json')))['arbres']: ferme |= np.hypot(XX - q[0], ZZ - q[2]) < .55 * q[3] + .15
 # ce que jeu/metiers.mjs pose sur le sol : billot, tas, table, linge, muret, crochet, carrés de terre
-for x, z, a, b in ((4.15, -4.4, .3, .3), (4.95, -5.1, .4, .3), (4.95, -3.86, .5, .22), (1.4, 11.2, 1.0, .25), (2.7, 6.6, 1.0, .25), (-2.2, -8.4, .55, .3), (-6.2, -9.4, .55, .3), (5.6, -7.35, .5, .3), (3.9, -7.35, .7, .25), (-3.52, 1.0, .85, .27), (7.42, -2.0, .15, 1.3), (6.28, -2.0, .2, .2), (2.4, -8.4, .2, .2), (-6.3, -17.0, 1.1, .12), (-2.8, -16.6, 1.3, .1), (-3.0, -15.3, .2, .1), (.92, 4.35, .02, .02)): ferme |= (abs(XX - x) < a + .16) & (abs(ZZ - z) < b + .16)
+for x, z, a, b in ((4.15, -4.4, .3, .3), (4.95, -5.1, .4, .3), (4.95, -3.86, .5, .22), (1.4, 11.2, 1.0, .25), (2.7, 6.6, 1.0, .25), (-2.2, -8.4, .55, .3), (-6.2, -9.4, .55, .3), (5.6, -7.35, .5, .3), (3.9, -7.35, .7, .25), (-3.52, 1.0, .85, .27), (7.42, -2.0, .15, 1.3), (6.28, -2.0, .2, .2), (2.4, -8.4, .2, .2), (-6.3, -17.0, 1.1, .12), (-2.8, -16.6, 1.3, .1), (-3.0, -15.3, .2, .1), (.92, 4.35, .02, .02), (-4.0, 4.75, .5, .5)): ferme |= (abs(XX - x) < a + .16) & (abs(ZZ - z) < b + .16)
 # la butte du refuge (jeu/refuge.mjs, REFUGE) : on n'y entre que par la porte
 u, w = (XX + 4.3) * math.cos(.06) - (ZZ + 4.9) * math.sin(.06), (XX + 4.3) * math.sin(.06) + (ZZ + 4.9) * math.cos(.06); ferme |= (abs(u) < 2.55) & (w > -1.0) & (w < 2.3)
 p = (XX > PONT[0]) & (XX < PONT[1]) & (ZZ > PONT[2]) & (ZZ < PONT[3]); ferme &= ~p; M[p] = 1; M[ferme] = 2
@@ -35,7 +35,7 @@ NOMS = ('puits', 'auberge', 'tour', 'remparts', 'forge', 'ecurie', 'infirmerie',
 def couvert(n, k):
     m = couvre(f'{n}-{k}')
     if n == 'ecurie': m &= ~((XX > 9.25) & (XX < 9.9) & (ZZ < -22.4) & (ZZ > -25))                # l'entrée de l'enclos : 70 cm entre le portillon ouvert et l'abreuvoir
-    if n == 'remparts': m &= ~((XX > .7) & (XX < 4.0))                               # la porte reste un passage, quel que soit son seuil
+    if n == 'remparts': m &= ~((XX > .7) & (XX < 3.6))                               # la porte reste un passage, quel que soit son seuil
     return m
 sites = {n: L for n in NOMS if (L := [[int(q) for q in np.flatnonzero(couvert(n, k).ravel())] for k in range(4) if os.path.exists(os.path.join(T, f'{n}-{k}.glb'))])}
 def suite(a):                                                                     # longueurs répétées

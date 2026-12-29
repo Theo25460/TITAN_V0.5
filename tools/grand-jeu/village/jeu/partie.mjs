@@ -84,8 +84,8 @@ export class Partie {
   }
   // un bâtiment est debout, ou plus grand : sa fumée, son feu du soir, ses gestes ; puis ce qui n'appartient qu'à lui
   apres(n, vite) {
-    const f = FICHES[n], s = this.l.sites[n], q = f.fumees?.[s.niveau]; this.ouvrages.ouvrir(n, s.niveau); this.soir.maisons[n] = f.lampes?.[s.niveau] || f.lampes?.[1] || [];
-    if (q) { const L = (Array.isArray(q) ? q : [q]).map((o) => ({ x: o.x ?? s.x + o.dx, y: o.x === undefined ? s.y + o.y : o.y, z: o.z ?? s.z + o.dz, force: o.force })); vite ? this.f.fumer(n, L) : this.metiers.pousse.push({ t: 0, d: 2.5, f: (e) => this.f.fumer(n, L, e) }); }
+    const f = FICHES[n], s = this.l.sites[n], q = f.fumees?.[s.niveau]; this.ouvrages.ouvrir(n, s.niveau); this.soir.maisons[n] = (f.lampes?.[s.niveau] || f.lampes?.[1] || []).map((o) => (Array.isArray(o) ? o : [o.x, this.ch.sol(o.x, o.z) + o.h, o.z, o.f]));
+    if (q) { const L = (Array.isArray(q) ? q : [q]).map((o) => ({ x: o.x ?? s.x + o.dx, y: o.h !== undefined ? this.ch.sol(o.x, o.z) + o.h : o.x === undefined ? s.y + o.y : o.y, z: o.z ?? s.z + o.dz, force: o.force })); vite ? this.f.fumer(n, L) : this.metiers.pousse.push({ t: 0, d: 2.5, f: (e) => this.f.fumer(n, L, e) }); }
     if (n === "tour") this.piegesPrets(vite); if (n !== "puits" || this.treuil.g.visible) return; this.treuil.montrer(true); this.vie.puits(s.x + PLACE.dx, s.z + PLACE.dz, this.treuil); if (!vite) { this.vie.donner("joren", this.vie.tirerEau()); this.v.aller({ x: 7.0, z: 6.0, zoom: 0.26 }, 2.2); }
   }
   // les trois pièges se posent sur le chemin du lac quand on ne le regarde pas, bien avant la première vague
