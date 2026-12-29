@@ -10,7 +10,7 @@ export class Soir {
   pres(x, z) { const L_ = Object.values(this.maisons).flat().sort((a, b) => Math.hypot(a[0] - x, a[2] - z) - Math.hypot(b[0] - x, b[2] - z)); for (let i = 0; i < 4; i++) { const l = L_[i]; l ? U.uLampes.value[8 + i].set(l[0], l[1], l[2], l[3] * doux(0.04, 0.55, this.k) * 1.8) : U.uLampes.value[8 + i].set(0, -60, 0, 0); } }
   regler(k) {
     this.k = k; const n = doux(0, 0.75, k), f = doux(0.1, 1, k); for (const [u, v] of Object.entries(NUIT)) U[u].value.lerpVectors(JOUR[u], v, n);
-    U.uFeuC.value.multiplyScalar(this.feu ?? 1);                                  // feu : le feu de la place baisse pendant la vague
+    this.palette?.regler(n); U.uFeuC.value.multiplyScalar(this.feu ?? 1);                                  // feu : le feu de la place baisse pendant la vague
     U.uBrume.value.set(1.5 + 0.9 * f, 0.62, 2.1 - 1.32 * f, k > 0 ? doux(0, 0.35, k) : 0); U.uBrumeC.value.set(0.62 - 0.50 * n, 0.70 - 0.53 * n, 0.80 - 0.54 * n);
     this.lampes.forEach((l, i) => U.uLampes.value[i]?.set(l.x, l.y, l.z, l.f * l.vie * doux(0.04, 0.55, k) * 1.8));
   }
