@@ -260,7 +260,7 @@
   /** Les annonces en cours déjà lues par cet appareil (js/app/annonces.js). */
   const annonces = () => root.TitanAnnoncesPage?.toutes() || [];
   /** Ce que la boîte annonce sans rien relire : combien de courriers pas encore ouverts. */
-  const courriersNeufs = () => { const p = partieDe(compte()); return (p?.neufs?.n || 0) + annonces().filter((a) => a.boite && !p?.memoire?.vus.includes(a.id)).length; };
+  const courriersNeufs = () => { const p = partieDe(compte()); return (p?.neufs?.n || 0) + annonces().filter((a) => a.boite && C().recent(a.jour, aujourdhui()) && !p?.memoire?.vus.includes(a.id)).length; };
   /** Fait arriver le courrier du jour : la lettre, le bilan du mois fini. Une fois par jour, ou quand un habitant arrive ; « tout » : la personne ouvre sa boîte.
       textes : charge les règles et les mots, à la demande. Ne lève que si « tout » est demandé et que rien n'est lisible. */
   async function relever(textes, { tout = false } = {}) {
@@ -269,7 +269,8 @@
     await root.titanAnnonces?.();
     const p = encore(c) && partieDe(c.id);
     if (!p) return;
-    if (!tout && p.neufs?.cle === cle) return;
+    // Déjà relevé aujourd'hui : reste à lire ce que cette page n'a pas encore, pour les fiches (durée d'un chantier, vie d'un habitant).
+    if (!tout && p.neufs?.cle === cle && root.TitanVillageLettres && (invite(c.id) || journal?.id === c.id)) return;
     try {
       await Promise.all([textes(), journal?.id === c.id && p.neufs?.cle === cle ? null : lireMemoire(), root.titanConvalescence?.()]);
     } catch (e) { if (tout) throw e; return; }
@@ -294,7 +295,8 @@
   function courrierVu(nom) {
     const id = compte(), p = partieDe(id);
     if (!p || p.memoire?.vus.includes(nom)) return;
-    try { garder(id, { ...p, memoire: C().voir(p.memoire, [nom]), ...(p.neufs && !nom.startsWith("annonce/") && { neufs: { ...p.neufs, n: Math.max(0, p.neufs.n - 1) } }) }); } catch { return; }
+    const compte1 = !nom.startsWith("annonce/") && courrier().some((x) => x.id === nom && x.neuf);
+    try { garder(id, { ...p, memoire: C().voir(p.memoire, [nom]), ...(p.neufs && compte1 && { neufs: { ...p.neufs, n: Math.max(0, p.neufs.n - 1) } }) }); } catch { return; }
     annoncer();
   }
 

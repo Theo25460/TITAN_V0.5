@@ -19,7 +19,7 @@ function page({ id = COMPTE, disque = new Map(), history = [], drapeau = true, s
   const evenements = new EventTarget(), appels = [], vus = [], horloge = { n: srv.jour }, etat = { plein: false };
   const w = {
     console, JSON, Math, Uint32Array, setTimeout: (f, n) => setTimeout(f, n).unref(), clearTimeout, CustomEvent, Event,
-    Date: class extends Date { constructor(...a) { super(...(a.length ? a : [`${jourN(horloge.n)}T12:00:00Z`])); } },
+    Date: class extends Date { constructor(...a) { super(...(a.length ? a : [`${jourN(horloge.n)}T12:00:00Z`])); } static now() { return Date.parse(`${jourN(horloge.n)}T12:00:00Z`); } },
     crypto: { randomUUID: () => crypto.randomUUID(), getRandomValues: (t) => crypto.getRandomValues(t) },
     addEventListener: evenements.addEventListener.bind(evenements), dispatchEvent: (e) => { if (e.type === "titan:village-updated") vus.push(pur(e.detail)); return evenements.dispatchEvent(e); },
     localStorage: { getItem: (k) => disque.get(k) ?? null, setItem: (k, v) => { if (etat.plein) throw new Error("QuotaExceededError"); disque.set(k, String(v)); } },
@@ -317,7 +317,7 @@ test("l'arbre : caché sans compte, puis le compte est créé : cela le reste", 
 /* ---------- Le courrier et l'album ---------- */
 /** Un village de quarante jours, avec son journal et une séance tous les deux jours. */
 async function vieux(o = {}) {
-  const srv = compteNeuf({ plus: true, annonces: [], ...o }), f = page({ srv });
+  const srv = compteNeuf({ plus: true, annonces: [], ...o }), disque = new Map(), f = { ...page({ srv, disque }), disque };
   let lues = 0;
   const avant = f.w.titanClient;
   f.w.titanClient = { ...avant, from: (t) => { assert.equal(t, "announcements"); lues++; const q = { select: () => q, eq: () => q, order: () => q, limit: async () => (f.etat.panne ? { data: null, error: {} } : { data: pur(srv.annonces), error: null }) }; return q; } };
@@ -345,13 +345,21 @@ test("le courrier du jour arrive une fois, avec TITAN+, et suit le compte", asyn
   await f.E.relever(textes); await calme();
   const c = pur(f.E.courrier());
   assert.ok(c.some((x) => x.genre === "mot") && c.some((x) => x.genre === "bilan" && x.mois === "2027-01"), JSON.stringify(c.map((x) => x.id)));
-  assert.equal(f.E.courriersNeufs(), c.length);
+  const neufs = c.filter((x) => x.neuf).length;
+  assert.ok(neufs > 0 && neufs < c.length, "un appareil neuf n'annonce pas les vieux mots : ils sont dans la boîte");
+  assert.equal(f.E.courriersNeufs(), neufs);
   assert.deepEqual(f.srv.memoire.bilans, ["2027-01"]);
   const n = f.appels.length;
   await f.E.relever(textes); await calme();
   assert.equal(f.appels.length, n, "la même journée : aucune lecture de plus");
   f.E.courrierVu("bilan/2027-01"); f.E.courrierVu("bilan/2027-01");
-  assert.equal(f.E.courriersNeufs(), c.length - 1);
+  assert.equal(f.E.courriersNeufs(), neufs - 1);
+  f.E.courrierVu(c.findLast((x) => !x.neuf).id);
+  assert.equal(f.E.courriersNeufs(), neufs - 1, "un vieux mot ouvert ne compte pas deux fois");
+  // La page rechargée le même jour relit le village une fois : les fiches en ont besoin.
+  const neuve = page({ srv: f.srv, disque: f.disque }); neuve.w.TitanData = f.w.TitanData; neuve.w.titanHistoryCoverageOf = f.w.titanHistoryCoverageOf; neuve.w.state.history = f.w.state.history;
+  await neuve.E.relire(); await neuve.E.relever(textes);
+  assert.equal(neuve.E.dossier().complet, true);
   const g = await (async () => { const y = page({ srv: f.srv }); y.w.TitanData = f.w.TitanData; y.w.titanHistoryCoverageOf = f.w.titanHistoryCoverageOf; y.w.state.history = f.w.state.history; await y.E.relire(); await y.E.relever(textes); return y; })();
   assert.deepEqual(pur(g.E.courrier()).map((x) => x.id), c.map((x) => x.id), "un autre appareil lit le même courrier");
 });
@@ -380,9 +388,9 @@ test("carnet incomplet, ou journal du village illisible : une lettre reçue atte
   assert.ok(f.E.courrier().some((x) => x.genre === "bilan"));
 });
 test("les annonces : relues une fois par heure au plus, gardées pendant une panne, comptées quand elles sont neuves", async () => {
-  const f = await vieux({ plus: false, annonces: [{ id: "a", title: "Bonjour", message: "Le village est ouvert.", type: "info", placement: "mailbox", starts_at: "2026-12-01T08:00:00Z", is_active: true }] }); // Date.now() est ici la vraie heure
+  const f = await vieux({ plus: false, annonces: [{ id: "a", title: "Bonjour", message: "Le village est ouvert.", type: "info", placement: "mailbox", starts_at: `${jourN(38)}T08:00:00Z`, is_active: true }] });
   await f.E.relever(textes); await calme();
-  const mots = f.E.courrier().filter((x) => x.genre === "mot").length;
+  const mots = f.E.courrier().filter((x) => x.genre === "mot" && x.neuf).length;
   assert.equal(f.E.courriersNeufs(), mots + 1);
   await f.E.relever(textes); await f.E.relever(textes);
   assert.equal(f.lues(), 1);

@@ -31,16 +31,17 @@ const abonne = (m = C.VIDE()) => C.recu(m, { lettres: [], longs: [], pages: [], 
 const jourLe = (n) => V.plus(OUVERT, n);
 
 test("chaque habitant laisse un mot le jour où il arrive, pour tout le monde", () => {
-  const c = C.courrier({ v, seances: [], complet: false, memoire: undefined }), mots = c.filter((x) => x.genre === "mot");
+  const c = C.courrier({ v, seances: [], complet: false, jour, memoire: undefined }), mots = c.filter((x) => x.genre === "mot");
   assert.deepEqual(mots.map((x) => x.qui).sort(), globalThis.TitanVillageLettres.registre(v, jour).map((h) => h.id).sort(), "un mot par habitant du registre");
-  assert.ok(mots.length >= 4 && mots.every((x) => x.texte.length > 20 && x.neuf));
+  assert.ok(mots.length >= 4 && mots.every((x) => x.texte.length > 20));
+  assert.ok(mots.every((x) => x.neuf === (Date.parse(jour) - Date.parse(x.jour) < 14 * 86400000)) && C.recent(jour, jour) && !C.recent("2027-01-01", "2027-01-15"), "deux semaines après, il reste dans la boîte sans lever le drapeau");
   assert.deepEqual(c.map((x) => x.jour), [...c.map((x) => x.jour)].sort().reverse(), "du plus récent au plus ancien");
-  assert.equal(C.courrier({ v, seances: [], complet: false, memoire: C.voir(undefined, [mots[0].id]) }).find((x) => x.id === mots[0].id).neuf, false);
+  assert.equal(C.courrier({ v, seances: [], complet: false, jour: mots[0].jour, memoire: C.voir(undefined, [mots[0].id]) }).find((x) => x.id === mots[0].id).neuf, false);
 });
 test("les annonces du village sont dans la boîte, celles de la cloche n'y sont pas", () => {
   const ligne = (id, placement) => ({ id, title: "Le village ouvre", message: "Il t'attend.", type: "info", placement, starts_at: "2026-12-20T08:00:00Z", is_active: true });
   const annonces = AN.lire([ligne("a1", "mailbox"), ligne("a2", "all")], { maintenant: Date.parse("2026-12-29T10:00:00Z") });
-  assert.deepEqual(C.courrier({ v, seances: [], complet: false, memoire: undefined, annonces }).filter((x) => x.genre === "annonce").map((x) => x.id), ["annonce/a1"]);
+  assert.deepEqual(C.courrier({ v, seances: [], complet: false, jour, memoire: undefined, annonces }).filter((x) => x.genre === "annonce").map((x) => x.id), ["annonce/a1"]);
 });
 
 test("une année avec TITAN+ : une ou deux lettres par mois, jamais deux le même jour, un bilan par mois fini", () => {
