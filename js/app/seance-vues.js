@@ -80,7 +80,7 @@
     if (o.type === "note") return `<div class="champ-mesure large" data-mesure="note"><label class="t-secondaire" for="m-note">${ecrire(o.label)}</label><textarea id="m-note" class="note" data-k="note" rows="2" maxlength="2000">${esc(o.valeur)}</textarea></div>`;
     if (o.type === "select") return `<div class="large" data-mesure="${esc(o.id)}">${groupe(o.label, choisir(o.k, o.options || [], o.valeur, accents))}</div>`;
     if (o.type === "checkbox") return `<div class="large" data-mesure="${esc(o.id)}">${UI.interrupteur({ libelle: o.label, coche: Boolean(o.valeur), attrs: { "data-k": o.k } })}</div>`;
-    return `<div data-mesure="${esc(o.id)}"${o.type === "text" ? ' class="large"' : ""}>${UI.champ({ id: `m-${o.id}`, taille: o.type === "text" ? "texte" : "moyen", libelle: o.label, valeur: o.valeur ?? "", gris: o.gris, unite: o.unit || "", clavier: o.type === "text" ? "text" : o.entier ? "numeric" : "decimal", attrs: { "data-k": o.k, maxlength: o.type === "text" ? 120 : null } })}</div>`;
+    return `<div data-mesure="${esc(o.id)}"${o.type === "text" ? ' class="large"' : ""}>${UI.champ({ id: `m-${o.id}`, taille: o.type === "text" ? "texte" : "moyen", libelle: o.label, valeur: o.valeur ?? "", gris: o.type === "number" ? "0" : "", unite: o.unit || "", clavier: o.type === "text" ? "text" : o.entier ? "numeric" : "decimal", attrs: { "data-k": o.k, maxlength: o.type === "text" ? 120 : null } })}</div>`;
   }
   function mesures(m) {
     const { ouvertes, boutons, reste } = repartir(m.optionnelles, m.S.ouverts);
@@ -178,19 +178,30 @@
 
   const allure = (a) => (a ? `<span class="t-secondaire">${ecrire(a.nom)}</span>${UI.chiffre({ valeur: a.valeur, unite: a.unite })}` : "");
 
+  /** Les mesures de la dernière fois, en une ligne au-dessus de champs vides, et un appui pour les reprendre. En gris dans les champs, on les
+      croyait déjà enregistrées. La ligne s'efface dès qu'une mesure est écrite. */
+  const PRINCIPALES = ["distance", "meters", "value", "durH", "durM", "durS"];
+  function derniereFois(m) {
+    const S = m.S, r = m.reference || {}, minutes = (Number(r.durH) || 0) * 60 + (Number(r.durM) || 0);
+    if (S.prevu || S.replaces || S.gpx || PRINCIPALES.some((k) => rempli(S[k]))) return "";
+    const forme = S_().formOf(S.sport), quantite = forme === "distance" ? [r.distance, "km"] : forme === "swim" ? [r.meters, "m"] : forme === "practice" && rempli(r.value) ? [r.value, valeurDe(S_().unitOf(S.sport))[1]] : ["", ""];
+    const dit = [rempli(quantite[0]) ? `${virgule(quantite[0])} ${quantite[1]}`.trim() : "", minutes ? root.TitanFormat.duration(minutes) : ""].filter(Boolean).join(", ");
+    return dit ? `<button type="button" class="puce ajout derniere-fois" data-act="derniere-fois" aria-label="${esc(t("reprendreDerniere", { mesures: dit }))}">${UI.icone("copy")}<span>${ecrire(t("derniereFois", { mesures: dit }))}</span></button>` : "";
+  }
+
   /* ---------- Le corps, par forme de sport ---------- */
   function corps(m) {
     if (m.S.parties) return root.TitanSaisieStructure.parties(m);
-    const S = m.S, forme = S_().formOf(S.sport), r = m.reference || {};
-    const grand = (k, libelle, unite, clavier) => UI.champ({ id: `m-${k}`, libelle, valeur: virgule(S[k]), gris: virgule(r[k]) || "0", unite, taille: "grand", clavier, attrs: { "data-k": k, enterkeyhint: "next" } });
+    const S = m.S, forme = S_().formOf(S.sport), nu = { ...m, reference: null };
+    const grand = (k, libelle, unite, clavier) => UI.champ({ id: `m-${k}`, libelle, valeur: virgule(S[k]), gris: "0", unite, taille: "grand", clavier, attrs: { "data-k": k, enterkeyhint: "next" } });
     // L'allure se lit à côté de la durée, dans la même rangée, et se calcule pendant qu'on tape.
-    const temps = `<div class="temps">${duree(m, { secondes: true })}<div class="allure" id="derived" aria-live="polite">${allure(m.allure)}</div></div>`;
-    if (forme === "distance") return `<div class="principales">${grand("distance", t("distance"), "km")}${temps}</div>`;
-    if (forme === "swim") return `<div class="principales">${grand("meters", t("distance"), "m", "numeric")}${temps}</div>${groupe(t("bassin"), choisir("pool", ["25", "50", "open"], S.pool, (o) => t({ 25: "bassin25", 50: "bassin50", open: "eauLibre" }[o])))}`;
-    if (forme === "strength" || forme === "bodyweight") return `${exercices(m, forme === "bodyweight")}${duree(m)}`;
-    if (forme === "climbing") return `${duree(m)}${escalade(m)}`;
+    const temps = `<div class="temps">${duree(nu, { secondes: true })}<div class="allure" id="derived" aria-live="polite">${allure(m.allure)}</div></div>`;
+    if (forme === "distance") return `<div class="principales">${derniereFois(m)}${grand("distance", t("distance"), "km")}${temps}</div>`;
+    if (forme === "swim") return `<div class="principales">${derniereFois(m)}${grand("meters", t("distance"), "m", "numeric")}${temps}</div>${groupe(t("bassin"), choisir("pool", ["25", "50", "open"], S.pool, (o) => t({ 25: "bassin25", 50: "bassin50", open: "eauLibre" }[o])))}`;
+    if (forme === "strength" || forme === "bodyweight") return `${exercices(m, forme === "bodyweight")}${derniereFois(m)}${duree(nu)}`;
+    if (forme === "climbing") return `${derniereFois(m)}${duree(nu)}${escalade(m)}`;
     const unite = S_().unitOf(S.sport);
-    return `<div class="principales">${["min", "h"].includes(unite) ? "" : grand("value", ...valeurDe(unite))}${duree(m, precise(S.sport))}</div>`;
+    return `<div class="principales">${derniereFois(m)}${["min", "h"].includes(unite) ? "" : grand("value", ...valeurDe(unite))}${duree(nu, precise(S.sport))}</div>`;
   }
 
   /** La date, puis une ligne par chose à savoir : l'heure n'est que supposée, la séance est trop ancienne pour l'XP. Le toucher ouvre la date et son fuseau. */
@@ -246,7 +257,7 @@
     </form>`;
   }
 
-  const api = { optionnelles, suivreScore, visible, duContrat, repartir, mesure, mesures, duree, precise, exercices, allure, enTete, onglets, formulaire, terminer, groupe, choisir, virgule, echelle, cotationsProposees, bilanCotations, sansCotation, compterCotation, ECHELLES };
+  const api = { PRINCIPALES, optionnelles, suivreScore, visible, duContrat, repartir, mesure, mesures, duree, precise, exercices, allure, enTete, onglets, formulaire, terminer, groupe, choisir, virgule, echelle, cotationsProposees, bilanCotations, sansCotation, compterCotation, ECHELLES };
   root.TitanSaisie = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window === "undefined" ? globalThis : window);

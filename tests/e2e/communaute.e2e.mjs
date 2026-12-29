@@ -310,7 +310,7 @@ test("COM-06 : au partage, le titre et la ligne de détail sont déjà écrits ;
     assert.equal(dit.seance.kind, "session");
     assert.match(plat(dit.seance.title), /^[A-ZÀ-Ý]/); assert.match(plat(dit.seance.detail), /km en \d/, "les chiffres de la séance, dans une phrase");
     assert.equal(dit.record.kind, "record"); assert.ok(dit.record.title.length <= 90); assert.match(dit.record.title, /mot$/, "coupé à un mot entier");
-    assert.match(plat(dit.record.detail), /^avant : 8/); assert.equal(dit.sansAvant.detail, dit.seance.detail, "sans ancien record, les chiffres de la séance");
+    assert.match(plat(dit.record.detail), /^Ancien record : 8/); assert.equal(dit.sansAvant.detail, dit.seance.detail, "sans ancien record, les chiffres de la séance");
     await page.evaluate((x) => {
       const c = window.titanClient, rpc = c.rpc.bind(c); window.envoyes = [];
       c.rpc = (nom, p) => { if (nom === "titan_moment_share") window.envoyes.push(p); return rpc(nom, p); };

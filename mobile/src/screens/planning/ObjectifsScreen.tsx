@@ -138,7 +138,7 @@ function Detail({ g, e, logs, crete, onSeance }: { g: Goal; e: EtatObjectif; log
 /* ---------- La liste ---------- */
 function Rangee({ x, last, onPress }: { x: Lu; last: boolean; onPress: () => void }) {
   const { objectif: g, etat: e } = x, cible = e.mesure === "distance" ? Format.number(e.cible, 2) : valeur(e.mesure, e.cible, { apres: true }), fait = e.mesure === "sessions" || e.mesure === "days" ? Format.number(e.valeur) : valeur(e.mesure, e.valeur);
-  const phrase = e.etat === "encours" ? reste(e) : e.etat === "avenir" ? t("objectifs.avenir", { jour: jourMois(g.start_date) }) : t("objectifs.compte", { fait, cible });
+  const phrase = e.etat === "encours" ? reste(e) : e.etat === "avenir" ? t("objectifs.avenir", { jour: jourMois(g.start_date) }) : t(e.etat === "atteint" ? "objectifs.reussi" : "objectifs.manque", { compte: t("objectifs.compte", { fait, cible }) });
   return (
     <Tap onPress={onPress} accessibilityLabel={`${g.title}, ${phrase}`} style={[styles.rangee, !last && styles.trait]} testID={`objectif-${g.id}`}>
       <View style={{ flex: 1, gap: 6 }}><Txt as="row" beside={34}>{g.title}</Txt><Progress value={e.valeur} max={e.cible} label={g.title} /><Txt as="secondary" beside={34}>{phrase}</Txt></View>

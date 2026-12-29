@@ -22145,7 +22145,7 @@
         {
           "source": "js/app/accueil.js",
           "lines": [
-            115
+            116
           ],
           "evidence": "literal"
         },
@@ -55238,13 +55238,6 @@
           "source": "mobile/src/core/web/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
-        },
-        {
-          "source": "titan-plus.html",
-          "lines": [
-            43
-          ],
-          "evidence": "literal"
         }
       ],
       "platform": "web",
@@ -55272,8 +55265,7 @@
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/renaissance-catalog.js",
-          "mobile/src/core/web/renaissance-catalog.js",
-          "titan-plus.html"
+          "mobile/src/core/web/renaissance-catalog.js"
         ]
       },
       "rpgUsage": true,
@@ -55743,13 +55735,6 @@
           "source": "mobile/src/core/web/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
-        },
-        {
-          "source": "titan-plus.html",
-          "lines": [
-            43
-          ],
-          "evidence": "literal"
         }
       ],
       "platform": "web",
@@ -55777,8 +55762,7 @@
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/renaissance-catalog.js",
-          "mobile/src/core/web/renaissance-catalog.js",
-          "titan-plus.html"
+          "mobile/src/core/web/renaissance-catalog.js"
         ]
       },
       "rpgUsage": true,
@@ -56046,13 +56030,6 @@
           "source": "mobile/src/core/web/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
-        },
-        {
-          "source": "titan-plus.html",
-          "lines": [
-            43
-          ],
-          "evidence": "literal"
         }
       ],
       "platform": "web",
@@ -56080,8 +56057,7 @@
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/renaissance-catalog.js",
-          "mobile/src/core/web/renaissance-catalog.js",
-          "titan-plus.html"
+          "mobile/src/core/web/renaissance-catalog.js"
         ]
       },
       "rpgUsage": true,
@@ -58111,13 +58087,6 @@
           "source": "mobile/src/core/web/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
-        },
-        {
-          "source": "titan-plus.html",
-          "lines": [
-            43
-          ],
-          "evidence": "literal"
         }
       ],
       "platform": "web",
@@ -58145,8 +58114,7 @@
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/renaissance-catalog.js",
-          "mobile/src/core/web/renaissance-catalog.js",
-          "titan-plus.html"
+          "mobile/src/core/web/renaissance-catalog.js"
         ]
       },
       "rpgUsage": true,
@@ -58390,7 +58358,7 @@
         {
           "source": "adventure.html",
           "lines": [
-            13
+            14
           ],
           "evidence": "literal"
         },
@@ -58418,7 +58386,7 @@
         {
           "source": "aujourdhui.html",
           "lines": [
-            13
+            14
           ],
           "evidence": "literal"
         },
@@ -59223,7 +59191,7 @@
         {
           "source": "adventure.html",
           "lines": [
-            11
+            12
           ],
           "evidence": "literal"
         },
@@ -59251,7 +59219,7 @@
         {
           "source": "aujourdhui.html",
           "lines": [
-            11
+            12
           ],
           "evidence": "literal"
         },
@@ -65518,9 +65486,9 @@
     {
       "path": "image/produit/accueilDe-petite.webp",
       "family": "brand",
-      "bytes": 34760,
-      "sha256": "f4027bdedb5b26bb931248c5a36740befe0eda764f60edfcae53c2a97d3c5b2a",
-      "version": "sha256:f4027bdedb5b26bb931248c5a36740befe0eda764f60edfcae53c2a97d3c5b2a",
+      "bytes": 33322,
+      "sha256": "908cbddec90fbd4d241246ecf56486b2aef3dfc9f29c577d02f63f5f39eabdfb",
+      "version": "sha256:908cbddec90fbd4d241246ecf56486b2aef3dfc9f29c577d02f63f5f39eabdfb",
       "format": "webp",
       "width": 760,
       "height": 834,
@@ -65530,7 +65498,7 @@
       "usage": [],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 34760,
+      "expectedDeliveredBytes": 33322,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -65555,9 +65523,9 @@
     {
       "path": "image/produit/accueilDe.webp",
       "family": "brand",
-      "bytes": 58824,
-      "sha256": "e29cf1ba50da7149f9af4920b5e6a1266ea63261d9063edf84b97b1b01cac4e7",
-      "version": "sha256:e29cf1ba50da7149f9af4920b5e6a1266ea63261d9063edf84b97b1b01cac4e7",
+      "bytes": 57826,
+      "sha256": "b98a95b3d0372ce3920ef479f9551886012a09fd66c66d38f108d2603e2c037d",
+      "version": "sha256:b98a95b3d0372ce3920ef479f9551886012a09fd66c66d38f108d2603e2c037d",
       "format": "webp",
       "width": 1240,
       "height": 1360,
@@ -65567,7 +65535,7 @@
       "usage": [],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 58824,
+      "expectedDeliveredBytes": 57826,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -65592,9 +65560,9 @@
     {
       "path": "image/produit/accueilEn-petite.webp",
       "family": "brand",
-      "bytes": 33536,
-      "sha256": "3811a740b00ce8b88095aae874fe69d39a8d15afa0ad0c564538c54a96c458c9",
-      "version": "sha256:3811a740b00ce8b88095aae874fe69d39a8d15afa0ad0c564538c54a96c458c9",
+      "bytes": 32412,
+      "sha256": "7d14cefde7ec9e397663d0a2df1dec928674fcd8ac6f04ab6be4bbfbeb120c8b",
+      "version": "sha256:7d14cefde7ec9e397663d0a2df1dec928674fcd8ac6f04ab6be4bbfbeb120c8b",
       "format": "webp",
       "width": 760,
       "height": 834,
@@ -65604,7 +65572,7 @@
       "usage": [],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 33536,
+      "expectedDeliveredBytes": 32412,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -65629,9 +65597,9 @@
     {
       "path": "image/produit/accueilEn.webp",
       "family": "brand",
-      "bytes": 57888,
-      "sha256": "d7995d723ffe39fb9558a7998aa1c2c2d9caf0f3ac50dafbd3a0f3486bf70e38",
-      "version": "sha256:d7995d723ffe39fb9558a7998aa1c2c2d9caf0f3ac50dafbd3a0f3486bf70e38",
+      "bytes": 56932,
+      "sha256": "2ddd6f3e641a6aa9afcbae4322e3b7a4c0d1e012ba399746b6b558d87cdeabcc",
+      "version": "sha256:2ddd6f3e641a6aa9afcbae4322e3b7a4c0d1e012ba399746b6b558d87cdeabcc",
       "format": "webp",
       "width": 1240,
       "height": 1360,
@@ -65641,7 +65609,7 @@
       "usage": [],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 57888,
+      "expectedDeliveredBytes": 56932,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -67138,9 +67106,9 @@
     {
       "path": "image/produit/saisie-petite.webp",
       "family": "brand",
-      "bytes": 9386,
-      "sha256": "1ac19283870781734f1efc66b8e5b1a7ca204aa3d3ee229048b888eb572d9f85",
-      "version": "sha256:1ac19283870781734f1efc66b8e5b1a7ca204aa3d3ee229048b888eb572d9f85",
+      "bytes": 8756,
+      "sha256": "a38f60ca39cd2af38373ea9ef90c8898b8f729b6404da14d0a00ca1c184e69cd",
+      "version": "sha256:a38f60ca39cd2af38373ea9ef90c8898b8f729b6404da14d0a00ca1c184e69cd",
       "format": "webp",
       "width": 440,
       "height": 722,
@@ -67172,7 +67140,7 @@
       ],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 9386,
+      "expectedDeliveredBytes": 8756,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -67201,9 +67169,9 @@
     {
       "path": "image/produit/saisie.webp",
       "family": "brand",
-      "bytes": 18138,
-      "sha256": "1b2a95cc76ccc8d23b0c99a2288dd0e87c15a9ee2aeea33288abaefc1c8a8f62",
-      "version": "sha256:1b2a95cc76ccc8d23b0c99a2288dd0e87c15a9ee2aeea33288abaefc1c8a8f62",
+      "bytes": 17302,
+      "sha256": "57be3756c21fbfeed51a5764b1a96aaa35db69b18be3fc7d3d67b94459bd71fc",
+      "version": "sha256:57be3756c21fbfeed51a5764b1a96aaa35db69b18be3fc7d3d67b94459bd71fc",
       "format": "webp",
       "width": 780,
       "height": 1280,
@@ -67235,7 +67203,7 @@
       ],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 18138,
+      "expectedDeliveredBytes": 17302,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -67264,9 +67232,9 @@
     {
       "path": "image/produit/saisieDe-petite.webp",
       "family": "brand",
-      "bytes": 10138,
-      "sha256": "dfab37cb5c1bbd1e8b78b7c655e31bfb3ddd44af0045ecaba8adfceef3231cd1",
-      "version": "sha256:dfab37cb5c1bbd1e8b78b7c655e31bfb3ddd44af0045ecaba8adfceef3231cd1",
+      "bytes": 11174,
+      "sha256": "628aed309b80c21955bec3cc50bf564fdac95d3104d0af9bba9e78f7e78fe9ad",
+      "version": "sha256:628aed309b80c21955bec3cc50bf564fdac95d3104d0af9bba9e78f7e78fe9ad",
       "format": "webp",
       "width": 440,
       "height": 722,
@@ -67276,7 +67244,7 @@
       "usage": [],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 10138,
+      "expectedDeliveredBytes": 11174,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -67301,9 +67269,9 @@
     {
       "path": "image/produit/saisieDe.webp",
       "family": "brand",
-      "bytes": 19984,
-      "sha256": "9247fc9819c9abf02c54a9def7614ec048ca2f32a622c05047d27b88c4a61562",
-      "version": "sha256:9247fc9819c9abf02c54a9def7614ec048ca2f32a622c05047d27b88c4a61562",
+      "bytes": 22138,
+      "sha256": "7e2237a325f609d499447e92ced7966a8cb605381638c89be35e2d615a2aab93",
+      "version": "sha256:7e2237a325f609d499447e92ced7966a8cb605381638c89be35e2d615a2aab93",
       "format": "webp",
       "width": 780,
       "height": 1280,
@@ -67313,7 +67281,7 @@
       "usage": [],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 19984,
+      "expectedDeliveredBytes": 22138,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -67338,9 +67306,9 @@
     {
       "path": "image/produit/saisieEn-petite.webp",
       "family": "brand",
-      "bytes": 9884,
-      "sha256": "c8e2cbba26ef0d79163574e34482b86ba8cb345bdda73defb42014473ebd8ae2",
-      "version": "sha256:c8e2cbba26ef0d79163574e34482b86ba8cb345bdda73defb42014473ebd8ae2",
+      "bytes": 10756,
+      "sha256": "a49ac9941880af6ef42f120915eb1abde069774541b6affc428ed14d57d9852f",
+      "version": "sha256:a49ac9941880af6ef42f120915eb1abde069774541b6affc428ed14d57d9852f",
       "format": "webp",
       "width": 440,
       "height": 722,
@@ -67350,7 +67318,7 @@
       "usage": [],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 9884,
+      "expectedDeliveredBytes": 10756,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -67375,9 +67343,9 @@
     {
       "path": "image/produit/saisieEn.webp",
       "family": "brand",
-      "bytes": 19586,
-      "sha256": "bdb910b6c4bbb3c6aad952bc4025fbb033aa313b75e41107eb4ce086cb4227c8",
-      "version": "sha256:bdb910b6c4bbb3c6aad952bc4025fbb033aa313b75e41107eb4ce086cb4227c8",
+      "bytes": 21220,
+      "sha256": "b31fedb67620ca1e954796031418230321ea06d1d5b3a7417bf9fdd37a406d9d",
+      "version": "sha256:b31fedb67620ca1e954796031418230321ea06d1d5b3a7417bf9fdd37a406d9d",
       "format": "webp",
       "width": 780,
       "height": 1280,
@@ -67387,7 +67355,7 @@
       "usage": [],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 19586,
+      "expectedDeliveredBytes": 21220,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -67988,7 +67956,7 @@
         {
           "source": "css/titan/public.css",
           "lines": [
-            154
+            162
           ],
           "evidence": "literal"
         }
@@ -68076,13 +68044,6 @@
             29
           ],
           "evidence": "literal"
-        },
-        {
-          "source": "titan-plus.html",
-          "lines": [
-            43
-          ],
-          "evidence": "literal"
         }
       ],
       "platform": "web",
@@ -68101,8 +68062,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "aventures-sportives.html",
-          "titan-plus.html"
+          "aventures-sportives.html"
         ]
       },
       "rpgUsage": true,
@@ -68225,13 +68185,6 @@
             29
           ],
           "evidence": "literal"
-        },
-        {
-          "source": "titan-plus.html",
-          "lines": [
-            43
-          ],
-          "evidence": "literal"
         }
       ],
       "platform": "web",
@@ -68250,8 +68203,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "aventures-sportives.html",
-          "titan-plus.html"
+          "aventures-sportives.html"
         ]
       },
       "rpgUsage": true,
@@ -68466,13 +68418,6 @@
             29
           ],
           "evidence": "literal"
-        },
-        {
-          "source": "titan-plus.html",
-          "lines": [
-            43
-          ],
-          "evidence": "literal"
         }
       ],
       "platform": "web",
@@ -68491,8 +68436,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "aventures-sportives.html",
-          "titan-plus.html"
+          "aventures-sportives.html"
         ]
       },
       "rpgUsage": true,
@@ -68668,13 +68612,6 @@
             29
           ],
           "evidence": "literal"
-        },
-        {
-          "source": "titan-plus.html",
-          "lines": [
-            43
-          ],
-          "evidence": "literal"
         }
       ],
       "platform": "web",
@@ -68693,8 +68630,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "aventures-sportives.html",
-          "titan-plus.html"
+          "aventures-sportives.html"
         ]
       },
       "rpgUsage": true,
@@ -91591,7 +91527,7 @@
         {
           "source": "js/app/accueil.js",
           "lines": [
-            115
+            116
           ],
           "evidence": "literal"
         },
@@ -121261,8 +121197,8 @@
       ],
       "source": "index.html",
       "description": "Inline SVG brand and public header",
-      "bytes": 50031,
-      "version": "sha256:527901d9bae429e886038615e0deac9d8f46228310b137ebae41b149b1f59f9b",
+      "bytes": 49541,
+      "version": "sha256:4fbcdc2eebc111927c3c61941f553ec6b218f142ce346401ce87e0b57509a130",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -121323,7 +121259,7 @@
       "source": "mobile/src/core/icons.generated.ts",
       "description": "Native vector icon catalogue",
       "bytes": 98184,
-      "version": "sha256:c6bc7613976658813365bafbc62044b9445ecb9e43a5aa821272f1db83f322c3",
+      "version": "sha256:303f555f59ff4674921d4a8fbe1d4d907325e8460486c8dab4977dfc8eac1103",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -121429,8 +121365,8 @@
       ],
       "source": "js/app/profil.js",
       "description": "Earned distinctions and passport",
-      "bytes": 29381,
-      "version": "sha256:a73a1983bbc4f1b0087f5a282cb256ab12d1d044b8087eea89f2fdbfd70e1318",
+      "bytes": 29416,
+      "version": "sha256:afbaa3ebbe362a9748fe6814de78a4974df6e84fe8d080a078f2791ecf54ea06",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -121448,8 +121384,8 @@
       ],
       "source": "js/app/aventure.js",
       "description": "Landscapes, guardian and chapters",
-      "bytes": 46137,
-      "version": "sha256:adbfa488f47e2207f837c5eef65b6430bebf2bc8dff0f849186a6589b2273d8b",
+      "bytes": 46599,
+      "version": "sha256:70ff09e77df36c3c0478fc077cd5afa4b54b170ef151340cf55a770eb6e64abd",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -121573,8 +121509,8 @@
       ],
       "source": "js/app/records.js",
       "description": "Statistics and record source",
-      "bytes": 13861,
-      "version": "sha256:9a8fc40ff7297919a43db138fa4308de38db0824970166405f5eef4f34f1d3ec",
+      "bytes": 13274,
+      "version": "sha256:c0d65d664adf8560e37b07498bfc59c04f9fbf4e6821723fe5f8f54d9c69a886",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",

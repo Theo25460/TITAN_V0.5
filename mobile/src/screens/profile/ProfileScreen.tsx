@@ -100,7 +100,7 @@ export function ProfileScreen() {
               <Txt as="screen">{p?.username || t("profil.nomVide")}</Txt>
               {porteNom || (porte.data && recompenses.length) ? (
                 <Tap onPress={() => setFeuille("titre")} accessibilityLabel={porteNom ? t("profil.porte", { titre: porteNom }) : t("profil.porterTitre")} style={styles.porte} testID="profile-title">
-                  <Txt as="secondary">{porteNom || t("profil.porterTitre")}</Txt>
+                  <Txt as="secondary">{porteNom ? t("profil.titreCourt", { titre: porteNom }) : t("profil.porterTitre")}</Txt>
                   <Icon name="chevronDown" size={18} color={colors.tx2} />
                 </Tap>
               ) : null}

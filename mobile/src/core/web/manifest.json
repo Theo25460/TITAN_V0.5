@@ -1,10 +1,10 @@
 {
   "source": "Theo25460/TITAN_V0.5",
-  "sha": "14b3884576fa93fd4285a2e0bfff7d2f0fedf0ad",
+  "sha": "2fd88f9caf0844eb94673eedec46852a56b4ffc7",
   "files": {
-    "format.js": "f3866c5c37e231de361679f68cdf84dbd503c8be6609df27e89dd1d733e7fcd3",
+    "format.js": "9cd741730ed3974f96415795585bddc1db03e43f723b0c19425312b5e4111a6f",
     "cime.js": "09fabad938a5a9f8a1b4a68cc1975513b0e4bd1cc625b7ad5dd852a33b29ef4b",
-    "training-store.js": "aa3e277380b75fe45c4407f198065b081e1c0964e63a7a74f5e173c74237245c",
+    "training-store.js": "984167633f609d896ce1f2ead767bf5365703ab578068923ebbb3c42b863848b",
     "effort.js": "8e11c4dece0b44299faf1f70fd1ee1a5225d764673cfda816a07d4d57551b756",
     "sports-catalog.js": "7ce1d58f76b039d44694dda4ae2c150a34d700509fce20b0cdb8f6356a85e0d6",
     "sports.js": "44f21928ff15466efc6d7a23fa0a566cabd9b26b05a27ed886463716263ec402",
@@ -108,7 +108,7 @@
     "coach-analysis.js": "22e66b120f3528bacd0c9be419eca7266166ef5d3452a99298f238504c8c29cb",
     "club-season.js": "098f208ba67557930a6717c6ea5f277c9ad64f95753f83f036524323d48736b4",
     "club-match.js": "9803db7fb3a296dfeadb18f28f234f50326f9025d066e03666046a957738b802",
-    "share-story.js": "a8dd464da2de9bb6a63b90e1598f72846ccb339ed8b28e70827b09963cd9f3ee",
+    "share-story.js": "b6f41278fbd1adae538a21ab9d3364a27aa55efb306a04680b9d5a3f20d5b2d2",
     "aventure-carte.js": "565137dbfa2412779f6930b56a52e5b50660c37ab1bd47ca76d5b946d458eec1",
     "atlas-moteur.js": "af90b7acdb17acd558b661f21cdea92d33227b9fcea9f8a91029f9cc6fdf3e75",
     "atlas-aube.js": "34d79b4568e0bc730d46089c9fdca5e3664b9e57e3f4dd542fde1a7ab21805c3",

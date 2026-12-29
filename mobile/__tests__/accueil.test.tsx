@@ -104,10 +104,10 @@ test("ACC-01, ACC-02, ACC-06 : une séance de 18 h compte à 20 h, dans les jour
   expect(dit("publication-soir")).toMatch(/^Course à pied, Aujourd’hui, 18:00, Distance 9 km, /);
   expect(dit("accueil-objectif")).toMatch(/, 44,3 km, encore 56 en 8 jours$/);
 });
-test("un compte neuf dont la première séance est du soir voit son premier sommet, pas « 0 jour »", async () => {
+test("un compte neuf dont la première séance est du soir voit sa première semaine, pas « 0 jour »", async () => {
   mockState.logs = [ceSoir()];
   await ouvrir();
-  expect(textes()).toMatch(/Ton premier sommet/);
+  expect(textes()).toMatch(/Ta première semaine/);
   expect(textes()).toMatch(/^\s*1 jour /);
 });
 
@@ -145,7 +145,7 @@ test("ACC-01 : rien de prévu, « Refaire » reprend la séance habituelle ; « 
   expect(refaite).toEqual({ sport: expect.any(String), duplicateOf: expect.any(String) });
   const court = within(bloc).getByTestId("accueil-court");
   expect(textes()).toMatch(/10 min/);
-  expect(plat(court.props.accessibilityLabel)).toBe(`10 minutes, ${Sports.label(refaite.sport).toLocaleLowerCase("fr-FR")}`);
+  expect(plat(court.props.accessibilityLabel)).toBe(`Juste 10 minutes, ${Sports.label(refaite.sport).toLocaleLowerCase("fr-FR")}`);
   fireEvent.press(court);
   expect(mockNav.navigate).toHaveBeenLastCalledWith("LiveSession", { sport: refaite.sport, start: expect.objectContaining({ goal: { kind: "time", value: 10 } }) });
 });
@@ -213,7 +213,7 @@ test("Village ouvert : la rangée y mène, sans l'ancienne mission ni l'Atlas, m
   mockState.aventure = { owner: "owner-a", version: 1, level: 5, xp: 10, selected_world: "aube", campaigns: [CAMPAGNE] };
   await act(async () => { queryClient.setQueryData(flagsKey("owner-a"), { flags: { "screens.village": true, "screens.atlas": true, "screens.hameau": true } }); jest.advanceTimersByTime(20); });
   await ouvrir();
-  expect(dit("accueil-village")).toBe("Ton village, Voir où il en est");
+  expect(dit("accueil-village")).toBe("Ton village, Chaque séance rapporte des pièces pour construire");
   expect(screen.queryByTestId("accueil-aventure")).toBeNull();
   fireEvent.press(screen.getByTestId("accueil-village"));
   expect(mockNav.navigate).toHaveBeenLastCalledWith("Tabs", { screen: "Adventure" });
@@ -349,10 +349,10 @@ test("ACC-17 : première visite, une phrase, un bouton, un relief et un point de
   expect(mockNav.navigate).toHaveBeenLastCalledWith("NewSession");
 });
 
-test("après la première séance : « Ton premier sommet », puis la suivante à prévoir", async () => {
+test("après la première séance : « Ta première semaine », puis la suivante à prévoir", async () => {
   mockState.logs = [course(0, 5, 30)];
   await ouvrir();
-  expect(textes()).toMatch(/Ton premier sommet/);
+  expect(textes()).toMatch(/Ta première semaine/);
   expect(screen.queryByTestId("accueil-tout")).toBeNull();
   // R8 (changé exprès) : la rangée « Prévoir la prochaine » est devenue une question à réponse en une touche ; « Autre jour » ouvre la même feuille.
   expect(textes()).toMatch(/Ta prochaine séance, c’est quand \?/);

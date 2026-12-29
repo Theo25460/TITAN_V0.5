@@ -333,11 +333,15 @@
   }
   /** Une vue ouverte depuis une autre a son titre et son retour ; sans fille, l'en-tête redevient celui de Progrès.
       @param {Element} page @param {{ vue: string, titre: string, retour: string } | null} fille */
+  // Sur un ordinateur, la colonne ouvre « Statistiques » ou « Records » : la page porte ce mot. La liste des séances est « Progrès », partout.
+  const colonne = root.matchMedia?.("(min-width: 1100px)");
+  const titreVue = (h) => (colonne?.matches && h.querySelector('nav a[aria-current]:not([href="/journal"])')?.textContent) || T("titre");
+  colonne?.addEventListener?.("change", () => { const h = root.document.querySelector(".pg-main > header:not(.fille)"); if (h) h.querySelector("h1").textContent = titreVue(h); });
   function entete(page, fille) {
     const h = page.querySelector("header");
     /** @type {HTMLElement} */ (page).dataset.vue = fille?.vue || "";
     h.classList.toggle("fille", Boolean(fille));
-    h.querySelector("h1").textContent = fille?.titre || T("titre");
+    h.querySelector("h1").textContent = fille?.titre || titreVue(h);
     root.document.body.toggleAttribute("data-fille", Boolean(fille));
     const la = h.querySelector("[data-retour]");
     if (la && fille && la.getAttribute("href") === fille.retour) return;

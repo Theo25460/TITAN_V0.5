@@ -3,9 +3,9 @@
 import { readFileSync } from "node:fs";
 
 const TEXTES = {
-  fr: { legende: "Une année d’exemple : une semaine, un sommet.", mois: "janv. févr. mars avr. mai juin juil. août sept. oct. nov. déc.", alt: "Une chaîne de montagnes : les 52 semaines d’une année d’exemple. Elle monte au printemps, s’arrête deux semaines en août et repart à l’automne." },
-  en: { legende: "A sample year: one week, one peak.", mois: "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec", alt: "A mountain range: the 52 weeks of a sample year. It climbs in spring, stops for two weeks in August and picks up again in autumn." },
-  de: { legende: "Ein Beispieljahr: eine Woche, ein Gipfel.", mois: "Jan. Feb. März Apr. Mai Juni Juli Aug. Sept. Okt. Nov. Dez.", alt: "Eine Bergkette: die 52 Wochen eines Beispieljahres. Sie steigt im Frühling, pausiert zwei Wochen im August und wächst im Herbst weiter." },
+  fr: { legende: "Une année d’exemple. Chaque sommet est une semaine.", mois: "janv. févr. mars avr. mai juin juil. août sept. oct. nov. déc.", alt: "Une chaîne de montagnes : les 52 semaines d’une année d’exemple. Elle monte au printemps, s’arrête deux semaines en août et repart à l’automne." },
+  en: { legende: "A sample year. Each peak is one week.", mois: "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec", alt: "A mountain range: the 52 weeks of a sample year. It climbs in spring, stops for two weeks in August and picks up again in autumn." },
+  de: { legende: "Ein Beispieljahr. Jeder Gipfel ist eine Woche.", mois: "Jan. Feb. März Apr. Mai Juni Juli Aug. Sept. Okt. Nov. Dez.", alt: "Eine Bergkette: die 52 Wochen eines Beispieljahres. Sie steigt im Frühling, pausiert zwei Wochen im August und wächst im Herbst weiter." },
 };
 
 /** Le fond du héros : l'aube, une coureuse, un grimpeur. Sur un téléphone, un cadrage en hauteur. */

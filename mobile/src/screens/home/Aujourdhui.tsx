@@ -71,7 +71,7 @@ export function Aujourdhui({ propose: r }: { propose: Proposition }) {
     return bloc(r.log.sport, Sports.label(r.log.sport), t("accueil.comme", { jour, mesures: resume(r.log) }), [
       { session: true, label: t("accueil.refaire"), onPress: () => navigation.navigate("SessionForm", { sport: r.log.sport, duplicateOf: r.log.id }), testID: "accueil-refaire" },
       // Peu de temps : le même sport, dix minutes pour but.
-      { kind: "secondary", label: Format.duration(COURT), accessibilityLabel: t("accueil.courtNom", { sport: minuscule(Sports.label(r.log.sport)) }), onPress: () => demarrer({ sport: r.log.sport, minutes: COURT }), testID: "accueil-court" },
+      { kind: "secondary", label: t("accueil.courtBouton", { duree: Format.duration(COURT) }), accessibilityLabel: t("accueil.courtNom", { sport: minuscule(Sports.label(r.log.sport)) }), onPress: () => demarrer({ sport: r.log.sport, minutes: COURT }), testID: "accueil-court" },
     ]);
   }
   // Prévue, par la personne ou par son coach, ou une reprise courte : la même séance se démarre ou se note.

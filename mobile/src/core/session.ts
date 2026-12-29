@@ -374,7 +374,7 @@ function buildCombined(d: SessionDraft, parties: PartieDraft[], base: BuildResul
     if (![tapee.durH, tapee.durM, tapee.durS].every(lisible)) fail(t("modeles.nombre"), `parties.${k}`);
     else if (min === null && p.sport !== Structure.TRANSITION) fail(t("modeles.dureeSport"), `parties.${k}`);
     if (aUneDistance(p.sport) && !lisible(tapee.distance)) return fail(t("modeles.nombre"), `parties.${k}.distance`);
-    for (const issue of Training.measureIssues({ km, meters: m, minutes: min })) fail(issue.message, issue.field === "duration" ? `parties.${k}` : `parties.${k}.distance`);
+    for (const issue of Training.measureIssues({ sport: p.sport, km, meters: m, minutes: min })) fail(issue.message, issue.field === "duration" ? `parties.${k}` : `parties.${k}.distance`);
   });
   for (const issue of Training.measureIssues({ exercises })) fail(issue.message, "exercises");
   const ligne = Structure.composer(lues, d.sport), sport = ligne.sport || d.sport;
@@ -443,7 +443,7 @@ export function buildSession(d: SessionDraft, now = new Date()): BuildResult {
     } else {
       if (!(km !== null && km > 0)) fail(t("session.error.distance"), "distance");
       // Shared bounds (js/training-store.js), aligned on the server trigger: 1000 km, duration beyond 300 km, plausible speed.
-      else for (const issue of Training.measureIssues({ km, minutes: dur })) fail(issue.message, issue.field);
+      else for (const issue of Training.measureIssues({ sport, km, minutes: dur })) fail(issue.message, issue.field);
       data.val1 = km ?? undefined;
     }
     const elev = num(d.elevation);

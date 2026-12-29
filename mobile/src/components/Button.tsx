@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
 import { useSpace } from "../theme/space";
 import { colors, fonts, radius, TOUCH } from "../theme/tokens";
@@ -9,11 +9,13 @@ import { T } from "./Text";
 /** « ink »: the button that sits on a slab of the space colour (dark ground, coloured label). */
 type Kind = "primary" | "secondary" | "ghost" | "danger" | "amber" | "ink";
 
-export function Button({ label, onPress, kind = "primary", icon, loading = false, disabled = false, small = false, style, accessibilityHint, testID }: {
+export function Button({ label, onPress, kind = "primary", icon, sign, loading = false, disabled = false, small = false, style, accessibilityHint, testID }: {
   label: string;
   onPress?: () => void | Promise<unknown>;
   kind?: Kind;
   icon?: IconName;
+  /** Un signe qui garde ses propres couleurs, à la place de l'icône. */
+  sign?: ReactNode;
   loading?: boolean;
   disabled?: boolean;
   small?: boolean;
@@ -67,8 +69,8 @@ export function Button({ label, onPress, kind = "primary", icon, loading = false
       style={[styles.base, small && styles.small, { backgroundColor: palette.bg, borderColor: palette.border }, style]}
     >
       <View style={styles.row}>
-        {loading ? <ActivityIndicator color={palette.fg} size="small" /> : icon ? <Icon name={icon} size={small ? 18 : 20} color={palette.fg} strokeWidth={2} /> : null}
-        <T variant="title" beside={(small ? 28 : 36) + (loading || icon ? 28 : 0)} numberOfLines={lines} color={palette.fg}
+        {loading ? <ActivityIndicator color={palette.fg} size="small" /> : sign ? sign : icon ? <Icon name={icon} size={small ? 18 : 20} color={palette.fg} strokeWidth={2} /> : null}
+        <T variant="title" beside={(small ? 28 : 36) + (loading || icon || sign ? 28 : 0)} numberOfLines={lines} color={palette.fg}
           onLayout={lines === undefined || tight ? undefined : (e) => { if (e.nativeEvent.layout.height > LABEL_LINE * fontScale * 1.5) setTightFor(label); }}
           style={[styles.label, small && { fontSize: 14 }, tight && (small ? styles.tightSmall : styles.tight)]}>
           {label}

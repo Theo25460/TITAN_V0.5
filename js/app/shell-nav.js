@@ -3,7 +3,7 @@
    le rail (tablette), la cloche et le portrait, et la barre du bas (téléphone), avec ce que cet appareil retient du compte : la
    navigation est là dès la première image. shell.js rappelle ensuite `mount` avec le vrai compte ; un dessin identique ne touche à rien.
    Cinq entrées, dans le même ordre, sur un téléphone et une tablette. La colonne d'un ordinateur a la hauteur de l'écran pour elle : elle
-   montre aussi les pages rangées sous ces entrées, en quatre groupes, de haut en bas (F39). Aucun menu à ouvrir.
+   porte les mêmes noms, avec les pages rangées sous chacun, de haut en bas (F39). Aucun menu à ouvrir.
    Rien ici ne parle au serveur et rien ne décide quoi que ce soit. Les styles sont dans css/titan/coquille.css. */
 (function () {
   "use strict";
@@ -19,28 +19,24 @@
     { id: "communaute", label: "Communauté", href: "/social", icon: "group" },
   ];
   const [ACCUEIL, PROGRES, SEANCE, AVENTURE, COMMUNAUTE] = ENTREES;
-  /* La colonne d'un ordinateur. « dans » : les pages filles qui n'ont pas leur propre raccourci. */
+  /* La colonne d'un ordinateur. */
   const COACH = { id: "coach", label: "Espace coach", href: "/coaching?vue=coach", icon: "shield" };
   const REGLAGES = { id: "reglages", label: "Réglages", href: "/reglages", icon: "settings" };
+  /* Les noms du téléphone, dans le même ordre ; « filles » : les pages rangées dessous, écrites sans signe, en retrait. */
   const GROUPES = [
-    { titre: "", liens: [ACCUEIL, { id: "planning", label: "Planning", href: "/prevoir", icon: "calendar" }, AVENTURE] },
-    { titre: PROGRES.label, liens: [
-      { id: "seances", label: `${SEANCE.label}s`, href: "/journal", icon: "journal", dans: "progres" },
-      { id: "statistiques", label: "Statistiques", href: "/stats", icon: "bars" },
-      { id: "records", label: "Records", href: "/records", icon: "trophy" },
-      { id: "objectifs", label: "Objectifs", href: "/objectifs", icon: "target" },
+    { liens: [ACCUEIL], filles: [{ id: "planning", label: "Planning", href: "/prevoir" }] },
+    { liens: [PROGRES], filles: [
+      { id: "statistiques", label: "Statistiques", href: "/stats" },
+      { id: "records", label: "Records", href: "/records" },
+      { id: "objectifs", label: "Objectifs", href: "/objectifs" },
     ] },
-    { titre: COMMUNAUTE.label, liens: [
-      { id: "fil", label: "Fil", href: "/social", icon: "group", dans: "communaute" },
-      { id: "defis", label: "Défis", href: "/social?vue=defis", icon: "flag" },
-      { id: "clubs", label: "Clubs", href: "/social?vue=clubs", icon: "layers" },
-      { id: "amis", label: "Amis", href: "/social?vue=amis", icon: "userPlus" },
+    { liens: [AVENTURE], filles: [] },
+    { liens: [COMMUNAUTE], filles: [
+      { id: "defis", label: "Défis", href: "/social?vue=defis" },
+      { id: "clubs", label: "Clubs", href: "/social?vue=clubs" },
+      { id: "amis", label: "Amis", href: "/social?vue=amis" },
     ] },
-    { titre: "Toi", liens: [
-      { id: "atelier", label: "Atelier", href: "/boutique", icon: "sparkle" },
-      COACH,
-      REGLAGES,
-    ] },
+    { liens: [{ id: "atelier", label: "Personnaliser", href: "/boutique", icon: "sparkle" }, COACH, REGLAGES], filles: [] },
   ];
   /* Où se range une vue de la Communauté qui s'ouvre depuis une autre (js/app/communaute.js, PARENTE). */
   const VUES = { defis: "defis", cordee: "defis", clubs: "clubs", club: "clubs", equipe: "clubs", sortie: "clubs", amis: "amis" };
@@ -62,11 +58,11 @@
   const marque = (t, id = ici()) => (t.id !== id ? "" : ` aria-current="${t.id === "coach" || path() === t.href ? "page" : "true"}"`);
   /** Le raccourci de la colonne : la page elle-même, sinon l'entrée où elle se range. */
   function iciColonne() {
-    const p = path(), tous = GROUPES.flatMap((g) => g.liens);
+    const p = path(), tous = GROUPES.flatMap((g) => [...g.liens, ...g.filles]);
     if (vueCoach()) return "coach";
-    if (p === "/social") return VUES[new URLSearchParams(window.location?.search || "").get("vue") || ""] || "fil";
+    if (p === "/social") return VUES[new URLSearchParams(window.location?.search || "").get("vue") || ""] || COMMUNAUTE.id;
     const page = tous.find((l) => l.href === p), entree = ici();
-    return page?.id || tous.find((l) => l.id === entree || l.dans === entree)?.id || "";
+    return page?.id || tous.find((l) => l.id === entree)?.id || "";
   }
   const marqueColonne = (t) => (t.id !== iciColonne() ? "" : ` aria-current="${t.id === "coach" || path() + (path() === "/social" ? window.location.search : "") === t.href ? "page" : "true"}"`);
 
@@ -184,8 +180,8 @@
     return el;
   }
 
-  const lien = (t, classe, marqueur) => `<a class="asc-rail-link${classe ? " " + classe : ""}" href="${t.href}"${marqueur ?? marque(t)}>${icon(t.icon)}<span>${t.label}</span></a>`;
-  const groupe = (g, u) => `<div class="coq-groupe">${g.titre ? `<p class="coq-groupe-nom">${g.titre}</p>` : ""}${g.liens.filter((t) => t !== COACH || estCoach(u)).map((t) => lien(t, "coq-large", marqueColonne(t))).join("")}</div>`;
+  const lien = (t, classe, marqueur) => `<a class="asc-rail-link${classe ? " " + classe : ""}" href="${t.href}"${marqueur ?? marque(t)}>${t.icon ? icon(t.icon) : ""}<span>${t.label}</span></a>`;
+  const groupe = (g, u) => `<div class="coq-groupe">${g.liens.filter((t) => t !== COACH || estCoach(u)).map((t) => lien(t, "coq-large", marqueColonne(t))).join("")}${g.filles.map((t) => lien(t, "coq-large coq-fille", marqueColonne(t))).join("")}</div>`;
 
   /* ---------- Les douze semaines ----------
      Sur un écran très haut, la place qui reste en bas de la colonne montre les douze dernières semaines de ce compte, en minutes. shell.js les

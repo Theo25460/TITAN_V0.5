@@ -65,6 +65,8 @@
     /** Le drapeau est ouvert, ses fichiers sont là et le serveur le connaît. Sinon l'Aventure garde sa carte. */
     ouvert: () => !atlas.rate && root.titanFlags?.enabled?.("screens.atlas", false) === true && (!atlas.pret || root.TitanAtlasEtat.ouvert()),
     script: (adresse) => new Promise((ok, non) => { const x = document.createElement("script"); x.src = adresse; x.onload = ok; x.onerror = non; document.head.append(x); }),
+    /** Demandés tous d'un coup, exécutés l'un après l'autre : sur un téléphone, chaque attente en chaîne coûte un aller-retour. */
+    demander(adresses) { for (const a of adresses) { const l = document.createElement("link"); l.rel = "preload"; l.as = "script"; l.href = a; document.head.append(l); } return adresses; },
     /** La Cordée sur la carte (N8), quand son drapeau est ouvert ; il peut arriver après la carte. Sans elle, rien ne manque à l'histoire. */
     cordee() {
       if (root.titanFlags?.enabled?.("screens.cordee_commune", false) !== true) return null;
@@ -74,7 +76,7 @@
       const { script } = atlas;
       const style = new Promise((ok, non) => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "/css/titan/atlas.css?v=1"; l.onload = ok; l.onerror = non; document.head.append(l); });
       // Dans l'ordre : les règles, les textes, ce que l'appareil garde, la carte, les écrans.
-      atlas.vol ||= ["/js/core/atlas-moteur.js?v=1", "/js/core/atlas-aube.js?v=1", "/js/core/atlas-passage.js?v=1", "/js/core/atlas-partie.js?v=1", "/js/core/cordee-commune.js?v=1", "/js/textes/atlas.js?v=1", "/js/app/atlas-etat.js?v=1", "/js/app/atlas-carte.js?v=1", "/js/app/atlas.js?v=1"]
+      atlas.vol ||= atlas.demander(["/js/core/atlas-moteur.js?v=1", "/js/core/atlas-aube.js?v=1", "/js/core/atlas-passage.js?v=1", "/js/core/atlas-partie.js?v=1", "/js/core/cordee-commune.js?v=1", "/js/textes/atlas.js?v=1", "/js/app/atlas-etat.js?v=1", "/js/app/atlas-carte.js?v=1", "/js/app/atlas.js?v=1"])
         .reduce((avant, adresse) => avant.then(() => script(adresse)), style).then(() => atlas.cordee()).then(() => { atlas.pret = true; root.TitanAtlasPage.ouvrir(); }, () => { atlas.rate = true; }).finally(() => { dessiner(); });
     },
   };
@@ -84,7 +86,7 @@
     ouvert: () => !village.rate && root.titanFlags?.enabled?.("screens.village", false) === true && (!village.pret || root.TitanVillageEtat.ouvert()),
     charger() {
       const style = new Promise((ok, non) => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "/css/titan/village.css?v=1"; l.onload = ok; l.onerror = non; document.head.append(l); });
-      village.vol ||= ["/js/core/atlas-moteur.js?v=1", "/js/core/village-moteur.js?v=1", "/js/core/village-vie.js?v=1", "/js/core/village-phrases.js?v=1", "/js/core/village-arbre.js?v=1", "/js/core/village-courrier.js?v=1", "/js/core/village-partie.js?v=1", "/js/core/village-liste.js?v=1", "/js/core/village-messages.js?v=1", "/js/textes/village.js?v=1", "/js/app/village-etat.js?v=1", "/js/app/village.js?v=1"]
+      village.vol ||= atlas.demander(["/js/core/atlas-moteur.js?v=1", "/js/core/village-moteur.js?v=1", "/js/core/village-vie.js?v=1", "/js/core/village-phrases.js?v=1", "/js/core/village-arbre.js?v=1", "/js/core/village-courrier.js?v=1", "/js/core/village-partie.js?v=1", "/js/core/village-liste.js?v=1", "/js/core/village-messages.js?v=1", "/js/textes/village.js?v=1", "/js/app/village-etat.js?v=1", "/js/app/village.js?v=1"])
         .reduce((avant, adresse) => avant.then(() => atlas.script(adresse)), style).then(() => { village.pret = true; }, () => { village.rate = true; }).finally(() => { dessiner(); });
     },
   };
@@ -92,8 +94,8 @@
   let page = null, entete = null, vue = "", pas = 0, clique = false;
   let choisi = new URLSearchParams(location.search).get("world"), dessinee = "";
 
-  /** Le relevé du compte ouvert. Pendant un changement de compte, rien : jamais la carte d'un autre. */
-  const releve = () => { const s = A()?.snapshot; return s && s.owner === compte() && !enPassage() ? s : null; };
+  /** Le relevé du compte ouvert. Pendant un changement de compte, ou avant son arrivée (js/avance.js), rien : jamais la carte d'un autre. */
+  const releve = () => { const s = A()?.snapshot; return s && s.owner === compte() && !enPassage() && !root.titanAvance?.attendu(compte()) ? s : null; };
   const mondeDe = (id) => C().worlds.find((w) => w.id === id);
   const montre = (s) => mondeDe(choisi) || mondeDe(s?.selected_world) || C().worlds[0];
   const partie = (s, id) => s?.campaigns?.find((c) => c.id === id) || { id, chapter: 0, target: 0, evidence: { days: 0, source_ids: [] } };
@@ -577,7 +579,7 @@
   }
   let prevu = false;
   const suivre = () => { if (prevu) return; prevu = true; requestAnimationFrame(() => { prevu = false; demarrer(); }); };
-  for (const ev of ["titan:adventure-updated", "titan:history-updated", "titan:account-changed", "titan:carnet-updated", "titan:flags-updated"]) root.addEventListener(ev, suivre);
+  for (const ev of ["titan:adventure-updated", "titan:history-updated", "titan:account-changed", "titan:carnet-updated", "titan:flags-updated", "titan:avance-finie"]) root.addEventListener(ev, suivre);
   // L'Atlas s'ouvre ou se ferme sur la réponse du serveur, qui peut arriver en dernier : la page change alors d'Aventure.
   root.addEventListener("titan:atlas-updated", () => { if (page && atlas.pret && page.hasAttribute("data-atlas-ouvert") !== atlas.ouvert()) suivre(); });
   root.addEventListener("titan:village-updated", () => { if (page && village.pret && page.hasAttribute("data-village-ouvert") !== village.ouvert() && vue === "carte") suivre(); });

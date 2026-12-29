@@ -16,17 +16,17 @@ const uniques = (memoire, id) => globalThis.titanDeviceOnlyKeys(Array.from({ len
 const compte = { invite: false, sports: ["running", "muscu_gym"], jours: 4, sources: { etat: "pret", valeur: "Garmin" }, animations: false, envois: 0, prive: false, nom: "Camille", plus: false };
 const noms = (g) => g.map((x) => x.lignes.map((l) => l.id));
 
-test("quatre groupes, dans l'ordre de la mission, une valeur en face de chaque réglage", () => {
+test("trois groupes, dans l'ordre de la mission, une valeur en face de chaque réglage", () => {
   const g = groupes(compte);
-  assert.deepEqual(g.map((x) => x.id), ["sport", "application", "donnees", "compte"]);
-  assert.deepEqual(noms(g), [["sports", "cadence", "sources"], ["animations"], ["importer", "exporter", "confidentialite"],
-    ["identite", "motdepasse", "abonnement", "aide", "legal", "deconnexion", "supprimer"]]);
+  assert.deepEqual(g.map((x) => x.id), ["sport", "donnees", "compte"], "changé exprès (29/12/2026) : un groupe « Application » d'une seule ligne, rangée avec le compte");
+  assert.deepEqual(noms(g), [["sports", "cadence", "sources"], ["importer", "exporter", "confidentialite"],
+    ["identite", "motdepasse", "abonnement", "animations", "aide", "legal", "deconnexion", "supprimer"]]);
   const v = Object.fromEntries(g.flatMap((x) => x.lignes).map((l) => [l.id, l.valeur]));
   assert.deepEqual([v.sports, v.cadence, v.sources, v.confidentialite, v.identite, v.abonnement], ["2 sports", "4 jours", "Garmin", "Avec mes amis", "Camille", "Gratuit"]);
 });
 
 test("les envois en attente n'apparaissent que s'il y en a", () => {
-  const ligne = (envois) => groupes({ ...compte, envois })[2].lignes.find((l) => l.id === "envois");
+  const ligne = (envois) => groupes({ ...compte, envois })[1].lignes.find((l) => l.id === "envois");
   assert.equal(ligne(0), undefined);
   assert.equal(ligne(1).valeur, "1 séance");
   assert.equal(ligne(3).valeur, "3 séances");
@@ -34,12 +34,12 @@ test("les envois en attente n'apparaissent que s'il y en a", () => {
 
 test("sans compte : créer un compte d'abord, ni mot de passe, ni abonnement, ni suppression de compte", () => {
   const g = groupes({ ...compte, invite: true });
-  assert.deepEqual(noms(g)[3], ["creer", "connexion", "aide", "legal", "effacer"]);
+  assert.deepEqual(noms(g)[2], ["creer", "connexion", "animations", "aide", "legal", "effacer"]);
   assert.ok(!noms(g).flat().some((id) => ["sources", "motdepasse", "abonnement", "supprimer", "deconnexion", "identite"].includes(id)));
 });
 
 test("l'abonnement ne dit « Gratuit » que si le serveur l'a confirmé", () => {
-  const valeur = (plus) => groupes({ ...compte, plus })[3].lignes.find((l) => l.id === "abonnement").valeur;
+  const valeur = (plus) => groupes({ ...compte, plus })[2].lignes.find((l) => l.id === "abonnement").valeur;
   assert.deepEqual([valeur(true), valeur(false), valeur(null)], ["TITAN+", "Gratuit", "Non vérifié"]);
 });
 

@@ -138,7 +138,7 @@ export function SessionEditScreen({ navigation, route }: NativeStackScreenProps<
     {
       const finalVal = patch.val !== undefined ? patch.val : Number(log.val);
       const finalMinutes = patch.duration !== undefined ? patch.duration : byTime ? finalVal : Training.duration(log);
-      const issue = Training.measureIssues({ km: unit === "km" ? finalVal : null, meters: unit === "m" ? finalVal : null, minutes: finalMinutes })[0];
+      const issue = Training.measureIssues({ sport: log.sport, km: unit === "km" ? finalVal : null, meters: unit === "m" ? finalVal : null, minutes: finalMinutes })[0];
       if (issue) return setError(issue.message);
     }
     try {

@@ -8,7 +8,9 @@
 //     entre toutes les réponses ouvertes. On ne sait pas lequel des deux ressemble à l'hébergeur : une correction doit gagner dans les deux ;
 //   - le processeur : quatre fois plus lent (Emulation.setCPUThrottlingRate) ;
 //   - première visite : rien en réserve, mais un compte déjà connecté. Seconde visite : la même page, service worker installé.
-// Usage : node tools/perf/premier-affichage.mjs [--passages 5] [--pages accueil,aventure] [--dist dist,/autre/dist] [--seconde] [--ordinateur] [--ensuite 2500] [--out f.json]
+// Usage : node tools/perf/premier-affichage.mjs [--passages 5] [--pages accueil,aventure] [--dist dist,/autre/dist] [--seconde] [--apres-vitrine] [--ordinateur] [--ensuite 2500] [--out f.json]
+// « --apres-vitrine » : l'accueil public d'abord, le temps que la copie hors ligne s'installe, puis la page demandée, avec le compte. C'est le
+// chemin d'une personne sur un nouvel appareil : les fichiers sont là, rien du compte ne l'est encore.
 // Avec deux dossiers, les passages alternent : c'est la seule façon honnête de comparer deux versions sur une machine qui travaille.
 // Ces nombres sont ceux d'un laboratoire. Ils comparent deux versions, ils ne disent pas ce que vivent les vrais visiteurs.
 import { execFileSync } from "node:child_process";
@@ -30,6 +32,7 @@ const option = (nom, defaut) => { const i = process.argv.indexOf(`--${nom}`); re
 const PASSAGES = Number(option("passages", 5));
 const DOSSIERS = String(option("dist", join(RACINE, "dist"))).split(",").map((d) => resolve(d));
 const SECONDE = process.argv.includes("--seconde");
+const APRES_VITRINE = process.argv.includes("--apres-vitrine");
 const SORTIE = option("out", null);
 const ALLER_RETOUR = Number(option("rtt", 150)), DEBIT = Number(option("debit", 1600)) * 1000 / 8 / 1000; // octets par milliseconde
 const PROCESSEUR = Number(option("cpu", 4));
@@ -84,12 +87,13 @@ class File {
 class Ralentie extends Duplex {
   constructor(prise) {
     super({ writableHighWaterMark: 1 });
-    this.prise = prise; this.l = liaison; this.arrivee = new File(); this.partie = new File(); this.trajet = new File();
+    this.prise = prise; this.arrivee = new File(); this.partie = new File(); this.trajet = new File();
     this.ouverte = performance.now() + (this.l.active ? ALLER_RETOUR : 0); // l'ouverture TCP
     const recevoir = (b) => this.arrivee.poser(Math.max(performance.now(), this.ouverte) + this.l.trajet, () => { if (!this.destroyed) this.push(b); });
     prise.on("data", recevoir); prise.on("end", () => recevoir(null));
     prise.on("error", () => this.destroy()); prise.on("close", () => this.destroy());
   }
+  get l() { return liaison; } // la connexion reste ouverte d'une visite à la suivante
   _read() {}
   _write(b, _e, fini) { // par paquets de 1 400 octets, réservés d'avance : la pompe voit ainsi combien d'octets attendent encore
     let t = 0;
@@ -210,7 +214,7 @@ function observer({ session, pret, cleSession, proprietaire, drapeaux, avecCompt
   if (location.protocol !== "https:") return;
   try {
     localStorage.setItem("titan_ga4_consent_v1", "denied");
-    if (avecCompte && !localStorage.getItem(cleSession)) {
+    if (avecCompte && location.pathname !== "/" && !localStorage.getItem(cleSession)) {
       localStorage.setItem(cleSession, JSON.stringify(session));
       localStorage.setItem("titan_first_run_guide_v2", "seen");
       localStorage.setItem("titan_flags_v1:" + proprietaire, JSON.stringify({ at: Date.now(), flags: drapeaux }));
@@ -263,9 +267,7 @@ async function passage(page) {
   chromiumVersion ||= contexte.browser()?.version() || "";
   const maintenant = Math.floor(Date.now() / 1000);
   await contexte.addInitScript(observer, { cleSession: "titan_supabase_auth_v1", proprietaire: compte.owner, drapeaux: compte.flags, avecCompte: !!PAGES[page].compte, pret: PAGES[page].pret, session: { access_token: compte.token, refresh_token: "banc", token_type: "bearer", expires_in: 3600, expires_at: maintenant + 3600, user: compte.authUser } });
-  const { p, r: premiere } = await visite(contexte, page);
-  let seconde = null;
-  if (SECONDE) {
+  const installer = async (p) => {
     liaison.active = false; // l'installation hors ligne finit d'arriver, sans attendre
     // Une page qui installe la copie hors ligne le fait une fois finie (js/pwa.js) : on l'attend, sinon la seconde visite se passerait sans elle.
     const installe = await p.evaluate(() => Promise.race([(async () => {
@@ -276,8 +278,11 @@ async function passage(page) {
     })(), new Promise((r) => setTimeout(r, 40000, false))]));
     if (!installe) throw new Error("le service worker ne s'est pas installé : la seconde visite ne voudrait rien dire");
     await p.close();
-    seconde = (await visite(contexte, page)).r;
-  }
+  };
+  if (APRES_VITRINE) await installer((await visite(contexte, "vitrine")).p);
+  const { p, r: premiere } = await visite(contexte, page);
+  let seconde = null;
+  if (SECONDE) { await installer(p); seconde = (await visite(contexte, page)).r; }
   await contexte.close();
   rmSync(profil, { recursive: true, force: true });
   return { premiere, seconde };

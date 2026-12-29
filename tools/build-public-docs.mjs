@@ -407,7 +407,7 @@ const FAMILY_EXAMPLES = {
 const FAMILY_GUIDES = {
   endurance: [["/journal-course-a-pied", "Voir le journal de course à pied"], ["/suivi-velo", "Voir le journal vélo, gravel et VTT"]],
   force: [["/carnet-musculation", "Voir le carnet de musculation"]],
-  technique: [["/suivi-escalade", "Comprendre les cotations d’escalade"]],
+  technique: [["/suivi-escalade", "Comprendre les cotations d’escalade"], ["/cotations-voies-escalade", "Cotations de voie, françaises et YDS"]],
 };
 writeFileSync(
   "sports.html",
@@ -431,9 +431,9 @@ writeFileSync(
             <button type="button" class="asc-btn asc-btn-ghost" data-family-toggle data-place="Voir les ${list.length} sports" hidden aria-controls="list-${fam}" aria-expanded="false"></button></div>
             <div><p id="list-${fam}" class="pub-prose">${list.slice().sort((a,b) => order(a[0])-order(b[0]) || a[1].localeCompare(b[1], "fr")).map(([id,label]) =>
               `<a href="/onboarding?sport=${encodeURIComponent(id)}">${esc(label)}</a>`).join(" ")}</p>
-            <p class="pub-lead pub-fine">${list.length} sports. ${FAMILY_TEXT[fam] || ""}</p>${guides.map(([href, label]) => `<a class="pub-link" href="${href}">${label} ${icon("arrow")}</a>`).join("")}</div></div></section>`;
+            <p class="pub-lead pub-fine">${list.length} sports. ${FAMILY_TEXT[fam] || ""}</p>${guides.map(([href, label]) => `<a class="pub-link" href="${href}">${label}</a>`).join("")}</div></div></section>`;
         })
-        .join("")}${sportif("/sports")}<div class="pub-wrap"><div class="pub-prose"><p class="pub-lead">TITAN adapte la saisie à ta discipline et calcule l’effort de la même façon pour tous : la durée et ton ressenti.</p><a class="pub-link" href="/suivi-sportif">Découvrir le suivi multisport ${icon("arrow")}</a><a class="pub-link" href="/outils-sport">Calculer une allure, une pente ou un volume de séance ${icon("arrow")}</a></div></div>${finalCta({ visuel: ecran("/sports") })}`,
+        .join("")}${sportif("/sports")}<div class="pub-wrap"><div class="pub-prose"><p class="pub-lead">TITAN adapte la saisie à ta discipline et calcule l’effort de la même façon pour tous : la durée et ton ressenti.</p><a class="pub-link" href="/suivi-sportif">Découvrir le suivi multisport</a><a class="pub-link" href="/outils-sport">Calculer une allure, une pente ou un volume de séance</a></div></div>${finalCta({ visuel: ecran("/sports") })}`,
   }),
 );
 
@@ -515,10 +515,10 @@ seoGuide({
   lead: "Distance, durée à la seconde, allure, dénivelé : enregistre ta sortie en quelques secondes et vois si tu progresses vraiment.",
   sections: [
     ["Ce que tu enregistres", `<p>La distance et la durée (heures, minutes, secondes), ton ressenti de 1 à 10, et si tu veux une note. Un fichier GPX de ta montre remplit la distance, le temps en mouvement et le dénivelé ; le tracé du fichier importé n’est gardé que si tu le demandes.</p>`],
-    ["Des records honnêtes", `<p>Tes meilleurs temps sur 1, 5, 10, 21,1 et 42,2 km comparent des sorties entières dont la distance est à ±1 % de la référence. Chaque record garde sa séance source et l’historique de ses améliorations.</p>`],
+    ["Comment tes records sont calculés", `<p>Tes meilleurs temps sur 1, 5, 10, 21,1 et 42,2 km comparent des sorties entières dont la distance est à ±1 % de la référence. Chaque record garde sa séance source et l’historique de ses améliorations.</p>`],
     ["Ton allure, sur des sorties comparables", `<p>Le récap de la semaine compare ton allure sur des sorties de longueur proche, pour ne pas mélanger un fractionné et une sortie longue : « 5:02 /km contre 5:14 il y a deux mois ».</p>`],
-    ["Importer un GPX", `<p>Le fichier est analysé sur ton appareil : distance, temps en mouvement, pauses, dénivelé positif et négatif et, quand l’enregistrement est complet, temps par kilomètre. Un GPX reste une importation, pas une preuve d’effort : tu choisis le sport et tu valides la séance avant qu’elle rejoigne ton journal.</p>`],
-    ["Progresser sans se brûler", `<p>Ton XP vient de l’effort : les 90 premières minutes comptent pleinement, les 90 suivantes à moitié. Une semaine régulière vaut mieux qu’un dimanche démesuré, et progresser en course demande des heures et des semaines de pratique.</p>`],
+    ["Importer un GPX", `<p>Le fichier est analysé sur ton appareil : distance, temps en mouvement, pauses, dénivelé positif et négatif et, quand l’enregistrement est complet, temps par kilomètre. Un GPX reste une importation, pas une preuve d’effort : tu choisis le sport et tu valides la séance avant qu’elle rejoigne ton journal.</p><p>Tu cours déjà avec Strava ? <a href="/alternative-strava">Compare les deux et importe ton historique</a>.</p>`],
+    ["Une semaine régulière compte plus", `<p>Ton XP vient de l’effort : les 90 premières minutes comptent pleinement, les 90 suivantes à moitié. Une semaine régulière vaut mieux qu’un dimanche démesuré, et progresser en course demande des heures et des semaines de pratique.</p>`],
   ],
   faqItems: [
     ["Faut-il une montre GPS ?", "Non. La distance et la durée suffisent. Le GPX est un plus si tu en as un."],
@@ -726,7 +726,7 @@ seoGuide({
   description: "Course, musculation, natation, padel, yoga : un journal multisport qui adapte la saisie à chaque discipline et compare l’effort de façon juste.",
   lead: "Tu cours le mardi, tu grimpes le jeudi et tu joues au padel le samedi ? Un seul journal, des mesures adaptées à chaque sport.",
   sections: [
-    ["Chaque sport ses champs", `<p>${rows.length} sports, chacun avec sa famille et ses mesures : distance et allure, séries et charges, cotations, durée et ressenti. <a href="/sports">Voir le catalogue</a>. Pour retrouver tes séances par date, ouvre le <a href="/journal-entrainement">journal d’entraînement</a>. Tu viens d’une application centrée sur les sorties GPS ? <a href="/alternative-strava">Compare TITAN et Strava</a> avant de changer.</p>`],
+    ["Chaque sport ses champs", `<p>${rows.length} sports, chacun avec sa famille et ses mesures : distance et allure, séries et charges, <a href="/cotations-voies-escalade">cotations d’escalade</a>, durée et ressenti. <a href="/sports">Voir le catalogue</a>. Pour retrouver tes séances par date, ouvre le <a href="/journal-entrainement">journal d’entraînement</a>. Tu viens d’une application centrée sur les sorties GPS ? <a href="/alternative-strava">Compare TITAN et Strava</a> avant de changer.</p>`],
     ["Un effort comparable", `<p>Pour additionner des sports différents sans les trahir, TITAN utilise des minutes d’effort : la durée comptée multipliée par ton ressenti. Une séance typique de 45 minutes rapporte environ ${typical.xp} XP, quel que soit le sport.</p>`],
     ["Où va ton temps", `<p>Le récap montre la part de chaque famille (endurance, force, technique, jeu, mobilité) sur douze semaines, et ton sport de la semaine.</p>`],
     ["Cinq familles, des mesures qui ont du sens", `<p><strong>Endurance</strong> : distance, durée à la seconde, allure ou vitesse, dénivelé. <strong>Force</strong> : exercices, séries, charges, répétitions. <strong>Technique</strong> : cotations, essais et réussites. <strong>Jeu et combat</strong> : durée, matchs, sets ou rounds. <strong>Mobilité</strong> : durée et ressenti. Une mesure que tu ne donnes pas reste vide : TITAN n’invente rien pour remplir un graphique.</p>`],
@@ -755,7 +755,7 @@ seoGuide({
     ["Corriger ou archiver une séance", `<p>Une erreur de saisie se corrige : les analyses et records se mettent à jour, l’XP ne bouge pas. Une séance archivée peut être restaurée.</p>`],
     ["Hors ligne et exportable", `<p>Une séance enregistrée sans réseau reste sur l’appareil et se synchronise toute seule. Tout ton journal s’exporte en CSV, toutes tes données en JSON.</p><p>Tu préfères le papier ou un tableur ? Prends un de nos <a href="/modele-carnet-entrainement">modèles à imprimer</a>. Tu pourras importer le tableur plus tard.</p>`],
     ["Ce que contient une séance", `<p>Un sport, une date, puis les mesures utiles : distance et durée pour une sortie, exercices et séries en musculation, cotations en escalade, durée et ressenti pour tout le reste. Ajoute une note si tu veux te souvenir du contexte. Une séance n’est comptée qu’une fois, qu’elle vienne d’une saisie ou d’un fichier importé.</p>`],
-    ["Une séance oubliée a sa place", `<p>Tu peux ajouter une séance après coup. Saisie plus de 30 jours après sa date, elle rejoint ton historique : elle compte pour le journal, les records et le niveau par sport, sans XP.</p>`],
+    ["Une séance oubliée a sa place", `<p>Tu peux ajouter une séance après coup. Saisie plus de 30 jours après sa date, elle rejoint ton historique : elle compte pour le journal, les records et le niveau par sport, sans XP. Pour en reprendre beaucoup d’un coup, lis comment <a href="/alternative-strava">importer un historique Strava</a>.</p>`],
     ["Du journal aux réponses", `<p>Le journal alimente le récap de la semaine, les records avec leur séance source, les objectifs et le bilan du mois et de l’année. <a href="/progression-sportive">Lire sa progression</a> ou <a href="/comprendre-mes-donnees">comprendre les mesures</a>.</p>`],
   ],
   faqItems: [
@@ -795,7 +795,7 @@ seoGuide({
   title: "Garder la motivation pour le sport, sans culpabiliser | TITAN",
   h1: "La motivation<br>qui ne culpabilise pas",
   eyebrow: "Motivation",
-  description: "Une cadence choisie, des pauses sans pénalité, une progression longue et une aventure qui avance avec tes séances : la motivation sans série toxique.",
+  description: "Une cadence choisie, des pauses sans pénalité, une progression longue et une aventure qui avance avec tes séances : la motivation sans série à tenir.",
   lead: "Pas de flamme qui s’éteint, pas de compteur remis à zéro. Des jours choisis, et l’envie de revenir.",
   sections: [
     ["Des jours à ta mesure", `<p>Tu choisis combien de jours actifs viser par semaine, de 1 à 7. Une semaine tenue s’ajoute à ton parcours ; une semaine manquée ne détruit rien.</p>`],
@@ -825,7 +825,7 @@ seoGuide({
   sections: [
     ["Un sport par pratique", `<p>Vélo, cyclisme sur route, gravel, VTT, cyclo-cross, vélotaf, vélo d’intérieur : chaque pratique est un sport du catalogue, avec son propre niveau et ses propres records. Tu peux tout ranger sous « Vélo » ou distinguer tes pratiques. <a href="/sports">Voir les ${rows.length} sports</a>.</p>`],
     ["Ce que tu enregistres", `<p>La distance et la durée, ton ressenti de 1 à 10 et, si tu les as, le dénivelé, le terrain (route, chemin roulant, sentier technique, mixte), la cadence, la fréquence cardiaque moyenne et la puissance moyenne ou maximale. Rien n’est obligatoire au-delà de l’essentiel : une mesure absente reste absente.</p>`],
-    ["Importer un GPX", `<p>Exporte la sortie depuis ton compteur ou ta montre, puis importe le fichier : TITAN en tire la distance, le temps en mouvement, les pauses, le dénivelé positif et négatif et, quand l’enregistrement est complet, le temps par kilomètre. L’analyse se fait sur ton appareil et le tracé du fichier importé n’est gardé que si tu le demandes. Un GPX reste une importation, pas une preuve d’effort.</p>`],
+    ["Importer un GPX", `<p>Exporte la sortie depuis ton compteur ou ta montre, puis importe le fichier : TITAN en tire la distance, le temps en mouvement, les pauses, le dénivelé positif et négatif et, quand l’enregistrement est complet, le temps par kilomètre. L’analyse se fait sur ton appareil et le tracé du fichier importé n’est gardé que si tu le demandes. Un GPX reste une importation, pas une preuve d’effort.</p><p>Tes anciennes sorties sont sur Strava ? <a href="/alternative-strava">Voici comment importer ton historique</a>.</p>`],
     ["Les longues sorties ont leur place", `<p>50, 100 ou 200 km d’une traite, 4 ou 8 heures de sortie, 1 000 ou 3 000 m de dénivelé : ces efforts laissent un souvenir dans ton profil. Ils ne rapportent pas d’XP en plus : les 90 premières minutes comptent pleinement, les 90 suivantes à moitié, pour qu’une grande sortie n’écrase pas une semaine régulière.</p>`],
     ["Ta progression à vélo", `<p>Le récap de la semaine montre où va ton temps et si ton volume évolue sur quatre semaines. Ta plus longue distance est gardée comme record, avec sa séance source, et le niveau de chaque pratique avance avec tes heures et tes semaines. <a href="/progression-sportive">Lire sa progression</a>.</p>`],
   ],
@@ -873,7 +873,7 @@ writeFileSync(
     description: "Cette page n’existe pas ou plus. Retrouve ton accueil ou le site de TITAN.",
     indexable: false,
     gabarit: "perdu",
-    body: `<div class="pub-vue" aria-hidden="true"></div><div class="pub-page-head"><div class="pub-wrap"><h1>Ce chemin ne mène nulle part.</h1><p class="pub-lead">Tes séances sont à leur place.</p><div class="pub-cta"><a class="asc-btn asc-btn-primary" href="/">Accueil</a></div></div></div>`,
+    body: `<div class="pub-vue" aria-hidden="true"></div><div class="pub-page-head"><div class="pub-wrap"><h1>Page introuvable</h1><p class="pub-lead">L’adresse est fausse ou la page a été retirée. Tes séances sont toujours là.</p><div class="pub-cta"><a class="asc-btn asc-btn-primary" href="/">Accueil</a></div></div></div>`,
   }),
 );
 console.log("Public docs v300: confidentialité, CGU, mentions, confiance, aide, nouveautés, sports, partenariats, 9 guides, 404.");

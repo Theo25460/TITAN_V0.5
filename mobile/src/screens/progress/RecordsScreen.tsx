@@ -16,7 +16,7 @@ import { useFiltre } from "../../lib/progresFiltre";
 import { dernierRecord, ecrireMarque, nomMarque, pourPartage, quandEtGain } from "../../lib/recordPhrases";
 import { colors, layout } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
-import { RecordsAVenir, Socle } from "../../components/AVenir";
+import { RecordsAVenir } from "../../components/AVenir";
 import { Block, ListRow } from "../../ui/Rows";
 import { Skeleton } from "../../ui/Skeleton";
 import { Figure, Txt } from "../../ui/Txt";
@@ -68,10 +68,10 @@ export function RecordsScreen({ tab = false }: { /** Une vue de l'onglet Progrè
             ) : null}
             {liste.length ? null : (
               <>
-                <Socle>
+                <View style={{ gap: 16 }}>
                   <Txt>{t("progres.marque.vide")}</Txt>
                   <Button session icon="plus" label={t("progres.noter")} onPress={() => navigation.navigate("NewSession")} testID="records-noter" />
-                </Socle>
+                </View>
                 <RecordsAVenir noms={["5 km", "10 km", t("progres.marque.distance"), t("progres.marque.duree"), t("progres.marque.denivele")]} />
               </>
             )}

@@ -222,9 +222,11 @@
   }
   /* Bounds shared by the website and the Android app, aligned on the server trigger (titan_validate_training_log) so that a
      session the server would refuse is refused in the form, with a message, instead of failing later in the offline queue. */
-  const BOUNDS = { maxKm: 1000, kmWithoutDuration: 300, maxKmh: 120, maxMeters: 300000, maxMinutes: 1440, maxElevation: 12000, maxExercises: 30 };
+  const BOUNDS = { maxKm: 1000, kmWithoutDuration: 300, maxKmh: 120, maxFootKmh: 45, maxMeters: 300000, maxMinutes: 1440, maxElevation: 12000, maxExercises: 30 };
+  /** The average speed a form accepts. On foot, 45 km/h is already beyond any sprinter: 5 km « in 3 min » is a slip of the finger (30 min). */
+  const maxKmhOf = (sport) => (sport && root.TitanSports?.paceMode?.(sport) === "pace" ? BOUNDS.maxFootKmh : BOUNDS.maxKmh);
   /** Issues of the measured part of a session: [{ code, field, message }]. Empty means plausible, not true. */
-  function measureIssues({ km = null, minutes = null, meters = null, exercises = null } = {}) {
+  function measureIssues({ sport = null, km = null, minutes = null, meters = null, exercises = null } = {}) {
     const out = [];
     const add = (code, field, message) => out.push({ code, field, message });
     const k = number(km), m = number(minutes), w = number(meters);
@@ -233,7 +235,7 @@
       if (k <= 0) add("DISTANCE_ZERO", "distance", "Indique la distance.");
       else if (k > BOUNDS.maxKm) add("DISTANCE_RANGE", "distance", `La distance d’une séance est limitée à ${BOUNDS.maxKm} km.`);
       else if (k > BOUNDS.kmWithoutDuration && m === null) add("ULTRA_NEEDS_DURATION", "duration", `Au-delà de ${BOUNDS.kmWithoutDuration} km, indique aussi la durée.`);
-      else if (m !== null && m > 0 && k / (m / 60) > BOUNDS.maxKmh) add("SPEED_IMPLAUSIBLE", "distance", "Cette vitesse moyenne semble irréaliste : vérifie la distance et la durée.");
+      else if (m !== null && m > 0 && k / (m / 60) > maxKmhOf(sport)) add("SPEED_IMPLAUSIBLE", "distance", "Cette vitesse moyenne semble irréaliste : vérifie la distance et la durée.");
     }
     if (w !== null && (w <= 0 || w > BOUNDS.maxMeters)) add("METERS_RANGE", "meters", "La distance nagée va de 1 m à 300 km.");
     if (Array.isArray(exercises) && exercises.length > BOUNDS.maxExercises) add("EXERCISES_RANGE", "exercises", `Une séance compte au plus ${BOUNDS.maxExercises} exercices.`);
@@ -286,6 +288,7 @@
     sendFailure,
     wronglyRefused,
     measureIssues,
+    maxKmhOf,
     counted,
     plausible,
     number,

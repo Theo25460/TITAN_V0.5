@@ -46,13 +46,14 @@ const LONGEST = ANDROID ? 81 : 75;
 const AROUND = 4;
 
 /** Enlarged words keep their size and go on as many rows as they need. `columns`: how many of the longest word fit side by side; five, and the
-    library draws the bar. `tight`: five places, shared by the length of the words. */
+    library draws the bar. `tight`: places shared by the length of the words. */
 export function tabLayout(width: number, fontScale: number, bottomInset: number) {
   const scale = Math.max(1, Math.min(2, fontScale));
   // At 320 points the five words fit at their usual size only.
-  const columns = scale > Math.min(1.2, Math.max(1, width / 320)) ? Math.max(1, Math.min(5, Math.floor(width / (LONGEST * scale + 2 * AROUND)))) : 5;
-  const itemHeight = columns < 5 ? Math.ceil(30 + 16 * scale + 12) : 64;
-  return { columns, itemHeight, tight: columns === 5 && width < 5 * LONGEST * scale, height: Math.ceil(5 / columns) * itemHeight + bottomInset + 12 };
+  const even = scale > Math.min(1.2, Math.max(1, width / 320)) ? Math.max(1, Math.min(5, Math.floor(width / (LONGEST * scale + 2 * AROUND)))) : 5;
+  // From 360 points, three short words and then the two long ones fit up to 200 %: two rows. A third one took almost a third of the screen.
+  const columns = even === 2 && width >= 360 ? 3 : even, itemHeight = columns < 5 ? Math.ceil(30 + 16 * scale + 12) : 64;
+  return { columns, itemHeight, tight: columns !== even || (columns === 5 && width < 5 * LONGEST * scale), height: Math.ceil(5 / columns) * itemHeight + bottomInset + 12 };
 }
 export function TabLabel({ children, color }: { children: string; color: string }) {
   return <Text maxFontSizeMultiplier={2} style={[styles.label, { color }]}>{children}</Text>;

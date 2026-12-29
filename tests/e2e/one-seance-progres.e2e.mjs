@@ -95,10 +95,14 @@ test("Séance : la saisie dit ses états — la dernière fois, hors ligne, un b
   const { page, context, errors } = await open("/training?sport=running");
   try {
     await page.locator("[data-form-title]").waitFor();
-    // La dernière séance de ce sport se lit en gris ; elle ne se remplit jamais seule.
+    // La dernière séance de ce sport se lit au-dessus de champs vides ; elle ne se remplit jamais seule.
     assert.equal(await page.inputValue('[data-k="distance"]'), "");
-    assert.match(await page.getAttribute('[data-k="distance"]', "placeholder"), /^\d+([.,]\d+)?$/);
-    assert.ok(Number((await page.getAttribute('[data-k="distance"]', "placeholder")).replace(",", ".")) > 0);
+    assert.equal(await page.getAttribute('[data-k="distance"]', "placeholder"), "0");
+    const derniere = page.locator('[data-act="derniere-fois"]'), dite = /([\d,]+)\s*km/.exec(await derniere.innerText())[1];
+    await derniere.click();
+    assert.equal(await page.inputValue('[data-k="distance"]'), dite);
+    assert.equal(await derniere.count(), 0);
+    await page.fill('[data-k="distance"]', "");
     // Hors ligne est un état, pas une erreur : la séance se note quand même.
     await context.setOffline(true);
     await page.getByText(/Hors\s+ligne/).first().waitFor();

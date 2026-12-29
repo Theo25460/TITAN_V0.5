@@ -263,7 +263,6 @@
       <p class="t-secondaire">${ecrire(T("seance.prive"))}</p>
       <p class="t-secondaire" data-story-help></p>
       <section><h3 class="t-section">${ecrire(T("seance.decouvrir"))}</h3>
-        <p class="t-secondaire">${ecrire(T("seance.lien"))}</p>
         <div class="cd-liens">${bouton({ libelle: T("seance.copier"), genre: "second", icone: "copy", attrs: { "data-story-link": true } })}${bouton({ libelle: T("seance.inviter"), genre: "texte", icone: "userPlus", href: "/social#amis", attrs: { "data-story-invite": true } })}</div></section>`;
     // Ce qui se passe se lit juste au-dessus des boutons : un message flottant les couvrirait.
     const foot = document.createElement("div");
@@ -291,7 +290,8 @@ optionsBox.innerHTML = available.length ? `<h3 class="t-section">${ecrire(T("sea
     };
     const fail = (message, action) => { failedAction = action; error.textContent = message; error.hidden = false; sync(); };
     const canShareFiles = (f) => Boolean(navigator.share && navigator.canShare && navigator.canShare({ files: [f] }));
-    help.innerHTML = ecrire(T(navigator.share && navigator.canShare ? "seance.choix" : "seance.sansPartage"));
+    help.hidden = Boolean(navigator.share && navigator.canShare); // le téléphone montre lui-même où envoyer l'image
+    if (!help.hidden) help.innerHTML = ecrire(T("seance.sansPartage"));
 
     async function paint() {
       if (pending || !live()) return;

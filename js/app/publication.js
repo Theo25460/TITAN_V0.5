@@ -42,8 +42,14 @@
   }
   /** Rien à montrer encore, ailleurs qu'à l'Accueil : le relief calculé, celui de l'entrée. */
   const reliefHtml = () => `<div class="im" data-image="relief" aria-hidden="true"></div>`;
-  /** Le premier jour, sur l'Accueil. */
-  const departHtml = ({ large = false } = {}) => { const r = I().depart(BOITE[large ? "large" : "petit"]); return `<div class="im" data-image="depart" style="background:${ton(r.fond)};aspect-ratio:${r.L}/${r.H}">${svg(r, T("depart"))}</div>`; };
+  /** Le premier jour, sur l'Accueil : un bandeau de relief, bas, parce qu'il ne montre encore rien de la personne. Village ouvert, sa place revient
+      à l'image du village en ruine dès que RUINE a une adresse : { petit, large, L, H }. */
+  const RUINE = null;
+  const departHtml = ({ large = false } = {}) => {
+    if (RUINE && ouvert("screens.village")) return `<div class="im" data-image="ruine" style="aspect-ratio:${RUINE.L}/${RUINE.H}"><img src="${large ? RUINE.large : RUINE.petit}" alt="${esc(T("ruine"))}" width="${RUINE.L}" height="${RUINE.H}"></div>`;
+    const r = I().depart(large ? { L: 1104, H: 300 } : { L: 390, H: 120 });
+    return `<div class="im" data-image="depart" style="background:${ton(r.fond)};aspect-ratio:${r.L}/${r.H}">${svg(r, T("depart"))}</div>`;
+  };
 
   /* ---------- La carte ---------- */
   const ouvert = (drapeau) => root.titanFlags?.enabled?.(drapeau, false) === true;

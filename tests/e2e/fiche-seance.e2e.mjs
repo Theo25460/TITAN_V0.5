@@ -180,13 +180,13 @@ test("La force : une ligne par série, le maintien en secondes, la réserve quan
   } finally { await context.close(); }
 });
 
-test("Un record qui s'écrit comme l'ancien ne s'annonce pas : « avant 11,3 km » sous 11,3 km ne dit rien", async () => {
+test("Un record qui s'écrit comme l'ancien ne s'annonce pas : « Ancien record : 11,3 km » sous 11,3 km ne dit rien", async () => {
   const { page, context } = await connu("/journal");
   try {
     await page.evaluate((l) => { window.state.history.push(l); window.dispatchEvent(new Event("titan:history-updated")); }, course(id(51), 0, 11.31, 80));
     await page.locator(`[data-open="${id(51)}"]`).click();
     await pose(page);
-    assert.doesNotMatch(plat(await fiche(page).innerText()), /avant 11,3 km/);
+    assert.doesNotMatch(plat(await fiche(page).innerText()), /Ancien record : 11,3 km/);
   } finally { await context.close(); }
 });
 
@@ -197,7 +197,7 @@ test("Un record de cette séance se lit et mène à sa page", async () => {
     await page.locator(`[data-open="${id(50)}"]`).click();
     await pose(page);
     const r = fiche(page).locator("[data-record]").first();
-    assert.match(plat(await r.innerText()), /Plus longue distance .*avant 11,3 km.* 18\s?km/);
+    assert.match(plat(await r.innerText()), /Plus longue distance .*Ancien record : 11,3 km.* 18\s?km/);
     await r.click();
     await page.waitForURL(/\/records\?sport=running&record=distance/);
     await page.locator("[data-marque]").waitFor();

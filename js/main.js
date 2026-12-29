@@ -507,6 +507,7 @@ async function initSystem() {
 
         // 3. Sync & Reset
         await titanFullAccountRead(window.state?.user?.id || null);
+        window.titanAvance?.finir();
         if(typeof window.flushPendingTrainingLogs === 'function') await window.flushPendingTrainingLogs({ progressionLater: true });
         if(typeof window.titanRefreshProgressionSnapshot === 'function') await window.titanRefreshProgressionSnapshot({ silent: true });
         if(typeof window.checkDailyReset === 'function') await window.checkDailyReset();
@@ -535,6 +536,7 @@ async function initSystem() {
         if (typeof window.titanHideBoot === 'function') window.titanHideBoot();
     } catch (e) { 
         console.error("ERREUR CRITIQUE MOTEUR:", e); 
+        window.titanAvance?.finir();
         if (typeof window.titanHideBoot === 'function') window.titanHideBoot(true);
     }
 }

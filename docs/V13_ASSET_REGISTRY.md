@@ -9,7 +9,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | Famille | Fichiers | Octets dépôt | Octets candidats à la distribution |
 |---|---:|---:|---:|
 | avatars | 38 | 44963566 | 1771536 |
-| brand | 1978 | 44133592 | 44133592 |
+| brand | 1978 | 44133306 | 44133306 |
 | guardians | 12 | 574642 | 574642 |
 | insignes | 275 | 5769679 | 5769679 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
@@ -1396,10 +1396,10 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `image/og-titan.jpg` | public-auth-hero | 88658 | 1200×630 | retain |
 | `image/produit/accueil-petite.webp` | brand | 33068 | 760×834 | retain |
 | `image/produit/accueil.webp` | brand | 58130 | 1240×1360 | retain |
-| `image/produit/accueilDe-petite.webp` | brand | 34760 | 760×834 | fix |
-| `image/produit/accueilDe.webp` | brand | 58824 | 1240×1360 | fix |
-| `image/produit/accueilEn-petite.webp` | brand | 33536 | 760×834 | fix |
-| `image/produit/accueilEn.webp` | brand | 57888 | 1240×1360 | fix |
+| `image/produit/accueilDe-petite.webp` | brand | 33322 | 760×834 | fix |
+| `image/produit/accueilDe.webp` | brand | 57826 | 1240×1360 | fix |
+| `image/produit/accueilEn-petite.webp` | brand | 32412 | 760×834 | fix |
+| `image/produit/accueilEn.webp` | brand | 56932 | 1240×1360 | fix |
 | `image/produit/aventure-petite.webp` | brand | 40400 | 440×722 | retain |
 | `image/produit/aventure.webp` | brand | 54706 | 780×1280 | retain |
 | `image/produit/coach-petite.webp` | subscription | 20928 | 440×722 | retain |
@@ -1426,12 +1426,12 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `image/produit/reglagesDe.webp` | brand | 43968 | 780×1280 | fix |
 | `image/produit/reglagesEn-petite.webp` | brand | 19048 | 440×722 | fix |
 | `image/produit/reglagesEn.webp` | brand | 39358 | 780×1280 | fix |
-| `image/produit/saisie-petite.webp` | brand | 9386 | 440×722 | retain |
-| `image/produit/saisie.webp` | brand | 18138 | 780×1280 | retain |
-| `image/produit/saisieDe-petite.webp` | brand | 10138 | 440×722 | fix |
-| `image/produit/saisieDe.webp` | brand | 19984 | 780×1280 | fix |
-| `image/produit/saisieEn-petite.webp` | brand | 9884 | 440×722 | fix |
-| `image/produit/saisieEn.webp` | brand | 19586 | 780×1280 | fix |
+| `image/produit/saisie-petite.webp` | brand | 8756 | 440×722 | retain |
+| `image/produit/saisie.webp` | brand | 17302 | 780×1280 | retain |
+| `image/produit/saisieDe-petite.webp` | brand | 11174 | 440×722 | fix |
+| `image/produit/saisieDe.webp` | brand | 22138 | 780×1280 | fix |
+| `image/produit/saisieEn-petite.webp` | brand | 10756 | 440×722 | fix |
+| `image/produit/saisieEn.webp` | brand | 21220 | 780×1280 | fix |
 | `image/produit/seances-petite.webp` | brand | 19864 | 440×722 | retain |
 | `image/produit/seances.webp` | brand | 39776 | 780×1280 | retain |
 | `image/produit/statistiques-petite.webp` | brand | 16948 | 440×722 | retain |

@@ -106,7 +106,7 @@ test("réglages (SIM-15, PRF-06): four groups one recognises; export, privacy, d
   const { page, context, errors } = await connected("/reglages", 390);
   try {
     await page.locator("[data-groupe]").first().waitFor();
-    assert.deepEqual(await page.locator("[data-groupe] > h2").evaluateAll(els => els.map(el => el.textContent.trim())), ["Sport", "Application", "Mes données", "Compte"]);
+    assert.deepEqual(await page.locator("[data-groupe] > h2").evaluateAll(els => els.map(el => el.textContent.trim())), ["Sport", "Mes données", "Compte"]);
     const targets = await page.locator("[data-groupe] .lig").evaluateAll(els => els.map(el => [el.textContent.trim(), Math.round(el.getBoundingClientRect().height)]));
     assert.deepEqual(targets.filter(([, h]) => h < 44), []);
     await page.locator('[data-reglage="exporter"]').click();
