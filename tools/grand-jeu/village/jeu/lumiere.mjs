@@ -3,10 +3,11 @@ import * as T from "../../chapitre-1/lib/three.mjs";
 const V3 = (...a) => new T.Vector3(...a), V4 = (...a) => new T.Vector4(...a); export const u = (value) => ({ value });
 export const U = {
   uTemps: u(0), uVent: u(1), uSol: u(V3(-0.70, 0.60, -0.40).normalize()), uSolC: u(V3(3.35, 2.72, 1.92)), uCielH: u(V3(0.50, 0.68, 1.02)), uCielB: u(V3(0.40, 0.33, 0.17)), uExpo: u(0.86),
-  uAir: u(V3(0.60, 0.74, 0.92)), uAirF: u(V4(0.0022, 70, 0, 0)), uOS: u(null), uOSM: u(new T.Matrix4()), uOG: u(null), uOGM: u(new T.Matrix4()), uOGF: u(0), uBruit: u(null), uCarte: u(null), uCarteR: u(V4(-40, -44, 80, 88)), uFeu: u(V3(0, 0.9, 0)), uFeuC: u(V3(1.0, 0.42, 0.10)), uEau: u(-1.45),
+  uAir: u(V3(0.60, 0.74, 0.92)), uAirF: u(V4(0.0022, 70, 0, 0)), uOS: u(null), uOSM: u(new T.Matrix4()), uOG: u(null), uOGM: u(new T.Matrix4()), uOGF: u(0), uBruit: u(null), uCarte: u(null), uCarteR: u(V4(-40, -44, 80, 88)), uJour: u(V3(1, 1, 1)), uBrume: u(V4(1.6, 0, 2.4, 0)), uBrumeC: u(V3(0.2, 0.26, 0.34)), uLampes: u([0, 1, 2, 3, 4, 5].map(() => V4(0, -60, 0, 0))), uPhare: u(V4(0, 9, 0, 0)), uPhareD: u(V4(0, -1, 0, 0.99)), uFeu: u(V3(0, 0.9, 0)), uFeuC: u(V3(1.0, 0.42, 0.10)), uEau: u(-1.45),
 };
 export const COMMUN = /* glsl */ `
 uniform float uTemps, uVent, uExpo, uOGF, uEau; uniform vec3 uSol, uSolC, uCielH, uCielB, uAir, uFeu, uFeuC; uniform vec4 uAirF, uCarteR; uniform sampler2D uBruit, uCarte;
+uniform vec3 uJour, uBrumeC; uniform vec4 uBrume, uPhare, uPhareD, uLampes[6];
 varying vec3 vP;`;
 const FRAG = COMMUN + /* glsl */ `
 uniform highp sampler2DShadow uOS, uOG; uniform mat4 uOSM, uOGM;
@@ -17,13 +18,27 @@ float ombre(vec3 P, vec3 n, float rec){
   if (uOGF > .5) { vec3 g = (uOGM * vec4(P + n * .03 + uSol * .02, 1.)).xyz; if (abs(g.x - .5) < .495 && abs(g.y - .5) < .495 && g.z < 1.) { float r = 1. / TAILLE_G; s = min(s, .5 * texture(uOG, g + vec3(-r, r * .3, 0.)) + .5 * texture(uOG, g + vec3(r, -r * .3, 0.))); } }
   return s;
 }
+// le soir d'une vague : des lampes chaudes, le faisceau de la tour, et le brouillard (uBrume : hauteur, épaisseur, front, force). Le jour, rien de tout cela n'est calculé.
+const vec3 LAMPE = vec3(1., .50, .16), uPhareCouleur = vec3(1., .90, .66);
+float phare(vec3 P){ vec3 d = P - uPhare.xyz; float l = length(d), c = dot(d, uPhareD.xyz) / l; return smoothstep(uPhareD.w, mix(uPhareD.w, 1., .45), c) * uPhare.w / (1. + l * l * .0016); }
+vec3 lampes(vec3 P){ float s = 0.; for (int i = 0; i < 6; i++) { vec3 f = uLampes[i].xyz - P; s += uLampes[i].w / (1.4 + dot(f, f)); } return LAMPE * s; }
+float front(vec2 p, float n){ return length((p - vec2(0., 1.)) / vec2(21., 25.)) + (n - .5) * .75 - uBrume.z; }
+float rides(vec2 p){ return textureLod(uBruit, p * .017 + uTemps * vec2(.0040, .0022), 0.).r * .62 + textureLod(uBruit, p * .047 - uTemps * vec2(.0050, .0085), 0.).r * .38; }
+float gPale = 1.;                                                                      // ce que le faisceau touche garde ses couleurs dans le brouillard
+vec3 brume(vec3 c){
+  vec3 d = vP - cameraPosition; float D = length(d); if (D < .1) return c; d /= D; float cote = max(abs(vP.x) - 17., 0.) * .28, h = uBrume.x + cote - vP.y; float t = clamp(h / max(-d.y, .10), 0., min(D, 46.)); vec3 E = vP - d * t * .55; float n = rides(E.xz), f = front(E.xz, n);
+  float pale = smoothstep(-.42, .12, front(vP.xz, n)); c = mix(c, vec3(dot(c, vec3(.3, .55, .15))) * vec3(.86, .97, 1.14), pale * uBrume.w * .85 * gPale);
+  float de = smoothstep(-.10, .42, f) * smoothstep(.12, .62, n + smoothstep(.1, .9, f) * .5), a = 1. - exp(-t * de * uBrume.y);
+  float fr = dot(uFeu - E, uFeu - E); vec3 b = uBrumeC * (.34 + 1.35 * n) * mix(1., .72, smoothstep(.5, 2.2, f)) + lampes(E) * .10 + uFeuC * .22 / (3. + fr * .2); return mix(c, b, a * uBrume.w);
+}
 vec3 finir(vec3 c){
+  if (uBrume.w > .001) c = brume(c);
   float d = distance(cameraPosition, vP), k = 1. - exp(-max(d - uAirF.y, 0.) * uAirF.x); c = mix(c, uAir, k * .85);
   c *= uExpo; float l = dot(c, vec3(.2126, .7152, .0722)); c = max(mix(vec3(l), c, 1.10), 0.);
   c = (c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14); c = pow(clamp(c, 0., 1.), vec3(1. / 2.2)); return c + (fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584)))) - .5) / 220.;
 }
 vec3 autour(vec3 n){ return mix(uCielB, uCielH, .5 + .5 * n.y); }
-vec3 lueur(vec3 P, vec3 n){ vec3 f = uFeu - P; float d2 = dot(f, f); return uFeuC * (.9 + .1 * sin(uTemps * 9.)) * max(dot(n, f * inversesqrt(d2)) * .7 + .3, 0.) * 1.5 / (.5 + d2); }
+vec3 lueur(vec3 P, vec3 n){ vec3 f = uFeu - P; float d2 = dot(f, f); return uFeuC * (.9 + .1 * sin(uTemps * 9.)) * max(dot(n, f * inversesqrt(d2)) * .7 + .3, 0.) * 1.5 / (.5 + d2) + (uBrume.w > .001 ? lampes(P + n * .35) * 1.2 + uPhareCouleur * phare(P) * (max(dot(n, normalize(uPhare.xyz - P)), 0.) * .8 + .2) : vec3(0.)); }
 // la couleur des prés : du vert à l'or, par grandes taches ; l'herbe haute et le sol disent la même
 vec3 pre(vec2 p){ float a = textureLod(uBruit, p * .017, 1.).r, b = textureLod(uBruit, p.yx * .061 + .3, 1.).r, k = smoothstep(.36, .64, a * .68 + b * .32); return mix(vec3(.082, .128, .026), vec3(.285, .196, .050), k) * (.80 + .45 * b); }
 `;
@@ -119,7 +134,7 @@ export function troncs(im) { return matiere(ARBRE_V, /* glsl */ `uniform sampler
 export function herbes(carte) {
   return matiere(VENT + /* glsl */ `attribute vec4 aLieu, aForme, aCase; varying vec2 vU; varying float vH, vG; void main(){ float c = cos(aLieu.w), s = sin(aLieu.w); vec3 q = position * vec3(aForme.x, aForme.y, aForme.x); q.xz += normal.xz * position.y * aForme.y * .42; vec3 P = vec3(q.x * c + q.z * s, q.y, -q.x * s + q.z * c) + aLieu.xyz; P += vent(P, aLieu.xz, position.y * position.y * aForme.y * .16); vP = P; vH = position.y; vG = aForme.z; vU = aCase.xy + vec2(uv.x, 1. - uv.y) * aCase.zw; gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.); }`,
     /* glsl */ `uniform sampler2D uC; varying vec2 vU; varying float vH, vG; void main(){ vec4 t = texture2D(uC, vU, -.5); if (t.a < .34) discard; float l = dot(t.rgb, vec3(.33)) * 12.; vec3 alb = vG < .5 ? pre(vP.xz) * (.45 + .95 * l) * mix(.60, 1.12, vH) : vG < 1.5 ? t.rgb * vec3(3.4, 3.0, 2.2) * mix(.6, 1.2, vH) : t.rgb * 3.4; vec3 n = vec3(0., 1., 0.);
-      vec3 L = uSolC * .74 * ombre(vP, n, .22) * nuage(vP.xz) + autour(n) * mix(.45, 1., vH); gl_FragColor = vec4(finir(alb * L), 1.); }`, { uC: u(carte) }, {}, { side: T.DoubleSide });
+      vec3 L = uSolC * .74 * ombre(vP, n, .22) * nuage(vP.xz) + autour(n) * mix(.45, 1., vH); if (uBrume.w > .001) L += lueur(vP, n) * mix(.6, 1.1, vH); gl_FragColor = vec4(finir(alb * L), 1.); }`, { uC: u(carte) }, {}, { side: T.DoubleSide });
 }
 export function lierre(carte) { return matiere(/* glsl */ `attribute vec4 _t; varying vec2 vU; varying vec3 vN, vT; void main(){ vP = position.xyz; vP = (modelMatrix * vec4(position, 1.)).xyz; vN = normal; vU = uv * 24.; vT = _t.rgb * 2.; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`, /* glsl */ `uniform sampler2D uC; varying vec2 vU; varying vec3 vN, vT; void main(){ vec4 t = texture2D(uC, vU, -.5); if (t.a < .4) discard; vec3 n = normalize(vN) * (dot(vN, cameraPosition - vP) < 0. ? -1. : 1.); n = normalize(n + vec3(0., .6, 0.)); vec3 alb = t.rgb * vec3(3.2, 3.0, 2.2) * vT; vec3 L = uSolC * max(dot(n, uSol) * .8 + .2, 0.) * ombre(vP, n, .16) + autour(n) * .85; gl_FragColor = vec4(finir(alb * L), 1.); }`, { uC: u(carte) }, {}, { side: T.DoubleSide }); }
 
@@ -132,7 +147,7 @@ vec3 ciel(vec3 d, float flou){
   float az = (atan(d.z, d.x) - uCime.x) * uCime.y, s = az * .3183099; vec2 q = vec2(.5 + 1.2 * s / (1. + 1.4 * abs(s)), 1. - ((d.y + uPiedM) * uCime.z + .036) / .54);
   if (abs(s) < 1. && q.y > 0. && q.y < 1.) { float lod = max(0., log2(length(fwidth(d)) * 2300.)) + flou; vec4 a = textureLod(uM1, q, lod), b = textureLod(uM2, q, lod); float la = smoothstep(.02, .26, a.a), loin = clamp((1. - a.a) * 1.39, 0., 1.); a.rgb *= a.rgb; b *= b;
     float foret = smoothstep(.55, .30, loin) ; vec3 m = (a.r * uSolC * 1.35 + b.a * uCielH * .95 + b.r * uSolC * .25) * mix(vec3(1.), vec3(1.25, 1.05, .55), foret * .8); m = mix(m, uAir * vec3(.92, .98, 1.04), clamp(loin * .46 + .30 * exp(-max(d.y + uPiedM, 0.) * uCime.z * 13.), 0., .92)); c = mix(c, m, la); }
-  return c;
+  return c * uJour;
 }`;
 export function voute(uC) { return matiere(/* glsl */ `varying vec3 vD; void main(){ vD = position; vP = cameraPosition; vec4 q = projectionMatrix * viewMatrix * vec4(position + cameraPosition, 1.); gl_Position = q.xyww; }`, CIEL + /* glsl */ `varying vec3 vD; void main(){ gl_FragColor = vec4(finir(ciel(normalize(vD), 0.) * 1.08), 1.); }`, uC, {}, { side: T.BackSide, depthWrite: false }); }
 export function eau(uC) {

@@ -11,5 +11,6 @@ async function octets(f) {
 export async function image(f, { boucle = true, net = 4 } = {}) { const b = await octets(f + ".ktx2"), t = await new Promise((ok, non) => ktx.parse(b, ok, non)); if (boucle) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = net; t.needsUpdate = true; return t; }
 // une image ordinaire, sans les carrés de la compression : la carte du sol (couches en haut, creux en bas)
 export async function dessin(f) { const b = await octets(f), t = new T.Texture(await createImageBitmap(new Blob([b], { type: "image/webp" }))); t.flipY = false; t.generateMipmaps = false; t.minFilter = t.magFilter = T.LinearFilter; t.colorSpace = T.NoColorSpace; t.needsUpdate = true; return t; }
+export const brut = (f) => octets(f);
 export async function modele(f) { const b = await octets(f + ".glb"); return new Promise((ok, non) => gltf.parse(b, ou(f), ok, non)); }
 export async function texte(f) { return JSON.parse(new TextDecoder().decode(await octets(f))); }
