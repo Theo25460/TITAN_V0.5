@@ -88,7 +88,7 @@ Une tâche ratée deux fois se corrige avant la publication. Pour « plus longue
 | 5 | L'envoyer sur le test interne de Google Play | **ACCORD** | Tes testeurs seulement | Arrêter le test |
 | 6 | Suivre les cinq gestes de `docs/DEPLOYMENT.md` : tests verts sur ce commit, son numéro dans `TITAN_APPROVED_RELEASE_SHA`, construction, sonde | **ACCORD** | Le site, pour tout le monde | Netlify › Deploys › la version précédente › « Publish deploy ». Immédiat, aucune donnée à restaurer |
 | 7 | Contrôler le vrai site avec un compte de recette | Non, mais consigné | Quelques écritures sur ce compte | Sans objet |
-| 8 | Changer les images et les textes de la fiche. Les images du dépôt montrent l'aspect du 29/12/2026 (F39) : les refaire si un lot a changé ces écrans depuis, `mobile/docs/play-store/README.md` donne les deux commandes | **ACCORD** | La fiche publique | Remettre les anciennes |
+| 8 | Changer les images et les textes de la fiche. Les images du dépôt montrent l'aspect du 29/12/2026 (F39), **tous les nouveaux drapeaux fermés**. Les refaire juste avant l'envoi, avec les drapeaux qui seront ouverts ce jour-là, et ne montrer que des fonctions ouvertes : `mobile/docs/play-store/README.md` donne les deux commandes | **ACCORD** | La fiche publique | Remettre les anciennes |
 | 9 | Ouvrir l'application à 10 % **le jour de l'étape 6**, puis 50 %, puis 100 % | **ACCORD**, à chaque palier | Les utilisateurs Android, peu à peu | Suspendre le déploiement. Une version installée ne se retire pas : il faut en publier une plus récente |
 | 10 | iPhone : TestFlight, puis App Store | **ACCORD** | Rien avant ton adhésion Apple | Retirer la version de la vente |
 
