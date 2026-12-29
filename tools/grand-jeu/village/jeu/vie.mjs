@@ -16,7 +16,7 @@ export class Vie {
     for (const p of h.tous) this.installer(p);
   }
   // tout ce que quelqu'un sait faire ici : ses habitudes, et les gestes des bâtiments debout
-  roles(p) { return [...(this.metiers.ouvrages?.de(p.nom) || []), ...ROLES[p.nom]]; }
+  roles(p) { return [...(this.metiers.ouvrages?.de(p.nom) || []), ...ROLES[p.nom]].filter((n) => LIEUX[n]); }
   // il était déjà là : on le trouve au milieu de son ouvrage
   installer(p) {
     const n = p.nom, g = this.g, R = this.roles(p), ch = this.ch; this.quitter(p); Object.assign(p, { file: [], allure: 0.94 + g() * 0.1, cote: 0, e: null }); if (n === "tomaz" && !p.ports?.length) this.metiers.ceinture(p); if (n === "odile") this.metiers.posees(); let f = null, k = null; for (p.tour = 0; p.tour < R.length && !f; p.tour++) if (!this.prises[ZONE[R[p.tour]] || R[p.tour]]) f = this.plan((k = R[p.tour]), p);
@@ -31,7 +31,7 @@ export class Vie {
     if (p.assis && !p.file[0]?.assis) { const c = p.cap; p.assis = 0; p.file.unshift({ faire: "debout", d: 0.6, leve: 1, vers: [p.x + Math.sin(c) * DEVANT, p.z + Math.cos(c) * DEVANT] }); }      // on se lève par devant le banc
     const n0 = p.file[0]; if (n0 && !n0.aller && !n0.vers && !n0.assis) { const a = this.place(p, n0), d = a ? Math.hypot(a[0] - p.x, a[1] - p.z) : 0; if (d > 0.035) { const f = (a[0] - p.x) * Math.sin(n0.cap ?? p.cap) + (a[1] - p.z) * Math.cos(n0.cap ?? p.cap), v = Math.min(0.75, 0.35 + d); p.file.unshift({ faire: "marche", cap: n0.cap, d: d / v, vitesse: (f < -0.02 ? -1 : 1) * (v / PAS.marche), vers: a, outil: n0.outil }); } }
     const e = (p.e = p.file.shift()); if (!e) return; p.t = 0; p.touches = []; if (e.vers) p.de = [p.x, p.z]; if (e.dit) p.dit = e.dit; if (e.debut) e.debut(p);
-    if (e.aller) { const [x, z] = this.place(p, p.file[0], e.aller) || e.aller; p.route = Math.hypot(x - p.x, z - p.z) < 1.3 ? [[x, z]] : this.ch.aller(p.x, p.z, x, z); p.but = [x, z]; const v = e.par || "marche"; this.h.tenir(p, e.porte || null, v); this.h.geste(p, v, { vitesse: p.allure, phase: this.g(), fondu: p.assis ? 0.55 : 0.3 }); p.pas = PAS[v] * p.allure; p.lent = p.assis ? 0 : 1; p.assis = 0; }
+    if (e.aller) { const [x, z] = this.place(p, p.file[0], e.aller) || e.aller; const r = Math.hypot(x - p.x, z - p.z); p.route = r < 0.6 || (r < 1.3 && this.ch.vue([p.x, p.z], [x, z])) ? [[x, z]] : this.ch.aller(p.x, p.z, x, z); p.but = [x, z]; const v = e.par || "marche"; this.h.tenir(p, e.porte || null, v); this.h.geste(p, v, { vitesse: p.allure, phase: this.g(), fondu: p.assis ? 0.55 : 0.3 }); p.pas = PAS[v] * p.allure; p.lent = p.assis ? 0 : 1; p.assis = 0; }
     else { this.h.tenir(p, e.outil || null, e.faire); this.h.geste(p, e.faire, { phase, vitesse: e.vitesse || 1, fondu: e.assis ? 0.6 : 0.35 }); p.assis = e.assis || 0; p.touches = (e.touches || []).map((t) => Object.assign(Object.create(t), { vu: 0 })); }
   }
   donner(p, file) { if (typeof p === "string") p = this.h.par[p]; p.gel = null; this.metiers.lacher(p); if (this.hote === p) this.hote = null; this.quitter(p); p.file = file; p.e = null; this.debuter(p); }

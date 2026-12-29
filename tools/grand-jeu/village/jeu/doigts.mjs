@@ -12,3 +12,13 @@ export class Doigts {
     for (const n of ["gesturestart", "dblclick", "contextmenu"]) document.addEventListener(n, (e) => e.preventDefault());
   }
 }
+// Un appui bref sur un bouton compte toujours, même quand l'image est lente. Le navigateur, lui, croit alors que le doigt est resté posé, et n'envoie pas de « click ».
+// On regarde donc le doigt lui-même : posé et levé sur le même bouton, sans glisser. Le « click » qui suivrait est ignoré ; celui du clavier ou d'un lecteur d'écran passe toujours.
+export function appuis(racine) {
+  let d = null, fait = false; const sur = (e) => e.target.closest?.("button");
+  racine.addEventListener("pointerdown", (e) => { fait = false; const b = e.isPrimary && !(e.button > 0) && sur(e); d = b ? { b, id: e.pointerId, x: e.clientX, y: e.clientY } : null; }, true);
+  racine.addEventListener("pointermove", (e) => { if (d?.id === e.pointerId && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 14) d = null; }, true);
+  racine.addEventListener("pointercancel", () => (d = null), true);
+  racine.addEventListener("pointerup", (e) => { const q = d; d = null; if (q?.id !== e.pointerId || !q.b.isConnected) return; const r = q.b.getBoundingClientRect(); if (e.clientX < r.left - 8 || e.clientX > r.right + 8 || e.clientY < r.top - 8 || e.clientY > r.bottom + 8) return; fait = true; q.b.click(); }, true);
+  racine.addEventListener("click", (e) => { if (e.isTrusted && fait && e.detail > 0) { fait = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+}

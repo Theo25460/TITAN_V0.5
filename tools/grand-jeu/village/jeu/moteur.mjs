@@ -32,7 +32,9 @@ export class Moteur {
     const fixe = r.info.render.triangles; this.avantTri?.(); const g = [...this.gens, ...this.mobiles].filter((o) => o.visible && (!o.userData.vu || o.userData.vu())); U.uOGF.value = g.length ? 1 : 0;
     if (g.length) { this.camG ||= new T.PerspectiveCamera(); U.uOGM.value.copy(this.boite(this.camG, this.viseG || new T.Vector3(), this.rayonG || 22, 40)); const y = this.camera.position.y, k = this.peu || y > 16 ? 0 : y > 10 ? 1 : 2, t = g.filter((o) => o.userData.tailles); for (const o of t) o.geometry.setDrawRange(0, o.userData.tailles[k]); for (const o of g) o.userData.part?.(true); this.ombrer(this.carteG, this.camG, g); for (const o of t) o.geometry.setDrawRange(0, o.userData.tailles[2]); }
     for (const o of this.gens) o.userData.part?.(false);
-    r.render(this.scene, this.camera); this.scene.matrixWorldAutoUpdate = auto; this.mesures = { appels: r.info.render.calls, triangles: r.info.render.triangles, dontOmbreFixe: fixe };
+    // vu de haut, un objet plus petit qu'un avant-bras ne se distingue plus : on ne le dessine pas
+    const petits = this.camera.position.y > 19 ? this.mobiles.filter((o) => o.visible && o.userData.tailles) : []; for (const o of petits) o.geometry.setDrawRange(0, o.userData.tailles[1]);
+    r.render(this.scene, this.camera); for (const o of petits) o.geometry.setDrawRange(0, o.userData.tailles[2]); this.scene.matrixWorldAutoUpdate = auto; this.mesures = { appels: r.info.render.calls, triangles: r.info.render.triangles, dontOmbreFixe: fixe };
   }
   avance(dt) { this.t += dt; U.uTemps.value = this.t; for (const f of this.boucles) f(dt, this.t); }
   image(dt) { this.avance(dt); this.dessiner(); }

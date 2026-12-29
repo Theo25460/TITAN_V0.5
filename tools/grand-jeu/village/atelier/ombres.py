@@ -1,4 +1,4 @@
-# Les quatre ombres du brouillard : un cerf, une personne qui porte sa barque sur l'épaule, une personne voûtée, un chien. Tout est tracé par ce fichier, sans modèle ni image d'ailleurs.
+# Une des quatre ombres du brouillard : la personne qui porte sa barque sur l'épaule. Elle est tracée par ce fichier, sans modèle ni image d'ailleurs. Le cerf, le chien et la personne voûtée ont un squelette : ombres-os.mjs.
 # Une forme = des volumes fondus ensemble (distance signée), une peau posée dessus, puis allégée. Chaque point sait à quel membre il tient et sa vraie couleur, celle que le faisceau lui rend.
 # usage : python ombres.py <dossier donnees>
 import sys, json, gzip, struct, os
@@ -49,36 +49,7 @@ def pente(f, P, e=.006):
 def alleger(P, I, but):
     m = bpy.data.meshes.new("f"); m.from_pydata(P.tolist(), [], I.tolist()); o = bpy.data.objects.new("f", m); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.objects.active = o; w = o.modifiers.new("s", "WELD"); w.merge_threshold = .004; d = o.modifiers.new("d", "DECIMATE"); d.ratio = min(1, but / len(I)); d.use_collapse_triangulate = True
     q = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); q.calc_loop_triangles(); return np.array([v.co for v in q.vertices]), np.array([t.vertices for t in q.loop_triangles])
-# membre : (genre, départ dans le pas, hauteur du pivot, profondeur du pivot). Genres : 0 corps, 1 patte, 2 tête et cou, 3 traîne d'étoffe, 4 rame, 5 queue
-def cerf():
-    f, g = Forme(.04), Forme(.018); R, V, B, C, S = (.30, .115, .040), (.50, .33, .18), (.72, .62, .46), (.50, .37, .20), (.07, .045, .03); T = (2, 0, 1.42, .52)
-    f.c((0, 1.32, -.60), (0, 1.38, .46), .26, .29, R).b((0, 1.18, -.05), (.22, .22, .55), V).b((0, 1.36, -.66), (.24, .26, .27), R).c((0, 1.44, -.90), (0, 1.24, -1.02), .07, .03, B, (5, 0, 1.44, -.88))
-    f.c((0, 1.46, .56), (0, 2.02, .98), .20, .115, R, T).c((0, 1.26, .62), (0, 1.80, 1.00), .13, .07, B, T).b((0, 2.10, 1.06), (.105, .125, .15), R, T).c((0, 2.06, 1.14), (0, 1.90, 1.46), .085, .045, V, T).b((0, 1.89, 1.49), (.045, .04, .03), S, T)
-    for s in (-1, 1):
-        f.c((s * .09, 2.17, 1.0), (s * .36, 2.24, .92), .055, .02, V, T)
-        g.ligne([(s * .05, 2.16, 1.03), (s * .20, 2.46, .86), (s * .46, 2.80, .74), (s * .66, 3.14, .84), (s * .64, 3.50, 1.06)], .044, .026, C, T)
-        for a, b in (((.10, 2.28, .98), (.14, 2.52, 1.42)), ((.33, 2.64, .81), (.36, 2.92, 1.24)), ((.54, 2.94, .78), (.90, 3.10, .92)), ((.66, 3.14, .84), (.94, 3.42, .92))): g.c((s * a[0], a[1], a[2]), (s * b[0], b[1], b[2]), .034, .020, C, T)
-        for z, h, dz, ph in ((.40, 1.20, .03, 0 if s > 0 else .5), (-.62, 1.24, -.10, .75 if s > 0 else .25)): m = (1, ph, h, z); f.c((s * .15, h, z), (s * .16, .64, z + dz), .125, .058, R, m).c((s * .16, .64, z + dz), (s * .16, .16, z + .03), .050, .036, S, m).c((s * .16, .13, z + .035), (s * .165, .035, z + .075), .046, .066, (.03, .022, .018), m)
-        f.yeux.append((s * .088, 2.10, 1.15, 2, 1.42, .52))
-    f.plus = (g, ((-1.05, 2.05, .6), (1.05, 3.6, 1.55)), 300, .022)
-    return f, ((-.5, -.05, -1.15), (.5, 2.45, 1.65)), 720
-def chien():
-    f = Forme(.035); R, V, S = (.27, .115, .035), (.60, .46, .28), (.09, .055, .035); T = (2, .3, .92, .36)
-    f.c((0, .86, -.44), (0, .88, .32), .15, .20, R).b((0, .78, .20), (.17, .19, .25), V).c((0, .94, -.56), (0, .74, -.98), .055, .03, R, (5, 0, .94, -.54)).c((0, .74, -.98), (0, .80, -1.22), .035, .02, V, (5, 0, .94, -.54))
-    f.c((0, .94, .40), (0, 1.12, .68), .14, .11, R, T).b((0, 1.14, .76), (.115, .115, .14), R, T).c((0, 1.10, .84), (0, 1.02, 1.12), .072, .042, V, T)
-    for s in (-1, 1):
-        f.c((s * .07, 1.21, .70), (s * .13, 1.42, .62), .045, .014, S, T)
-        for z, h, dz, ph in ((.28, .80, .02, 0 if s > 0 else .5), (-.46, .82, -.10, .75 if s > 0 else .25)): m = (1, ph, h, z); f.c((s * .12, h, z), (s * .13, .42, z + dz), .095, .048, R, m).c((s * .13, .42, z + dz), (s * .13, .10, z + .02), .044, .036, V, m).c((s * .13, .06, z + .03), (s * .13, .045, z + .10), .052, .044, V, m)
-        f.yeux.append((s * .068, 1.17, .86, 2, .92, .36))
-    return f, ((-.4, -.05, -1.35), (.4, 1.55, 1.25)), 560
-def voutee():
-    f = Forme(.045); M, G, P, B = (.045, .125, .27), (.40, .075, .035), (.55, .33, .20), (.26, .16, .08); T = (2, .2, 1.40, .10)
-    f.c((0, .16, -.10), (0, .95, -.16), .40, .32, M, (3, 0, 1.0, 0)).c((0, .95, -.16), (0, 1.42, -.08), .32, .25, M).b((0, 1.50, -.12), (.30, .24, .28), G)
-    for i in range(7): a = i / 7 * 6.283 + .3; f.c((np.cos(a) * .30, .55, -.12 + np.sin(a) * .28), (np.cos(a) * .47, .02 + .05 * (i % 2), -.14 + np.sin(a) * .46), .10, .035, M, (3, i / 7, 1.0, 0))
-    f.b((0, 1.56, .22), (.185, .20, .21), G, T).c((0, 1.52, .33), (0, 1.47, .37), .10, .09, P, T).c((0, 1.68, .08), (0, 1.62, -.22), .13, .04, G, T)
-    f.c((-.24, 1.36, .02), (-.36, 1.12, .40), .10, .07, G, (4, 0, 1.36, 0)).c((-.36, 1.12, .40), (-.37, 1.10, .50), .05, .05, P, (4, 0, 1.36, 0)).c((-.37, .02, .60), (-.37, 1.62, .50), .024, .030, B, (4, 0, 1.36, 0)).c((.22, 1.34, .0), (.24, 1.02, .22), .10, .06, G)
-    for s in (-1, 1): f.yeux.append((s * .06, 1.53, .43, 2, 1.40, .10))
-    return f, ((-.75, -.08, -.75), (.75, 1.95, .75)), 520
+# membre : (genre, départ dans le pas, hauteur du pivot, profondeur du pivot). Genres : 0 corps, 1 jambe
 def porteur():
     # quelqu'un qui porte sa barque sur l'épaule, couchée sur le côté : longue, pointue des deux bouts, ouverte vers le dehors. La tête, le corps et les deux jambes restent libres : d'en haut on voit une personne et une barque, pas un parapluie
     f = Forme(.040); H, C, P, B, S = (.10, .17, .24), (.42, .30, .17), (.55, .33, .20), (.20, .13, .08), (.07, .045, .03)
@@ -116,7 +87,7 @@ def partie(f, boite, but, pas=.03):
     P, I = peau(f, *boite, pas); P, I = alleger(P, I, but); D = f.tous(P); W = np.exp(-(D - D.min(0)) / .02); W /= W.sum(0); col = np.einsum("ij,ik->jk", W, np.array([t for _, t, _ in f.L])); qui = np.array([m for _, _, m in f.L], float)[D.argmin(0)]; return P, pente(f, P), col, qui, I
 def main(ou):
     bpy.ops.wm.read_factory_settings(use_empty=True); sortie, brut = {"formes": []}, b""
-    for nom, fait in (("cerf", cerf), ("porteur", porteur), ("voutee", voutee), ("chien", chien)):
+    for nom, fait in (("porteur", porteur),):
         f, boite, but = fait(); L = [partie(f, boite, but)]
         if hasattr(f, "plus"): L.append(partie(*f.plus))
         if hasattr(f, "deja"): L.append(f.deja)
