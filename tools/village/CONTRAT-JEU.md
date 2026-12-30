@@ -8,7 +8,7 @@ c'est lui qui change quand le jeu change de forme. Les messages, eux, sont ceux 
 
 | Message | Contenu |
 |---|---|
-| `donnees` | Ses fichiers : `{ octets, part }` dans l'ordre, puis `{ fin: true }`. Le jeu les demande comme avant (`fetch(ou(f))`) : l'emballage répond à la place du réseau. |
+| `donnees` | Ses fichiers. D'abord la base d'un village neuf : `{ octets }` dans l'ordre, puis `{ fin: true }`. Ensuite chaque lot demandé, de même avec son nom (`{ lot, octets }`, `{ lot, fin: true }`), ou `{ lot, absent: true }` s'il n'a pas pu être lu : la chose garde alors son dessin d'avant. Le jeu les demande comme avant (`fetch(ou(f))`) : l'emballage répond à la place du réseau. |
 | `etat` | L'état complet, à l'arrivée puis après chaque changement. Ses champs sont juste dessous. |
 | `parole` | `{ id, texte }` : la phrase d'un habitant touché. Vide : montrer ce qu'il fait. |
 | `refus` | `{ n, code, phrase }` : le geste `n` est refusé. Montrer `phrase`. |
@@ -39,6 +39,7 @@ c'est lui qui change quand le jeu change de forme. Les messages, eux, sont ceux 
 | Message | Quand |
 |---|---|
 | `pret` | Le programme est là, il attend ses données et l'état. |
+| `besoin` | `{ lots: ["gens-lison", "auberge-2", "auberge-2-abime", "attaque"] }` : ce dont le village a besoin de plus que la base. Demandé tout de suite pour ce qui est déjà là, puis quand cela sert. Les noms viennent de l'emballage ; un autre nom fait refuser le message. |
 | `recu` | Une tranche de données en texte est arrivée : l'application envoie alors la suivante. Le site envoie des octets et n'en a pas besoin. |
 | `debout` `{ dessine: [ids] }` | Le village est à l'écran. `dessine` : les bâtiments que cette version sait dessiner. |
 | `geste` `{ n, action: { v, id?, piege? } }` | Un seul geste, jamais un prix : `batir`, `poser`, `retirer`, `regarder`, `reparer`, `finir`, `laisser`, `annuler`, `partir`, `reprendre`… |

@@ -65,8 +65,10 @@ test("douze parties de neuf mois : chaque geste proposé passe, chaque prix est 
       assert.deepEqual([r.ombres, r.grande, r.force, r.arretees, r.passent, r.fuient, r.choses, r.pieges], [a.ombres, a.grande, a.force, a.arretees, a.passent, a.fuient, a.choses, a.pieges]);
       assert.deepEqual(r.coups.map((c) => c.chose), r.choses, "les coups, dans l'ordre, sont ce qui est abîmé");
       assert.ok(langues.fr[`village.${L.apres(r, e.etat).cle}`]);
+      assert.deepEqual([a.entrees.length, a.entrees.at(-1)], [a.pieges.length + 1, a.entrent], "un nombre par piège posé, le dernier est le vrai");
+      assert.ok(a.entrees.every((n, i) => !i || n <= a.entrees[i - 1]), "un piège n'en laisse jamais entrer plus");
       if (!s.degats) assert.equal(a.cout, e.etat.degats ? V.note(e.etat) : 0);
-      for (const o of a.offres) if (!o.non) { const t = V.agir(s, { v: "poser", piege: o.id }).etat, b = L.ecran(t, jour).attaque; assert.equal(t.pieces, s.pieces - o.prix); assert.equal(b.arretees - a.arretees, Math.min(a.passent, o.plus)); assert.deepEqual(V.agir(t, { v: "retirer", piege: o.id }).etat.pieces, s.pieces, "un piège se rend à son prix"); }
+      for (const o of a.offres) if (!o.non) { const t = V.agir(s, { v: "poser", piege: o.id }).etat, b = L.ecran(t, jour).attaque; assert.equal(t.pieces, s.pieces - o.prix); if (!a.pieges.includes(o.id)) assert.deepEqual({ arrete: a.entrent - b.entrent, affaiblit: b.passent < a.passent }, a.sert[o.id], "ce que la fiche du piège annonce"); assert.deepEqual({ arrete: a.entrent - b.entrent, affaiblit: b.passent < a.passent }, b.sert[o.id], "et redit une fois posé"); assert.equal(b.arretees - a.arretees, Math.min(a.passent, o.plus)); assert.deepEqual(V.agir(t, { v: "retirer", piege: o.id }).etat.pieces, s.pieces, "un piège se rend à son prix"); }
       if (!a.passent) assert.deepEqual([a.offres, a.conseil], [[], null], "rien à vendre quand le village tient");
       assert.ok(langues.fr[`village.${L.presage(a).cle}`]);
       for (const k of ["grande", "conseil"]) vague[k] += Boolean(a[k]);
