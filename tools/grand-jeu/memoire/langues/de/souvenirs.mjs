@@ -37,7 +37,7 @@ export const COMPLET = ["Alles ist gebaut", "Jemand hat Späne zusammengefegt. J
 export const ATTAQUE = {
   tient: ["Die erste Monsterwelle", "Sie kam aus dem Nebel. Wir haben im Unterschlupf gewartet, und der Wall hat gehalten."], tientSans: ["Die erste Monsterwelle", "Sie kam aus dem Nebel. Wir haben im Unterschlupf gewartet, und nichts ist kaputtgegangen."],
   casse: ["Die erste Monsterwelle", "Sie kam aus dem Nebel. Wir haben im Unterschlupf gewartet, dann haben alle zum Hammer gegriffen."],
-  geant: ["Das große Monster", "Eine ganze Welle folgte ihm. Im Unterschlupf haben wir uns dreimal gezählt. Wir waren alle da."],
+  geant: ["Das große Monster", "Es kam zuletzt, nach allen anderen. Im Unterschlupf haben wir uns dreimal gezählt. Wir waren alle da."],
 };
 export const AN = [["Ein Jahr", "Vor einem Jahr gab es hier nur einen kaputten Brunnen. Heute kommen {n} Leute zum Trinken her."], ["Zwei Jahre", "Niemand erinnert sich an die Stille."], ["Drei Jahre", "Die Kinder der ersten Samen spenden Schatten."], ["Vier Jahre", "Wir sagen nicht mehr „das Dorf“. Wir sagen „bei uns“."]];
 export const SAISON = { hiver: "Es ist Winter", printemps: "Es ist Frühling", ete: "Es ist Sommer", automne: "Es ist Herbst" };

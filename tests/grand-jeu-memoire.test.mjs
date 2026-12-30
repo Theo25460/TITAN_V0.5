@@ -295,7 +295,12 @@ test("sansRepos : aucune lettre sur des jours sans séance, et aucun texte ne pa
 test("deux personnes au rythme proche ne lisent pas les mêmes lettres", () => {
   const commun = (a, b) => { const la = new Set(a.recues.slice(0, 12).map((r) => r.id)); return b.recues.slice(0, 12).filter((r) => la.has(r.id)).length; };
   assert.ok(commun(VIE.une, VIE.debutant) <= 4, `${commun(VIE.une, VIE.debutant)} sur douze`);
-  assert.ok(commun(VIE.pause, VIE.trois) <= 5);
+  // Une seule partie est un coup de dés : on juge soixante-quatre rencontres. Mesuré sur 1 600 : 3,5 lettres communes sur douze en moyenne, cinq au plus dans 84 % des cas.
+  const vies = (i) => Array.from({ length: 8 }, (_, g) => courrier(PROFILS[i], { graine: 1 + g, jours: 400 })), rang = (id) => PROFILS.findIndex((p) => p.id === id), autres = vies(rang("trois"));
+  const C = vies(rang("pause")).flatMap((a) => autres.map((b) => commun(a, b))), moyenne = C.reduce((x, y) => x + y) / C.length;
+  assert.ok(moyenne <= 4.5, `${moyenne} en moyenne`);
+  assert.ok(C.filter((n) => n <= 5).length >= C.length * 0.75, C.join(" "));
+  assert.ok(Math.max(...C) <= 9, C.join(" "));
   // La même vie, une autre graine : les faits sont les mêmes, les voix changent.
   const autre = courrier(PROFILS[1], { graine: 77 });
   assert.ok(commun(VIE.trois, autre) <= 8, `${commun(VIE.trois, autre)} sur douze`);

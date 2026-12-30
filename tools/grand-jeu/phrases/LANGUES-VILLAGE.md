@@ -100,7 +100,7 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
 
 - Thaïs vendra des braises avec la forge au niveau 2.
   - en : Thaïs will sell embers once the forge is at level 2.
-  - de : Thaïs verkauft Glut, sobald die Schmiede Stufe 2 hat.
+  - de : Thaïs verkauft Glut, sobald die Schmiede Level 2 hat.
 
 - Laisser faire les habitants : gratuit. Ils réparent une chose par semaine où tu bouges. Avant le niveau suivant, il restera 180 pièces à payer.
   - en : Let the villagers do it: free. They repair one thing for each week you’re active. Before the next level, 180 coins will be left to pay.

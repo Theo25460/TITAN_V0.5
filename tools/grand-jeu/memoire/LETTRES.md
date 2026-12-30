@@ -138,7 +138,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > J’ai essayé de l’expliquer à ceux qui restent près du feu. Ils ont hoché la tête poliment. Avec toi, je crois que ce n’est pas la peine.
 
-**15 mars 2027, Thaïs** *(un grand monstre a mené la vague, inquiet)*
+**15 mars 2027, Thaïs** *(un grand monstre est venu le dernier, inquiet)*
 
 > Le grand monstre est passé le 3 mars, et j’ai encore les bras qui tremblent.
 >
@@ -284,7 +284,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > Ce matin, quand je suis passé avec mes seaux, il m’a regardé. Je crois qu’il s’en souvient aussi.
 
-**1er août 2027, Thaïs** *(un grand monstre a mené la vague, inquiet)*
+**1er août 2027, Thaïs** *(un grand monstre est venu le dernier, inquiet)*
 
 > Le grand monstre est passé le 30 juillet, et j’ai encore les bras qui tremblent.
 >
@@ -380,7 +380,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > La plupart n’étaient pas encore arrivés. Je leur ai tant raconté ce jour-là qu’ils croient l’avoir vu. Je les ai laissés faire. Ils le racontent mieux que moi.
 
-**Un grand monstre a mené la vague** *(tendre)*
+**Un grand monstre est venu le dernier** *(tendre)*
 
 > Le grand monstre est passé le 12 mars. Quand on a rouvert le refuge, personne n’avait envie de rentrer chez soi.
 >
@@ -795,7 +795,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 >
 > Quand quelqu’un en trouve vingt quelque part, je pose mon marteau.
 
-**Un grand monstre a mené la vague** *(inquiet)*
+**Un grand monstre est venu le dernier** *(inquiet)*
 
 > Le grand monstre est passé le 12 mars, et j’ai encore les bras qui tremblent.
 >
@@ -1328,7 +1328,7 @@ Les douze premières lettres de chacune, dans l’ordre où elles arrivent.
 - **Ouverts** → plus tard : « Tu ouvres les yeux sous l’eau, tu l’as dit ! Si tu vois la botte, elle est à moi. »
 - **Fermés** → plus tard : « Tu fermes les yeux sous l’eau, tu l’as dit. C’est pas grave, je te dirai ce qu’il y a. »
 
-**Un grand monstre a mené la vague** *(tendre, si Marthe est là)*
+**Un grand monstre est venu le dernier** *(tendre, si Marthe est là)*
 
 > C’est Nine. Le grand monstre est parti. Moi j’ai pas eu peur.
 >

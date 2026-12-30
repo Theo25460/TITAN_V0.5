@@ -256,7 +256,7 @@ const VERSION = 1;
 const PAR_MOIS = 6; // six par mois au plus
 const ESPACE = { grand: 0, moyen: 4, petit: 9 }; // jours au moins depuis le souvenir d'avant, selon l'importance
 const MOYENS = 3; // plus de grands souvenirs que cela dans le mois : les moyens attendent
-const VAGUES_ECART = 120; // jours au moins avant qu'un grand monstre de plus soit racontée
+const VAGUES_ECART = 120; // jours au moins avant qu'un grand monstre de plus soit raconté
 const RECORD_ECART = 60; // jours au moins entre deux « plus longues » du même genre
 const GARDER = [12, 22]; // un mois sans rien de marquant garde quand même un jour : à partir du 12 s’il n’y a rien, du 22 s’il n’y en a qu’un
 
@@ -310,7 +310,7 @@ function lireJournal(lignes) {
   return out;
 }
 
-/** Une vague de monstres vient chaque semaine : on ne raconte que la première, la premier grand monstre, la première casse, la première fois que tout tient ensuite,
+/** Une vague de monstres vient chaque semaine : on ne raconte que la première, le premier grand monstre, la première casse, la première fois que tout tient ensuite,
     puis un grand monstre de temps en temps. avant : les vagues déjà passées. */
 function marquante(avant, a) {
   const casse = (x) => x.crans > 0 && !x.grande, derniere = avant.findLast((x) => x.marquante);
@@ -640,11 +640,11 @@ const BATI = {
 const HUITIEME = "C’est le {rang} bâtiment. On commence à pouvoir s’y perdre.";
 const RANGS = { 6: "sixième", 7: "septième", 8: "huitième", 9: "neuvième", 10: "dixième", 11: "onzième" };
 const COMPLET = ["Tout est bâti", "Quelqu’un balayait des copeaux. Quelqu’un d’autre demandait ce qu’on mangeait."];
-/** Les vagues de monstres : la première, puis la première que mène un grand monstre. */
+/** Les vagues de monstres : la première, puis la première avec un grand monstre. */
 const ATTAQUE = {
   tient: ["La première vague de monstres", "Elle est sortie du brouillard. On a attendu au refuge, et le rempart a tenu."], tientSans: ["La première vague de monstres", "Elle est sortie du brouillard. On a attendu au refuge, et rien n’a cassé."],
   casse: ["La première vague de monstres", "Elle est sortie du brouillard. On a attendu au refuge. Puis tout le monde a pris un marteau."],
-  geant: ["Le grand monstre", "Toute une vague le suivait. Au refuge, on s’est comptés trois fois. On était tous là."],
+  geant: ["Le grand monstre", "Il est venu le dernier, après tous les autres. Au refuge, on s’est comptés trois fois. On était tous là."],
 };
 /** Une année de plus. {n} : combien de personnes vivent ici. */
 const AN = [["Un an", "Il y a un an, il n’y avait ici qu’un puits cassé. Aujourd’hui, {n} personnes viennent y boire."], ["Deux ans", "Personne ne se souvient du silence."], ["Trois ans", "Les enfants des premières graines font de l’ombre."], ["Quatre ans", "On ne dit plus « le village ». On dit « chez nous »."]];

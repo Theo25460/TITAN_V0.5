@@ -242,7 +242,7 @@ test("« pour que rien ne passe » : tous les pièges d'un seul appui, ou aucun 
   assert.equal(code(geant(134), ["lanternes", "clochettes"]), "PIECES");
   // L'autre appareil a déjà posé des lanternes : la vieille liste est refusée, rien n'est pris.
   assert.equal(code(geant(900, ["lanternes"]), ["lanternes", "clochettes"]), "INUTILE");
-  assert.equal(code(geant(900, ["lanternes", "lanternes"]), ["clochettes", "braises"]), "INUTILE");
+  assert.equal(code(geant(900, ["lanternes", "lanternes"]), ["clochettes", "braises"]), "COMPLET", "trois pièges au plus");
   assert.deepEqual([code(geant(900), ["lanternes"]), code(geant(900), ["braises", "lanternes"]), code(geant(900), ["lanternes", "lanternes", "lanternes", "lanternes"]), code(geant(900), []), code(geant(900), "braises")], ["INUTILE", "INUTILE", "INCONNU", "INCONNU", "INCONNU"]);
 });
 test("Thaïs vend les pièges à sa forge : rien avant, les braises au deuxième niveau, et une forge abîmée vend toujours", () => {
