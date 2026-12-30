@@ -20,14 +20,27 @@ export const compter = (n) => (n < 20 ? UN[n] : DIX[Math.floor(n / 10)] + (n % 1
 // l'attaque
 export const VAGUE = {
   arrive: (n, geant) => `${Grand(compter(n))} monstres arrivent.${geant ? " Le dernier est géant." : ""}`,
-  // ce que l'on risque, en une ligne, pièges choisis compris. entrent : combien arrivent jusqu'aux maisons ; casses : combien de bâtiments ; tout : il ne restera rien debout
+  // ce que l'on risque, en une ligne, pièges achetés compris. entrent : combien arrivent jusqu'aux maisons ; casses : combien de bâtiments ; tout : il ne restera rien debout
   risque: ({ ombres: n, entrent: e, tout }, casses) => (!e ? "Ta défense les arrêtera tous." : `Ta défense ${e < n ? `en arrêtera ${compter(n - e)}` : "n’en arrêtera aucun"}. ${!casses ? "Rien de plus ne sera abîmé" : tout ? "Tout le village sera abîmé" : casses > 1 ? `${Grand(compter(casses))} bâtiments seront abîmés` : "Un bâtiment sera abîmé"}.`),
-  pieges: { clochettes: "Clochettes", lanternes: "Lanternes", braises: "Braises" }, arrete: ({ arrete: n, affaiblit }) => (n > 1 ? `Arrête ${n} monstres` : n ? "Arrête 1 monstre" : affaiblit ? "Affaiblit le géant" : "Pas utile ici"), choisi: "Choisi", lancer: "Défendre le village", passer: "Passer", encore: (n) => `Encore ${n}`,
+  lancer: "Défendre le village", passer: "Passer", encore: (n) => `Encore ${n}`,
+  // sous le compte, pendant l'attaque : pourquoi un monstre passe, et ce qu'il vient de casser
+  passe: { geant: () => "Le géant résiste !", tour: (n) => `La tour recharge, ${n > 1 ? "ils passent" : "il passe"} !`, mur: (n) => `Le rempart recharge, ${n > 1 ? "ils passent" : "il passe"} !`, feu: (n) => `Le feu ne suffit pas, ${n > 1 ? "ils passent" : "il passe"} !` }, touche: (n) => `${FICHES[n].nom} ${FICHES[n].est} touché${FICHES[n].e}`,
   // après : deux phrases au plus
   rien: (gain) => ["Le village a tenu.", `Tu gagnes ${gain} pièces.`], peur: ["Le village a tenu.", "Rien n’est cassé."],
   bilan: (L, tout) => [tout ? "Tout le village est abîmé" : L.length > 1 ? `${Grand(compter(L.length))} bâtiments abîmés` : `${FICHES[L[0]].nom} ${FICHES[L[0]].est} abîmé${FICHES[L[0]].e}`, "Personne n’est blessé."], suite: (L) => [L.length > 1 ? `Encore ${compter(L.length)} bâtiments abîmés` : `${FICHES[L[0]].nom} ${FICHES[L[0]].est} encore abîmé${FICHES[L[0]].e}`, "Personne n’est blessé."],
   // le bouton, avec son prix à côté : tout, ou un seul bâtiment quand les pièces ne suffisent pas pour tout
   reparer: (L, tout = true) => (L.length > 1 ? (tout ? "Tout réparer" : `Réparer ${compter(L.length)} bâtiments`) : `Réparer ${FICHES[L[0]].le}`),
+};
+// les pièges de Thaïs. lot : « un piège à clochettes et deux à braises »
+const A_QUOI = { lanternes: "à lanternes", clochettes: "à clochettes", braises: "à braises" }, enListe = (L) => (L.length > 1 ? `${L.slice(0, -1).join(", ")} et ${L.at(-1)}` : L[0]), lot = (L) => enListe(Object.keys(A_QUOI).map((p) => [p, L.filter((q) => q === p).length]).filter(([, k]) => k).map(([p, k], i) => `${compter(k)}${i ? "" : k > 1 ? " pièges" : " piège"} ${A_QUOI[p]}`));
+export const PIEGE = {
+  noms: { lanternes: "Lanternes", clochettes: "Clochettes", braises: "Braises" }, effet: { lanternes: "Effet léger", clochettes: "Effet moyen", braises: "Effet fort" },
+  // sur la fiche d'attaque : ce qu'il faut pour que rien ne passe et son prix ; ou ce que la meilleure défense sauverait. deja : on en a déjà
+  conseil: ({ pieges: L, prix, tout, casses: n }, deja) => (tout || !n ? `Pour que rien ne ${tout ? "passe" : "soit abîmé"} : ${deja ? "encore " : ""}${lot(L)}, ${prix} pièces.` : `Avec ${deja ? "encore " : ""}${lot(L)}, ${n > 1 ? `seulement ${compter(n)} bâtiments seront abîmés` : "un seul bâtiment sera abîmé"} : ${prix} pièces.`),
+  manque: (n, k, plein) => `Il te manque ${n} pièces, soit ${k > 1 ? `${compter(k)} séances` : "une séance"}${plein ? " la semaine prochaine" : ""}.`, acheter: (L) => (L.length > 1 ? `Acheter les ${compter(L.length)} pièges` : "Acheter ce piège"), prets: (L) => `${L.length > 1 ? "Prêts" : "Prêt"} : ${lot(L)}.`, choisir: "Choisir chez Thaïs",
+  // chez Thaïs
+  titre: "Les pièges de Thaïs", voir: "Voir les pièges de Thaïs", avant: "Ils se vendent quand une attaque est annoncée. Chacun sert une fois.", complet: "Tu as déjà trois pièges, c’est le plus que l’on peut poser.", arrete: ({ arrete: n, affaiblit }) => (n > 1 ? `Arrête ${n} monstres` : n ? "Arrête 1 monstre" : affaiblit ? "Affaiblit le géant" : "Pas utile ici"), deja: (n) => (n > 1 ? `${n} prêts` : "1 prêt"), forge: (n) => `Forge, niveau ${n}`, retour: "Retour", image: (n) => `Un piège ${A_QUOI[n]}`,
+  proposer: "Rebâtis sa forge : tu pourras y acheter des pièges contre les monstres.",
 };
 // ce qui est abîmé, et la réparation
 export const ABIME = {

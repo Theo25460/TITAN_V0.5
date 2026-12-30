@@ -1,11 +1,12 @@
 /* The isolated view of the village in the test builds, without an account: titan://demonstration/aventure/village shows the game,
    aventure/souvenirs its memory tree, aventure/evasion a page that tries everything a page can try to get out, and aventure/evasionfichier the same attempts inside the real page, read where the application keeps it. What it managed is written on the screen, for e2e/village-android.sh.
    aventure/rien is this screen without any view, aventure/vide the same view with an empty page, aventure/garde the game, and aventure/cache that same game kept behind an empty screen: e2e/village-memory.sh compares them.
+   aventure/attaque is the heaviest evening: a village entirely built and thirty-eight monsters. The rules answer here as the server would.
    aventure/poids is the page of the game, whole and just as heavy, but none of its scripts runs: what its text alone costs. */
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { VillageArbre, VillageListe, VillageMoteur, VillageVies } from "../src/core/village";
+import { VillageArbre, VillageListe, VillageMoteur, VillageVies, type VillageEtatJeu, type VillageEvent } from "../src/core/village";
 import { lirePage } from "../src/screens/village/fichiers";
 import type { TrainingLog } from "../src/core/types";
 import { JeuVillage } from "../src/screens/village/Jeu";
@@ -22,6 +23,15 @@ function etat() {
   e = VillageMoteur.avancer(e, jours.map((jour) => ({ jour, minutes: 40, cree: jour })), JOUR).etat;
   const vie = VillageVies.aVoir({ partie: e, memoire: {}, changes: {} }, { jour: JOUR }), ecran = VillageListe.ecran(e, JOUR, { moment: vie.moment });
   return { etat: e, jour: JOUR, ecran, vie, evenements: [], calme: true, langue: "fr", textes: { ...motsDuJeu(ecran, [], false, () => ""), phrase: "Étape 1 sur 2", bouton: "Poser l’étape" } };
+}
+/** The heaviest evening there is: everything built, thirty-eight monsters, and every building damaged (e2e/village-attack.sh). */
+function assaut(): VillageEtatJeu {
+  const base = VillageMoteur.nouvelle({ ouvert: "2026-12-01", graine: 11, pieces: 900 }), niveaux = Object.fromEntries(Object.entries(VillageMoteur.BATIMENTS).map(([id, b]) => [id, b.prix.length]));
+  return { ...base, jour: JOUR, batiments: { ...niveaux, tour: 1, remparts: 1 }, attaque: { ...base.attaque!, faites: 9, arrive: JOUR }, progres: { ...base.progres!, dit: "2026-12-23", abime: true } } as VillageEtatJeu;
+}
+function soir(e: VillageEtatJeu, evenements: VillageEvent[] = []) {
+  const ecran = VillageListe.ecran(e, JOUR);
+  return { etat: e, jour: JOUR, ecran, vie: null, evenements, calme: false, langue: "fr", textes: motsDuJeu(ecran, [], false, () => "") };
 }
 /** A year of invented sessions, so that the tree is full. */
 function souvenirs() {
@@ -80,18 +90,18 @@ type Effet = keyof typeof EFFETS;
 /** The page with that prelude. Its rule of security keeps everything closed but the scripts of this test. */
 const prive = (page: string, effet: Effet) => page.replace("<script>", () => `<script>(() => { ${OUTILS} ${EFFETS[effet]} })();</script>\n<script>`).replace(/script-src [^;]+/, "script-src 'unsafe-inline' 'wasm-unsafe-eval'");
 
-export const VUES = ["jeu", "souvenirs", "evasion", "evasionfichier", "rien", "vide", "garde", "cache", "poids", ...(Object.keys(EFFETS) as Effet[]).flatMap((e) => [`souvenirs${e}`, `jeu${e}`] as const)] as const;
+export const VUES = ["jeu", "souvenirs", "evasion", "evasionfichier", "rien", "vide", "garde", "cache", "poids", "attaque", ...(Object.keys(EFFETS) as Effet[]).flatMap((e) => [`souvenirs${e}`, `jeu${e}`] as const)] as const;
 export type DemoVue = (typeof VUES)[number];
 export function DemoVillage({ vue }: { vue: DemoVue }) {
   const evade = vue === "evasion", poids = vue === "poids", effet = (/^(?:souvenirs|jeu)(.+)$/.exec(vue)?.[1] ?? null) as Effet | null, dedans = vue.startsWith("souvenirs");
   const [arbre] = useState(() => (dedans ? { entree: souvenirs(), calme: effet === "liste", liste: effet === "liste", seul: true } : null));
-  const insets = useSafeAreaInsets(), [recu, setRecu] = useState<string[]>([]), [donnees] = useState(etat), [page, setPage] = useState<string | undefined>(vue === "vide" ? "<!doctype html><title>.</title>" : undefined);
+  const insets = useSafeAreaInsets(), [recu, setRecu] = useState<string[]>([]), [donnees, setDonnees] = useState<ReturnType<typeof etat> | ReturnType<typeof soir>>(() => (vue === "attaque" ? soir(assaut()) : etat())), [page, setPage] = useState<string | undefined>(vue === "vide" ? "<!doctype html><title>.</title>" : undefined);
   useEffect(() => { if (evade || effet || poids) void lirePage().then((p) => setPage(poids ? p.replaceAll("<script", '<script type="text/plain"') : effet ? prive(p, effet) : evasion(p))); }, [evade, effet, poids]);
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top, display: vue === "cache" ? "none" : "flex" }}>
       <ScreenHead title="Village" />
       <View style={{ paddingHorizontal: layout.margin }}><Txt testID="demo-recu">{recu.join(" ") || "rien"}</Txt></View>
-      {vue === "rien" || recu.includes("panne") || recu.includes("arbre-sort") || ((evade || effet || poids) && !page) ? null : <JeuVillage titre="Le village, vu de dessus" page={page} essai={vue === "evasionfichier" ? ESSAIS : undefined} etat={donnees} arbre={arbre} onArbreRate={() => setRecu((r) => [...r, "rate"])} onDit={(m) => setRecu((r) => [...r, m.type === "geste" ? m.action.id ?? m.action.v : m.type === "arbre" ? (m.ouvert ? "arbre-ouvre" : "arbre-sort") : m.type])} onDebout={() => setRecu((r) => [...r, "debout"])} onPanne={() => setRecu((r) => [...r, "panne"])} />}
+      {vue === "rien" || recu.includes("panne") || recu.includes("arbre-sort") || ((evade || effet || poids) && !page) ? null : <JeuVillage titre="Le village, vu de dessus" page={page} essai={vue === "evasionfichier" ? ESSAIS : undefined} etat={donnees} arbre={arbre} onArbreRate={() => setRecu((r) => [...r, "rate"])} onDit={(m) => { if (vue === "attaque" && m.type === "geste" && m.action.v === "regarder") { const r = VillageMoteur.agir(donnees.etat, m.action); setDonnees(soir(r.etat, r.evenements)); } setRecu((r) => [...r, m.type === "geste" ? m.action.id ?? m.action.v : m.type === "arbre" ? (m.ouvert ? "arbre-ouvre" : "arbre-sort") : m.type]); }} onDebout={() => setRecu((r) => [...r, "debout"])} onPanne={() => setRecu((r) => [...r, "panne"])} />}
     </View>
   );
 }

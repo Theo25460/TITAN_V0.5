@@ -10,14 +10,15 @@ import { taille } from "../grand-jeu/village/jeu/arbre.mjs";
 import { Habitants } from "../grand-jeu/village/jeu/gens.mjs";
 import { Partie } from "../grand-jeu/village/jeu/partie.mjs";
 import { Vague } from "../grand-jeu/village/jeu/vague.mjs";
-import { PIEGES } from "../grand-jeu/village/jeu/vagues.mjs";
+import { PIEGES, PIEGES_MAX } from "../grand-jeu/village/jeu/vagues.mjs";
+import { Pieges } from "../grand-jeu/village/jeu/pieges.mjs";
 import { Interface } from "../grand-jeu/village/jeu/interface.mjs";
 import { Paroles } from "../grand-jeu/village/jeu/parole.mjs";
 import { Vue, DEPART } from "../grand-jeu/village/jeu/camera.mjs";
 import { CLOTURE, LANGUES, PIEGE } from "./langues-jeu.mjs";
 
 /** Le puits n'est pas dans les règles : il est là dès le premier jour. Tout le reste se dessine. */
-const OFFERT = "puits", SITES = Object.keys(FICHES).filter((n) => n !== OFFERT), D = Textes.VAGUE, A = Textes.ABIME, T = Textes.T;
+const OFFERT = "puits", SITES = Object.keys(FICHES).filter((n) => n !== OFFERT), D = Textes.VAGUE, A = Textes.ABIME, G = Textes.PIEGE, T = Textes.T;
 const { dire, entendre } = window.TitanPont, html = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 export function brancher({ paquet, base, lots, reserve, lancer }) {
@@ -71,6 +72,7 @@ export function brancher({ paquet, base, lots, reserve, lancer }) {
   function prevoir() {
     const age = arbreDuVillage();
     for (const g of arrives()) void besoin(`gens-${g}`);
+    if (batiment("forge")?.niveau || S.ecran.attaque?.pieges.length) void besoin("pieges");
     if (age > 1) void besoin(`arbre-${age}`);
     for (const id of SITES) {
       const v = voulu(id);
@@ -93,26 +95,30 @@ export function brancher({ paquet, base, lots, reserve, lancer }) {
   function traduire() {
     const l = LANGUES[S.langue];
     if (!l) return direPieges();
-    for (const k of ["T", "VIE", "VAGUE", "ABIME"]) Object.assign(Textes[k], l[k]);
+    for (const k of ["T", "VIE", "VAGUE", "PIEGE", "ABIME"]) Object.assign(Textes[k], l[k]);
     for (const [id, f] of Object.entries(l.FICHES)) Object.assign(FICHES[id], f);
     [voile.querySelector("b").textContent, voile.querySelector("span").textContent] = l.voile;
     direPieges();
   }
   /** Sous un piège, le jeu dit les monstres arrêtés. Contre le géant, les trois disaient la même chose : c'est TITAN qui sait ce que chacun épargne. */
   function direPieges() {
-    const dit = Textes.VAGUE.arrete, p = PIEGE[S.langue] || PIEGE.fr;
-    Textes.VAGUE.arrete = (x) => (["sauve", "forge"].includes(x.effet?.cle) ? p[x.effet.cle](x.effet.n) : ["avec", "plusieurs"].includes(x.effet?.cle) ? p[x.effet.cle] : x.effet?.cle === "peu" && x.affaiblit ? p.peu : dit(x));
+    const dit = G.arrete, p = PIEGE[S.langue] || PIEGE.fr;
+    G.arrete = ({ effet: e }) => (!e ? dit({ arrete: 0 }) : e.cle === "plus" ? dit({ arrete: e.n }) : typeof p[e.cle] === "function" ? p[e.cle](e.n) : p[e.cle]);
+    // Ce qu'il faut acheter : la phrase et le bouton de la page, les mêmes que dans la liste. Le jeu n'en calcule rien.
+    G.conseil = () => html(S.textes.parade.dit); G.acheter = () => html(S.textes.parade.bouton); G.manque = () => html(S.textes.parade.manque);
   }
   const cloture = () => CLOTURE[S.langue] || CLOTURE.fr;
 
   /* ---------- Ce que TITAN décide à la place du jeu ---------- */
   const P = Partie.prototype, I = Interface.prototype, V = Vague.prototype, K = Vue.prototype;
-  const avant = { charger: Habitants.prototype.charger, commencer: P.commencer, avance: P.avance, voir: P.voir, construire: P.construire, annoncer: I.annoncer, habitant: I.habitant, ouvrir: I.ouvrir, attaque: I.ouvrirAttaque, aller: K.aller, prix: V.prix, lancer: V.lancer };
+  const avant = { charger: Habitants.prototype.charger, commencer: P.commencer, avance: P.avance, voir: P.voir, construire: P.construire, annoncer: I.annoncer, habitant: I.habitant, ouvrir: I.ouvrir, attaque: I.ouvrirAttaque, boutique: I.ouvrirPieges, poser: Pieges.prototype.poser, exposer: Pieges.prototype.exposer, aller: K.aller, prix: V.prix, lancer: V.lancer };
   const obtenir = (o, nom, get) => Object.defineProperty(o, nom, { get, configurable: true });
 
   Habitants.prototype.charger = function () { return avant.charger.call(this, arrives()); };
   K.aller = function (b, duree, fin) { return avant.aller.call(this, b, S.calme ? 0.01 : duree, fin); };
   Paroles.prototype.dire = () => mots;
+  // Les pièges n'arrivent pas : le village continue sans les dessiner, et on les redemandera à la prochaine pose.
+  for (const k of ["poser", "exposer"]) Pieges.prototype[k] = function (...x) { const r = avant[k].apply(this, x); r?.catch?.((e) => { console.warn(e); this.f.promis = null; }); return r; };
 
   /** L'étape qu'un chantier est en train de montrer, déjà payée : la suivante attend sa fin. */
   let pose = null;
@@ -183,7 +189,7 @@ export function brancher({ paquet, base, lots, reserve, lancer }) {
   async function preparer() {
     const { p } = J, v = p.vague, long = setTimeout(() => p.i.annoncer(T.charge, "", 6e4), 350);
     p.prepare = 1;
-    try { await v.charger(); } catch (e) { console.warn(e); } finally { clearTimeout(long); p.prepare = 0; p.i.annonce.hidden = true; }
+    try { await v.charger(); await v.toits.charger(v.village.dessines); } catch (e) { console.warn(e); } finally { clearTimeout(long); p.prepare = 0; p.i.annonce.hidden = true; }
     if (v.etape === "reste") v.suivante();
     return Boolean(v.pret && !J.m.fini);
   }
@@ -200,32 +206,50 @@ export function brancher({ paquet, base, lots, reserve, lancer }) {
     if (v.etape !== "fiche") { if (occupe() || !(await preparer())) return p.apresVague(); vague.muette = true; v.commencer(); vague.muette = false; }
     const coups = e.coups.filter((c) => v.vil.dessines.includes(c.chose));
     v.prevu = { ...e, tout: vague.tout, coups, choses: coups.map((c) => c.chose) };
-    v.poses = [...new Set(e.pieges)].filter((x) => D.pieges[x]);
+    garnir(v, e.pieges);
     i.cacherDoigt();
     avant.lancer.call(v);
   }
+  /** Les pièges achetés, dans l'ordre du serveur. Ils se posent sur le chemin dès que personne n'y marche (vague.mjs, installer). */
+  function garnir(v, pieges) {
+    const L = pieges.filter((x) => G.noms[x]);
+    if (L.join() === v.achats.join()) return;
+    if (L.length > v.achats.length) J.p.sons.jouer("planche", { g: 0.7, vitesse: 0.8 });
+    v.achats = L; v.aPoser = true;
+  }
+  const offre = (id) => S.ecran.attaque?.offres.find((o) => o.id === id);
+  let boutique = false;
   Object.assign(V, {
     calculer(poses) {
       const { e, a } = vague;
       if (!e) return prevision(S.ecran.attaque);
-      const entrees = a?.entrees || [], la = e.pieges.filter((x) => poses.includes(x)).length;
-      return { ...e, entrent: la === e.pieges.length ? e.entrent : entrees[la] ?? e.entrent };
+      return { ...e, entrent: poses.length >= e.pieges.length ? e.entrent : a?.entrees[poses.length] ?? e.entrent };
     },
-    sert: (id) => S.ecran.attaque.sert[id],
-    pose(id) { return this.poses.includes(id) || S.ecran.attaque.offres.some((o) => o.id === id && o.non === null); },
-    piege(id) { if (this.etape !== "fiche" || !this.pose(id)) return; this.jeu.sons.jouer("ramasse", { g: 0.7 }); geste({ v: this.poses.includes(id) ? "retirer" : "poser", piege: id }); },
+    annoncer() { const a = S.ecran.attaque; this.vil = this.village; if (a) { garnir(this, a.pieges); this.prevu = prevision(a); } },
+    /** Ce qu'un piège de plus changerait. */
+    sert: (id) => { const e = offre(id)?.effet; return { affaiblit: Boolean(e) && e.cle !== "peu", effet: e }; },
+    peut: ([id]) => offre(id)?.non === null,
+    /** La liste proposée, telle quelle, ou un piège choisi chez Thaïs. La fiche se redessine quand la réponse arrive. */
+    acheter(L) { if (!this.jeu.i.fiche.querySelector(".pieges")) geste({ v: "parer", pieges: L }); else if (this.peut(L)) geste({ v: "poser", piege: L[0] }); return false; },
     lancer() { if (this.etape !== "fiche" || vague.a) return; vague.a = S.ecran.attaque; geste({ v: "regarder" }); },
     prix(id) { const { degats: d, finir } = S.ecran, x = d?.choses.find((c) => c.id === id) || finir.find((c) => c.id === id); return x ? x.prix : id === "cloture" ? 0 : avant.prix.call(this, id); },
   });
-  obtenir(V, "cout", () => 0); // déjà payé, piège par piège
+  obtenir(V, "conseil", () => S.ecran.attaque?.parade || null); // calculé par les règles (progression/vagues.mjs, secours)
+  obtenir(V, "annoncee", () => boutique && Boolean(S.ecran.attaque)); // hors de la boutique, le jeu ouvrirait la fiche de lui-même
+  const cloturer = (i) => { const { prevu: w } = i.partie.vague; if (!w?.cloture || w.choses.length) return; const p = i.fiche.querySelector(".dit p"); p.textContent = `${p.textContent.split(". ")[0]}. ${cloture().sera}`; };
+  const tarifs = () => { for (const o of S.ecran.attaque?.offres || []) PIEGES[o.id].prix = o.prix; }; // un prix affiché vient toujours de TITAN
   Object.assign(I, {
     ouvrirAttaque() {
-      const v = this.partie.vague, a = S.ecran.attaque;
-      if (vague.muette || !a) return;
-      for (const o of a.offres) PIEGES[o.id].prix = o.prix; // un prix affiché vient toujours de TITAN
-      v.poses = [...new Set(a.pieges)]; v.prevu = prevision(a);
+      if (vague.muette || !S.ecran.attaque) return;
+      tarifs(); this.partie.vague.annoncer();
       avant.attaque.call(this);
-      if (v.prevu.cloture && !v.prevu.choses.length) { const p = this.fiche.querySelector(".dit p"); p.textContent = `${p.textContent.split(". ")[0]}. ${cloture().sera}`; }
+      cloturer(this);
+    },
+    ouvrirPieges(depuis) {
+      tarifs(); boutique = true;
+      try { avant.boutique.call(this, depuis); } finally { boutique = false; }
+      const { attaque: a } = S.ecran;
+      if (a && a.pieges.length < PIEGES_MAX) cloturer(this);
     },
     // Le début d'un chantier : la page le dit déjà, avec de quoi l'annuler.
     annoncer(titre, ...reste) { if (!muet) avant.annoncer.call(this, titre, ...reste); },
@@ -332,7 +356,14 @@ export function brancher({ paquet, base, lots, reserve, lancer }) {
     } catch (e) { console.error(e); return panne(); }
     for (const q of SITES) if (l.sites[q].abime) l.sites[q].laisse = Boolean(x.degats?.laisse);
     if (p.occupe || attendue) return;
-    if (p.vague.etape === "fiche") { if (x.attaque?.la) i.ouvrirAttaque(); else if (!vague.a) i.fermer(); }
+    if (x.attaque?.pieges.length && p.vague.etape === "reste") p.vague.suivante();
+    if (p.vague.etape !== "reste") garnir(p.vague, x.attaque?.pieges || []);
+    const achete = pares; pares = false;
+    if (p.vague.etape === "fiche") {
+      if (!x.attaque?.la) { if (!vague.a) i.fermer(); }
+      else if (i.fiche.querySelector(".pieges")) i.ouvrirPieges(true);
+      else { if (achete) p.montrerPieges(); i.ouvrirAttaque(); }
+    }
     else if (i.ouverte) relire(i.ouverte);
     if (S.textes.nouvelles.length && !racontees && p.etat === "libre") {
       const [une, ...reste] = S.textes.nouvelles;
@@ -344,6 +375,7 @@ export function brancher({ paquet, base, lots, reserve, lancer }) {
   /** La fiche ouverte dit l'état d'aujourd'hui, sans bouger la vue. */
   function relire(id) {
     const { i, l } = J, s = l.sites[id];
+    if (id === "pieges") return i.ouvrirPieges();
     if (i.fiche.classList.contains("bilan")) return S.ecran.degats ? i.ouvrirBilan(...bilan(S.ecran.degats.choses.map((c) => c.id), D.suite)) : i.fermer();
     if (s.abime || s.bord) i.ouvrirAbime(id, s.bord); else i.ouvrir(id);
   }
@@ -369,7 +401,7 @@ export function brancher({ paquet, base, lots, reserve, lancer }) {
     p.file = vus; p.v.cadrer({ x, z, zoom }, 1.6);
     return false;
   }
-  let paye = false, barriere = false;
+  let paye = false, barriere = false, pares = false;
   P.repare = function (dit) {
     this.i.regarder(false); this.i.passage(false);
     const d = S.ecran.degats;
@@ -451,6 +483,7 @@ export function brancher({ paquet, base, lots, reserve, lancer }) {
       if (!J) return void essayer();
       const e = m.evenements?.find((x) => x.type === "regarder");
       if (m.evenements?.some((x) => ["reparer", "finir"].includes(x.type))) paye = true;
+      if (m.evenements?.some((x) => x.type === "parer")) pares = true;
       if (m.evenements?.some((x) => x.type === "laisser")) J.i.annoncer(...A.laisse, 5200);
       if (e) { attendue = true; void attaquer(e).catch((x) => { console.error(x); panne(); }); } else void appliquer();
     }

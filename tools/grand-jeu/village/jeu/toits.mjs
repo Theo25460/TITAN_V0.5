@@ -2,9 +2,12 @@
 // Deux façons d'être abîmé : les formes de la finition visuelle quand elles existent (degats.mjs : la tour et l'auberge), sinon un trou dans le toit.
 import * as T from "../../chapitre-1/lib/three.mjs"; import * as L from "./lumiere.mjs"; import { Reparation } from "./reparation.mjs"; import { trouDe } from "./batiments.mjs"; import { Degats, Gravats, eclats } from "./degats.mjs";
 export class Toits {
-  constructor(jeu) { this.jeu = jeu; this.trous = {}; this.reps = {}; this.formes = {}; this.attente = 0; this.gravats = new Gravats(jeu); }
-  // les formes abîmées se téléchargent pendant qu'on lit la fiche ; s'il en manque une au moment de lancer, ce toit-là se troue comme les autres
-  async charger(noms) { const S = this.jeu.l.sites; await Promise.all(noms.map(async (n) => { const k = S[n]?.niveau, c = n + k, t = this.trous[n]; if (!k || !eclats(n, k) || this.formes[c] || (t?.casse && t.o === S[n].la)) return; try { this.formes[c] = await Degats.lire(n, k); } catch (e) { console.warn("dégâts :", n, e.message); } })); }
+  constructor(jeu) { this.jeu = jeu; this.trous = {}; this.reps = {}; this.formes = {}; this.cours = {}; this.rates = {}; this.attente = 0; this.gravats = new Gravats(jeu); }
+  // les formes abîmées se téléchargent avant que la fiche s'ouvre (partie.mjs), 300 Ko pour un village complet. Si l'une d'elles n'arrive pas (plus de réseau), ce toit-là se troue comme avant
+  async charger(noms, niveau = (n) => this.jeu.l.sites[n]?.niveau) { await Promise.all(noms.map((n) => { const k = niveau(n), c = n + k; return this.la(n, k) ? null : (this.cours[c] ||= Degats.lire(n, k).then((f) => { this.formes[c] = f; }, (e) => { this.rates[c] = 1; console.warn("dégâts :", n, e.message); }).finally(() => delete this.cours[c])); })); }
+  la(n, k) { const t = this.trous[n]; return !k || !eclats(n, k) || !!this.formes[n + k] || !!(t?.casse && t.niveau === k && t.o === this.jeu.l.sites[n].la); }
+  // ce qui n'est pas encore là, et que l'on peut attendre
+  manquent(noms) { const S = this.jeu.l.sites; return noms.filter((n) => !this.la(n, S[n]?.niveau) && !this.rates[n + S[n].niveau]); }
   // de quoi trouer et réparer ces bâtiments, au niveau où ils sont : juste avant la vague, pour ceux qui seront touchés
   preparer(noms) {
     const { l } = this.jeu; for (const n of noms) {
@@ -15,10 +18,16 @@ export class Toits {
   }
   get enCours() { return Object.values(this.reps).find((r) => ["batir", "joie"].includes(r.etape)); }
   // le premier coup : des planches partent, le toit s'ouvre. Rend les endroits qui cèdent
-  entamer(n) { return this.trous[n]?.casse?.frapper(1).map((q) => q.de) || []; }
+  // ou : [x, y, z], le point frappé : le morceau le plus proche cède, puis celui qu'il portait. La liste porte aussi .pres : à combien de mètres de ce point est le bord de ce qui cède
+  entamer(n, ou) { const c = this.trous[n]?.casse, L_ = c?.frapper(1, false, ou).map((q) => q.de) || []; if (ou && L_.length) L_.pres = c.pres; return L_; }
+  // où une griffe peut frapper ce bâtiment et le voir céder : [x, y, z, hauteur au-dessus du sol], les plus larges d'abord, rien au-dessus de 2,60 m ; vide si tout est trop haut
+  frappables(n) { return this.trous[n]?.casse?.frappables || []; }
   // le bâtiment cède, et des morceaux tombent devant. etat : 1, il tient encore ; 2, il s'effondre
+  // trous[n].cede : [x, y, z, secondes] de chaque morceau, dans l'ordre où ils se détachent ; ses éclats et sa poussière partent à cet instant-là (fracas.apres)
+  // trous[n].depart : [x, y, z] d'où part la chute, au bord de ce que le premier coup a ouvert ; sans lui (pas de forme abîmée), le milieu du trou
+  // trous[n].pans : [x, y, z, secondes, m², matière] des grands pans qui s'effacent au même moment : une façade, un versant de toit
   // vite : on ne regarde pas, les morceaux sont déjà par terre
-  abimer(n, vite, etat = 2) { const s = this.jeu.l.sites[n], t = this.trous[n]; if (s.abime) return false; s.abime = true; s.bord = s.laisse = false; if (t.casse) { this.peindre(n, t.sain); t.cede = t.casse.frapper(etat, vite).map((q) => q.de); if (etat > 1) this.jeu.ravager(n, t.casse.tombent(etat), vite); } else { t.uRefait.value.set(0, 0); this.peindre(n, t.perce); } this.reps[n].tomber(vite); return true; }
+  abimer(n, vite, etat = 2, ou) { const s = this.jeu.l.sites[n], t = this.trous[n]; if (s.abime) return false; s.abime = true; s.bord = s.laisse = false; if (t.casse) { this.peindre(n, t.sain); t.cede = t.casse.frapper(etat, vite, ou).map((q) => [...q.de, t.casse.quand(q)]); t.pans = etat > 1 && !vite ? t.casse.pans || [] : []; t.depart = vite ? null : t.casse.depart || t.casse.trou; if (ou) t.cede.pres = t.casse.pres; if (etat > 1) this.jeu.ravager(n, t.casse.tombent(etat), vite); } else { t.uRefait.value.set(0, 0); this.peindre(n, t.perce); } this.reps[n].tomber(vite); return true; }
   // où en est la réparation, de 0 à 1 ; bord : on refait à neuf ce que les habitants avaient seulement bouché
   refaire(n, k, bord) { const t = this.trous[n]; if (t.casse && !bord) t.casse.refaire(k); else t.uRefait.value.set(bord ? 1 : k, bord ? 1 - k : 0); }
   peindre(n, mat) { const o = this.jeu.l.sites[n].la; o.material = mat; for (const q of o.children) if (q.isMesh) q.material = mat; }

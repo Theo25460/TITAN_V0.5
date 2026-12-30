@@ -603,6 +603,8 @@ declare
   v_back date;
   v_calm date;
   v_things jsonb;
+  v_wave jsonb;
+  v_best jsonb;
   v_name text;
   v_order text[];
 begin
@@ -714,21 +716,34 @@ begin
     return jsonb_build_object('etat', jsonb_set(s, '{progres,pieges}', (s #> '{progres,pieges}') || to_jsonb(v_id)) || jsonb_build_object('dernier', null, 'pieces', v_coins - v_price),
       'evenements', jsonb_build_array(jsonb_build_object('type', 'poser', 'piege', v_id, 'prix', v_price)));
   end if;
-  -- « So that nothing gets through »: several traps at once, all or none, as they were shown. With them nothing passes; without any one of them something would.
-  -- When the village has changed since, it is refused rather than paid for something else. Mirror of parer().
+  -- « So that nothing gets through », or what saves the most: several traps at once, all or none. The list sent is the one that was shown; it is worked out again
+  -- here and any other list is refused, so nothing is paid when the village has changed since. First what stops everything, at the lowest price; when nothing can,
+  -- the fewest buildings damaged, at the lowest price, and at least one saved. The fence is not a building. Mirror of parer() and secours().
   if v_verb = 'parer' then
     if v_paused then perform private.titan_village_refuse('PAUSE'); end if;
     if not coalesce((s #>> '{attaque,arrive}')::date <= v_day + (r ->> 'preavis')::integer, false) then perform private.titan_village_refuse('PAS_ENCORE'); end if;
     if exists (select 1 from jsonb_array_elements_text(v_new) t(id) where private.titan_village_level(s, 'forge') < (r #>> array['pieges', t.id, 'forge'])::integer) then perform private.titan_village_refuse('FORGE'); end if;
     v_things := s #> '{progres,pieges}';
-    if (private.titan_village_wave(r, s, v_things) ->> 'passent')::integer = 0 then perform private.titan_village_refuse('INUTILE'); end if;
+    v_wave := private.titan_village_wave(r, s, v_things);
+    if (v_wave ->> 'passent')::integer = 0 then perform private.titan_village_refuse('INUTILE'); end if;
     if jsonb_array_length(v_things) + jsonb_array_length(v_new) > (r ->> 'piegesMax')::integer then perform private.titan_village_refuse('COMPLET'); end if;
     select sum((r #>> array['pieges', t.id, 'prix'])::integer)::integer into v_price from jsonb_array_elements_text(v_new) t(id);
     if v_coins < v_price then perform private.titan_village_refuse('PIECES'); end if;
-    if (private.titan_village_wave(r, s, v_things || v_new) ->> 'passent')::integer > 0
-       or exists (select 1 from generate_series(0, jsonb_array_length(v_new) - 1) k where (private.titan_village_wave(r, s, v_things || (v_new - k)) ->> 'passent')::integer = 0) then perform private.titan_village_refuse('INUTILE'); end if;
-    return jsonb_build_object('etat', jsonb_set(s, '{progres,pieges}', v_things || v_new) || jsonb_build_object('dernier', null, 'pieces', v_coins - v_price),
-      'evenements', jsonb_build_array(jsonb_build_object('type', 'parer', 'pieges', v_new, 'prix', v_price)));
+    with recursive sold as (
+      select t.key as id, (t.value ->> 'prix')::integer as price, row_number() over (order by (t.value ->> 'prix')::integer, t.key) as k
+        from jsonb_each(r -> 'pieges') t where private.titan_village_level(s, 'forge') >= (t.value ->> 'forge')::integer),
+      sets as (select jsonb_build_array(a.id) as ids, a.price, 1 as n, a.k from sold a
+        union all select b.ids || to_jsonb(a.id), b.price + a.price, b.n + 1, a.k from sets b join sold a on a.k >= b.k where jsonb_array_length(v_things) + b.n < (r ->> 'piegesMax')::integer),
+      tried as (select t.ids, t.price, t.n, (w.w ->> 'passent')::integer as pass, (select count(*)::integer from jsonb_array_elements_text(w.w -> 'choses') c(id) where c.id <> 'cloture') as broken
+        from sets t cross join lateral (select private.titan_village_wave(r, s, v_things || t.ids) as w) w)
+      select jsonb_build_object('type', 'parer', 'pieges', t.ids, 'prix', t.price, 'casses', t.broken) into v_best from tried t
+        where t.pass = 0 or t.broken < (select count(*) from jsonb_array_elements_text(v_wave -> 'choses') c(id) where c.id <> 'cloture')
+        order by t.pass > 0, t.broken, t.price, t.n limit 1;
+    if v_best is null or (select array_agg(t.id order by t.id) from jsonb_array_elements_text(v_best -> 'pieges') t(id)) is distinct from (select array_agg(t.id order by t.id) from jsonb_array_elements_text(v_new) t(id)) then
+      perform private.titan_village_refuse('INUTILE');
+    end if;
+    return jsonb_build_object('etat', jsonb_set(s, '{progres,pieges}', v_things || (v_best -> 'pieges')) || jsonb_build_object('dernier', null, 'pieces', v_coins - (v_best ->> 'prix')::integer),
+      'evenements', jsonb_build_array(v_best));
   end if;
   if v_verb = 'regarder' then
     if v_paused then perform private.titan_village_refuse('PAUSE'); end if;

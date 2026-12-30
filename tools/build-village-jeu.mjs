@@ -43,6 +43,12 @@ async function motsLus() {
   out[`${JEU}economie/regles.mjs`] = { nombre: "(j) => Math.round(Date.parse(j) / 864e5)" };
   return out;
 }
+/** Le retrait des lignes ne sert à personne une fois emballé : plus de cent kilooctets que l'application relisait à chaque ouverture. Ce qui est écrit dans un texte (`…`) ne bouge pas. */
+function sansRetrait(js) {
+  const textes = [], voir = (n) => { if (ts.isTemplateLiteralToken(n)) textes.push([n.getStart(source), n.end]); ts.forEachChild(n, voir); }, source = ts.createSourceFile("x.js", js, ts.ScriptTarget.ES2022, false, ts.ScriptKind.JS);
+  voir(source);
+  return js.replace(/^[ \t]+/gm, (blanc, ou) => (textes.some(([de, a]) => ou > de && ou < a) ? blanc : ""));
+}
 /** Chaque source devient une fonction. Les adresses de fichiers deviennent des noms du paquet : « titan://jeu/… » ne mène nulle part. */
 async function programme(base, lots) {
   const faits = new Map(), enCours = new Set(), mots = await motsLus();
@@ -54,8 +60,9 @@ async function programme(base, lots) {
     for (const [, noms, de] of t.matchAll(/\bimport\s*\{([^}]*)\}\s*from\s*"(\.[^"]+)"/g)) { const x = mots[posix.join(posix.dirname(f), de)]; for (const k of x ? noms.split(",").map((q) => q.trim().split(/\s+as\s+/)[0]).filter(Boolean) : []) if (!(k in x)) throw new Error(`${f} : « ${k} » manque dans motsLus()`); }
     // Les images des fiches voyagent dans le paquet : le lien les donne au jeu (tools/village/liaison-jeu.mjs).
     if (f === `${V}jeu/textes.mjs`) t = t.replace(/(export const vignette = \(n, niveau, etat = ""\) => )(`donnees\/vignette-.*?\.webp`);/, (_, a, b) => `${a}window.TitanVignette(${b});`);
+    if (f === `${V}jeu/interface.mjs`) t = changer(t, "const imagePiege = (n) => `donnees/vignette-piege-${n}.webp`;", "const imagePiege = (n) => window.TitanVignette(`donnees/vignette-piege-${n}.webp`);", "les images des pièges");
     t = t.replaceAll("import.meta.url", JSON.stringify(`titan://jeu/${f.replace(JEU, "")}`));
-    const js = (f.includes("/lib/") && compacte(t)) || ts.transpileModule(t, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, removeComments: !f.includes("/lib/") }, fileName: f.replace(/\.mjs$/, ".js") }).outputText
+    const js = (f.includes("/lib/") && compacte(t)) || sansRetrait(ts.transpileModule(t, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, removeComments: !f.includes("/lib/") }, fileName: f.replace(/\.mjs$/, ".js") }).outputText)
       .replace(/\brequire\("(\.[^"]+)"\)/g, (_, de) => { const x = posix.join(posix.dirname(f), de); prendre(x); return `prendre(${JSON.stringify(x.replace(JEU, ""))})`; });
     if (/\brequire\(|\bimport\s*\(/.test(js)) throw new Error(`${f} : un import n'a pas été repris`);
     faits.set(f, `D[${JSON.stringify(f.replace(JEU, ""))}] = ${f === MAIN ? "async " : ""}function (exports) {\n${js}};\n`);
@@ -82,7 +89,7 @@ prendre(${JSON.stringify(ENTREE)}).brancher({ paquet: PAQUET, base: ${base}, lot
 `;
 }
 
-/** Ce que le jeu lit, et rien d'autre : ni le héron, que rien n'appelle, ni les sons d'attaque écartés. */
+/** Ce que le jeu lit, et rien d'autre : ni les sons d'attaque écartés, ni trois sons du premier chapitre dont le nom sert ici à autre chose. */
 async function fichiers() {
   const code = readdirSync(join(RACINE, V, "jeu")).sort().map((f) => dit(`${V}jeu/${f}`)).join("\n"), out = {}, met = (f, corps = lire(f)) => { out[f.replace(JEU, "")] = corps; };
   const { NOMS } = await import(pathToFileURL(join(RACINE, V, "jeu/textes.mjs")));
@@ -97,16 +104,17 @@ async function fichiers() {
   met(`${C}lib/basis_transcoder.wasm`);
   const sons = JSON.parse(dit(`${C}sons/sons.json`)), fonds = code.match(/const FONDS = (\{[^}]+\})/)[1];
   met(`${C}sons/sons.json`);
-  for (const [n, s] of Object.entries(sons)) if (s?.fichier && !["vent", "bec"].includes(n) && code.includes(`"${n}"`) || new RegExp(`\\b${n}:`).test(fonds)) met(`${C}sons/${s.fichier}`);
+  for (const [n, s] of Object.entries(sons)) if (s?.fichier && !["vent", "bec", "cloche"].includes(n) && code.includes(`"${n}"`) || new RegExp(`\\b${n}:`).test(fonds)) met(`${C}sons/${s.fichier}`);
   return out;
 }
 /** Le lot d'un fichier, ou "" : la base, ce qu'il faut pour ouvrir un village neuf et y bâtir un premier niveau. Le reste arrive quand il sert : un habitant de
-    plus, un niveau plus haut, un bâtiment abîmé, l'arbre qui grandit, une attaque. */
+    plus, un niveau plus haut, un bâtiment abîmé, l'arbre qui grandit, la forge et ses pièges, une attaque. */
 const NEUF = ["isaure", "joren"];
 function lotDe(f) {
   const de = (re) => f.match(re), nom = (b) => (b === "taniere" ? "renard" : b);
   let m;
   if (/\/(?:monstres|sons-attaque)\//.test(f)) return "attaque";
+  if (/\/donnees\/(?:pieges|vignette-piege-)/.test(f)) return "pieges";
   if ((m = de(/\/gens\/([a-z]+)/))) return NEUF.includes(m[1]) ? "" : `gens-${m[1]}`;
   if ((m = de(/\/donnees\/arbre-([2-9])\b/))) return `arbre-${m[1]}`;
   if ((m = de(/\/donnees\/([a-z]+)-(\d)-degats\.glb$/))) return `${nom(m[1])}-${m[2]}-abime`;

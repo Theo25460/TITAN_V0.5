@@ -74,7 +74,7 @@ test("un village neuf ne reçoit ni niveau plus haut, ni dégât, ni monstre, ni
 });
 test("chaque phrase que le jeu montre seul existe en anglais et en allemand", () => {
   for (const [langue, l] of Object.entries(LANGUES)) {
-    for (const k of ["VIE", "T", "VAGUE", "ABIME"]) {
+    for (const k of ["VIE", "T", "VAGUE", "PIEGE", "ABIME"]) {
       assert.deepEqual(Object.keys(l[k]).sort(), Object.keys(Textes[k]).sort(), `${langue} ${k}`);
       for (const [q, v] of Object.entries(l[k])) assert.equal(typeof v, typeof Textes[k][q], `${langue} ${k}.${q}`);
     }
@@ -86,6 +86,11 @@ test("chaque phrase que le jeu montre seul existe en anglais et en allemand", ()
   // Sous un piège, le jeu dit la même chose que les deux listes.
   const mots = catalogue("village");
   for (const [l, p] of Object.entries(PIEGE)) assert.deepEqual([p.sauve(1), p.sauve(3), p.avec, p.plusieurs, p.peu], [mots[l]["village.vague.sauve"].one.replace("{count}", 1), mots[l]["village.vague.sauve"].other.replace("{count}", 3), mots[l]["village.vague.avec"], mots[l]["village.vague.plusieurs"], mots[l]["village.vague.peu"]], l);
+});
+test("les prix, les niveaux de forge et le nombre de pièges du jeu sont ceux des règles", async () => {
+  const jeu = await import("../tools/grand-jeu/village/jeu/vagues.mjs"), regles = await import("../tools/grand-jeu/progression/regles.mjs");
+  assert.equal(jeu.PIEGES_MAX, regles.PIEGES_MAX);
+  assert.deepEqual(Object.entries(jeu.PIEGES).map(([id, p]) => [id, p.prix, p.forge]), Object.entries(regles.PIEGES).map(([id, p]) => [id, p.prix, p.forge]));
 });
 test("le jeu ne demande jamais la taille d'une image à la carte graphique", () => {
   // Dans une branche du sol, cette question faisait tomber l'émulateur Android environ une fois sur deux. three.js la pose ailleurs, hors de toute branche.

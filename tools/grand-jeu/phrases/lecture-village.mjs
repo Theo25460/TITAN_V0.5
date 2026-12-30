@@ -40,10 +40,10 @@ function progression() {
 const effets = () => Object.entries(HUIT).flatMap(([id, b]) => b.effets.map((e, i) => [`${FR.NOMS[id]}, niveau ${i + 1} : ${e}`, ...AUTRES.map((l) => `${l.progression.NOMS[id]}: ${l.progression.EFFETS[id][i]}`)]));
 /** Le jeu : l'anglais et l'allemand seulement, son français est dans village/jeu/textes.mjs. */
 const EXEMPLES = { parle: [{ avec: "nine" }], niveau: ["auberge", 2], etape: [PHASES[1], 4, 8], posee: [PHASES[2], 7, 8], image: ["forge"], attend: ["forge"], apres: ["ecurie", "forge"], inventee: ["…", "…"] };
-const DOUBLES = { "T encore": [3], "VAGUE encore": [14], "T arrive": [["Ruben", "Nine"]], "VAGUE arrive": [12, true], "VAGUE risque": [{ ombres: 12, entrent: 4 }, 3], "VAGUE arrete": [{ arrete: 3 }], "VAGUE bilan": [["tour", "forge"]], "VAGUE suite": [["auberge"]], "VAGUE reparer": [["tour", "forge"], false], "ABIME tous": [3], "ABIME seuls": [2, 3], "ABIME laisserTous": [2] };
+const DOUBLES = { "T encore": [3], "VAGUE encore": [14], "T arrive": [["Ruben", "Nine"]], "VAGUE arrive": [12, true], "VAGUE risque": [{ ombres: 12, entrent: 4 }, 3], "VAGUE touche": ["forge"], "PIEGE conseil": [{ pieges: ["lanternes", "clochettes", "clochettes"], prix: 220, casses: 2 }], "PIEGE manque": [35, 2], "PIEGE acheter": [["lanternes", "braises"]], "PIEGE prets": [["braises"]], "PIEGE arrete": [{ arrete: 3 }], "PIEGE deja": [2], "PIEGE forge": [2], "PIEGE image": ["braises"], "VAGUE bilan": [["tour", "forge"]], "VAGUE suite": [["auberge"]], "VAGUE reparer": [["tour", "forge"], false], "ABIME tous": [3], "ABIME seuls": [2, 3], "ABIME laisserTous": [2] };
 function jeu() {
   const plat = (v, groupe, k) => (typeof v === "string" ? [v] : typeof v === "function" ? [[v(...(DOUBLES[`${groupe} ${k}`] || EXEMPLES[k] || [60]))].flat().join(" ")] : Object.entries(v).flatMap(([x, y]) => plat(y, groupe, x)));
-  const [a, b] = AUTRES.map((l) => ["FICHES", "VIE", "T", "VAGUE", "ABIME"].flatMap((g) => plat(l.jeu[g], g)));
+  const [a, b] = AUTRES.map((l) => ["FICHES", "VIE", "T", "VAGUE", "PIEGE", "ABIME"].flatMap((g) => plat(l.jeu[g], g)));
   return a.map((t, i) => [`${AUTRES[0].code} : ${t}`, b[i]]);
 }
 export function pageVillage() {

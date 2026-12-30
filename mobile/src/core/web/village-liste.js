@@ -14,7 +14,7 @@
   function vague(s, jour) {
     const v = V(), { arrive } = s.attaque;
     if (!arrive || s.pause || !(s.progres.dit || arrive <= jour)) return null;
-    const la = arrive <= jour, p = v.prevision(s), poses = v.poses(s), vendus = v.vendus(s), mieux = p.passent ? v.conseil(s) : null, tout = p.passent ? v.parade(s) : null;
+    const la = arrive <= jour, p = v.prevision(s), poses = v.poses(s), vendus = v.vendus(s), x = v.secours(s);
     // Pour la fiche du jeu. tout : il ne restera rien debout. entrees : combien arrivent aux maisons sans piège, avec le premier, avec les deux premiers…
     // sert : ce que chaque piège change, posé ou à poser : les monstres de moins aux maisons, s'il affaiblit au moins le géant, et les réparations de moins (sauve).
     // Contre le géant, c'est elles qui disent ce que vaut un piège : il avance encore, et tous « arrêtent » zéro monstre.
@@ -34,10 +34,9 @@
       arrive, la, grande: p.grande, ombres: p.ombres, force: p.force, arretees: p.force - p.passent, passent: p.passent, fuient: p.fuient, choses: p.choses, cout: p.cout, pieges: poses,
       // plus : ce qu'un piège de plus arrêterait ; effet : ce qu'il changerait, même si le même est déjà posé. Rien à vendre quand la tour et le rempart suffisent, ni avant la forge (vente).
       vente: vendus.length > 0, offres: p.passent && vendus.length ? Object.entries(v.PIEGES).map(([id, { prix }]) => ({ id, prix, manque: Math.max(0, prix - s.pieces), plus: v.arret(s, [...poses, id]) - v.arret(s, poses), effet: deplus(id).effet, non: refus(s, { v: "poser", piege: id }) })) : [],
-      // suffit : le moins cher arrête déjà tout ; il dit alors la même chose que parade, et l'écran ne montre qu'elle.
-      conseil: mieux?.pieges.length ? { pieges: mieux.pieges, prix: mieux.prix, suffit: !mieux.passent } : null,
-      // Pour que rien ne passe : d'un seul appui, { v: "parer", pieges }. Montrée dès l'annonce, même trop chère : on sait quoi garder. null : rien n'y suffirait.
-      parade: tout?.pieges.length ? { pieges: tout.pieges, prix: tout.prix, manque: Math.max(0, tout.prix - s.pieces) } : null,
+      // Ce qu'il faut acheter, d'un seul appui : { v: "parer", pieges }. casses : 0, et rien ne passe ; sinon, les bâtiments qui seront abîmés quand même, le moins possible (secours, dans les
+      // règles). Montré dès l'annonce, même trop cher : on sait quoi garder. null : rien ne sauverait un bâtiment.
+      parade: x && { pieges: x.pieges, prix: x.prix, manque: Math.max(0, x.prix - s.pieces), casses: x.casses },
     };
   }
 

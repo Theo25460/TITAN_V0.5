@@ -151,18 +151,24 @@ test("on ne donne pas de genre à une personne tirée au sort, ni à Sacha", () 
 test("les phrases du jeu : les mêmes formes partout, dans les deux langues et avec le français du jeu", () => {
   const forme = (v) => (Array.isArray(v) ? v.map(forme) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, forme(v[k])])) : typeof v);
   const { en, de } = LANGUES;
-  for (const k of ["FICHES", "VIE", "T", "VAGUE", "ABIME"]) assert.deepEqual(forme(en.jeu[k]), forme(de.jeu[k]), k);
+  for (const k of ["FICHES", "VIE", "T", "VAGUE", "PIEGE", "ABIME"]) assert.deepEqual(forme(en.jeu[k]), forme(de.jeu[k]), k);
   // Tant que claude/vrai-jeu n'est pas réunie, le français d'ici est celui d'avant la vague : on compare ce qui existe des deux côtés.
   const neuf = Boolean(JEU.VAGUE), AVANT = ["defense"];
   for (const L of AUTRES) {
     for (const k of ["VIE", "T"]) { const la = Object.keys(JEU[k]).filter((x) => !AVANT.includes(x)), ici = Object.keys(L.jeu[k]); assert.deepEqual(la.filter((x) => !ici.includes(x)), [], `${L.code} ${k}`); if (neuf) assert.deepEqual(ici.sort(), la.sort(), `${L.code} ${k}`); for (const x of la) assert.deepEqual(forme(L.jeu[k][x]), forme(JEU[k][x]), `${L.code} ${k} ${x}`); }
-    if (neuf) for (const k of ["VAGUE", "ABIME"]) assert.deepEqual(forme(L.jeu[k]), forme(JEU[k]), `${L.code} ${k}`);
+    if (neuf) for (const k of ["VAGUE", "PIEGE", "ABIME"]) assert.deepEqual(forme(L.jeu[k]), forme(JEU[k]), `${L.code} ${k}`);
     for (const [id, b] of Object.entries(FICHES || JEU.BATIMENTS)) for (const k of ["nom", "apporte", "fini", "travaux"]) { assert.ok(L.jeu.FICHES[id][k], `${L.code} ${id} ${k}`); if (FICHES) assert.deepEqual(forme(L.jeu.FICHES[id][k]), forme(b[k]), `${L.code} ${id} ${k}`); }
     const dire = (v, ou) => { if (typeof v === "string") { if (v !== "T") propre(L, v, `${L.code} ${ou}`); } else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) dire(x, `${ou} ${k}`); };
-    dire(L.jeu.FICHES, "FICHES"); dire(L.jeu.VIE, "VIE"); dire(L.jeu.T, "T"); dire(L.jeu.VAGUE, "VAGUE"); dire(L.jeu.ABIME, "ABIME");
+    dire(L.jeu.FICHES, "FICHES"); dire(L.jeu.VIE, "VIE"); dire(L.jeu.T, "T"); dire(L.jeu.VAGUE, "VAGUE"); dire(L.jeu.PIEGE, "PIEGE"); dire(L.jeu.ABIME, "ABIME");
     for (const g of ["isaure", "nine"]) propre(L, L.jeu.VIE.parle({ avec: g }), "parle");
     for (const n of [1, 3, 12, 21, 38]) { for (const geant of [false, true]) propre(L, L.jeu.VAGUE.arrive(n, geant), "arrive"); for (const entrent of [0, 1, n - 1, n]) for (const casses of [0, 1, 2, 12]) for (const tout of [false, true]) propre(L, L.jeu.VAGUE.risque({ ombres: n, entrent, tout }, casses), "risque"); }
-    for (const x of [{ arrete: 1 }, { arrete: 7 }, { arrete: 0, affaiblit: true }, { arrete: 0 }]) propre(L, L.jeu.VAGUE.arrete(x), "arrete");
+    for (const x of [{ arrete: 1 }, { arrete: 7 }, { arrete: 0, affaiblit: true }, { arrete: 0 }]) propre(L, L.jeu.PIEGE.arrete(x), "arrete");
+    const LOTS = [["lanternes"], ["clochettes", "clochettes"], ["lanternes", "clochettes", "braises"], ["braises", "braises", "braises"]];
+    for (const pieges of LOTS) { for (const deja of [0, 1]) for (const x of [{ tout: true, casses: 0 }, { tout: false, casses: 0 }, { tout: false, casses: 1 }, { tout: false, casses: 5 }]) { const t = L.jeu.PIEGE.conseil({ pieges, prix: 135, ...x }, deja), lot = L.jeu.PIEGE.prets(pieges).split(": ")[1].slice(0, -1); assert.ok(t.includes(lot)); propre(L, t.replace(lot, "…"), "conseil"); } // la liste des pièges compte pour un mot
+       propre(L, L.jeu.PIEGE.acheter(pieges), "acheter"); propre(L, L.jeu.PIEGE.prets(pieges), "prets"); }
+    for (const n of [1, 2, 3]) { propre(L, L.jeu.PIEGE.deja(n), "deja"); propre(L, L.jeu.PIEGE.forge(n), "forge"); for (const plein of [false, true]) propre(L, L.jeu.PIEGE.manque(n * 20, n, plein), "manque"); for (const q of ["tour", "mur", "feu", "geant"]) propre(L, L.jeu.VAGUE.passe[q](n), q); }
+    for (const id of ["lanternes", "clochettes", "braises"]) propre(L, L.jeu.PIEGE.image(id), "image");
+    for (const id of Object.keys(L.jeu.FICHES)) propre(L, L.jeu.VAGUE.touche(id), "touche");
     for (const G of [["tour"], ["remparts"], ["four", "scene"], Object.keys(L.jeu.FICHES)]) for (const t of [...L.jeu.VAGUE.bilan(G, false), ...L.jeu.VAGUE.bilan(G, true), ...L.jeu.VAGUE.suite(G), L.jeu.VAGUE.reparer(G), L.jeu.VAGUE.reparer(G, false)]) propre(L, t, "après l'attaque");
     for (const n of [2, 3, 12]) for (const reste of [0, 1, 5]) { propre(L, L.jeu.ABIME.tous(n), "tous"); L.jeu.ABIME.seuls(n, reste).filter(Boolean).forEach((t) => propre(L, t, "seuls")); assert.equal(Boolean(L.jeu.ABIME.seuls(n, reste)[1]), reste > 0); propre(L, L.jeu.ABIME.laisserTous(n - 1), "laisserTous"); }
     assert.equal(L.jeu.ABIME.manque(60, false), L.jeu.T.manque(60)); assert.equal(L.jeu.ABIME.manque(60, true), L.jeu.T.manquePlein(60));

@@ -36,10 +36,21 @@ const plusieurs = (n) => (n > 1 ? `${compter(n)} Gebäude` : "ein Gebäude");
 export const VAGUE = {
   arrive: (n, geant) => `${n === 1 ? "Ein" : grand(compter(n))} Monster ${n === 1 ? "kommt" : "kommen"}.${geant ? " Das letzte ist ein Riese." : ""}`,
   risque: ({ ombres: n, entrent: e, tout }, casses) => (!e ? "Deine Abwehr hält sie alle auf." : `Deine Abwehr hält ${e < n ? (n - e > 1 ? compter(n - e) : "eins") : "keins"} davon auf. ${!casses ? "Es wird nichts weiter beschädigt" : tout ? "Das ganze Dorf wird beschädigt" : `${grand(plusieurs(casses))} ${casses > 1 ? "werden" : "wird"} beschädigt`}.`),
-  pieges: { clochettes: "Glöckchen", lanternes: "Laternen", braises: "Glut" }, arrete: ({ arrete: n, affaiblit }) => (n ? `Hält ${n} Monster auf` : affaiblit ? "Schwächt den Riesen" : "Hier nicht nötig"), choisi: "Ausgewählt", lancer: "Das Dorf verteidigen", passer: "Überspringen", encore: (n) => `Noch ${n}`,
+  lancer: "Das Dorf verteidigen", passer: "Überspringen", encore: (n) => `Noch ${n}`,
+  passe: { geant: () => "Der Riese hält stand!", tour: (n) => `Der Turm lädt nach, ${n > 1 ? "sie kommen" : "es kommt"} durch!`, mur: (n) => `Der Wall lädt nach, ${n > 1 ? "sie kommen" : "es kommt"} durch!`, feu: (n) => `Das Feuer reicht nicht, ${n > 1 ? "sie kommen" : "es kommt"} durch!` }, touche: (n) => `${FICHES[n].nom} ist getroffen`,
   rien: (gain) => ["Das Dorf hat standgehalten.", `Du bekommst ${pieces(gain)}.`], peur: ["Das Dorf hat standgehalten.", "Nichts ist kaputt."],
   bilan: (L, tout) => [tout ? "Das ganze Dorf ist beschädigt" : L.length > 1 ? `${grand(plusieurs(L.length))} beschädigt` : `${FICHES[L[0]].nom} ist beschädigt`, "Niemand ist verletzt."], suite: (L) => [L.length > 1 ? `Noch ${plusieurs(L.length)} beschädigt` : `${FICHES[L[0]].nom} ist noch beschädigt`, "Niemand ist verletzt."],
   reparer: (L, tout = true) => (L.length > 1 ? (tout ? "Alles reparieren" : `${grand(plusieurs(L.length))} reparieren`) : `${grand(den(L[0]))} reparieren`),
+};
+/** Les pièges de Thaïs. */
+const PIEGE_A = { lanternes: "Laternenfalle", clochettes: "Glöckchenfalle", braises: "Glutfalle" }, enListe = (L) => (L.length > 1 ? `${L.slice(0, -1).join(", ")} und ${L.at(-1)}` : L[0]);
+const lot = (L) => enListe(Object.keys(PIEGE_A).map((p) => [p, L.filter((q) => q === p).length]).filter(([, k]) => k).map(([p, k]) => (k > 1 ? `${compter(k)} ${PIEGE_A[p]}n` : `eine ${PIEGE_A[p]}`)));
+export const PIEGE = {
+  noms: { lanternes: "Laternen", clochettes: "Glöckchen", braises: "Glut" }, effet: { lanternes: "Leichte Wirkung", clochettes: "Mittlere Wirkung", braises: "Starke Wirkung" },
+  conseil: ({ pieges: L, prix, tout, casses: n }, deja) => (tout || !n ? `Damit nichts ${tout ? "durchkommt" : "beschädigt wird"}: ${deja ? "noch " : ""}${lot(L)}, ${pieces(prix)}.` : `Kaufst du ${deja ? "noch " : ""}${lot(L)}, ${n > 1 ? "werden" : "wird"} nur ${plusieurs(n)} beschädigt: ${pieces(prix)}.`),
+  manque: (n, k, plein) => `Dir ${n === 1 ? "fehlt" : "fehlen"} ${pieces(n)}: ${k > 1 ? `${compter(k)} Einheiten` : "eine Einheit"}${plein ? " nächste Woche" : ""}.`, acheter: (L) => (L.length > 1 ? `Die ${compter(L.length)} Fallen kaufen` : "Diese Falle kaufen"), prets: (L) => `Bereit: ${lot(L)}.`, choisir: "Bei Thaïs aussuchen",
+  titre: "Die Fallen von Thaïs", voir: "Die Fallen von Thaïs ansehen", avant: "Sie werden verkauft, wenn ein Angriff angekündigt ist. Jede wirkt einmal.", complet: "Du hast schon drei Fallen, mehr passen nicht hin.", arrete: ({ arrete: n, affaiblit }) => (n ? `Hält ${n} Monster auf` : affaiblit ? "Schwächt den Riesen" : "Hier nicht nötig"), deja: (n) => `${n} bereit`, forge: (n) => `Schmiede, Level ${n}`, retour: "Zurück", image: (n) => `Eine ${PIEGE_A[n]}`,
+  proposer: "Bau ihre Schmiede wieder auf: Dort kannst du dann Fallen gegen die Monster kaufen.",
 };
 export const ABIME = {
   abime: parBatiment((id, le) => [`${grand(le)} ist beschädigt`, `Ein Monster hat ein Loch ${(TROU[id] || TOIT)[0]} gerissen. Niemand ist verletzt.`]), label: parBatiment((id) => `${nu(id)} reparieren`), image: parBatiment((id, le) => `${grand(le)}, mit einem Loch ${(TROU[id] || TOIT)[1]}`), reparer: "Reparieren", garde: (n) => `Wir behalten ${pieces(n)} für deinen nächsten Bau.`, manque: (n, plein) => (plein ? T.manquePlein : T.manque)(n), travaux: parBatiment((id) => `Die Bewohner reparieren ${den(id)}.`), fini: parBatiment((id, le) => (TROU[id] ? `${grand(le)} ist repariert.` : `Das Dach ${vom(id)} ist repariert.`)),

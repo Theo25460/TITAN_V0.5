@@ -56,7 +56,7 @@ function* parties(n) {
 }
 
 test("douze parties de neuf mois : chaque geste proposé passe, chaque prix est le bon, chaque bouton existe", () => {
-  const genres = new Set(), vus = { expedition: 0, degats: 0, finir: 0, quete: 0, attaque: 0, pacte: 0, moment: 0, sansPieces: 0 }, vague = { grande: 0, sauve: 0, plus: 0, avec: 0, plusieurs: 0, peu: 0, forge: 0, parade: 0, offres: 0, pieges: 0, conseil: 0, fragile: 0 };
+  const genres = new Set(), vus = { expedition: 0, degats: 0, finir: 0, quete: 0, attaque: 0, pacte: 0, moment: 0, sansPieces: 0 }, vague = { grande: 0, sauve: 0, plus: 0, avec: 0, plusieurs: 0, peu: 0, forge: 0, parade: 0, offres: 0, pieges: 0, sauver: 0, fragile: 0 };
   for (const { s, jour, ecran, possibles } of parties(12)) {
     const avant = JSON.stringify(s);
     genres.add(ecran.geste.genre);
@@ -80,17 +80,17 @@ test("douze parties de neuf mois : chaque geste proposé passe, chaque prix est 
       // Un piège qui ne change rien reste montré, dit « Ne suffit pas », et ne s'achète pas ; les autres raisons restent les mêmes.
       for (const o of a.offres) { const peu = o.effet.cle === "peu"; if (peu) { assert.notEqual(o.non, null); vague.peu += 1; assert.ok(langues.fr["village.vague.peu"]); } if (o.non === "INUTILE") assert.ok(peu && !o.manque, "refusé seulement quand il ne sert à rien"); }
       // Avant la forge, rien n'est en vente ; ensuite, un piège qui attend un niveau de plus le dit.
-      assert.equal(a.vente, Boolean(s.batiments.forge)); if (!a.vente) assert.deepEqual([a.offres, a.conseil, a.parade], [[], null, null]);
+      assert.equal(a.vente, Boolean(s.batiments.forge)); if (!a.vente) assert.deepEqual([a.offres, a.parade], [[], null]);
       for (const o of a.offres) { const attend = (s.batiments.forge || 0) < V.PIEGES[o.id].forge; assert.equal(o.effet.cle === "forge", attend); if (attend) { assert.deepEqual([o.non, o.effet.n], ["FORGE", V.PIEGES[o.id].forge]); vague.forge += 1; } }
       // « Pour que rien ne passe » : un seul geste, le prix annoncé, et rien ne passe. Quand le moins cher y suffit déjà, c'est le même.
       if (a.parade) {
-        vague.parade += 1; assert.equal(a.parade.manque, Math.max(0, a.parade.prix - s.pieces)); assert.equal(a.conseil?.suffit ? a.conseil.prix : a.parade.prix, a.parade.prix);
+        vague.parade += 1; assert.equal(a.parade.manque, Math.max(0, a.parade.prix - s.pieces)); vague.sauver += a.parade.casses > 0;
         if (a.parade.manque) assert.equal(L.refus(s, { v: "parer", pieges: a.parade.pieges }), "PIECES");
-        else { const t = V.agir(s, { v: "parer", pieges: a.parade.pieges }), b = L.ecran(t.etat, jour).attaque; assert.deepEqual([t.etat.pieces, b.passent, b.pieges, t.evenements.length], [s.pieces - a.parade.prix, 0, [...a.pieges, ...a.parade.pieges], 1]); }
+        else { const t = V.agir(s, { v: "parer", pieges: a.parade.pieges }), b = L.ecran(t.etat, jour).attaque; assert.deepEqual([t.etat.pieces, b.passent > 0, b.choses.filter((id) => id !== V.CLOTURE).length, b.pieges, t.evenements.length], [s.pieces - a.parade.prix, a.parade.casses > 0, a.parade.casses, [...a.pieges, ...a.parade.pieges], 1]); }
       }
-      if (!a.passent) assert.deepEqual([a.offres, a.conseil], [[], null], "rien à vendre quand le village tient");
+      if (!a.passent) assert.deepEqual([a.offres, a.parade], [[], null], "rien à vendre quand le village tient");
       assert.ok(langues.fr[`village.${L.presage(a).cle}`]);
-      for (const k of ["grande", "conseil"]) vague[k] += Boolean(a[k]);
+      for (const k of ["grande"]) vague[k] += Boolean(a[k]);
       for (const k of ["offres", "pieges"]) vague[k] += a[k].length;
     }
     vague.fragile += ecran.batiments.filter((b) => b.fragile).length;
@@ -133,17 +133,19 @@ test("le site lit le français de l'application ; chaque mot existe en trois lan
   for (const m of code.matchAll(/T\([^()]*?\? "([\w.]+)" : "([\w.]+)"/g)) { demandees.add(m[1]); demandees.add(m[2]); }
   for (const m of code.matchAll(/\bl\("(\w+)", "\w+"\)/g)) { demandees.add(`autres.${m[1]}`); demandees.add(`autres.${m[1]}Detail`); }
   const calculees = [...Object.entries(V.BATIMENTS).flatMap(([id, { prix }]) => [`nom.${id}`, `sert.${id}`, `le.${id}`, ...prix.map((_, i) => L.effet(id, i + 1))]), "geste.construire", "geste.continuer", "nom.cloture", ...Object.keys(V.PIEGES).map((p) => `piege.${p}`), ...V.PHASES.map((_, i) => `bati.phase.${i + 1}`),
-    "vague.sauve", "vague.plus", "vague.avec", "vague.plusieurs", "vague.peu", "vague.forge", "vague.fois2", "vague.fois3", "vague.suffit", "vague.suffitPieges", "vague.trop", "vague.choses", "vague.tout", "vague.gagne", "vague.gagnePieces", "vague.abime", "vague.abimes", "vague.fuite", "repos.rien", "repos.fini", "repos.pieces", "repos.vague", "repos.la"];
+    "vague.sauve", "vague.plus", "vague.avec", "vague.plusieurs", "vague.peu", "vague.forge", "vague.lanternes", "vague.clochettes", "vague.braises", "vague.parer", "vague.parerEncore", "vague.sauver", "vague.sauverEncore", ...Array.from({ length: 10 }, (_, i) => `nombre.${i + 2}`), "vague.suffit", "vague.suffitPieges", "vague.trop", "vague.choses", "vague.tout", "vague.gagne", "vague.gagnePieces", "vague.abime", "vague.abimes", "vague.fuite", "repos.rien", "repos.fini", "repos.pieces", "repos.vague", "repos.la"];
   assert.deepEqual([...demandees, ...calculees].filter((c) => !cles.includes(c)), [], "un mot demandé manque");
   assert.deepEqual(cles.filter((c) => !demandees.has(c) && !calculees.includes(c)), [], "un mot ne sert à rien");
 });
 
+// Un piège s'achète avec les pièces du village, jamais avec de l'argent : son bouton, et lui seul, a le droit de le dire.
+const ACHETER = "village.vague.acheter", VERBE = /^Acheter |^Buy | kaufen$/;
 const INVITATION = ["village.album.plus", "village.album.voirPlus"];
 test("une phrase tient en douze mots en français, vingt ailleurs ; aucun reproche, aucune vente, aucun compte à rebours", () => {
   for (const [l, max] of [["fr", 12], ["en", 20], ["de", 20]]) for (const [c, t] of Object.entries(langues[l])) for (const x of typeof t === "string" ? [t] : Object.values(t)) {
     for (const phrase of x.split(/(?<=[.!?…])\s+/)) assert.ok(phrase.split(/\s+/).filter((m) => /[\p{L}\p{N}{]/u.test(m)).length <= max, `${l} ${c} : ${phrase}`);
     // Une seule invitation à TITAN+, dans l'album et nulle part ailleurs ; elle non plus ne vend ni ne presse.
-    const dit = INVITATION.includes(c) ? x.replace("TITAN+", "") : x;
+    const dit = INVITATION.includes(c) ? x.replace("TITAN+", "") : c === ACHETER ? x.replace(VERBE, "") : x;
     assert.doesNotMatch(dit, /TITAN\+|abonn|achet|offre|vite|dépêche|dernière chance|hurry|buy|subscri|kaufen|beeil|calorie|poids/i, `${l} ${c}`);
   }
 });
@@ -232,11 +234,11 @@ test("un piège qui ne change rien, seul ou avec ceux que l'on peut encore payer
   // Posé quand il servait encore, il se reprend toujours à son prix.
   assert.equal(V.agir(geant(0, ["lanternes"]), { v: "retirer", piege: "lanternes" }).etat.pieces, 50);
 });
-test("« pour que rien ne passe » : tous les pièges d'un seul appui, ou aucun ; la liste payée est celle que l'on a vue", () => {
+test("tous les pièges d'un seul appui, ou aucun ; la liste payée est celle que l'on a vue", () => {
   const s = geant(140), code = (e, pieges) => L.refus(e, { v: "parer", pieges }), { attaque: a } = L.ecran(s, "2027-06-01");
-  assert.deepEqual([a.parade, a.conseil], [{ pieges: ["lanternes", "clochettes"], prix: 135, manque: 0 }, null], "le moins cher serait de laisser venir : la phrase le dit quand même, la personne choisit");
+  assert.deepEqual(a.parade, { pieges: ["lanternes", "clochettes"], prix: 135, manque: 0, casses: 0 }, "le moins cher serait de laisser venir : la phrase le dit quand même, la personne choisit");
   const r = V.agir(s, { v: "parer", pieges: a.parade.pieges });
-  assert.deepEqual([r.etat.pieces, r.etat.progres.pieges, r.evenements], [5, ["lanternes", "clochettes"], [{ type: "parer", pieges: ["lanternes", "clochettes"], prix: 135 }]]);
+  assert.deepEqual([r.etat.pieces, r.etat.progres.pieges, r.evenements], [5, ["lanternes", "clochettes"], [{ type: "parer", pieges: ["lanternes", "clochettes"], prix: 135, casses: 0 }]]);
   assert.equal(V.agir(r.etat, { v: "regarder" }).evenements.find((e) => e.type === "regarder").passent, 0);
   assert.equal(L.ecran(geant(100), "2027-06-01").attaque.parade.manque, 35, "trop cher : le prix se montre quand même, pour savoir quoi garder");
   assert.equal(code(geant(134), ["lanternes", "clochettes"]), "PIECES");

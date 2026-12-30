@@ -36,11 +36,23 @@ const plusieurs = (n) => (n > 1 ? `${compter(n)} buildings` : "one building");
 export const VAGUE = {
   arrive: (n, geant) => `${grand(compter(n))} monster${n === 1 ? " is" : "s are"} coming.${geant ? " The last one is a giant." : ""}`,
   risque: ({ ombres: n, entrent: e, tout }, casses) => (!e ? "Your defences will stop them all." : `Your defences will stop ${e < n ? compter(n - e) : "none of them"}. ${!casses ? "Nothing more will be damaged" : tout ? "The whole village will be damaged" : `${grand(plusieurs(casses))} will be damaged`}.`),
-  pieges: { clochettes: "Little bells", lanternes: "Lanterns", braises: "Embers" }, arrete: ({ arrete: n, affaiblit }) => (n ? `Stops ${n} monster${n > 1 ? "s" : ""}` : affaiblit ? "Weakens the giant" : "Not useful here"), choisi: "Chosen", lancer: "Defend the village", passer: "Skip", encore: (n) => `${n} left`,
+  lancer: "Defend the village", passer: "Skip", encore: (n) => `${n} left`,
+  passe: { geant: () => "The giant won’t fall!", tour: (n) => `The tower is recharging, ${n > 1 ? "they get" : "it gets"} through!`, mur: (n) => `The rampart is recharging, ${n > 1 ? "they get" : "it gets"} through!`, feu: (n) => `The fire isn’t enough, ${n > 1 ? "they get" : "it gets"} through!` }, touche: (n) => `${FICHES[n].nom} is hit`,
   rien: (gain) => ["The village held.", `You earn ${pieces(gain)}.`], peur: ["The village held.", "Nothing is broken."],
   bilan: (L, tout) => [tout ? "The whole village is damaged" : L.length > 1 ? `${grand(plusieurs(L.length))} damaged` : `${FICHES[L[0]].nom} is damaged`, "Nobody is hurt."], suite: (L) => [L.length > 1 ? `${grand(plusieurs(L.length))} still damaged` : `${FICHES[L[0]].nom} is still damaged`, "Nobody is hurt."],
   reparer: (L, tout = true) => (L.length > 1 ? (tout ? "Repair everything" : `Repair ${plusieurs(L.length)}`) : `Repair ${NOMS_DE[L[0]]}`),
 };
+/** Les pièges de Thaïs. */
+const PIEGE_A = { lanternes: "lantern", clochettes: "bell", braises: "ember" }, enListe = (L) => (L.length > 1 ? `${L.slice(0, -1).join(", ")} and ${L.at(-1)}` : L[0]);
+const lot = (L) => enListe(Object.keys(PIEGE_A).map((p) => [p, L.filter((q) => q === p).length]).filter(([, k]) => k).map(([p, k]) => `${compter(k)} ${PIEGE_A[p]} trap${k > 1 ? "s" : ""}`));
+export const PIEGE = {
+  noms: { lanternes: "Lanterns", clochettes: "Little bells", braises: "Embers" }, effet: { lanternes: "Light effect", clochettes: "Medium effect", braises: "Strong effect" },
+  conseil: ({ pieges: L, prix, tout, casses: n }, deja) => (tout || !n ? `To let nothing ${tout ? "through" : "be damaged"}${deja ? ", add " : ": "}${lot(L)}${deja ? ":" : ","} ${pieces(prix)}.` : `${deja ? "If you add" : "With"} ${lot(L)}, only ${plusieurs(n)} will be damaged: ${pieces(prix)}.`),
+  manque: (n, k, plein) => `You need ${n} more coin${n === 1 ? "" : "s"}: ${k > 1 ? `${compter(k)} sessions` : "one session"}${plein ? " next week" : ""}.`, acheter: (L) => (L.length > 1 ? `Buy the ${compter(L.length)} traps` : "Buy this trap"), prets: (L) => `Ready: ${lot(L)}.`, choisir: "Choose at Thaïs’s",
+  titre: "Thaïs’s traps", voir: "See Thaïs’s traps", avant: "They are sold when an attack is announced. Each one works once.", complet: "You already have three traps, the most you can set.", arrete: ({ arrete: n, affaiblit }) => (n ? `Stops ${n} monster${n > 1 ? "s" : ""}` : affaiblit ? "Weakens the giant" : "Not useful here"), deja: (n) => `${n} ready`, forge: (n) => `Forge, level ${n}`, retour: "Back", image: (n) => `${grand(un(PIEGE_A[n]))} trap`,
+  proposer: "Rebuild her forge: you can then buy traps there against the monsters.",
+};
+const un = (mot) => `${/^[aeiou]/.test(mot) ? "an" : "a"} ${mot}`;
 export const ABIME = {
   abime: parBatiment((id, le) => [`${grand(le)} is damaged`, `A monster made a hole in ${TROU[id] || "the roof"}. Nobody is hurt.`]), label: parBatiment((id) => `${nu(id)} to repair`), image: parBatiment((id, le) => `${grand(le)}, with a hole in ${TROU[id] || "the roof"}`), reparer: "Repair", garde: (n) => `We’re keeping ${pieces(n)} for your next build.`, manque: (n, plein) => (plein ? T.manquePlein : T.manque)(n), travaux: parBatiment((id, le) => `The villagers are repairing ${le}.`), fini: parBatiment((id, le) => (TROU[id] ? `${grand(le)} is repaired.` : `The roof of ${le} is repaired.`)),
   tous: (n) => `The villagers are repairing ${plusieurs(n)}.`, tousFinis: "Everything is repaired.", seuls: (n, reste) => [`The villagers have repaired ${plusieurs(n)}.`, reste ? `${grand(compter(reste))} ${reste > 1 ? "are" : "is"} left.` : ""], laisserTous: (k) => `Free, but slower: ${plusieurs(k)} per active week.`,

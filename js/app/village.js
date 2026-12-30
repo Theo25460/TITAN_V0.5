@@ -52,7 +52,7 @@
       if (e.type === "batir") UI.message({ texte: e.fini && cadre?.dessine.includes(e.id) ? T("bati.leur", { le: T(`le.${e.id}`) }) : T(e.fini ? "bati.leve" : "bati.pose", { nom: nom(e.id), n: e.fini ? e.niveau : e.etape, de: e.sur }), action: annuler });
       else if (e.type === "regarder") { const x = L().apres(e, E().vue().etat); UI.message({ texte: T(x.cle, x.choses ? { choses: liste(x.choses) } : { n: x.n }) }); }
       else if (e.type === "poser") UI.message({ texte: T("vague.pose", { nom: piege(e.piege) }), action: { libelle: T("bati.annuler"), faire: () => raconter(jouer({ v: "retirer", piege: e.piege })) } });
-      else if (e.type === "parer") UI.message({ texte: T("vague.pare") });
+      else if (e.type === "parer") UI.message({ texte: e.casses ? T("vague.pareReste", { n: e.casses }) : T("vague.pare") });
       else if (e.type === "retirer") UI.message({ texte: T("vague.rendu") });
       else if (e.type === "pause") UI.message({ texte: T("repos.pose"), action: { libelle: T("bati.annuler"), faire: () => raconter(jouer({ v: "reprendre" })) } });
       else if (e.type === "reprendre") { const { jour } = E().vue(); UI.message({ texte: L().retour(e, jour).map((x) => T(x.cle, x.jour && { jour: x.cle === "repos.pieces" ? leJour(x.jour) : jourProche(x.jour, jour) })).join(" ") }); }
@@ -101,7 +101,10 @@
   /** Ce qu'un piège change, comme sous son image dans le jeu. */
   const effet = ({ effet: { cle, n } }) => T(`vague.${cle}`, { n });
   /** « deux fois des clochettes, des braises ». */
-  const pieges = (ids) => [...new Set(ids)].map((id) => { const n = ids.filter((x) => x === id).length, nom = piege(id).toLocaleLowerCase("fr-FR"); return n > 1 ? T(`vague.fois${n}`, { nom }) : nom; }).join(", ");
+  /** Un nombre en lettres, et des pièges : « un piège à clochettes et deux pièges à braises ». */
+  const enLettres = (n) => (n > 1 ? T(`nombre.${n}`) : ""), pieges = (ids) => { const mots = [...new Set(ids)].map((id) => { const n = ids.filter((x) => x === id).length; return T(`vague.${id}`, { n, nb: enLettres(n) }); }), fin = mots.pop(); return mots.length ? T("vague.et", { debut: mots.join(", "), fin }) : fin; };
+  /** Ce qu'il faut acheter, son prix, et ce qui restera abîmé : la même phrase et le même bouton dans le jeu, ici et dans l'application. */
+  const parade = ({ parade: x, pieges: la }) => x && { dit: T((x.casses ? "vague.sauver" : "vague.parer") + (la.length ? "Encore" : ""), { pieges: pieges(x.pieges), n: x.prix, ...(x.casses && { reste: T("vague.reste", { n: x.casses, nb: enLettres(x.casses) }) }) }), bouton: T("vague.acheter", { n: x.pieges.length, nb: enLettres(x.pieges.length) }), manque: x.manque ? T("bati.manque", { n: x.manque }) : "" };
   const FEUILLES = {
     batir: () => ouvrir("batir", T("rang.batiments"), () => {
       const { ecran: x } = lire(), rang = (b) => (b.non === null ? 0 : b.attend ? 2 : b.vers ? 1 : 3);
@@ -127,8 +130,8 @@
     vague: () => ouvrir("vague", T("vague.titre"), () => {
       const { attaque: a } = lire().ecran;
       if (!a) return `<p class="t-texte">${ecrire(T("non.autre"))}</p>`;
-      const complet = a.offres.some((o) => o.non === "COMPLET"), { parade } = a, conseil = a.conseil && !(a.conseil.suffit && parade) && T("vague.conseil", { pieges: pieges(a.conseil.pieges), n: a.conseil.prix });
-      return `<p class="t-titre">${ecrire(presage(a))}</p><p class="t-secondaire">${ecrire([T("vague.nombre", { n: a.ombres }), a.cout && T("vague.cout", { n: a.cout }), complet ? T("vague.complet") : a.passent && !a.vente ? T("vague.thais") : conseil].filter(Boolean).join(" "))}</p>${parade ? `<p class="t-texte" data-parade>${ecrire(T("vague.parer", { pieges: pieges(parade.pieges), n: parade.prix }))}</p>${parade.manque ? `<p class="t-secondaire">${ecrire(T("bati.manque", { n: parade.manque }))}</p>` : `<div class="vi-gestes">${bouton({ libelle: T("vague.toutPoser", { n: parade.prix }), attrs: { "data-vi": "parer", "data-id": parade.pieges.join() } })}</div>`}` : ""}<div>${complet ? "" : a.offres.map((o) => rangee({
+      const complet = a.offres.some((o) => o.non === "COMPLET"), x = parade(a);
+      return `<p class="t-titre">${ecrire(presage(a))}</p><p class="t-secondaire">${ecrire([T("vague.nombre", { n: a.ombres }), a.cout && T("vague.cout", { n: a.cout }), complet ? T("vague.complet") : a.passent && !a.vente ? T("vague.thais") : ""].filter(Boolean).join(" "))}</p>${x ? `<p class="t-texte" data-parade>${ecrire(x.dit)}</p>${x.manque ? `<p class="t-secondaire">${ecrire(x.manque)}</p>` : `<div class="vi-gestes">${bouton({ libelle: x.bouton, attrs: { "data-vi": "parer", "data-id": a.parade.pieges.join() } })}</div>`}` : ""}<div>${complet ? "" : a.offres.map((o) => rangee({
         titre: piege(o.id), detail: o.manque && !["peu", "forge"].includes(o.effet.cle) ? T("bati.manque", { n: o.manque }) : effet(o), complement: T("pieces", { n: o.prix }), action: !o.non, attrs: o.non ? {} : { "data-vi": "payer", "data-id": `poser.${o.id}` },
       })).join("")}${a.pieges.map((id) => rangee({ titre: T("vague.reprendre", { nom: piege(id).toLocaleLowerCase("fr-FR") }), complement: T("pieces", { n: root.TitanVillageMoteur.PIEGES[id].prix }), action: true, chevron: false, attrs: { "data-vi": "retirer", "data-id": id } })).join("")}</div>`;
     }),
@@ -425,7 +428,7 @@
     return {
       titre: h.querySelector("h2").textContent, phrase: h.querySelector(x.geste.genre === "reprendre" && soin() ? "h2" : "p").textContent, bouton: h.querySelector(".bt").textContent, nouvelles,
       noms: Object.fromEntries(x.batiments.map((b) => [b.id, nom(b.id)])), fiches: Object.fromEntries(x.batiments.map((b) => [b.id, ficheDe(b.id, x)])),
-      parade: x.attaque?.parade ? { dit: T("vague.parer", { pieges: pieges(x.attaque.parade.pieges), n: x.attaque.parade.prix }), bouton: T("vague.toutPoser", { n: x.attaque.parade.prix }) } : null, thais: T("vague.thais"),
+      parade: (x.attaque && parade(x.attaque)) || null, thais: T("vague.thais"),
       faits: Object.fromEntries(x.batiments.map((b) => [b.id, T("bati.leve", { nom: nom(b.id), n: Math.max(1, b.niveau) })])),
     };
   }

@@ -299,12 +299,12 @@ begin
   assert private.titan_village_apply(r, one || '{"pieces":0}', '{"v":"retirer","piege":"lanternes"}') #>> '{etat,pieces}' = '50', 'taken back';
   -- Both at once: one gesture, one price, all or none.
   two := private.titan_village_apply(r, s, '{"v":"parer","pieges":["lanternes","clochettes"]}');
-  assert two #>> '{etat,pieces}' = '5' and two #> '{etat,progres,pieges}' = '["lanternes","clochettes"]' and two -> 'evenements' = '[{"type":"parer","pieges":["lanternes","clochettes"],"prix":135}]', 'both: ' || (two -> 'evenements')::text;
+  assert two #>> '{etat,pieces}' = '5' and two #> '{etat,progres,pieges}' = '["lanternes","clochettes"]' and two -> 'evenements' = '[{"type":"parer","pieges":["lanternes","clochettes"],"prix":135,"casses":0}]', 'both: ' || (two -> 'evenements')::text;
   declare t record; said text;
   begin
     for t in select * from (values
       ('{"pieces":134}', '["lanternes","clochettes"]', 'PIECES'), -- one coin short: none is laid
-      ('{}', '["lanternes"]', 'INUTILE'), ('{"pieces":900}', '["braises","lanternes"]', 'INUTILE'), -- something would still pass; one too many
+      ('{}', '["lanternes"]', 'INUTILE'), ('{"pieces":900}', '["braises","lanternes"]', 'INUTILE'), -- something would still pass; dearer than needed
       ('{"batiments":{"tour":3}}', '["lanternes"]', 'FORGE'), ('{"batiments":{"tour":3,"forge":1}}', '["lanternes","braises"]', 'FORGE'),
       ('{"pause":"2027-06-01"}', '["lanternes","clochettes"]', 'PAUSE'), ('{}', '[]', 'INCONNU'), ('{}', '["filet"]', 'INCONNU'), ('{}', '"braises"', 'INCONNU'), ('{}', '[null]', 'INCONNU'),
       ('{}', '["braises","braises","braises","braises"]', 'INCONNU')) v(more, traps, code) loop

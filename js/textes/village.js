@@ -246,10 +246,6 @@
         un: "Réparer coûtera {n} pièce.",
         plusieurs: "Réparer coûtera {n} pièces."
       },
-      conseil: {
-        un: "Le moins cher : {pieges}, pour {n} pièce.",
-        plusieurs: "Le moins cher : {pieges}, pour {n} pièces."
-      },
       complet: "Trois pièges au plus par vague.",
       plus: {
         un: "Arrête {n} monstre de plus",
@@ -264,17 +260,48 @@
       peu: "Ne suffit pas",
       forge: "Avec la forge au niveau {count}",
       thais: "Thaïs vendra des pièges quand sa forge sera debout.",
-      parer: {
-        un: "Pour que rien ne passe : {pieges}, pour {n} pièce.",
-        plusieurs: "Pour que rien ne passe : {pieges}, pour {n} pièces."
+      lanternes: {
+        un: "un piège à lanternes",
+        plusieurs: "{nb} pièges à lanternes"
       },
-      toutPoser: {
-        un: "Poser pour {n} pièce",
-        plusieurs: "Poser pour {n} pièces"
+      clochettes: {
+        un: "un piège à clochettes",
+        plusieurs: "{nb} pièges à clochettes"
+      },
+      braises: {
+        un: "un piège à braises",
+        plusieurs: "{nb} pièges à braises"
+      },
+      et: "{debut} et {fin}",
+      parer: {
+        un: "Pour que rien ne passe : {pieges}, {n} pièce.",
+        plusieurs: "Pour que rien ne passe : {pieges}, {n} pièces."
+      },
+      parerEncore: {
+        un: "Pour que rien ne passe : encore {pieges}, {n} pièce.",
+        plusieurs: "Pour que rien ne passe : encore {pieges}, {n} pièces."
+      },
+      sauver: {
+        un: "Avec {pieges}, {reste} : {n} pièce.",
+        plusieurs: "Avec {pieges}, {reste} : {n} pièces."
+      },
+      sauverEncore: {
+        un: "Avec encore {pieges}, {reste} : {n} pièce.",
+        plusieurs: "Avec encore {pieges}, {reste} : {n} pièces."
+      },
+      reste: {
+        un: "un seul bâtiment sera abîmé",
+        plusieurs: "seulement {nb} bâtiments seront abîmés"
+      },
+      acheter: {
+        un: "Acheter ce piège",
+        plusieurs: "Acheter les {nb} pièges"
       },
       pare: "C’est posé. Rien ne passera.",
-      fois2: "deux fois {nom}",
-      fois3: "trois fois {nom}",
+      pareReste: {
+        un: "C’est posé. Un seul bâtiment sera abîmé.",
+        plusieurs: "C’est posé. {n} bâtiments seront abîmés."
+      },
       pose: "{nom}, c’est posé.",
       reprendre: "Reprendre : {nom}",
       rendu: "Tes pièces sont rendues.",
@@ -292,6 +319,18 @@
         un: "Les monstres ont fui dans la forêt. {n} chose est à réparer.",
         plusieurs: "Les monstres ont fui dans la forêt. {n} choses sont à réparer."
       }
+    },
+    nombre: {
+      "2": "deux",
+      "3": "trois",
+      "4": "quatre",
+      "5": "cinq",
+      "6": "six",
+      "7": "sept",
+      "8": "huit",
+      "9": "neuf",
+      "10": "dix",
+      "11": "onze"
     },
     piege: {
       lanternes: "Des lanternes",

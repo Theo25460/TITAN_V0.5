@@ -11,7 +11,8 @@ const croise = (p, o, cap) => { if (!o.e?.aller || Math.cos(o.cap - cap) < -0.75
 // deux personnes l'une au-dessus de l'autre, sur un balcon et dessous, ne se gênent pas
 const ailleurs = (p, o) => o.absent || Math.abs(o.y - p.y) > 1.2;
 // la largeur d'une personne : deux habitants qui marchent ne s'approchent pas davantage
-const CORPS = 0.46, SERRE = 0.37;
+// LEVER : on attend la place de quelqu’un d’assis un peu plus loin, il se lève par devant
+const CORPS = 0.46, SERRE = 0.37, LEVER = 0.95;
 export class Vie {
   constructor(h, ch, metiers) {
     this.h = h; this.ch = ch; this.metiers = metiers; const g = (this.g = hasard(23)); this.entre = ([a, b]) => a + (b - a) * g(); this.prises = {}; metiers.pris = this.prises; this.rencontre = null; this.attente = 9; this.appels = new Set(); this.hote = null;
@@ -102,18 +103,20 @@ export class Vie {
   glisser(p, x, z, a, but, dt) {
     let gene = false; const pres = p.serre > 0 ? SERRE : CORPS;                    // quand on a choisi de se serrer, on passe vraiment plus près : sinon deux personnes piétinent face à face sans fin
     for (const o of this.h.tous) {
-      if (o === p || ailleurs(p, o)) continue; const d = Math.hypot(x - o.x, z - o.z), avant = Math.hypot(p.x - o.x, p.z - o.z), R = o.e?.aller ? pres : Math.min(pres, Math.hypot(but[0] - o.x, but[1] - o.z) - 0.02); if (d >= Math.max(R, 0) || d >= avant) { if (!(d < CORPS && d < avant && R < 0.38 && !o.e?.aller && (p.occupe || 0) < 4)) continue; p.occupe = (p.occupe || 0) + dt; p.fige = 0; return; } gene = true;
+      if (o === p || ailleurs(p, o)) continue; const d = Math.hypot(x - o.x, z - o.z), avant = Math.hypot(p.x - o.x, p.z - o.z), R = o.e?.aller ? pres : Math.min(pres, Math.hypot(but[0] - o.x, but[1] - o.z) - 0.02); if (d >= Math.max(R, 0) || d >= avant) { if (!(d < (o.assis || o.e?.leve ? LEVER : CORPS) && d < avant && R < 0.38 && !o.e?.aller && (p.occupe || 0) < 4)) continue; p.occupe = (p.occupe || 0) + dt; p.fige = 0; return; } gene = true;
       const r = Math.max(Math.min(R, avant), 0.05), ux = (p.x - o.x) / (avant || 1), uz = (p.z - o.z) / (avant || 1), cote = ux * (z - p.z) - uz * (x - p.x) >= 0 ? 1 : -1; let bon = null;
       for (const s of [cote, -cote]) { const k = (s * Math.max(a, 0.35 * dt)) / r, c = Math.cos(k), q = Math.sin(k), X = o.x + (ux * c - uz * q) * r, Z = o.z + (ux * q + uz * c) * r; if (!this.ch.ferme(X, Z) && !this.h.tous.some((w) => w !== p && w !== o && !ailleurs(p, w) && Math.hypot(w.x - X, w.z - Z) < Math.min(Math.min(pres, CORPS - 0.06), Math.hypot(w.x - p.x, w.z - p.z)))) { if (s !== cote && p.bute !== o.nom) continue; bon = [X, Z]; break; } }
-      if (bon) { [x, z] = bon; p.patience = 0; } else { p.bute = o.nom; p.patience = (p.patience || 0) + dt; if (p.patience > 0.9 && !p.devie) { p.devie = true; if (this.contourner(p, o)) return; } if (p.patience < 2.5 && !(p.serre > 0)) return; for (const s of [cote, -cote]) { const k = (s * Math.max(a, 0.35 * dt)) / SERRE, c = Math.cos(k), q = Math.sin(k), X = o.x + (ux * c - uz * q) * SERRE, Z = o.z + (ux * q + uz * c) * SERRE; if (!this.ch.ferme(X, Z)) { x = X; z = Z; break; } } }
+      if (bon) { [x, z] = bon; p.patience = 0; } else { p.bute = o.nom; p.patience = (p.patience || 0) + dt; if (p.patience > 0.9 && !p.devie) { p.devie = true; if (this.contourner(p, o)) return; } if (p.patience < 2.5 && !(p.serre > 0)) return; let place = p.patience > 6; for (const s of [cote, -cote]) { const k = (s * Math.max(a, 0.35 * dt)) / SERRE, c = Math.cos(k), q = Math.sin(k), X = o.x + (ux * c - uz * q) * SERRE, Z = o.z + (ux * q + uz * c) * SERRE; if (!this.ch.ferme(X, Z) && !this.h.tous.some((w) => w !== p && w !== o && !ailleurs(p, w) && Math.hypot(w.x - X, w.z - Z) < Math.min(SERRE - 0.01, Math.hypot(w.x - p.x, w.z - p.z)))) { x = X; z = Z; place = true; break; } } if (!place) return; }
     }
     if (!gene) { p.patience = 0; p.devie = false; p.occupe = Math.max(0, (p.occupe || 0) - dt * 0.2); } p.x = x; p.z = z;
   }
+  // où il en est de son pas ou de son saut : il part doucement et finit doucement. barre regarde au même endroit que là où il ira
+  elan(p, e) { const k = Math.min(1, p.t / (e.assis ? 0.6 : e.d)); return e.lie ? k : k * k * (3 - 2 * k); }
   // un petit pas vers son ouvrage alors que quelqu'un passe juste là : on le laisse passer
-  barre(p, e, dt) { if (e.assis || e.leve || (e.tient || 0) > 1.6) return false; const k = Math.min(1, p.t / e.d), x = p.de[0] + (e.vers[0] - p.de[0]) * k, z = p.de[1] + (e.vers[1] - p.de[1]) * k; if (!this.h.tous.some((o) => { if (o === p || ailleurs(p, o)) return false; const d = Math.hypot(o.x - x, o.z - z); return d < 0.44 && d < Math.hypot(o.x - p.x, o.z - p.z) - 1e-3; })) return false; e.tient = (e.tient || 0) + dt; p.t -= dt; return true; }
-  // à trois, il arrive que chacun attende les deux autres : après une seconde et demie sans avancer, on refait son chemin autour de tous ceux qui sont là ; si c'est bouché, on se serre pour passer
+  barre(p, e, dt) { if (e.assis || e.leve || (e.tient || 0) > 1.6) return false; const q = this.elan(p, e), x = p.de[0] + (e.vers[0] - p.de[0]) * q, z = p.de[1] + (e.vers[1] - p.de[1]) * q; if (!this.h.tous.some((o) => { if (o === p || ailleurs(p, o)) return false; const d = Math.hypot(o.x - x, o.z - z); return d < 0.44 && d < Math.hypot(o.x - p.x, o.z - p.z) - 1e-3; })) return false; e.tient = (e.tient || 0) + dt; p.t -= dt; return true; }
+  // à trois, il arrive que chacun attende les deux autres : après une seconde et demie sans avancer, on refait son chemin autour de tous ceux qui sont là ; si c'est bouché, on se serre pour passer. Pour une fête, si l'on n'y arrive toujours pas, on reste où l'on est : c'est assez près (rend vrai)
   demeler(p, dt) {
-    const i = p.ici; p.serre = Math.max(0, (p.serre || 0) - dt); if (!i || i[2] !== p.e || Math.hypot(p.x - i[0], p.z - i[1]) > 0.3) { p.ici = [p.x, p.z, p.e]; p.fige = 0; return; } if ((p.fige += dt) < 1.5) return; p.fige = 0; if (!this.contourner(p, ...this.h.tous.filter((o) => o !== p && !ailleurs(p, o) && Math.hypot(o.x - p.x, o.z - p.z) < 1.6))) p.serre = 1.5;
+    const i = p.ici; p.serre = Math.max(0, (p.serre || 0) - dt); if (!i || i[2] !== p.e || Math.hypot(p.x - i[0], p.z - i[1]) > 0.3) { p.ici = [p.x, p.z, p.e]; p.fige = p.bloque = 0; return false; } if ((p.fige += dt) < 1.5) return false; p.fige = 0; if (p.e.aPeuPres && (p.bloque = (p.bloque || 0) + 1) > 1) { p.route = []; p.e = null; return true; } if (!this.contourner(p, ...this.h.tous.filter((o) => o !== p && !ailleurs(p, o) && Math.hypot(o.x - p.x, o.z - p.z) < 1.6))) p.serre = 1.5; return false;
   }
   // face à face dans un passage étroit : on refait son chemin comme si l'autre était un mur
   contourner(p, ...L) {
@@ -123,11 +126,11 @@ export class Vie {
   finirRencontre() { const r = this.rencontre; if (r) r.fin = true; this.rencontre = null; this.hote = null; }
   avance(dt) {
     this.attente -= dt;
-    for (const p of this.h.tous) { if (p.fixe || (p.gel && this.geler(p, dt))) continue; if (!p.e) { if (p.file.length) this.debuter(p); else if (this.appels.has(p.nom)) continue; else this.suite(p); } const e = p.e; if (!e) continue; p.t += dt; if (e.pendant && !(e.aller && !p.route.length)) e.pendant(p, dt); if (e.aller) this.marcher(p, dt); else { if (e.vers && !this.barre(p, e, dt)) { const k = Math.min(1, p.t / (e.assis ? 0.6 : e.d)), q = e.lie ? k : k * k * (3 - 2 * k); p.x = p.de[0] + (e.vers[0] - p.de[0]) * q; p.z = p.de[1] + (e.vers[1] - p.de[1]) * q; if (e.y !== undefined) p.y = p.de[2] + (e.y - p.de[2]) * q; else if (!p.etage) p.y += (this.ch.sol(p.x, p.z) - p.y) * Math.min(1, dt * 12); } if (e.cap !== undefined) this.tourner(p, typeof e.cap === "function" ? e.cap() : e.cap, dt, 4.5); if (e.tours ? p.tg >= e.tours : e.attend ? e.attend(p) : p.t >= e.d) { p.e = null; if (e.fin) e.fin(p); } } }
+    for (const p of this.h.tous) { if (p.fixe || (p.gel && this.geler(p, dt))) continue; if (!p.e) { if (p.file.length) this.debuter(p); else if (this.appels.has(p.nom)) continue; else this.suite(p); } const e = p.e; if (!e) continue; p.t += dt; if (e.pendant && !(e.aller && !p.route.length)) e.pendant(p, dt); if (e.aller) this.marcher(p, dt); else { if (e.vers && !this.barre(p, e, dt)) { const q = this.elan(p, e); p.x = p.de[0] + (e.vers[0] - p.de[0]) * q; p.z = p.de[1] + (e.vers[1] - p.de[1]) * q; if (e.y !== undefined) p.y = p.de[2] + (e.y - p.de[2]) * q; else if (!p.etage) p.y += (this.ch.sol(p.x, p.z) - p.y) * Math.min(1, dt * 12); } if (e.cap !== undefined) this.tourner(p, typeof e.cap === "function" ? e.cap() : e.cap, dt, 4.5); if (e.tours ? p.tg >= e.tours : e.attend ? e.attend(p) : p.t >= e.d) { p.e = null; if (e.fin) e.fin(p); } } }
   }
   tourner(p, cap, dt, v) { const d = borne(cap - p.cap); p.cap += Math.sign(d) * Math.min(Math.abs(d), v * dt * Math.min(1, 0.25 + Math.abs(d))); return Math.abs(d); }
   marcher(p, dt) {
-    this.demeler(p, dt);
+    if (this.demeler(p, dt)) return;
     // arrivé : si l'outil a été rangé pendant qu'on marchait vers lui, on va le chercher là où il est
     const q = p.route[0]; if (!q) { p.cote = 0; const e = p.e, a = (e.refait || 0) < 2 && this.place(p, p.file[0], e.aller); if (a && Math.hypot(a[0] - p.but[0], a[1] - p.but[1]) > 0.12) { e.refait = (e.refait || 0) + 1; p.but = a; p.route = this.ch.aller(p.x, p.z, ...a); return; } p.e = null; if (e.fin) e.fin(p); return; } const dx = q[0] - p.x, dz = q[1] - p.z, r = Math.hypot(dx, dz), dernier = p.route.length === 1; if (r < 0.03 || (!dernier && r < 0.35 && (r < 0.08 || this.ch.vue([p.x, p.z], p.route[1])))) { p.route.shift(); return; }
     const cap = Math.atan2(dx, dz), ecart = r < 0.12 ? 0 : this.tourner(p, cap, dt, 5.5); p.lent = Math.min(1, p.lent + dt * 1.8); let v = p.pas * p.lent * (ecart > 1.2 ? 0.15 : ecart > 0.5 ? 0.6 : 1), sx = 0, sz = 0;

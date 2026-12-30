@@ -1775,21 +1775,6 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
 - en : Your defences will stop eight. Three buildings will be damaged.
   - de : Deine Abwehr hält acht davon auf. Drei Gebäude werden beschädigt.
 
-- en : Little bells
-  - de : Glöckchen
-
-- en : Lanterns
-  - de : Laternen
-
-- en : Embers
-  - de : Glut
-
-- en : Stops 3 monsters
-  - de : Hält 3 Monster auf
-
-- en : Chosen
-  - de : Ausgewählt
-
 - en : Defend the village
   - de : Das Dorf verteidigen
 
@@ -1798,6 +1783,21 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
 
 - en : 14 left
   - de : Noch 14
+
+- en : The giant won’t fall!
+  - de : Der Riese hält stand!
+
+- en : The tower is recharging, they get through!
+  - de : Der Turm lädt nach, sie kommen durch!
+
+- en : The rampart is recharging, they get through!
+  - de : Der Wall lädt nach, sie kommen durch!
+
+- en : The fire isn’t enough, they get through!
+  - de : Das Feuer reicht nicht, sie kommen durch!
+
+- en : The forge is hit
+  - de : Die Schmiede ist getroffen
 
 - en : The village held. You earn 60 coins.
   - de : Das Dorf hat standgehalten. Du bekommst 60 Taler.
@@ -1816,6 +1816,69 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
 
 - en : Repair two buildings
   - de : Zwei Gebäude reparieren
+
+- en : Lanterns
+  - de : Laternen
+
+- en : Little bells
+  - de : Glöckchen
+
+- en : Embers
+  - de : Glut
+
+- en : Light effect
+  - de : Leichte Wirkung
+
+- en : Medium effect
+  - de : Mittlere Wirkung
+
+- en : Strong effect
+  - de : Starke Wirkung
+
+- en : With one lantern trap and two bell traps, only two buildings will be damaged: 220 coins.
+  - de : Kaufst du eine Laternenfalle und zwei Glöckchenfallen, werden nur zwei Gebäude beschädigt: 220 Taler.
+
+- en : You need 35 more coins: two sessions.
+  - de : Dir fehlen 35 Taler: zwei Einheiten.
+
+- en : Buy the two traps
+  - de : Die zwei Fallen kaufen
+
+- en : Ready: one ember trap.
+  - de : Bereit: eine Glutfalle.
+
+- en : Choose at Thaïs’s
+  - de : Bei Thaïs aussuchen
+
+- en : Thaïs’s traps
+  - de : Die Fallen von Thaïs
+
+- en : See Thaïs’s traps
+  - de : Die Fallen von Thaïs ansehen
+
+- en : They are sold when an attack is announced. Each one works once.
+  - de : Sie werden verkauft, wenn ein Angriff angekündigt ist. Jede wirkt einmal.
+
+- en : You already have three traps, the most you can set.
+  - de : Du hast schon drei Fallen, mehr passen nicht hin.
+
+- en : Stops 3 monsters
+  - de : Hält 3 Monster auf
+
+- en : 2 ready
+  - de : 2 bereit
+
+- en : Forge, level 2
+  - de : Schmiede, Level 2
+
+- en : Back
+  - de : Zurück
+
+- en : An ember trap
+  - de : Eine Glutfalle
+
+- en : Rebuild her forge: you can then buy traps there against the monsters.
+  - de : Bau ihre Schmiede wieder auf: Dort kannst du dann Fallen gegen die Monster kaufen.
 
 - en : The well is damaged
   - de : Der Brunnen ist beschädigt

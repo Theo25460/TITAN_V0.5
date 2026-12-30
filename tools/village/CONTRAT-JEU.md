@@ -28,10 +28,13 @@ c'est lui qui change quand le jeu change de forme. Les messages, eux, sont ceux 
   chaque piège change ; `sauve` : les réparations de moins ; `effet` : ce que l'écran en dit. « avec » : utile seulement avec un autre ; « plusieurs » : seulement avec le même, ou à trois (« Un seul ne suffit pas ») ; « peu » : il ne change rien, et ne s'achète pas) ;
 - `courrier` : combien de courriers à lire. Au-dessus de zéro, le drapeau de la boîte se lève. `ecran.moment.qui` : l'habitant qui fait signe ;
 - `ecran.attaque` (null : rien ne vient, ou le village se repose) : `arrive`, `la` (les monstres sont là), `grande`, `ombres`, `force`, `arretees` et `passent`
-  (en force : leur somme fait `force`), `choses` (ce qui sera abîmé), `cout`, `pieges` (posés), `offres[{ id, prix, manque, plus, non }]`, `conseil`.
+  (en force : leur somme fait `force`), `choses` (ce qui sera abîmé), `cout`, `pieges` (posés), `offres[{ id, prix, manque, plus, effet, non }]`.
   `vente` : faux avant la forge ; `offres` est alors vide et `textes.thais` dit pourquoi. Un piège qui demande un niveau de plus : `non: "FORGE"`, `effet: { cle: "forge", n: niveau }`.
-  `parade` `{ pieges, prix, manque }` ou null : le moins cher pour que rien ne passe. Un seul bouton, `{ v: "parer", pieges: ecran.attaque.parade.pieges }`, sans rien y changer : tout est posé, ou rien.
-  `textes.parade` `{ dit, bouton }` : la phrase avec son prix, et le mot du bouton. Quand `manque` dépasse zéro, la phrase se montre, pas le bouton. L'événement rendu : `{ type: "parer", pieges, prix }` ;
+  `parade` `{ pieges, prix, manque, casses }` ou null : ce qu'il faut acheter. `casses` à 0 : le moins cher pour que rien ne passe. Sinon rien n'y suffit, et c'est ce qui sauve le plus
+  de bâtiments, au plus bas prix ; `casses` dit combien seront abîmés quand même. Un seul calcul, dans les règles (`progression/vagues.mjs`, `secours`) : le serveur le refait et refuse
+  toute autre liste. Un seul bouton, `{ v: "parer", pieges: ecran.attaque.parade.pieges }`, sans rien y changer : tout est posé, ou rien. L'événement rendu : `{ type: "parer", pieges, prix, casses }`.
+  `textes.parade` `{ dit, bouton, manque }` : la phrase avec son prix, le mot du bouton, et ce qui manque. Quand `manque` n'est pas vide, la phrase se montre, pas le bouton. Le jeu et les deux listes montrent ces mots-là.
+  Chez Thaïs, un piège à la fois : `{ v: "poser", piege }`. `pieges` garde l'ordre d'achat, et le même piège peut y être deux ou trois fois : le jeu les pose tous sur le chemin ;
   Rien n'est tiré au sort : ce qui est annoncé est ce qui se passe ;
 - `evenements[]` : ce que le dernier geste a fait (`{ type: "batir", id, etape, sur, niveau, fini }`…), dit une seule fois : un état envoyé pour une autre raison n'en a pas ;
 - `vie` : ce que le village a de nouveau à montrer aujourd'hui ;

@@ -372,8 +372,7 @@ describe("the list", () => {
     await ouvrir(partieVillage({ il_y_a: 60, actifs: [0, 2, 4, 58], fin: (e) => { const v = VAGUE(e, 2); return { ...e, ...v, graine: 4, pieces: 140, batiments: { tour: 3, remparts: 3, ecurie: 3, infirmerie: 3, renard: 3, marche: 2, forge: 2 }, attaque: { ...(v.attaque as object), faites: 7 }, progres: { ...v.progres!, abime: true } } as VillageEtatJeu; } }), { liste: true });
     await liste();
     await touch("village-rang-vague");
-    expect(screen.getByTestId("village-parade")).toHaveTextContent("Pour que rien ne passe : des lanternes, des clochettes, pour 135 pièces.");
-    expect(screen.queryByText(/Le moins cher/)).toBeNull();
+    expect(screen.getByTestId("village-parade")).toHaveTextContent("Pour que rien ne passe : un piège à lanternes et un piège à clochettes, 135 pièces.");
     await touch("village-parer");
     expect(screen.getByTestId("village-pieces")).toHaveTextContent("5 pièces");
     expect(screen.getByText("C’est posé. Rien ne passera.")).toBeTruthy();

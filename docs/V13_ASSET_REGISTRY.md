@@ -9,7 +9,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | Famille | Fichiers | Octets dépôt | Octets candidats à la distribution |
 |---|---:|---:|---:|
 | avatars | 38 | 44963566 | 1771536 |
-| brand | 1979 | 54086077 | 54086077 |
+| brand | 1979 | 54451800 | 54451800 |
 | guardians | 12 | 574642 | 574642 |
 | insignes | 275 | 5769679 | 5769679 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
@@ -2549,9 +2549,9 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `mobile/assets/rpg/scout-s.webp` | avatars | 10936 | 192×192 | retain |
 | `mobile/assets/rpg/sentinel-s.webp` | avatars | 8926 | 192×192 | retain |
 | `mobile/assets/rpg/valley-small.webp` | worlds | 83722 | 800×450 | fix |
-| `mobile/assets/village/donnees.bin` | brand | 16537365 | sans dimension raster | retain |
-| `mobile/assets/village/jeu.html` | brand | 2172784 | sans dimension raster | retain |
-| `mobile/assets/village/lots.json` | brand | 2708 | sans dimension raster | retain |
+| `mobile/assets/village/donnees.bin` | brand | 16903203 | sans dimension raster | retain |
+| `mobile/assets/village/jeu.html` | brand | 2172631 | sans dimension raster | retain |
+| `mobile/assets/village/lots.json` | brand | 2746 | sans dimension raster | retain |
 | `mobile/docs/play-store/README.md` | store-listing | 1588 | sans dimension raster | fix |
 | `mobile/docs/play-store/phone-01-accueil.png` | store-listing | 143936 | 1080×2160 | fix |
 | `mobile/docs/play-store/phone-02-seance.png` | store-listing | 82530 | 1080×2160 | fix |

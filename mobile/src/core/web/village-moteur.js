@@ -765,16 +765,25 @@ function prevision(s, pieges = poses(s)) {
   const tarif = premiere || s.degats?.sansSuite ? REPARER.map((x) => Math.min(x, PREMIERE)) : REPARER;
   return { ...v, arret: a, passent, entrent, coups, fuient, choses, premiere: premiere && choses.length > 0, cout: choses.reduce((t, id) => t + prixReparation(id, s.batiments, tarif), 0) };
 }
-/** Tout ce que l'on peut encore poser : { pieges, prix, passent, reste }. reste : les réparations qui resteraient. */
+/** Combien de bâtiments seront abîmés. La clôture n'en est pas un. */
+const batimentsAbimes = (v) => v.choses.filter((id) => id !== CLOTURE).length;
+/** Tout ce que l'on peut encore poser : { pieges, prix, passent, reste, casses }. reste : les réparations qui resteraient ; casses : les bâtiments abîmés. */
 function essais(s) {
   const la = poses(s), noms = vendus(s), essais = [[]];
   for (let i = 0; i < essais.length; i++) if (essais[i].length + la.length < PIEGES_MAX) for (const p of noms.slice(noms.indexOf(essais[i].at(-1) || noms[0]))) essais.push([...essais[i], p]);
-  return essais.map((pieges) => { const v = prevision(s, [...la, ...pieges]); return { pieges, prix: pieges.reduce((t, p) => t + PIEGES[p].prix, 0), passent: v.passent, reste: v.cout }; });
+  return essais.map((pieges) => { const v = prevision(s, [...la, ...pieges]); return { pieges, prix: pieges.reduce((t, p) => t + PIEGES[p].prix, 0), passent: v.passent, reste: v.cout, casses: batimentsAbimes(v) }; });
 }
 /** Ce qui coûte le moins en tout, pièges et réparations ensemble, en plus de ce qui est posé. pieges vide : autant laisser venir. */
 const conseil = (s) => essais(s).sort((a, b) => a.prix + a.reste - b.prix - b.reste || a.pieges.length - b.pieges.length)[0];
 /** Les pièges les moins chers pour que rien ne passe, en plus de ce qui est posé. null : aucun ne suffirait. */
 const parade = (s) => essais(s).filter((x) => !x.passent).sort((a, b) => a.prix - b.prix || a.pieges.length - b.pieges.length)[0] || null;
+/** Ce que l'écran propose d'acheter d'un seul appui, et que le serveur recalcule avant d'accepter : le moins cher pour que rien ne passe ; quand rien n'y suffit, ce qui sauve le plus de
+    bâtiments, au plus bas prix. Le moins cher n'a jamais un piège de trop. casses : combien de bâtiments seront abîmés quand même. null : rien à craindre, rien en vente, ou rien qui sauve un bâtiment. */
+function secours(s) {
+  const v = prevision(s), sans = batimentsAbimes(v);
+  if (!v.passent) return null;
+  return essais(s).filter((x) => x.pieges.length && (!x.passent || x.casses < sans)).sort((a, b) => Number(a.passent > 0) - Number(b.passent > 0) || a.casses - b.casses || a.prix - b.prix || a.pieges.length - b.pieges.length)[0] || null;
+}
 /** Ce que ce piège de plus change encore : « seul », « avec » (avec un autre, d'une sorte pas encore posée), « plusieurs » (le même deux fois, ou trois à la fois), ou null. On ne compte que les combinaisons encore
     possibles : avec ceux qui sont posés, dans la limite des places et des pièces. Changer quelque chose : moins de monstres aux maisons, ou moins de choses abîmées. */
 function utile(s, piege, la = poses(s), pieces = s.pieces) {
@@ -796,7 +805,7 @@ const debord = (s, id = null) => {
   return Math.max(0, Math.round(taille(b)) - arret({ ...s, batiments: b }));
 };
 const jours = (a, b) => nombre(b) - nombre(a);
-return { taille, vague, arret, vendus, poses, cibles, assaut, groupes, prevision, conseil, parade, utile, debord, jours };
+return { taille, vague, arret, vendus, poses, cibles, assaut, groupes, prevision, conseil, parade, secours, utile, debord, jours };
   })();
   M["progression/partie.mjs"] = (() => {
 /* LE GRAND JEU, la progression : une partie. Les deux mêmes fonctions pures que ../economie/partie.mjs, avec les règles de regles.mjs.
@@ -1270,7 +1279,7 @@ return { HABITANTS, MOMENTS, momentPret, vivre };
    Source de js/core/village-moteur.js (node tools/build-village.mjs). Le serveur en est le jumeau : supabase/migrations/20270105370100_village.sql. */
 const { PERMIS, sansPieces, nouvelle: neuve, avancer: relire, agir: faire } = M["progression/partie.mjs"];
 const { ARRIVEES, BATIMENTS, PIEGES, PIEGES_MAX, PREAVIS } = M["progression/regles.mjs"];
-const { poses, prevision, vendus } = M["progression/vagues.mjs"];
+const { poses, prevision, secours, vendus } = M["progression/vagues.mjs"];
 const { MOMENTS, momentPret, vivre } = M["progression/habitants.mjs"];
 const { ATELIER, Atlas, CLOTURE, JOURS_MAX, STYLES, lundi, piecesDe, plus } = M["economie/regles.mjs"];
 
@@ -1349,21 +1358,22 @@ function forme(action) {
   return action;
 }
 
-/** « Pour que rien ne passe » : plusieurs pièges d'un seul appui, tous ou aucun. La liste est celle que la personne a vue : si le village a changé depuis, on refuse au lieu de payer autre chose.
-    Avec eux, rien ne passe ; sans l'un d'eux, quelque chose passerait : jamais une pièce pour rien. */
+/** « Pour que rien ne passe », ou ce qui sauve le plus : plusieurs pièges d'un seul appui, tous ou aucun. La liste est celle que la personne a vue ; on la recalcule ici (secours), et
+    l'on refuse tout autre liste : si le village a changé depuis, rien n'est payé. casses : les bâtiments qui seront abîmés quand même. */
 function parer(etat, pieges, jour) {
-  const s = copie(etat), la = poses(s), passent = (l) => prevision(s, l).passent > 0, prix = pieges.reduce((t, p) => t + PIEGES[p].prix, 0);
+  const s = copie(etat), la = poses(s), prix = pieges.reduce((t, p) => t + PIEGES[p].prix, 0);
   if (s.pause) throw refus("PAUSE");
   if (!s.attaque.arrive || s.attaque.arrive > plus(jour, PREAVIS)) throw refus("PAS_ENCORE");
   if (pieges.some((p) => !vendus(s).includes(p))) throw refus("FORGE");
-  if (!passent(la)) throw refus("INUTILE");
+  if (!prevision(s).passent) throw refus("INUTILE");
   if (la.length + pieges.length > PIEGES_MAX) throw refus("COMPLET");
   if (s.pieces < prix) throw refus("PIECES");
-  if (passent([...la, ...pieges]) || pieges.some((_, i) => !passent([...la, ...pieges.filter((_p, j) => j !== i)]))) throw refus("INUTILE");
-  s.progres.pieges.push(...pieges);
-  s.pieces -= prix;
+  const x = secours(s);
+  if (!x || [...x.pieges].sort().join() !== [...pieges].sort().join()) throw refus("INUTILE");
+  s.progres.pieges.push(...x.pieges);
+  s.pieces -= x.prix;
   s.dernier = null;
-  return { etat: s, evenements: [{ type: "parer", pieges: [...pieges], prix }] };
+  return { etat: s, evenements: [{ type: "parer", pieges: x.pieges, prix: x.prix, casses: x.casses }] };
 }
 
 /** Un geste, le jour du dernier passage. À appeler après avancer(). */

@@ -35,8 +35,8 @@ function geste(s, de, p) {
   if (s.pause) return de() < p.repos ? { v: "reprendre" } : de() < 0.2 ? { v: "batir", id: pris(Object.keys(V.BATIMENTS)) } : de() < 0.1 ? { v: "reparer" } : null;
   // Un piège se pose dès l'annonce, jusqu'à ce que la vague soit jouée.
   const utile = s.attaque.arrive && V.prevision(s).passent && s.progres.pieges.length < 3;
-  // Le plus souvent, les pièges que la liste propose pour que rien ne passe ; parfois sans avoir de quoi, ou un de trop.
-  if (utile && de() < 0.3) { const x = V.parade(s); if (x?.pieges.length) return { v: "parer", pieges: de() < 0.12 && x.pieges.length < 3 ? [...x.pieges, pris(PIEGES)] : x.pieges }; }
+  // Le plus souvent, les pièges que la liste propose, pour que rien ne passe ou pour sauver le plus ; parfois sans avoir de quoi, ou un de trop.
+  if (utile && de() < 0.3) { const x = V.secours(s); if (x) return { v: "parer", pieges: de() < 0.12 && x.pieges.length < 3 ? [...x.pieges, pris(PIEGES)] : x.pieges }; }
   if (utile && de() < (s.attaque.arrive <= jour ? p.defend : p.defend / 2)) return { v: "poser", piege: pris(PIEGES) };
   if (s.progres.pieges.length === V.PIEGES_MAX && V.prevision(s).passent && de() < 0.3) return { v: "poser", piege: pris(PIEGES) };
   if (s.progres.pieges.length && de() < 0.1) return { v: "retirer", piege: pris(s.progres.pieges) };

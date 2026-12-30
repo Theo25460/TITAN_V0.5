@@ -36,10 +36,18 @@ export const apresVague = (e: VillageEvent, s: VillageEtatJeu) => { const p = Vi
 export const presage = (a: VillageVague) => { const p = VillageListe.presage(a); return calcule(`village.${p.cle}`, p.n ? { count: p.n } : undefined); };
 export const retour = (e: VillageEvent, jour: string) => VillageListe.retour(e, jour).map((p) => calcule(`village.${p.cle}`, p.jour ? { jour: p.cle === "repos.pieces" ? leJour(p.jour) : jourProche(p.jour, jour) } : undefined)).join(" ");
 /** Inside a sentence, French and English write a name without its capital; German nouns keep theirs. */
-const dedans = (nom: string) => (getLocale() === "de" ? nom : nom.toLocaleLowerCase(getLocale()));
+export const dedans = (nom: string) => (getLocale() === "de" ? nom : nom.toLocaleLowerCase(getLocale()));
 export const liste = (ids: string[]) => ids.map((id) => dedans(nomDe(id))).join(", ");
 /** « deux fois des clochettes, des braises ». */
-export const pieges = (ids: string[]) => [...new Set(ids)].map((id) => { const n = ids.filter((x) => x === id).length, nom = dedans(piege(id)); return n > 1 ? calcule(`village.vague.fois${n}`, { nom }) : nom; }).join(", ");
+const enLettres = (n: number) => (n > 1 ? calcule(`village.nombre.${n}`) : "");
+/** Un piège à clochettes et deux pièges à braises. */
+const pieges = (ids: string[]) => { const mots = [...new Set(ids)].map((id) => { const n = ids.filter((x) => x === id).length; return calcule(`village.vague.${id}`, { count: n, nb: enLettres(n) }); }), fin = mots.pop()!; return mots.length ? t("village.vague.et", { debut: mots.join(", "), fin }) : fin; };
+/** What to buy, its price, and what will still be damaged: the same sentence and the same button in the game, here and on the site. */
+export function parade({ parade: x, pieges: la }: VillageVague) {
+  if (!x) return null;
+  const mots = { pieges: pieges(x.pieges), count: x.prix, reste: x.casses ? t("village.vague.reste", { count: x.casses, nb: enLettres(x.casses) }) : "" };
+  return { dit: calcule(`village.vague.${x.casses ? "sauver" : "parer"}${la.length ? "Encore" : ""}`, mots), bouton: t("village.vague.acheter", { count: x.pieges.length, nb: enLettres(x.pieges.length) }), manque: x.manque ? t("village.bati.manque", { count: x.manque }) : "" };
+}
 /** « 14 mars », « 14 mars 2027 » when it is another year. */
 export const dateDe = (j: string, depuis: string) => jourMois(j) + (j.slice(0, 4) === depuis.slice(0, 4) ? "" : `${getLocale() === "en" ? ", " : " "}${j.slice(0, 4)}`);
 /** « Une lettre de Marthe »: who writes, never what about. An announcement has its own title. */
@@ -76,8 +84,7 @@ export function motsDuJeu(x: VillageEcran, nouvelles: string[], soin: boolean, t
   const g = geste(x, soin), { titre, bouton } = g, phrase = soin && x.geste.genre === "reprendre" ? titre : g.phrase,
     // The game shows the sentence alone.
     par = <T>(f: (b: VillageBatiment) => T) => Object.fromEntries(x.batiments.map((b) => [b.id, f(b)]));
-  const p = x.attaque?.parade, parade = p ? { dit: t("village.vague.parer", { pieges: pieges(p.pieges), count: p.prix }), bouton: t("village.vague.toutPoser", { count: p.prix }) } : null;
-  return { titre, phrase, bouton, nouvelles, parade, thais: t("village.vague.thais"), noms: par((b) => nomDe(b.id)), fiches: par((b) => ficheDe(b, temps)), faits: par((b) => t("village.bati.leve", { nom: nomDe(b.id), n: Math.max(1, b.niveau) })) };
+  return { titre, phrase, bouton, nouvelles, parade: x.attaque ? parade(x.attaque) : null, thais: t("village.vague.thais"), noms: par((b) => nomDe(b.id)), fiches: par((b) => ficheDe(b, temps)), faits: par((b) => t("village.bati.leve", { nom: nomDe(b.id), n: Math.max(1, b.niveau) })) };
 }
 export const leur = (id: string) => t("village.bati.leur", { le: calcule(`village.le.${id}`) });
 

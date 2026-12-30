@@ -56,16 +56,25 @@ export function prevision(s, pieges = poses(s)) {
   const tarif = premiere || s.degats?.sansSuite ? REPARER.map((x) => Math.min(x, PREMIERE)) : REPARER;
   return { ...v, arret: a, passent, entrent, coups, fuient, choses, premiere: premiere && choses.length > 0, cout: choses.reduce((t, id) => t + prixReparation(id, s.batiments, tarif), 0) };
 }
-/** Tout ce que l'on peut encore poser : { pieges, prix, passent, reste }. reste : les réparations qui resteraient. */
+/** Combien de bâtiments seront abîmés. La clôture n'en est pas un. */
+const batimentsAbimes = (v) => v.choses.filter((id) => id !== CLOTURE).length;
+/** Tout ce que l'on peut encore poser : { pieges, prix, passent, reste, casses }. reste : les réparations qui resteraient ; casses : les bâtiments abîmés. */
 function essais(s) {
   const la = poses(s), noms = vendus(s), essais = [[]];
   for (let i = 0; i < essais.length; i++) if (essais[i].length + la.length < PIEGES_MAX) for (const p of noms.slice(noms.indexOf(essais[i].at(-1) || noms[0]))) essais.push([...essais[i], p]);
-  return essais.map((pieges) => { const v = prevision(s, [...la, ...pieges]); return { pieges, prix: pieges.reduce((t, p) => t + PIEGES[p].prix, 0), passent: v.passent, reste: v.cout }; });
+  return essais.map((pieges) => { const v = prevision(s, [...la, ...pieges]); return { pieges, prix: pieges.reduce((t, p) => t + PIEGES[p].prix, 0), passent: v.passent, reste: v.cout, casses: batimentsAbimes(v) }; });
 }
 /** Ce qui coûte le moins en tout, pièges et réparations ensemble, en plus de ce qui est posé. pieges vide : autant laisser venir. */
 export const conseil = (s) => essais(s).sort((a, b) => a.prix + a.reste - b.prix - b.reste || a.pieges.length - b.pieges.length)[0];
 /** Les pièges les moins chers pour que rien ne passe, en plus de ce qui est posé. null : aucun ne suffirait. */
 export const parade = (s) => essais(s).filter((x) => !x.passent).sort((a, b) => a.prix - b.prix || a.pieges.length - b.pieges.length)[0] || null;
+/** Ce que l'écran propose d'acheter d'un seul appui, et que le serveur recalcule avant d'accepter : le moins cher pour que rien ne passe ; quand rien n'y suffit, ce qui sauve le plus de
+    bâtiments, au plus bas prix. Le moins cher n'a jamais un piège de trop. casses : combien de bâtiments seront abîmés quand même. null : rien à craindre, rien en vente, ou rien qui sauve un bâtiment. */
+export function secours(s) {
+  const v = prevision(s), sans = batimentsAbimes(v);
+  if (!v.passent) return null;
+  return essais(s).filter((x) => x.pieges.length && (!x.passent || x.casses < sans)).sort((a, b) => Number(a.passent > 0) - Number(b.passent > 0) || a.casses - b.casses || a.prix - b.prix || a.pieges.length - b.pieges.length)[0] || null;
+}
 /** Ce que ce piège de plus change encore : « seul », « avec » (avec un autre, d'une sorte pas encore posée), « plusieurs » (le même deux fois, ou trois à la fois), ou null. On ne compte que les combinaisons encore
     possibles : avec ceux qui sont posés, dans la limite des places et des pièces. Changer quelque chose : moins de monstres aux maisons, ou moins de choses abîmées. */
 export function utile(s, piege, la = poses(s), pieces = s.pieces) {

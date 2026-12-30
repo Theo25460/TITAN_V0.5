@@ -29,7 +29,7 @@ import { Txt } from "../../ui/Txt";
 import { AdventureSheet } from "../adventure/sheets";
 import { nomDe as nomTrouvaille } from "../trouvailles/dire";
 import { JeuVillage, type Dire, type JeuDit } from "./Jeu";
-import { apresVague, dateDe, detailBatiment, effetPiege, ficheDe, geste, habitant, jourProche, leur, liste, metier, motsDuJeu, nomDe, nouvellesDe, piege, pieges, presage, retour, titreCourrier, type Vers } from "./mots";
+import { apresVague, dateDe, dedans, detailBatiment, effetPiege, ficheDe, geste, habitant, jourProche, leur, liste, metier, motsDuJeu, nomDe, nouvellesDe, parade, piege, presage, retour, titreCourrier, type Vers } from "./mots";
 import { ecranDit, vieDite, voix } from "./langues";
 
 type Nom = "batir" | "vague" | "reparer" | "gens" | "quete" | "autres" | "parler" | "fiche" | "boite" | "courrier" | "page";
@@ -78,7 +78,7 @@ export function VillageAventure({ after }: { after?: ReactNode }) {
       if (e.type === "batir") say({ text: e.fini && !la && dessine.current.includes(e.id!) ? leur(e.id!) : e.fini ? t("village.bati.leve", { nom: nomDe(e.id!), n: e.niveau! }) : t("village.bati.pose", { nom: nomDe(e.id!), n: e.etape!, de: e.sur! }), action: { label: t("village.bati.annuler"), onPress: () => { if (jouer({ v: "annuler" })) say({ text: t("village.bati.annule") }); } } });
       else if (e.type === "regarder") say({ text: apresVague(e, r!.etat) });
       else if (e.type === "poser") say({ text: t("village.vague.pose", { nom: piege(e.piege!) }), action: { label: t("village.bati.annuler"), onPress: () => dire(jouer({ v: "retirer", piege: e.piege! })) } });
-      else if (e.type === "parer") say({ text: t("village.vague.pare") });
+      else if (e.type === "parer") say({ text: e.casses ? t("village.vague.pareReste", { count: e.casses }) : t("village.vague.pare") });
       else if (e.type === "retirer") say({ text: t("village.vague.rendu") });
       else if (e.type === "pause") say({ text: t("village.repos.pose"), action: { label: t("village.bati.annuler"), onPress: () => dire(jouer({ v: "reprendre" })) } });
       else if (e.type === "reprendre") say({ text: retour(e, r!.etat.jour) });
@@ -269,15 +269,15 @@ function Feuilles({ feuille: { nom, id, dit }, village, vue, fermer, faire, parl
   if (nom === "vague") {
     const a = x.attaque;
     if (!a) return cadre(t("village.vague.titre"), <Txt>{t("village.non.autre")}</Txt>);
-    const complet = a.offres.some((o) => o.non === "COMPLET"), offres = complet ? [] : a.offres;
+    const complet = a.offres.some((o) => o.non === "COMPLET"), offres = complet ? [] : a.offres, achat = parade(a);
     return cadre(t("village.vague.titre"), <>
       <View style={{ gap: 8 }}><Txt as="section" testID="village-presage">{presage(a)}</Txt>
-        <Txt as="secondary">{[t("village.vague.nombre", { count: a.ombres }), a.cout ? t("village.vague.cout", { count: a.cout }) : "", complet ? t("village.vague.complet") : a.passent && !a.vente ? t("village.vague.thais") : a.conseil && !(a.conseil.suffit && a.parade) ? t("village.vague.conseil", { pieges: pieges(a.conseil.pieges), count: a.conseil.prix }) : ""].filter(Boolean).join(" ")}</Txt>
-        {a.parade ? <Txt testID="village-parade">{t("village.vague.parer", { pieges: pieges(a.parade.pieges), count: a.parade.prix })}</Txt> : null}
-        {a.parade?.manque ? <Txt as="secondary">{t("village.bati.manque", { count: a.parade.manque })}</Txt> : null}</View>
-      {a.parade && !a.parade.manque ? <Button label={t("village.vague.toutPoser", { count: a.parade.prix })} onPress={() => faire({ v: "parer", pieges: a.parade!.pieges })} testID="village-parer" /> : null}
+        <Txt as="secondary">{[t("village.vague.nombre", { count: a.ombres }), a.cout ? t("village.vague.cout", { count: a.cout }) : "", complet ? t("village.vague.complet") : a.passent && !a.vente ? t("village.vague.thais") : ""].filter(Boolean).join(" ")}</Txt>
+        {achat ? <Txt testID="village-parade">{achat.dit}</Txt> : null}
+        {achat?.manque ? <Txt as="secondary">{achat.manque}</Txt> : null}</View>
+      {achat && !achat.manque ? <Button label={achat.bouton} onPress={() => faire({ v: "parer", pieges: a.parade!.pieges })} testID="village-parer" /> : null}
       {offres.map((o, i) => <ListRow key={o.id} title={piege(o.id)} detail={o.manque && !["peu", "forge"].includes(o.effet.cle) ? t("village.bati.manque", { count: o.manque }) : effetPiege(o)} note={pieces(o.prix)} onPress={o.non ? undefined : () => setPaie({ titre: piege(o.id), prix: o.prix, action: { v: "poser", piege: o.id }, dit: effetPiege(o) })} last={i === offres.length - 1 && !a.pieges.length} testID={`village-piege-${o.id}`} />)}
-      {a.pieges.map((p, i) => <ListRow key={`pose-${i}`} title={t("village.vague.reprendre", { nom: pieges([p]) })} note={pieces(VillageMoteur.PIEGES[p]!.prix)} chevron={false} onPress={() => faire({ v: "retirer", piege: p })} last={i === a.pieges.length - 1} testID={`village-retirer-${p}`} />)}
+      {a.pieges.map((p, i) => <ListRow key={`pose-${i}`} title={t("village.vague.reprendre", { nom: dedans(piege(p)) })} note={pieces(VillageMoteur.PIEGES[p]!.prix)} chevron={false} onPress={() => faire({ v: "retirer", piege: p })} last={i === a.pieges.length - 1} testID={`village-retirer-${p}`} />)}
     </>);
   }
   if (nom === "reparer") {
