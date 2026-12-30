@@ -47,6 +47,7 @@ export const reteindre = (x, i, t) => { const N = x.userData.nuit; if (N) for (l
 export const classe = (m) => { const v = Math.round(m * 255), k = Math.floor((v + 1) / 16); return Math.max(0, v - Math.round((k * 255) / 16)); };
 // La même information en attribut, pour un matériau qui préfère cacher lui-même : une valeur de 0 à 5 par sommet.
 export const classes = (g) => { const a = g.attributes._m, r = new Uint8Array(a.count); for (let i = 0; i < r.length; i++) r[i] = classe(a.getX(i)); return r; };
+// 6 : jamais (degats.mjs : ce qui ne sert pas quand c'est la griffe qui choisit le trou)
 const VU = [[1, 1, 1, 0, 0, 0], [1, 0, 1, 1, 1, 0], [1, 0, 0, 0, 1, 1]];                // par état, les classes 0 à 5 que l'on voit
 export function degats(o, etat, refait = 0) {
   o.traverse((x) => {
@@ -55,7 +56,7 @@ export function degats(o, etat, refait = 0) {
     if (!etat) { if (g.index !== D.sain) g.setIndex(D.sain); return; }
     // refaire : les pièces parties reviennent dans leur ordre de pose, et ce qui traînait s'en va en même temps
     const I = D.sain.array, L = new I.constructor(I.length), V = VU[etat], P = D.c.length; let n = 0, rang = null;
-    if (refait > 0) { rang = [...D.r.keys()].filter((i) => D.c[i]).sort((p, q) => D.r[p] - D.r[q]); const f = new Uint8Array(P); rang.forEach((i, k) => { if (k / rang.length < refait) f[i] = 1; }); rang = f; }
+    if (refait > 0) { rang = [...D.r.keys()].filter((i) => D.c[i] && D.c[i] < 6).sort((p, q) => D.r[p] - D.r[q]); const f = new Uint8Array(P); rang.forEach((i, k) => { if (k / rang.length < refait) f[i] = 1; }); rang = f; }
     for (let i = 0; i < P; i++) { const k = D.c[i], v = rang?.[i] ? VU[0][k] : V[k]; if (v) { L[n++] = I[i * 3]; L[n++] = I[i * 3 + 1]; L[n++] = I[i * 3 + 2]; } }
     const q = D.sain.clone(); q.array = L.slice(0, n); q.count = n; g.setIndex(q);
   });

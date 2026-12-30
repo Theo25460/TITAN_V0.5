@@ -1,0 +1,44 @@
+// Quel morceau d'un bâtiment cède sous la griffe : le plus proche du point frappé, puis celui qu'il porte. Rien que du calcul, sans dessin (essayé par tests/village-choix.test.mjs).
+// Un bâtiment, c'est des pièces détachées (planches, bardeaux, pierres) : on ôte des pièces entières, pas des triangles au hasard. Seules celles qui tombent de toute façon quand il s'effondre (classes 1 et 2, places.mjs) peuvent céder.
+export const HAUT = 2.6, MAX = [450, 250];                                                     // au-dessus de 2,6 m, aucune griffe n'arrive ; combien de triangles au plus pour le morceau frappé, et pour celui qu'il portait
+const loin = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), moins = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], point = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], sur = (a, u, s, v, t) => [a[0] + u[0] * s + v[0] * t, a[1] + u[1] * s + v[1] * t, a[2] + u[2] * s + v[2] * t];
+// le point d'un triangle le plus proche de p
+export function proche(p, a, b, c) {
+  const ab = moins(b, a), ac = moins(c, a), ap = moins(p, a), O = [0, 0, 0], d1 = point(ab, ap), d2 = point(ac, ap); if (d1 <= 0 && d2 <= 0) return a; const bp = moins(p, b), d3 = point(ab, bp), d4 = point(ac, bp); if (d3 >= 0 && d4 <= d3) return b;
+  const vc = d1 * d4 - d3 * d2; if (vc <= 0 && d1 >= 0 && d3 <= 0) return sur(a, ab, d1 / (d1 - d3), O, 0); const cp = moins(p, c), d5 = point(ab, cp), d6 = point(ac, cp); if (d6 >= 0 && d5 <= d6) return c; const vb = d5 * d2 - d1 * d6; if (vb <= 0 && d2 >= 0 && d6 <= 0) return sur(a, ac, d2 / (d2 - d6), O, 0);
+  const va = d3 * d6 - d5 * d4; if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) return sur(b, moins(c, b), (d4 - d3) / (d4 - d3 + (d5 - d6)), O, 0); const n = 1 / (va + vb + vc || 1); return sur(a, ab, vb * n, ac, vc * n);
+}
+// P : les sommets dans le village ; I : les triangles ; c : leur classe. Rend ce qui peut céder : { t, m : milieu, s : surface, p : sa pièce }
+export function decouper(P, I, c) {
+  const U = Int32Array.from(P, (_, i) => i), chef = (i) => { while (U[i] !== i) i = U[i] = U[U[i]]; return i; }, K = new Map(); P.forEach((p, i) => { const k = p.map((x) => Math.round(x * 200)).join(); K.has(k) ? (U[chef(i)] = chef(K.get(k))) : K.set(k, i); });
+  for (let i = 0; i < I.length; i += 3) { U[chef(I[i])] = chef(I[i + 1]); U[chef(I[i + 2])] = chef(I[i + 1]); }
+  const L = [], C = new Map(); for (let t = 0; t < c.length; t++) if (c[t] === 1 || c[t] === 2) {
+    const v = [0, 1, 2].map((j) => P[I[t * 3 + j]]), a = moins(v[1], v[0]), b = moins(v[2], v[0]), n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], r = chef(I[t * 3]), p = C.get(r) || C.set(r, { L: [], a: [1e9, 1e9, 1e9], b: [-1e9, -1e9, -1e9] }).get(r), q = { t, v, n, m: [0, 1, 2].map((k) => (v[0][k] + v[1][k] + v[2][k]) / 3), s: Math.hypot(...n) / 2, p };
+    p.L.push(q); L.push(q); for (const w of v) for (let k = 0; k < 3; k++) { p.a[k] = Math.min(p.a[k], w[k]); p.b[k] = Math.max(p.b[k], w[k]); }
+  }
+  const taille = (q) => { q.m = q.a.map((x, k) => (x + q.b[k]) / 2); q.long = Math.max(...q.a.map((x, k) => q.b[k] - x)); return q; }, seul = (t) => taille({ L: [t], a: [0, 1, 2].map((k) => Math.min(...t.v.map((w) => w[k]))), b: [0, 1, 2].map((k) => Math.max(...t.v.map((w) => w[k]))) }), coupe = new Set(); c.forEach((x, t) => { if (!x) coupe.add(chef(I[t * 3])); });
+  // u, ce qui part d'un bloc : une planche entière ; d'un grand mur maçonné, ses petits triangles seulement. Une pièce dont une partie doit rester debout ne se coupe pas ; une grande plaque (le fond noir d'une porte, un pan d'enduit) reste en place
+  for (const [r, p] of C) { taille(p); const entier = p.long < 1.6 ? true : !coupe.has(r) && p.L.length <= 40 && p.long < 4.6; for (const t of p.L) t.u = entier ? p : seul(t); } return L.filter((t) => (t.u === t.p || t.u.long < 1.3) && !t.u.L.some((q) => q.s > 0.7));
+}
+const plusPres = (L, p) => { let d = Infinity, h = null, q = null; for (const t of L) { if (loin(t.m, p) - t.p.long > d) continue; const w = proche(p, ...t.v), e = loin(w, p); if (e < d) { d = e; h = w; q = t; } } return { d, h, q }; };
+// autour de h : des morceaux entiers, du plus proche au plus loin, jamais une moitié de planche
+function autour(L, h, max, r, r1) {
+  const D = new Map(); for (const t of L) { const e = t.u.long < 1.2 ? loin(t.u.m, h) : loin(proche(h, ...t.v), h); if (e < (D.get(t.u) ?? Infinity)) D.set(t.u, e); }
+  const O = [...D].sort((a, b) => a[1] - b[1]), S = []; let s = 0; for (const [u, e] of O) { if (e > r1 || (e > r && s > 0.5) || S.length + u.L.length > max) { if (S.length) break; continue; } S.push(...u.L); s += u.L.reduce((a, t) => a + t.s, 0); } return S;
+}
+// ou : le point frappé. pres : à quelle distance est le bord de ce qui cède ; un : le morceau frappé ; deux : celui qu'il portait, au-dessus (vide s'il ne portait rien)
+export function choisir(L, ou) {
+  if (!L.length) return null; const { d, h } = plusPres(L, ou), un = autour(L, h, MAX[0], 0.85, 1.5), pris = new Set(un), haut = Math.max(...un.map((t) => t.m[1])), D = L.filter((t) => !pris.has(t) && t.m[1] > Math.max(haut - 0.3, h[1] + 0.4) && Math.hypot(t.m[0] - h[0], t.m[2] - h[2]) < 1.4), s = D.length ? plusPres(D, [h[0], haut + 0.2, h[2]]) : null;
+  return { pres: d, h, un, deux: s ? autour(D, s.h, MAX[1], 0.7, 1.2) : [] };
+}
+// les endroits qu'une griffe peut atteindre : [x, y, z, hauteur au-dessus du sol], les plus larges d'abord. sol(x, z) ; libre(x, z) : on peut se tenir là
+export function frappables(L, sol, libre) {
+  const V = L.map((t) => ({ t, y: t.m[1] - sol(t.m[0], t.m[2]) })).filter(({ y }) => y > 0.3 && y < HAUT).sort((a, b) => b.t.s - a.t.s), R = [], acces = (m) => { for (let k = 0; k < 16; k++) for (const r of [0.6, 1.0, 1.4]) if (libre(m[0] + Math.sin(k * 0.3927) * r, m[2] + Math.cos(k * 0.3927) * r)) return true; return false; };
+  for (const { t, y } of V) { const g = R.find((q) => loin(q.m, t.m) < 0.9); if (g) g.s += t.s; else R.push({ m: t.m, y, s: t.s }); } return R.filter((q) => q.s > 0.25 && acces(q.m)).sort((a, b) => b.s - a.s).slice(0, 12).map((q) => [...q.m, q.y]);
+}
+// la pose la plus couchée d'un morceau tombé vers d (points autour de son milieu) : [bascule vers l'avant, roulis, hauteur du plus bas]
+export function coucher(P, d) {
+  const S = P.filter((_, i) => i % Math.ceil(P.length / 160) === 0); let R = null; for (let i = 0; i <= 16; i++) for (let j = -4; j <= 4; j++) {
+    const a = i * 0.1, b = j * 0.15, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), Y = S.map(([x, y, z]) => { const f = x * d[0] + z * d[1], l = x * d[1] - z * d[0], y1 = y * ca - f * sa; return y1 * cb + l * sb; }).sort((p, q) => p - q), n = Y.length - 1, h = Y[Math.floor(n * 0.95)] - Y[Math.ceil(n * 0.05)] + Math.abs(b) * 0.05; if (!R || h < R[3]) R = [a, b, Y[Math.ceil(n * 0.05)], h]; }
+  return R;
+}

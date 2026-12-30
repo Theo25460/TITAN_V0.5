@@ -15,10 +15,13 @@ export class Toits {
   }
   get enCours() { return Object.values(this.reps).find((r) => ["batir", "joie"].includes(r.etape)); }
   // le premier coup : des planches partent, le toit s'ouvre. Rend les endroits qui cèdent
-  entamer(n) { return this.trous[n]?.casse?.frapper(1).map((q) => q.de) || []; }
+  // ou : [x, y, z], le point frappé : le morceau le plus proche cède, puis celui qu'il portait. La liste porte aussi .pres : à combien de mètres de ce point est le bord de ce qui cède
+  entamer(n, ou) { const c = this.trous[n]?.casse, L_ = c?.frapper(1, false, ou).map((q) => q.de) || []; if (ou && L_.length) L_.pres = c.pres; return L_; }
+  // où une griffe peut frapper ce bâtiment et le voir céder : [x, y, z, hauteur au-dessus du sol], les plus larges d'abord, rien au-dessus de 2,60 m ; vide si tout est trop haut
+  frappables(n) { return this.trous[n]?.casse?.frappables || []; }
   // le bâtiment cède, et des morceaux tombent devant. etat : 1, il tient encore ; 2, il s'effondre
   // vite : on ne regarde pas, les morceaux sont déjà par terre
-  abimer(n, vite, etat = 2) { const s = this.jeu.l.sites[n], t = this.trous[n]; if (s.abime) return false; s.abime = true; s.bord = s.laisse = false; if (t.casse) { this.peindre(n, t.sain); t.cede = t.casse.frapper(etat, vite).map((q) => q.de); if (etat > 1) this.jeu.ravager(n, t.casse.tombent(etat), vite); } else { t.uRefait.value.set(0, 0); this.peindre(n, t.perce); } this.reps[n].tomber(vite); return true; }
+  abimer(n, vite, etat = 2, ou) { const s = this.jeu.l.sites[n], t = this.trous[n]; if (s.abime) return false; s.abime = true; s.bord = s.laisse = false; if (t.casse) { this.peindre(n, t.sain); t.cede = t.casse.frapper(etat, vite, ou).map((q) => q.de); if (ou) t.cede.pres = t.casse.pres; if (etat > 1) this.jeu.ravager(n, t.casse.tombent(etat), vite); } else { t.uRefait.value.set(0, 0); this.peindre(n, t.perce); } this.reps[n].tomber(vite); return true; }
   // où en est la réparation, de 0 à 1 ; bord : on refait à neuf ce que les habitants avaient seulement bouché
   refaire(n, k, bord) { const t = this.trous[n]; if (t.casse && !bord) t.casse.refaire(k); else t.uRefait.value.set(bord ? 1 : k, bord ? 1 - k : 0); }
   peindre(n, mat) { const o = this.jeu.l.sites[n].la; o.material = mat; for (const q of o.children) if (q.isMesh) q.material = mat; }
