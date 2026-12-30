@@ -8,8 +8,13 @@ APP=fr.titanapp.app; EMULATOR="$ANDROID_HOME/emulator/emulator"
 ulimit -c unlimited; sudo sysctl -q -w kernel.core_pattern=/tmp/fall.%p || true
 command -v gdb > /dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq gdb; } > /dev/null 2>&1 || true
 trace() {
+  # The system's own line: which thread fell, and how far inside which file.
+  sudo dmesg 2>/dev/null | grep -i "segfault\|general protection\|trap" | tail -n 1 | cut -c1-240 | sed 's/^/tree: the system says /'
   local core; core="$(find /tmp -maxdepth 1 -name 'fall.*' | head -1)"; [ -n "$core" ] || return 0
   if [ ! -s "$OUT/fall.txt" ]; then
+    local bin; bin="$(ls "$ANDROID_HOME"/emulator/qemu/linux-x86_64/qemu-system-x86_64-headless)"
+    sudo timeout 200 gdb -batch -ex "info registers" -ex "info files" -ex "x/70i \$rip-160" -ex "x/24gx \$rsp" -ex "thread apply all -s bt 3" "$bin" "$core" > "$OUT/fall-more.txt" 2>&1 || true
+    echo "::group::Où il tombe, en détail"; grep -E "^r[a-z0-9]+ +0x|is \.text$|is \.rodata$|^ +0x|^=> 0x|^0x7f[0-9a-f]+:|^Thread|^#[0-2] " "$OUT/fall-more.txt" | cut -c1-200 | head -n 260 || true; echo "::endgroup::"
     sudo timeout 150 gdb -batch -ex "bt 30" -ex "info registers rip rdi rax" -ex "x/6i \$rip" "$ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64-headless" "$core" > "$OUT/fall.txt" 2>&1 || true
     echo "tree: where it fell ($1)"; grep -E "^#|SIG|terminated|=>" "$OUT/fall.txt" | cut -c1-260 | head -n 40 || true
   fi
