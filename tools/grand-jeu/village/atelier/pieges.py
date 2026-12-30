@@ -61,7 +61,7 @@ def element(nom): E_[nom] = f = Forme(); return f
 arc = lambda n, f: [f(i / n) for i in range(n + 1)]
 
 # --- un maillon de chaîne forgé, couché le long de x, 21 cm
-f = element("maillon"); f.barre([(math.copysign(abs(math.cos(a)) ** .75, math.cos(a)) * .092, 0, math.sin(a) * .050) for a in [k / 8 * P2 for k in range(8)]], .030, .030, ferme=True, tremble=.002)
+f = element("maillon"); f.barre([(math.copysign(abs(math.cos(a)) ** .75, math.cos(a)) * .092, 0, math.sin(a) * .050) for a in [(k + .5) / 6 * P2 for k in range(6)]], .030, .030, ferme=True, tremble=.002)
 
 # --- LANTERNES : le pied. Un poteau brûlé, ferré, et une crosse de fer torsadée qui penche vers +x
 f = element("lampe_pied"); f.tour([(.125, -.30), (.128, .10), (.112, .75), (.100, 1.36), (.085, 1.42)], 8, "brule", cabosse=.05, a0=.4)
