@@ -20,9 +20,9 @@
     // Contre le géant, c'est elles qui disent ce que vaut un piège : il avance encore, et tous « arrêtent » zéro monstre.
     const change = (id, la, bourse) => {
       const sans = v.prevision(s, la), avec = v.prevision(s, [...la, id]), arrete = sans.entrent - avec.entrent, sauve = sans.choses.length - avec.choses.length;
-      // effet : ce que l'écran en dit. « sauve » : des réparations de moins ; « plus » : des monstres arrêtés ; « avec » : seulement si l'on en pose un autre ;
+      // effet : ce que l'écran en dit. « sauve » : des réparations de moins ; « plus » : des monstres arrêtés ; « avec » : seulement avec un autre ; « plusieurs » : le même deux fois, ou trois ;
       // « peu » : il ne change rien, et ne s'achète pas (utile, dans les règles).
-      const effet = p.grande && sauve > 0 ? { cle: "sauve", n: sauve } : arrete > 0 ? { cle: "plus", n: arrete } : v.utile(s, id, la, bourse) ? { cle: "avec", n: 0 } : { cle: "peu", n: 0 };
+      const effet = p.grande && sauve > 0 ? { cle: "sauve", n: sauve } : arrete > 0 ? { cle: "plus", n: arrete } : { cle: v.utile(s, id, la, bourse) || "peu", n: 0 };
       return { arrete, affaiblit: avec.passent < sans.passent, sauve, effet };
     };
     const deplus = (id) => change(id, poses, Math.max(s.pieces, v.PIEGES[id].prix));

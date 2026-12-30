@@ -25,7 +25,7 @@ c'est lui qui change quand le jeu change de forme. Les messages, eux, sont ceux 
 - à la prochaine version du jeu acceptée, un seul oui ou non de plus : `platre`, le personnage porte un plâtre et une béquille. Jamais la date ;
 - `ecran.attaque` a aussi, pour la fiche du jeu : `entrent` (combien arrivent aux maisons), `entrees[]` (le même nombre sans piège, avec le premier, avec les deux
   premiers…), `tout` (il ne restera rien debout), `sert[id]` `{ arrete, affaiblit, sauve, effet: { cle, n } }` (ce que
-  chaque piège change ; `sauve` : les réparations de moins ; `effet` : ce que l'écran en dit. « avec » : utile seulement si l'on en pose un autre ; « peu » : il ne change rien, et ne s'achète pas) ;
+  chaque piège change ; `sauve` : les réparations de moins ; `effet` : ce que l'écran en dit. « avec » : utile seulement avec un autre ; « plusieurs » : seulement avec le même, ou à trois (« Un seul ne suffit pas ») ; « peu » : il ne change rien, et ne s'achète pas) ;
 - `courrier` : combien de courriers à lire. Au-dessus de zéro, le drapeau de la boîte se lève. `ecran.moment.qui` : l'habitant qui fait signe ;
 - `ecran.attaque` (null : rien ne vient, ou le village se repose) : `arrive`, `la` (les monstres sont là), `grande`, `ombres`, `force`, `arretees` et `passent`
   (en force : leur somme fait `force`), `choses` (ce qui sera abîmé), `cout`, `pieges` (posés), `offres[{ id, prix, manque, plus, non }]`, `conseil`.

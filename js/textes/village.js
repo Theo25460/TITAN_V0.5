@@ -260,6 +260,7 @@
         plusieurs: "{n} réparations de moins"
       },
       avec: "Utile avec un autre piège",
+      plusieurs: "Un seul ne suffit pas",
       peu: "Ne suffit pas",
       pose: "{nom}, c’est posé.",
       reprendre: "Reprendre : {nom}",

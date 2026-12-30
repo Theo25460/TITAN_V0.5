@@ -85,5 +85,5 @@ test("chaque phrase que le jeu montre seul existe en anglais et en allemand", ()
   for (const c of Object.values(CLOTURE)) assert.deepEqual(Object.keys(c).sort(), Object.keys(CLOTURE.fr).sort());
   // Sous un piège, le jeu dit la même chose que les deux listes.
   const mots = catalogue("village");
-  for (const [l, p] of Object.entries(PIEGE)) assert.deepEqual([p.sauve(1), p.sauve(3), p.avec, p.peu], [mots[l]["village.vague.sauve"].one.replace("{count}", 1), mots[l]["village.vague.sauve"].other.replace("{count}", 3), mots[l]["village.vague.avec"], mots[l]["village.vague.peu"]], l);
+  for (const [l, p] of Object.entries(PIEGE)) assert.deepEqual([p.sauve(1), p.sauve(3), p.avec, p.plusieurs, p.peu], [mots[l]["village.vague.sauve"].one.replace("{count}", 1), mots[l]["village.vague.sauve"].other.replace("{count}", 3), mots[l]["village.vague.avec"], mots[l]["village.vague.plusieurs"], mots[l]["village.vague.peu"]], l);
 });

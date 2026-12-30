@@ -153,7 +153,7 @@ test("une attaque dans le jeu : la fiche, un piège posé puis repris, le combat
   const { sert } = await cadre.evaluate(() => window.J.p.vague.poses && Object.fromEntries([["sert", Object.fromEntries(["clochettes", "lanternes", "braises"].map((n) => [n, window.J.p.vague.sert(n)]))]]));
   for (const [i, n] of ["clochettes", "lanternes", "braises"].entries()) {
     const { cle, n: k } = sert[n].effet, dit = plat(await pieges.nth(i).innerText());
-    assert.ok(dit.includes({ sauve: k > 1 ? `${k} réparations de moins` : "1 réparation de moins", plus: k > 1 ? `Arrête ${k} monstres` : "Arrête 1 monstre", avec: "Utile avec un autre piège", peu: "Ne suffit pas" }[cle]), `${n} : ${dit}`);
+    assert.ok(dit.includes({ sauve: k > 1 ? `${k} réparations de moins` : "1 réparation de moins", plus: k > 1 ? `Arrête ${k} monstres` : "Arrête 1 monstre", avec: "Utile avec un autre piège", plusieurs: "Un seul ne suffit pas", peu: "Ne suffit pas" }[cle]), `${n} : ${dit}`);
   }
   await pieges.first().click();
   await jeu.locator(".piege[aria-pressed='true']").first().waitFor();
