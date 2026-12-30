@@ -3,7 +3,7 @@ import * as T from "../../chapitre-1/lib/three.mjs";
 const V3 = (...a) => new T.Vector3(...a), V4 = (...a) => new T.Vector4(...a); export const u = (value) => ({ value });
 export const U = {
   uTemps: u(0), uVent: u(1), uSol: u(V3(-0.70, 0.60, -0.40).normalize()), uSolC: u(V3(3.35, 2.72, 1.92)), uCielH: u(V3(0.56, 0.74, 1.06)), uCielB: u(V3(0.47, 0.39, 0.21)), uExpo: u(1),
-  uAir: u(V3(0.60, 0.74, 0.92)), uAirF: u(V4(0.0022, 70, 0, 0)), uOS: u(null), uOSM: u(new T.Matrix4()), uOG: u(null), uOGM: u(new T.Matrix4()), uOGF: u(0), uBruit: u(null), uCarte: u(null), uCarteR: u(V4(-40, -44, 80, 88)), uJour: u(V3(1, 1, 1)), uBrume: u(V4(1.6, 0, 2.4, 0)), uBrumeC: u(V3(0.2, 0.26, 0.34)), uLampes: u(Array.from({ length: 12 }, () => V4(0, -60, 0, 0))), uPhare: u([V4(0, 9, 0, 0), V4(0, 9, 0, 0)]), uPhareD: u([V4(0, -1, 0, 0.99), V4(0, -1, 0, 0.99)]), uLeger: u(0), uFeu: u(V3(0, 0.9, 0)), uFeuC: u(V3(1.0, 0.42, 0.10)), uEau: u(-1.45), uTable: u(null), uContact: u(null), uSolH: u(null), uSolR: u(V4(-44, -44, 1 / 89, 0.5 / 89)), uEcran: u(new T.Vector2(1 / 390, 1 / 844)),
+  uAir: u(V3(0.60, 0.74, 0.92)), uAirF: u(V4(0.0022, 70, 0, 0)), uOS: u(null), uOSM: u(new T.Matrix4()), uOG: u(null), uOGM: u(new T.Matrix4()), uOGF: u(0), uBruit: u(null), uCarte: u(null), uCarteR: u(V4(-40, -44, 80, 88)), uJour: u(V3(1, 1, 1)), uBrume: u(V4(1.6, 0, 2.4, 0)), uBrumeC: u(V3(0.2, 0.26, 0.34)), uLampes: u(Array.from({ length: 12 }, () => V4(0, -60, 0, 0))), uPhare: u([V4(0, 9, 0, 0), V4(0, 9, 0, 0)]), uPhareD: u([V4(0, -1, 0, 0.99), V4(0, -1, 0, 0.99)]), uLeger: u(0), uChoc: u(V4(0, -60, 0, 1)), uChocD: u(V3(0, 0, 0)), uFeu: u(V3(0, 0.9, 0)), uFeuC: u(V3(1.0, 0.42, 0.10)), uEau: u(-1.45), uTable: u(null), uContact: u(null), uSolH: u(null), uSolR: u(V4(-44, -44, 1 / 89, 0.5 / 89)), uEcran: u(new T.Vector2(1 / 390, 1 / 844)),
 };
 export const COMMUN = /* glsl */ `
 uniform float uTemps, uVent, uExpo, uOGF, uEau; uniform vec3 uSol, uSolC, uCielH, uCielB, uAir, uFeu, uFeuC; uniform vec4 uAirF, uCarteR, uSolR; uniform sampler2D uBruit, uCarte, uContact, uSolH; uniform vec2 uEcran;
@@ -61,13 +61,14 @@ const DECOR_V = POSER + /* glsl */ `
 #ifdef CHOSES
 ${PIECE}
 #endif
-attribute vec4 _t, _m; varying vec2 vU; varying vec3 vN; varying vec4 vT; flat varying int vM; uniform float uPose;
+attribute vec4 _t, _m; varying vec2 vU; varying vec3 vN; varying vec4 vT; flat varying int vM; uniform float uPose; uniform vec4 uChoc; uniform vec3 uChocD;      // un coup vient de porter : où, jusqu'où il se sent, et de combien le mur bouge là (fracas.mjs)
 void main(){
 #ifdef CHOSES
   mat4 mo = piece(); vec4 P = mo * vec4(position, 1.); vP = P.xyz; vN = mat3(mo) * normal; vU = uv;
 #else
   vec4 P = modelMatrix * vec4(position, 1.); P.y = poser(P.xyz, _m, uPose); vP = P.xyz; vN = mat3(modelMatrix) * normal; vU = uv * 24.;
 #endif
+  { vec3 d = P.xyz - uChoc.xyz; P.xyz += uChocD * exp(-dot(d, d) / (uChoc.w * uChoc.w)); vP = P.xyz; }
   vT = vec4(_t.rgb * 2., _t.a); vM = int(_m.x * 16. + .5); gl_Position = projectionMatrix * viewMatrix * P; }`;
 const DECOR_F = /* glsl */ `uniform sampler2D uMur, uBois, uRoche, uEcorce, uChaume, uToile, uMurR, uBoisR; uniform float uPose, uFondu; uniform vec2 uVoile; varying vec2 vU; varying vec3 vN; varying vec4 vT; flat varying int vM;   // uVoile : à partir de quelle hauteur il s'efface, et de combien
 #ifdef TROU
