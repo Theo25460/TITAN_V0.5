@@ -2,9 +2,12 @@
 // Deux façons d'être abîmé : les formes de la finition visuelle quand elles existent (degats.mjs : la tour et l'auberge), sinon un trou dans le toit.
 import * as T from "../../chapitre-1/lib/three.mjs"; import * as L from "./lumiere.mjs"; import { Reparation } from "./reparation.mjs"; import { trouDe } from "./batiments.mjs"; import { Degats, Gravats, eclats } from "./degats.mjs";
 export class Toits {
-  constructor(jeu) { this.jeu = jeu; this.trous = {}; this.reps = {}; this.formes = {}; this.attente = 0; this.gravats = new Gravats(jeu); }
-  // les formes abîmées se téléchargent pendant qu'on lit la fiche ; s'il en manque une au moment de lancer, ce toit-là se troue comme les autres
-  async charger(noms) { const S = this.jeu.l.sites; await Promise.all(noms.map(async (n) => { const k = S[n]?.niveau, c = n + k, t = this.trous[n]; if (!k || !eclats(n, k) || this.formes[c] || (t?.casse && t.o === S[n].la)) return; try { this.formes[c] = await Degats.lire(n, k); } catch (e) { console.warn("dégâts :", n, e.message); } })); }
+  constructor(jeu) { this.jeu = jeu; this.trous = {}; this.reps = {}; this.formes = {}; this.cours = {}; this.rates = {}; this.attente = 0; this.gravats = new Gravats(jeu); }
+  // les formes abîmées se téléchargent avant que la fiche s'ouvre (partie.mjs), 300 Ko pour un village complet. Si l'une d'elles n'arrive pas (plus de réseau), ce toit-là se troue comme avant
+  async charger(noms, niveau = (n) => this.jeu.l.sites[n]?.niveau) { await Promise.all(noms.map((n) => { const k = niveau(n), c = n + k; return this.la(n, k) ? null : (this.cours[c] ||= Degats.lire(n, k).then((f) => { this.formes[c] = f; }, (e) => { this.rates[c] = 1; console.warn("dégâts :", n, e.message); }).finally(() => delete this.cours[c])); })); }
+  la(n, k) { const t = this.trous[n]; return !k || !eclats(n, k) || !!this.formes[n + k] || !!(t?.casse && t.niveau === k && t.o === this.jeu.l.sites[n].la); }
+  // ce qui n'est pas encore là, et que l'on peut attendre
+  manquent(noms) { const S = this.jeu.l.sites; return noms.filter((n) => !this.la(n, S[n]?.niveau) && !this.rates[n + S[n].niveau]); }
   // de quoi trouer et réparer ces bâtiments, au niveau où ils sont : juste avant la vague, pour ceux qui seront touchés
   preparer(noms) {
     const { l } = this.jeu; for (const n of noms) {

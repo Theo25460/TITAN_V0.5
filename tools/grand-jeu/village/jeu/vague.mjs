@@ -25,7 +25,9 @@ export class Vague {
   aller(e) { this.etape = e; this.t = 0; }
   // le village tel que le calcul le voit. Un bâtiment en travaux ne s'abîme pas. Pour l'essai, un village prêté (3, 12 ou 38 monstres)
   get village() { const b = {}; const S = this.jeu.l.sites, D_ = Object.keys(FICHES).filter((n) => FICHES[n].trou && S[n].bati && !S[n].etape); for (const n in S) if (n !== "puits" && S[n].bati) b[n] = S[n].niveau; return { graine: 7, n: this.n, premiere: !this.dejaAbime, batiments: b, ...ESSAIS[this.essai], dessines: D_, deja: Object.keys(S).filter((n) => S[n].abime) }; }
-  preter(k) { this.essai = k; if (["loin", "reste"].includes(this.etape)) this.oublier(); return this.charger(); }
+  preter(k) { this.essai = k; if (["loin", "reste"].includes(this.etape)) this.oublier(); return this.charger().then(() => this.toits.charger(this.village.dessines)); }
+  // les morceaux de ce village-ci : tant qu'il en manque, l'attaque n'est pas annoncée
+  get enRoute() { const L = this.toits.manquent(this.village.dessines); if (L.length) this.toits.charger(L); return L.length > 0; }
   // une semaine plus tard, une autre attaque
   suivante() { if (this.etape !== "reste") return; if (!this.essai) this.n++; this.essai = null; this.oublier(); }
   oublier() { this.etape = "loin"; this.touches = []; this.achats = []; this.dite = this.aPoser = false; this.pieges.poser([]); this.pieges.ranger(); this.fracas?.ranger(); }
@@ -105,7 +107,8 @@ export class Vague {
     const { x, z } = o.q, [mx, mz] = o.place.mur, a = Math.atan2(mx - x, mz - z), dx = Math.sin(a), dz = Math.cos(a), k = o.m.grand ? 2 : o.m.sorte === "massif" ? 1.4 : 1, { mur } = this.fait(o.n), F = this.fracas, d = { x: px, z: pz };
     this.bruits.jouer(mur, { ...d, haut: k > 1 ? 0.7 : 1 }); F.eclater(px, py, pz, mur, Math.round(4 * k), 0.75 * k, -dx, -dz); F.poudrer(px, py - 0.2, pz, mur, { n: Math.round(5 * k), r: 0.4, t: 1.2 * k, v: 1.2, d: 0.6 }); F.secouer(o.n, 0.55 * k, dx, dz); this.trembler(0.16 * k);
     // ce qui cède part de là où il frappe (toits.mjs)
-    this.ou = [mx, py, mz]; if (premier) { const L = this.toits.entamer(o.n, this.ou), t = this.toits.trous[o.n]; if (L.length) t.touche = L[0]; for (const [x, y, z] of L) { F.eclater(x, y, z, this.fait(o.n).tombe, 5, 1.1, 0, -0.8); F.poudrer(x, y, z, this.fait(o.n).toit, { n: 4, r: 0.7, t: 1.5, v: 1.6, d: 0.8 }); } }
+    // la tour qui ne fait que plier (personne ne passe) cède au coup décisif, pas avant : elle n'a qu'un seul morceau de dégâts
+    this.ou = [mx, py, mz]; if (premier && this.niveauDe(o.n) > 1) { const L = this.toits.entamer(o.n, this.ou), t = this.toits.trous[o.n]; if (L.length) t.touche = L[0]; for (const [x, y, z] of L) { F.eclater(x, y, z, this.fait(o.n).tombe, 5, 1.1, 0, -0.8); F.poudrer(x, y, z, this.fait(o.n).toit, { n: 4, r: 0.7, t: 1.5, v: 1.6, d: 0.8 }); } }
   }
   fait(n) { return this.toits.trous[n]?.casse || EN_BOIS; }
   // le toit cède sous ce coup-là. Les éclats partent du premier morceau qui tombe, puis de chacun des autres, à l'instant où il se détache
@@ -113,7 +116,8 @@ export class Vague {
     const t = this.toits.trous[n], F = this.fracas, { mur, toit, tombe } = this.fait(n); if (!this.abimer(n, false, this.ou)) return; const [x, y, z] = t.cede?.[0] || t.touche || t.vise, a = Math.atan2(x - o.q.x, z - o.q.z); F.eclater(x, y + 0.2, z, tombe, 14, 1.7, 0, -0.8); F.eclater(x, y, z, mur, 10, 1.4, 0, -0.6); F.poudrer(x, y, z, toit, { n: 9, r: 1.1, t: 2.2, v: 2.2, d: 1.1 }); F.poudrer(x, y - 1.2, z - 1.2, mur, { n: 7, r: 1.4, t: 2.0, v: 1.6, d: 1.2 }); for (const [u, v, w, s] of t.cede || []) F.apres(s, () => { F.eclater(u, v, w, tombe, 4, 1.2, 0, -0.8); F.poudrer(u, v * 0.6, w - 0.6, toit, { n: 5, r: 1.1, t: 2.4, v: 1.8, d: 1.2 }); }); F.secouer(n, 1.5, Math.sin(a), Math.cos(a)); this.bruits.jouer("casse", { x, z }); if ((tombe.pierre || 0) > 0.25) this.bruits.jouer("eboulis", { x, z, retard: 0.12 }); this.trembler(0.55);
   }
   // un toit que les habitants avaient bouché, et qui n'était pas encore payé : les deux prix s'ajoutent, et le toit sera comme neuf
-  abimer(n, vite, ou) { const s = this.jeu.l.sites[n], du = s.bord ? s.neuf : 0; if (!this.toits.abimer(n, vite, n === "tour" && !this.plan?.fuient ? 1 : 2, ou)) return false; const { batiments: b, premiere } = this.vil; s.tarif = prixReparer(n, b, premiere) + du; s.neuf = premiere ? 0 : prixNeuf(n, b); this.touches.push(n); this.abima = true; if (!vite) this.dire("touche", n); return true; }
+  niveauDe(n) { return n === "tour" && !this.plan?.fuient ? 1 : 2; }
+  abimer(n, vite, ou) { const s = this.jeu.l.sites[n], du = s.bord ? s.neuf : 0; if (!this.toits.abimer(n, vite, this.niveauDe(n), ou)) return false; const { batiments: b, premiere } = this.vil; s.tarif = prixReparer(n, b, premiere) + du; s.neuf = premiere ? 0 : prixNeuf(n, b); this.touches.push(n); this.abima = true; if (!vite) this.dire("touche", n); return true; }
   // un trait de lumière, court, et le monstre s'évapore. Il part de la tour, ou de la porte du rempart quand elle est plus près ; sans tour, ou si elle vient de céder, c'est une gerbe du feu de la place
   tirer(o, battu) {
     const { q } = o, C = { x: q.x, y: q.y + o.haut * 0.6, z: q.z }, F = this.fracas, A = this.murs && !this.touches.includes("remparts") && entre2([this.murs[0].x, this.murs[0].z], [q.x, q.z]) < entre2([this.feux[0].x, this.feux[0].z], [q.x, q.z]) ? this.murs : this.touches.includes("tour") ? [{ x: 0, y: 1.1, z: 0 }] : this.feux, de = A[(this.cote = 1 - this.cote) % A.length]; this.tirs[this.cote] = { C, de, t: 0 }; this.bruits.jouer("tour", { x: (de.x + q.x) / 2, z: (de.z + q.z) / 2 }); this.bruits.jouer("touche", q); F.eclair(C.x, C.y, C.z, 2.2, 0.3); if (!battu) this.trembler(0.3);
@@ -148,7 +152,7 @@ export class Vague {
     this.monstres.ranger(); F.ranger(n + 1); if (!this.enCours && this.k <= 0) { this.sale = false; F.h.visible = false; }
   }
   e_attaque(dt) {
-    this.k = NUIT * doux(0, 1.5, this.t); this.horde.avance(dt, this); if (this.t >= 0.75 || !this.jeu.h.par.ruben || this.jeu.h.par.ruben.absent) this.oeil.suivre(dt); if (this.restaient !== this.horde.restent) { this.restaient = this.horde.restent; this.jeu.i.vague(true); }
+    this.k = NUIT * doux(0, 1.5, this.t); this.horde.avance(dt, this); if (this.t >= 0.4 || !this.jeu.h.par.ruben || this.jeu.h.par.ruben.absent) this.oeil.suivre(dt); if (this.restaient !== this.horde.restent) { this.restaient = this.horde.restent; this.jeu.i.vague(true); }
     if (!this.claque && this.dedans >= this.monde.length) { this.claque = true; this.refuge.ouvrir(false); this.jeu.sons.jouer("planche", { g: 1.0, x: REFUGE.x, z: REFUGE.z, vitesse: 0.75 }); }
     // les ombres des bâtiments ravagés se refont pendant que l'on regarde la lisière : il reste de la place dans l'image
     if (!this.ombres && this.horde.t > this.horde.fuite && this.touches.length === this.plan.casses.length) { this.ombres = true; if (this.touches.some((n) => this.toits.trous[n].casse)) this.jeu.m.refaire(); }

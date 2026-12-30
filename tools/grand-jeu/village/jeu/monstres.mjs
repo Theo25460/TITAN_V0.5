@@ -87,7 +87,7 @@ export class Monstres {
   marche(q, metres) { const G = this.F[q.nom].gestes; q.pas += metres / ((G[q.geste]?.l || G.court.l) * q.taille); }
   evaporer(q, fini = null) { if (q.geste === "evapore") return; this.jouer(q, "evapore", { fondu: 0.08 }); q.coup = 0.35; q.adieu = fini; }
   // où porte le coup, en mètres devant lui, et à quel moment du geste
-  portee(nom) { const g = this.F[nom].gestes.frappe; return { devant: g.ou[2], haut: g.ou[1], quand: g.touche, dure: g.d }; }
+  portee(nom) { const g = this.F[nom].gestes.frappe; return { devant: g.ou[2], biais: Math.atan2(g.ou[0], g.ou[2]), haut: g.ou[1], quand: g.touche, dure: g.d }; }
   avance(dt) {
     for (const q of this.L) {
       const G = this.F[q.nom].gestes, g = G[q.geste], avant = q.t; q.presence = Math.min(1, q.presence + dt / 1.1); q.t += dt * (q.vif || 1); q.k = Math.min(1, q.k + dt / Math.max(q.fondu, 1e-3)); q.coup *= Math.exp(-dt * 7);
