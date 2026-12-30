@@ -75,7 +75,7 @@ export class Horde {
   fuir(o, seul) {
     o.ecarte = !!seul; this.jeu.fuite(o); o.place = null; o.n = null; const { x, z } = o.q, s = o.coin ? this.cote : x > 1 ? 1 : -1, lac = !o.coin && z > 20 && 33 - z < 24 - Math.abs(x), [a, b] = lac ? this.libre(Math.max(-9, Math.min(9, x)), 33) : this.libre(s * 26, z + ((o.i * 0.618) % 1 - 0.5) * 5); this.aller(o, a, b); o.fond = lac ? 30.6 : 0; o.etat = "fuit"; this.o.jouer(o.q, "fuite", { fondu: 0.1 }); o.va = o.s.vite * 1.15;
   }
-  // jeu : ce qui répond dans le village (vague.mjs) : surgit(o), pas(o), coup(o, ou, premier), casser(n, o), tirer(o, battu), evaporer(o), pieger(n, L), retourne(o), fuite(o), entre(groupe), resiste(o)
+  // jeu : ce qui répond dans le village (vague.mjs) : surgit(o), pas(o), coup(o, ou, premier), casser(n, o), tirer(o, battu), evaporer(o), pieger(piège, L), retourne(o), fuite(o), entre(groupe), resiste(o)
   avance(dt, jeu) {
     this.jeu = jeu; const t = (this.t += dt), P = this.plan; this.entrer(jeu); let vivants = this.vivants; for (const o of this.L) {
       if (o.etat === "fini") continue; if (o.etat === "attend") { if (!(t >= o.part) || vivants >= A_LA_FOIS) continue; vivants++; o.q = this.o.naitre(o.m.sorte, { ...o.q, graine: o.m.k }); this.viser(o); jeu.surgit(o); } const q = o.q; if (o.etat !== "fuit") q.presence = Math.min(1, q.presence + dt / 0.25);
@@ -108,8 +108,8 @@ export class Horde {
     const G = this.groupe; if (!G || G.pris) return; const V = G.L.map((i) => this.L[i]).filter((o) => o.m.piege !== undefined || o.m.detours?.length); if (!V.length) return; const q = V[0].m.piege ?? V[0].m.detours[0], p = this.plan.pieges[q], R = (o) => loin(o.q.x, o.q.z, ...p.ou), la = (o, r) => ["court", "recule"].includes(o.etat) && R(o) < r;
     if (p.ici !== G.t0) { if (!V.some((o) => la(o, 1.7))) return; p.ici = G.t0; p.t0 = this.t; } if (this.t < p.t0 + 0.7 && !V.every((o) => la(o, this.t < p.t0 + 0.3 ? 3.4 : 6))) return;
     p.quand = this.t; const vers = (o, f) => { const a = Math.atan2(o.q.x - p.ou[0], o.q.z - p.ou[1]); o.rx = Math.sin(a) * f; o.rz = Math.cos(a) * f; };
-    if (V[0].m.piege === undefined) { const o = V[0]; o.m.detours.shift(); p.ici = 0; o.surpris = 1; o.place = null; o.etat = "recule"; o.tr = 0; vers(o, 7); this.o.jouer(o.q, "touche", { fondu: 0.05 }); return jeu.pieger(p.n, []); }
-    G.pris = true; const pris = V.filter((o) => la(o, 8)).sort((a, b) => R(a) - R(b)); pris.forEach((o, k) => { o.etat = "pris"; o.tr = -k * 0.09; vers(o, 5); }); for (const o of V) if (!pris.includes(o)) o.m.meurt = this.t + 0.2; jeu.pieger(p.n, pris);
+    if (V[0].m.piege === undefined) { const o = V[0]; o.m.detours.shift(); p.ici = 0; o.surpris = 1; o.place = null; o.etat = "recule"; o.tr = 0; vers(o, 7); this.o.jouer(o.q, "touche", { fondu: 0.05 }); return jeu.pieger(p, []); }
+    G.pris = true; const pris = V.filter((o) => la(o, 8)).sort((a, b) => R(a) - R(b)); pris.forEach((o, k) => { o.etat = "pris"; o.tr = -k * 0.09; vers(o, 5); }); for (const o of V) if (!pris.includes(o)) o.m.meurt = this.t + 0.2; jeu.pieger(p, pris);
   }
   // la lumière le frappe : il recule d'un coup, puis part en fumée
   battre(o, jeu) { o.etat = "battu"; o.tb = 0; o.rx = -Math.sin(o.q.cap) * 5; o.rz = -Math.cos(o.q.cap) * 5; o.place = null; this.o.jouer(o.q, "touche", { fondu: 0.04, vitesse: 1.4 }); jeu.tirer(o, true); }
