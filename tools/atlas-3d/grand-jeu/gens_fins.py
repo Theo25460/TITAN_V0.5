@@ -123,6 +123,8 @@ def tailler(K, nom, morceaux, n, garde=None, mini=60, poids=None, fort=.5, doux=
             k = nb == 2
             V[k] = .5 * V[k] + .5 * q[k] / 2
     o = K.reduire(nom, [(V, F)], 10 ** 9)
+    if not len(o.data.polygons):                                               # rien n'en dépasse : la jupe longue de Lison cache ses bas
+        return None
     return sans_iles(alleger(K, o, n, poids(K.pts(o)) if poids else au_bord(o), fort), 4)
 
 
@@ -605,7 +607,7 @@ def cuire(nom):
     def sous_le_chale(q, n):                                                   # le col de la chemise, tout entier sous le châle, n'en dépasse pas en lambeaux
         return chemise(q, n) and not (q[2] > col and abs(q[0]) < .125)
     lots = [(a, cl(f), cl(b), int(n * PLUS.get(a, 1.1)), sous_le_chale if a == 'haut' else visible(a)) for a, (f, b, n) in HV.PIECES[nom].items()]
-    lots += [('mains', ['corps'], ['corps'], 1150 if nom in BRAS_NUS else 960, lambda q, n: main[arb.query(q)[1]] > .5 and se_voit(np.asarray(q, float), np.asarray(n, float), [BV[k] for k in BV if base(k) == 'tee'], .06))]
+    lots += [('mains', ['corps'], ['corps'], 1500 if nom in (*HV.COUPE, 'thais') else 1150 if nom in BRAS_NUS else 960, lambda q, n: (main[arb.query(q)[1]] > .5 or nom == 'thais' and abs(q[0]) > .12 and np.linalg.norm(np.asarray(q) - c.T['lowerarm01.' + 'RL'[int(q[0] > 0)]]) < .13) and (nom in (*HV.COUPE, 'thais') or se_voit(np.asarray(q, float), np.asarray(n, float), [BV[k] for k in BV if base(k) == 'tee'], .06)))]      # une manche raccourcie après coup découvre tout l'avant-bras
     if cl(('jupe',)):                                                          # des bas de laine entre la jupe et les bottes
         ourlet = min(VS[n][:, 2].min() for n in cl(('jupe',)))
         lots.append(('bas', ['corps'], ['corps'], 170, lambda q, n: .15 < q[2] < ourlet + .16 and main[arb.query(q)[1]] < .05))
@@ -681,9 +683,11 @@ def cuire(nom):
             from mathutils import Vector
             o = tailler(K, a, [(P_, G_)], n, lambda c, m: a == 'revers' or T_.ray_cast(Vector(c + m * .002), Vector(m), .12)[0] is None)
         elif a == 'tresse' and nom == 'nine':
-            o = touffe(K, a, *L[0], n)
+            o = touffe(K, a, np.concatenate([x for x, _ in L]), [tuple(i + d for i in f) for (x, y), d in zip(L, np.r_[0, np.cumsum([len(x) for x, _ in L])]) for f in y], n)
         else:
-            o = tailler(K, a, L, n, g, poids=(lambda P: np.clip(main_doigts[arb.query(P)[1]] * 1.0, 0, 1)) if a == 'mains' else (lambda P: lisse(ze - .20, ze - .12, P[:, 2])) if a == 'cape' else (lambda P: lisse(.125, .085, np.hypot(P[:, 0], P[:, 1] - centre[1]))) if a == 'chale' else None, fort=.95 if a in ('mains', 'cape', 'chale') else .5)      # une capuche se découpe sur le ciel : pas d'angles
+            o = tailler(K, a, L, n, g, poids=(lambda P: np.clip(main_doigts[arb.query(P)[1]] * 1.0, .30 if nom in (*HV.COUPE, 'thais') else 0, 1)) if a == 'mains' else (lambda P: lisse(ze - .20, ze - .12, P[:, 2])) if a == 'cape' else (lambda P: lisse(.125, .085, np.hypot(P[:, 0], P[:, 1] - centre[1]))) if a == 'chale' else None, fort=.95 if a in ('mains', 'cape', 'chale') else .5)      # une capuche se découpe sur le ciel : pas d'angles
+        if o is None:
+            continue
         if a == 'gilet':                                                       # le cuir passe franchement par-dessus la chemise
             m_ = np.zeros(len(o.data.vertices) * 3, np.float32)
             o.data.vertices.foreach_get('normal', m_)
@@ -745,8 +749,9 @@ def cuire(nom):
 TETE, MAIN = 1.075, 1.12                                                       # de haut, un visage et des mains à la taille exacte ne se lisent pas : un rien de plus, sans caricature
 
 
-def rendre_au_tronc(d, c, NOMS, G):
+def rendre_au_tronc(d, c, NOMS, G, nom=''):
     """L'ourlet d'une chemise, à la taille, touche presque la main qui pend : il en prenait les os, et suivait la main en lambeau dès que le bras se levait. Sous l'aisselle, le tronc ne suit que le tronc."""
+    import habitants_village as HV
     noms, W, V, P = [str(q) for q in d['parts']], d['W'].copy(), d['V'].astype(float), d['P']
     if len(P) != len(V):
         q = np.zeros(len(V), int)
@@ -775,6 +780,26 @@ def rendre_au_tronc(d, c, NOMS, G):
             print('  ', a, 'rendu au tronc', int((f * b > .02).sum()), flush=True)
     q = dict(d)
     q['W'] = W
+    if 'haut' in noms and len(d['P']) == len(V):                               # une facette tendue de la manche au flanc devient une voile quand le bras se lève
+        b, F = W[:, bras].sum(1), d['F']
+        voile = (P[F[:, 0]] == noms.index('haut')) & (np.ptp(b[F], axis=1) > .25) & (V[F][:, :, 2].max(1) < ze - .14)
+        if voile.any():
+            print('   haut voiles retirées', int(voile.sum()), flush=True)
+        if 'gilet' in noms and nom in HV.COUPE:                                # la chemise est rentrée dans le pantalon : aucun lambeau ne dépasse sous le gilet
+            g = V[P == noms.index('gilet')]
+            an = lambda p: np.floor((np.arctan2(p[:, 0], -p[:, 1]) + np.pi) / (2 * np.pi) * 36).astype(int) % 36
+            bas = np.full(36, -9.)
+            for i in range(36):
+                if (an(g) == i).any():
+                    bas[i] = g[an(g) == i, 2].min()
+            m = V[F].mean(1)
+            voile |= (P[F[:, 0]] == noms.index('haut')) & (b[F].max(1) < .2) & (m[:, 2] < bas[an(m)] + .025) & ~((np.abs(m[:, 0]) < .085) & (m[:, 1] < g[:, 1].mean()))
+            print('   haut lambeaux', int(voile.sum()), flush=True)
+        q['F'] = F[~voile]
+        if nom == 'thais':                                                     # le bas de la chemise, déchiqueté par le tri de ce qui se voit : on le recoupe droit
+            k = (P == noms.index('haut')) & (b < .2) & (V[:, 1] > -.02) & (V[:, 2] < .985)
+            q['V'] = d['V'].copy()
+            q['V'][k, 2] += .985 - V[k, 2]
     return q
 
 

@@ -730,7 +730,7 @@ def gestes(nom):
     d = H_.dessous(d)                  # ce qui est dessous rentre un peu : rien ne perce
     if 'fin' in d:
         import gens_fins
-        d = gens_fins.rendre_au_tronc(gens_fins.enfoncer(d), v.c, NOMS, G)
+        d = gens_fins.rendre_au_tronc(gens_fins.enfoncer(d), v.c, NOMS, G, nom)
     if nom == 'thais':                                                         # le bas du tablier se soulève avec la cuisse la plus proche, comme une vraie toile posée dessus
         pt = lambda k: np.unique(d['F'][d['P'][d['F'][:, 0]] == list(d['parts']).index(k)])
         ta, pa = pt('tablier'), pt('pantalon')
