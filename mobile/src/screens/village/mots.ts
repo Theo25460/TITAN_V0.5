@@ -11,6 +11,7 @@ import { metierDit, vieDite } from "./langues";
    i18n-dynamic: "village.effet." — what a level brings (core/web/village-liste.js, effet)
    i18n-dynamic: "village.geste." — « Construire » for the first step, « Continuer » after
    i18n-dynamic: "village.sert." — what each building is for
+   i18n-dynamic: "village.nombre." — a number of traps, in letters
    i18n-dynamic: "village.piege." — the three traps
    i18n-dynamic: "village.vague." — what the wave will do (core/web/village-liste.js, presage)
    i18n-dynamic: "village.repos." — what is said when the village is back (core/web/village-liste.js, retour)
