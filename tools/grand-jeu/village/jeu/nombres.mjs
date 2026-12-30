@@ -20,6 +20,7 @@ export const N = {
   "courbe": 0.6 },
  "VARIE": 0.25,
  "GRANDE_TOUTES": 4,
+ "GRANDE_DES": 8,
  "GRANDE_FORCE": 2.3,
  "FEU": 3,
  "TOUR": [ 0, 4, 12, 21 ],
@@ -28,13 +29,16 @@ export const N = {
  "PIEGES": {
   "lanternes": {
    "prix": 50,
-   "part": 0.4 },
+   "part": 0.4,
+   "forge": 1 },
   "clochettes": {
    "prix": 85,
-   "part": 0.7 },
+   "part": 0.7,
+   "forge": 1 },
   "braises": {
    "prix": 140,
-   "part": 1.1 } },
+   "part": 1.1,
+   "forge": 2 } },
  "PIEGES_MAX": 3,
  "GAGNEE": 10,
  "REPARER": [ 60, 90, 130, 220 ],
