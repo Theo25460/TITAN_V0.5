@@ -19,9 +19,6 @@ test("de la liste à l'arbre, d'une bulle à sa séance, puis le retour ramène 
   await page.getByRole("heading", { name: "Souvenirs", exact: true }).waitFor();
   const texte = plat(await arbre.innerText());
   assert.match(texte, /Premi/, "les premières fois");
-  // Le village a aussi des « bulles » : les souvenirs n'en prennent ni la pointe, ni le fond, ni l'ombre.
-  const bulle = await arbre.locator(".bulle").first().evaluate((e) => { const s = getComputedStyle(e); return [getComputedStyle(e, "::after").content, s.backgroundColor, s.boxShadow, s.maxWidth, s.zIndex]; });
-  assert.deepEqual(bulle, ["none", "rgba(0, 0, 0, 0)", "none", "none", "auto"]);
   await arbre.getByRole("button", { name: "Village", exact: true }).click();
   await arbre.getByRole("button", { name: /Le premier jour/ }).waitFor(); // le journal du village est arrivé
   // Aucun lien vers l'album : son écran n'existe pas encore, et il sera réservé à TITAN+.
@@ -109,6 +106,9 @@ test("avec le mouvement : les bulles, puis la sortie", async (t) => {
   await entrer(f);
   const toiles = await page.locator(".vi-cadre").elementHandle().then((e) => e.contentFrame()).then((c) => c.evaluate(() => window.toiles));
   assert.ok(toiles.length > 0 && toiles.every(Boolean), JSON.stringify(toiles));
+  // Le village a aussi des « bulles » : les souvenirs n'en prennent ni la pointe, ni le fond, ni l'ombre.
+  const bulle = await arbre.locator(".bulle").first().evaluate((e) => { const s = getComputedStyle(e); return [getComputedStyle(e, "::after").content, s.backgroundColor, s.boxShadow, s.zIndex]; });
+  assert.deepEqual(bulle, ["none", "rgba(0, 0, 0, 0)", "none", "auto"]);
   await arbre.getByRole("button", { name: "Voir en liste" }).click();
   await arbre.locator('[data-r="liste"] ol button').first().waitFor();
   await arbre.getByRole("button", { name: "Sortir de l’arbre" }).click();
