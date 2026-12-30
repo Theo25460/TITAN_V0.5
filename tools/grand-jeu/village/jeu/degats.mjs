@@ -1,8 +1,14 @@
 // Les bâtiments que la finition visuelle a dessinés abîmés, puis ravagés (nom-N-degats.glb, eclats.mjs, « degats » de places.mjs) : au premier coup, des planches partent et le toit s'ouvre ; si l'on s'acharne, il s'effondre. Des morceaux volent jusqu'à leur place par terre. Réparer remet les pièces une à une.
 // Un seul dessin de plus pour tout le village (Gravats), et seulement tant qu'il est abîmé.
-import * as T from "../../chapitre-1/lib/three.mjs"; import * as L from "./lumiere.mjs"; import { degats } from "./places.mjs"; import { ECLATS } from "./eclats.mjs"; import { FICHES } from "./batiments.mjs"; import { modele } from "./charge.mjs";
-const SORTE = ["pierre", "bois", "pierre", "bois", "paille", "toile"], LIGNES = 6, V3 = T.Vector3, G = 13, UN = new V3(1, 1, 1), PAS = 20;
+import * as T from "../../chapitre-1/lib/three.mjs"; import * as L from "./lumiere.mjs"; import { degats } from "./places.mjs"; import { ECLATS } from "./eclats.mjs"; import { FICHES } from "./batiments.mjs"; import { modele } from "./charge.mjs"; import { MAX, choisir, coucher, decouper, frappables } from "./choix.mjs";
+const SORTE = ["pierre", "bois", "pierre", "bois", "paille", "toile"], LIGNES = 8, RESERVE = MAX[0] + MAX[1], V3 = T.Vector3, G = 13, UN = new V3(1, 1, 1), PAS = 20;
 export const eclats = (n, niveau) => ECLATS[FICHES[n].fichier]?.[niveau];
+// de la place, au bout de la forme, pour les deux morceaux que la griffe choisira : ils s'ajoutent sans changer le nombre de dessins
+function agrandir(g) {
+  const n = g.attributes.position.count, k = RESERVE * 3, I = g.index.array, J = new Uint32Array(I.length + k); J.set(I); for (let i = 0; i < k; i++) J[I.length + i] = n + i; g.setIndex(new T.BufferAttribute(J, 1));
+  for (const [nom, a] of Object.entries(g.attributes)) { const t = a.itemSize, B = a.isInterleavedBufferAttribute ? a.data : a, pas = B.stride || t, de = a.offset || 0, A = new B.array.constructor((n + k) * t); for (let i = 0; i < n; i++) for (let q = 0; q < t; q++) A[i * t + q] = B.array[i * pas + de + q]; if (nom === "_piece") for (let i = 0; i < k; i++) A[(n + i) * t] = i < MAX[0] * 3 ? 6 : 7; g.setAttribute(nom, new T.BufferAttribute(A, t, a.normalized)); }
+  return n;
+}
 export class Degats {
   // la forme se télécharge pendant qu'on lit la fiche de l'attaque : une douzaine à une quarantaine de Ko
   static async lire(n, niveau) {
@@ -10,13 +16,13 @@ export class Degats {
     geo.setAttribute("uv", new T.BufferAttribute(U, 2)); return { geo, place: x.matrixWorld.clone() };
   }
   constructor(jeu, n, s, { geo, place }) {
-    this.jeu = jeu; this.n = n; this.la = s.la; this.repos = s.la.position.clone(); this.place = place; this.E = eclats(n, s.niveau); this.etat = 0; this.vols = []; this.dec = new V3(); this.d = new Float32Array(LIGNES * 12); this.o = new T.Mesh(geo); this.avec = jeu.metiers.ouvrages?.la[n]?.vit?.morceaux || []; this.poser();
+    this.jeu = jeu; this.n = n; this.la = s.la; this.repos = s.la.position.clone(); this.place = place; this.E = this.E0 = eclats(n, s.niveau); this.etat = 0; this.vols = []; this.dec = new V3(); this.d = new Float32Array(LIGNES * 12); geo.computeBoundingSphere(); this.libre = agrandir(geo); this.lieux = Array(LIGNES).fill(place); this.o = new T.Mesh(geo); degats(this.o, 0); const q = this.o.userData.degats; q.c.fill(6, q.c.length - RESERVE); q.c0 = q.c.slice(); this.avec = jeu.metiers.ouvrages?.la[n]?.vit?.morceaux || []; this.poser();
     this.matieres(); // de quoi il est fait
     // le milieu de ce qui cède en premier : c'est là qu'ils frappent, et que l'on regarde
     const e1 = Math.min(...this.E.map((q) => q.etat)), P = this.E.filter((q) => q.etat === e1); this.vise = [0, 1, 2].map((k) => P.reduce((a, q) => a + q.de[k], 0) / P.length);
   }
   // les pièces à leur place par terre ; M : le chemin d'un morceau qui vole
-  poser(i = -1, M) { const A = this.A ||= new T.Matrix4(); for (let k = i < 0 ? 0 : i; k < (i < 0 ? LIGNES : i + 1); k++) { A.copy(this.place); if (M && k === i) A.premultiply(M); const e = A.elements, D = this.dec; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) this.d[k * 12 + r * 4 + c] = e[c * 4 + r] + (c === 3 ? D.getComponent(r) : 0); } this.tas?.toucher(); }
+  poser(i = -1, M) { const A = this.A ||= new T.Matrix4(); for (let k = i < 0 ? 0 : i; k < (i < 0 ? LIGNES : i + 1); k++) { A.copy(this.lieux[k]); if (M && k === i) A.premultiply(M); const e = A.elements, D = this.dec; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) this.d[k * 12 + r * 4 + c] = e[c * 4 + r] + (c === 3 ? D.getComponent(r) : 0); } this.tas?.toucher(); }
   // « degats » écrit une nouvelle liste de triangles à chaque fois : on la recopie toujours au même endroit de la mémoire de l'écran
   montrer(etat, refait = 0) {
     this.etat = etat; this.tas?.changer(); for (const o of [this.la, this.o, ...this.avec]) { degats(o, etat, refait); o.traverse((x) => { const D = x.userData.degats, g = x.geometry; if (!D?.un || g.index === D.sain || g.index === x.userData.liste) return; const q = g.index, t = (x.userData.liste ||= new T.BufferAttribute(new q.array.constructor(D.sain.array.length), 1)); t.array.set(q.array); t.count = q.count; t.needsUpdate = true; g.setIndex(t); }); }
@@ -29,33 +35,64 @@ export class Degats {
   }
   // les triangles du bâtiment, dans le village, et s'ils tombent à cet état : pour savoir ce qui n'est plus posé sur rien (ouvrages.mjs)
   tombent(etat) { const D = this.la.userData.degats, g = this.la.geometry, A = g.attributes.position, L_ = []; if (!D?.un) return L_; const I = D.sain.array, v = new V3(); this.la.updateWorldMatrix(true, false); for (let i = 0; i < D.c.length; i++) { const b = new T.Box3(); for (let k = 0; k < 3; k++) b.expandByPoint(v.fromBufferAttribute(A, I[i * 3 + k]).applyMatrix4(this.la.matrixWorld)); b.tombe = D.c[i] > 0 && D.c[i] <= etat; L_.push(b); } return L_; }
+  // ce qui peut céder, pièce par pièce, dans le village
+  get peut() { return (this.peut_ ||= (() => { const g = this.la.geometry, A = g.attributes.position, D = this.la.userData.degats, v = new V3(); if (!D?.un) return []; this.la.updateWorldMatrix(true, false); return decouper(Array.from({ length: A.count }, (_, i) => v.fromBufferAttribute(A, i).applyMatrix4(this.la.matrixWorld).toArray()), D.sain.array, D.c0 || D.c); })()); }
+  // où une griffe peut frapper : [x, y, z, hauteur au-dessus du sol]
+  get frappables() { const ch = this.jeu.ch, { x0, z0, pas } = ch.d; return (this.fr ||= frappables(this.peut, (x, z) => ch.sol(x, z), (x, z) => ch.libre(Math.floor((x - x0) / pas), Math.floor((z - z0) / pas)))); }
+  // la griffe a touché là : ce morceau cède, puis celui qu'il portait. Le trou prévu d'avance attend l'effondrement, sauf si c'est lui que l'on frappe
+  viser(ou) {
+    const R = choisir(this.peut, ou); if (!R) return; this.pres = R.pres; const tous = [this.la, ...this.la.children, ...this.avec.flatMap((o) => { const L_ = []; o.traverse((x) => L_.push(x)); return L_; })].filter((x) => x.userData.degats?.un), D0 = this.la.userData.degats; for (const x of tous) { const D = x.userData.degats; D.c0 ||= D.c.slice(); }
+    // le trou prévu d'avance est sous la griffe : il est mieux dessiné, on le garde, et la distance est la sienne
+    const prevu = this.E0.some((q) => q.etat === 1) ? choisir(this.peut.filter((t) => D0.c0[t.t] === 1), ou) : null; if (prevu && prevu.pres < R.pres + 0.35) { this.pres = prevu.pres; return; } this.choix = R; const B = (L_) => { const m = [0, 1, 2].map((k) => L_.reduce((a, t) => a + t.m[k], 0) / L_.length); return { m, r: Math.max(...L_.map((t) => Math.hypot(...t.m.map((v, k) => v - m[k])))) + 0.1, L: new Set(L_.map((t) => t.t)) }; }; R.zones = [R.un, R.deux].map((L_) => L_.length && B(L_));
+    for (const x of tous) x.userData.degats.c = x.userData.degats.c0.map((c) => (c === 1 ? 2 : c)); const Q = this.o.userData.degats; Q.c = Q.c0.map((c) => (c === 3 ? 6 : c === 4 ? 5 : c)); this.E = this.E0.map((q) => ({ ...q, etat: 2 })); this.oter(0); if (!this.detacher(0)) return; if (R.deux.length) this.suite = 0.16;
+  }
+  // ces triangles-là quittent le bâtiment ; de loin aussi, où il est dessiné plus simplement
+  oter(k) { const z = this.choix.zones[k], A = this.la.userData.degats; for (const t of z.L) A.c[t] = 1; for (const x of this.la.children) { const D = x.userData.degats, a = x.geometry?.attributes.position, v = new V3(), m = new V3(); if (!D?.un) continue; for (let i = 0; i < D.c.length; i++) if (D.c[i] === 2) { m.set(0, 0, 0); for (let j = 0; j < 3; j++) m.add(v.fromBufferAttribute(a, D.sain.array[i * 3 + j])); if (m.divideScalar(3).applyMatrix4(x.matrixWorld).distanceTo(v.set(...z.m)) < z.r) D.c[i] = 1; } } }
+  // et deviennent un morceau qui vole, puis reste par terre, à plat, devant le mur
+  detacher(k) {
+    const L_ = [this.choix.un, this.choix.deux][k], z = this.choix.zones[k], g = this.o.geometry, S = this.la.geometry, W = this.la.matrixWorld, G_ = g.attributes, H = S.attributes, Q = this.o.userData.degats, R0 = this.la.userData.degats, I = R0.sain.array, ch = this.jeu.ch, c = new V3(...z.m), v = new V3(), N = new T.Matrix3().getNormalMatrix(W), de = this.libre + (k ? MAX[0] * 3 : 0), t0 = Q.c.length - RESERVE + (k ? MAX[0] : 0); let e = 0.01;
+    // vers où il tombe : là d'où l'on frappe, du côté où le sol est libre
+    if (!k) { const n = new V3(); for (const t of L_) { n.x += Math.abs(t.n[0]); n.z += Math.abs(t.n[2]); } const { x0, z0, pas } = ch.d, ok = (a) => { let s = 0; for (const r of [0.8, 1.1, 1.4, 1.8]) s += ch.libre(Math.floor((c.x + Math.sin(a) * r - x0) / pas), Math.floor((c.z + Math.cos(a) * r - z0) / pas)) ? 1 : 0; return s + (Math.abs(Math.sin(a)) * n.x + Math.abs(Math.cos(a)) * n.z) / (Math.hypot(n.x, n.z) || 1); }; let m = -1; for (let i = 0; i < 16; i++) { const a = i * 0.3927, s = ok(a) - Math.cos(a) * 0.05; if (s > m) { m = s; this.cap = a; } } }
+    const pts = L_.flatMap((t) => t.v.map((p) => p.map((x, i) => x - z.m[i]))); for (const p of pts) e = Math.max(e, Math.hypot(...p));
+    const d = new V3(Math.sin(this.cap), 0, Math.cos(this.cap)), [a, b, bas] = coucher(pts, [d.x, d.z]), R = new T.Quaternion().setFromAxisAngle(d, b).multiply(new T.Quaternion().setFromAxisAngle(new V3(d.z, 0, -d.x), a)), tour = 2 * Math.acos(Math.min(1, Math.abs(R.w))), axe = R.w < 0 ? new V3(-R.x, -R.y, -R.z) : new V3(R.x, R.y, R.z); if (tour < 1e-3) axe.set(1, 0, 0); axe.normalize();
+    const l = k ? 1.5 : 1.1, X = c.x + d.x * l + (k ? d.z * 0.5 : 0), Z = c.z + d.z * l - (k ? d.x * 0.5 : 0), vers = [X, ch.sol(X, Z) - bas + 0.01, Z]; this.lieux[6 + k] = new T.Matrix4().compose(new V3(...vers), R, new V3(e, e, e));
+    L_.forEach((t, i) => { Q.c[t0 + i] = 4; Q.r[t0 + i] = R0.r[t.t]; for (let j = 0; j < 3; j++) { const q = I[t.t * 3 + j], w = de + i * 3 + j; v.fromBufferAttribute(H.position, q).applyMatrix4(W).sub(c).divideScalar(e); G_.position.setXYZ(w, v.x, v.y, v.z); v.fromBufferAttribute(H.normal, q).applyMatrix3(N).normalize(); G_.normal.setXYZ(w, v.x, v.y, v.z); G_.uv.setXY(w, H.uv.getX(q) * 24, H.uv.getY(q) * 24); for (const n of ["_t", "_m"]) for (let r = 0; r < G_[n].itemSize; r++) G_[n].setComponent(w, r, H[n].getComponent(q, r)); } });
+    this.tas?.recopier(this, de, L_.length * 3); this.E.push({ piece: 6 + k, de: z.m, vers, etat: 1, axe, a: -tour }); this.poser(6 + k); return true;
+  }
   // un coup : le bâtiment passe à cet état, et ce qui cède vole jusqu'à terre. vite : on ne regarde pas, tout est déjà par terre
-  frapper(etat, vite) {
-    const av = this.etat; if (etat <= av) return []; this.montrer(etat); const L_ = this.E.filter((q) => q.etat > av && q.etat <= etat); if (vite) { this.vols = []; this.poser(); return L_; }
-    for (const q of L_) { const vy = 2.6 + Math.random() * 1.6, h = Math.max(0.1, q.de[1] - q.vers[1]), v = { q, t: 0, vy, d: (vy + Math.sqrt(vy * vy + 2 * G * h)) / G, axe: new V3(Math.random() - 0.5, (Math.random() - 0.5) * 0.4, Math.random() - 0.5).normalize(), a: (Math.random() < 0.5 ? -1 : 1) * (2.4 + Math.random() * 2.6), M: new T.Matrix4(), Q: new T.Quaternion() }; this.vols.push(v); this.voler(v); } return L_;
+  // ou : le point frappé ; sans lui, c'est l'ordre prévu d'avance
+  frapper(etat, vite, ou) {
+    const av = this.etat; if (etat <= av) return []; if (ou && !av && !this.choix) this.viser(ou); this.montrer(etat); const L_ = this.E.filter((q) => q.etat > av && q.etat <= etat); if (vite) { this.vols = []; this.poser(); return L_; }
+    for (const q of L_) { const vy = q.axe ? 1.0 + Math.random() * 0.5 : 2.6 + Math.random() * 1.6, h = Math.max(0.1, q.de[1] - q.vers[1]), v = { q, t: 0, vy, d: (vy + Math.sqrt(vy * vy + 2 * G * h)) / G, axe: q.axe || new V3(Math.random() - 0.5, (Math.random() - 0.5) * 0.4, Math.random() - 0.5).normalize(), a: q.axe ? q.a : (Math.random() < 0.5 ? -1 : 1) * (2.4 + Math.random() * 2.6), M: new T.Matrix4(), Q: new T.Quaternion() }; this.vols.push(v); this.voler(v); } return L_;
   }
   voler(v) { const { de, vers, piece } = v.q, u = Math.min(1, v.t / v.d), p = new V3(de[0] + (vers[0] - de[0]) * u, u < 1 ? de[1] + v.vy * v.t - (G * v.t * v.t) / 2 : vers[1], de[2] + (vers[2] - de[2]) * u); v.M.compose(p, v.Q.setFromAxisAngle(v.axe, v.a * (1 - u)), UN).multiply(new T.Matrix4().makeTranslation(-vers[0], -vers[1], -vers[2])); this.poser(piece, v.M); return u >= 1; }
   // k, de 0 à 1 : où en est la réparation. Le toit que les habitants ont seulement bouché est entier : ses vieilles planches sont peintes (toits.mjs)
   refaire(k) { const q = Math.round(k * PAS) / PAS; if (q === this.q && this.etat) return; this.q = q; q >= 1 ? this.montrer(0) : this.montrer(this.etat || 2, q); }
-  guerir() { this.vols = []; this.poser(); this.q = null; this.montrer(0); }
+  // le morceau du dessus, un instant après celui qui le portait
+  suivre() { this.suite = 0; if (this.etat !== 1) return; this.oter(1); this.detacher(1); this.montrer(1); const q = this.E.at(-1), vy = 0.4, h = Math.max(0.1, q.de[1] - q.vers[1]), v = { q, t: 0, vy, d: (vy + Math.sqrt(vy * vy + 2 * G * h)) / G, axe: q.axe, a: q.a, M: new T.Matrix4(), Q: new T.Quaternion() }; this.vols.push(v); this.voler(v); }
+  // le bâtiment est refait : le prochain coup choisira de nouveau
+  oublier() { this.suite = 0; if (!this.choix) return; this.choix = null; this.E = this.E0; for (const x of [this.o, this.la, ...this.la.children, ...this.avec]) x.traverse((y) => { const D = y.userData.degats; if (D?.c0) D.c = D.c0.slice(); }); }
+  guerir() { this.oublier(); this.vols = []; this.poser(); this.q = null; this.montrer(0); }
   avance(dt) {
-    const p = this.la.position, D = this.dec; if (this.etat && (Math.abs(p.x - this.repos.x - D.x) > 1e-4 || Math.abs(p.z - this.repos.z - D.z) > 1e-4)) { D.subVectors(p, this.repos); this.poser(); for (const v of this.vols) this.voler(v); }
+    if (this.suite && (this.suite -= dt) <= 0) this.suivre(); const p = this.la.position, D = this.dec; if (this.etat && (Math.abs(p.x - this.repos.x - D.x) > 1e-4 || Math.abs(p.z - this.repos.z - D.z) > 1e-4)) { D.subVectors(p, this.repos); this.poser(); for (const v of this.vols) this.voler(v); }
     if (this.vols.length) this.vols = this.vols.filter((v) => { v.t += dt; if (!this.voler(v)) return true; const [x, y, z] = v.q.vers; this.jeu.pou.souffler(x, y, z, { n: 3, r: 0.5, t: 0.9, v: 0.8, ton: [0.44, 0.38, 0.30] }); return false; });
   }
-  fermer() { this.montrer(0); this.o.geometry.dispose(); }
+  fermer() { this.oublier(); this.montrer(0); this.o.geometry.dispose(); }
 }
 // Tous les morceaux du village en un seul dessin : une forme pour tous les bâtiments, une liste de triangles que l'on recompose quand un bâtiment change ou sort de l'image.
 export class Gravats {
   constructor(jeu) { this.jeu = jeu; this.L = []; this.cone = new T.Frustum(); this.M = new T.Matrix4(); }
   // les bâtiments prêts à céder ont changé : on refait la forme commune
   fondre(L_) {
-    if (L_.length === this.L.length && L_.every((c, i) => c === this.L[i])) return; this.vider(); this.L = L_; if (!L_.length) return; const { m, l } = this.jeu, N = L_.reduce((a, c) => a + c.o.geometry.attributes.position.count, 0), nb = L_.reduce((a, c) => a + c.o.geometry.index.count, 0), un = L_[0].o.geometry.attributes, geo = new T.BufferGeometry(), ombre = new T.BufferGeometry(); let de = 0;
+    if (L_.length === this.L.length && L_.every((c, i) => c === this.L[i])) return; this.vider(); this.L = L_; if (!L_.length) return; const { m, l } = this.jeu, N = L_.reduce((a, c) => a + c.o.geometry.attributes.position.count, 0), nb = L_.reduce((a, c) => a + c.o.userData.degats.sain.count, 0), un = L_[0].o.geometry.attributes, geo = new T.BufferGeometry(), ombre = new T.BufferGeometry(); let de = 0;
     for (const k of ["position", "normal", "uv", "_t", "_m"]) { const a = un[k], pareil = L_.every((c) => { const b = c.o.geometry.attributes[k]; return b.array.constructor === a.array.constructor && b.itemSize === a.itemSize && b.normalized === a.normalized && !b.isInterleavedBufferAttribute; }), A = new (pareil ? a.array.constructor : Float32Array)(N * a.itemSize); let i = 0; for (const c of L_) { const b = c.o.geometry.attributes[k]; if (pareil) { A.set(b.array, i); i += b.array.length; } else for (let j = 0; j < b.count; j++) for (let q = 0; q < a.itemSize; q++) A[i++] = b.getComponent(j, q); } geo.setAttribute(k, new T.BufferAttribute(A, a.itemSize, pareil && a.normalized)); }
     const O = new Float32Array(N), D = new Float32Array(L_.length * LIGNES * 12); L_.forEach((c, r) => { const p = c.o.geometry.attributes._piece; c.de = de; for (let j = 0; j < p.count; j++) O[de + j] = Math.round(p.getX(j)) + r * LIGNES; de += p.count; const d = D.subarray(r * LIGNES * 12, (r + 1) * LIGNES * 12); d.set(c.d); c.d = d; c.tas = this; const g = c.o.geometry; g.boundingSphere || g.computeBoundingSphere(); c.boule = g.boundingSphere.clone().applyMatrix4(c.place); c.boule.radius += 2; });
     geo.setAttribute("_o", new T.BufferAttribute(O, 1)); for (const k in geo.attributes) ombre.setAttribute(k, geo.attributes[k]); for (const g of [geo, ombre]) { g.setIndex(new T.BufferAttribute(new Uint32Array(nb), 1)); g.index.count = 0; } this.tex = new T.DataTexture(D, 3, L_.length * LIGNES, T.RGBAFormat, T.FloatType); this.tex.needsUpdate = true; const u = { value: this.tex };
     // le dessin, et celui de son ombre : l'ombre du soleil garde tout, même ce qui est hors de l'image
     this.o = new T.Mesh(geo, L.choses(l.im, u)); this.os = new T.Mesh(ombre, this.o.material); this.os.userData.ombre = L.profondeur.choses(u); this.os.layers.set(31); for (const o of [this.o, this.os]) { o.frustumCulled = false; o.visible = false; m.scene.add(o); } m.porteurs.push(this.os); this.cle = ""; this.change = true;
   }
+  // une partie de la forme d'un bâtiment a changé
+  recopier(c, de, n) { if (!this.o) return; for (const k of ["position", "normal", "uv", "_t", "_m"]) { const a = this.o.geometry.attributes[k], b = c.o.geometry.attributes[k], t = a.itemSize, i = (c.de + de) * t; if (a.array.constructor === b.array.constructor && a.normalized === b.normalized) a.array.set(b.array.subarray(de * t, (de + n) * t), i); else for (let j = 0; j < n; j++) for (let q = 0; q < t; q++) a.array[i + j * t + q] = b.getComponent(de + j, q); a.clearUpdateRanges(); a.addUpdateRange(i, n * t); a.needsUpdate = true; } }
   toucher() { this.tex.needsUpdate = true; }
   changer() { this.change = true; }
   composer(o, L_) { const I = o.geometry.index; let n = 0; for (const c of L_) { const q = c.o.geometry.index, A = q.array; for (let i = 0; i < q.count; i++) I.array[n++] = A[i] + c.de; } I.count = n; I.clearUpdateRanges(); I.addUpdateRange(0, n); I.needsUpdate = true; o.visible = n > 0; }
