@@ -1,7 +1,7 @@
 // Une attaque finit-elle toujours ? Les vrais monstres, sur la vraie carte, avec les vrais pièges posés, sans rien dessiner : des centaines d'attaques au hasard (village, vague, pièges, rythme des images). Aucune ne doit rester bloquée, chaque bâtiment annoncé doit casser, chaque piège agir, et jamais plus de cinq vivants.
 // usage : node atelier/blocage.mjs [combien] [à partir de]      (30 décembre 2026 : deux monstres nez à nez devant un piège se poussaient sans fin)
 import { ouvrir } from "./photo.mjs"; import { FICHES } from "../jeu/batiments.mjs";
-const COMBIEN = +process.argv[2] || 400, DE = +process.argv[3] || 0, LOT = 20, faux = {}; let n = 0, pires = [], secours = 0;
+const COMBIEN = +process.argv[2] || 400, DE = +process.argv[3] || 0, LOT = 20, faux = {}; let n = 0, pires = [], long = {}, secours = 0;
 const { p, fin } = await ouvrir((process.env.PAGE || "village/index.html") + "?pas&etat=" + Object.entries(FICHES).map(([k, q]) => k + ":" + q.max).join() + "&semaine=44", { l: 200, h: 300, dpr: 1 }); await p.waitForFunction(() => window.PRET, null, { timeout: 60000 });
 await p.evaluate(async () => { const A = J.p.vague; J.m.image(0.05); await A.charger(); await A.toits.charger(Object.keys(J.l.sites).filter((k) => k !== "puits")); A.vil = A.village; A.prevu = A.calculer([]); A.reperer(); });
 for (let k = DE; k < DE + COMBIEN; k += LOT) {
@@ -22,7 +22,7 @@ for (let k = DE; k < DE + COMBIEN; k += LOT) {
     }
     return R;
   }, [k, Math.min(DE + COMBIEN, k + LOT)]);
-  for (const r of R) { n++; secours += r.secours; pires.push(r.t - r.duree); for (const e of r.e) (faux[e.split(" :")[0].replace(/^\d+/, "n")] ||= []).push(`n° ${r.k}, ${r.n} monstres, ${r.pieges || "sans piège"}, ${r.t.toFixed(1)} s au lieu de ${r.duree.toFixed(1)} : ${e}`); }
+  for (const r of R) { n++; const c = r.n <= 3 ? 3 : r.n <= 12 ? 12 : 38; if (r.t > (long[c]?.t || 0)) long[c] = r; secours += r.secours; pires.push(r.t - r.duree); for (const e of r.e) (faux[e.split(" :")[0].replace(/^\d+/, "n")] ||= []).push(`n° ${r.k}, ${r.n} monstres, ${r.pieges || "sans piège"}, ${r.t.toFixed(1)} s au lieu de ${r.duree.toFixed(1)} : ${e}`); }
 }
-pires.sort((a, b) => a - b); console.log(n + " attaques jouées ; écart avec la durée prévue : au milieu " + pires[n >> 1].toFixed(1) + " s, au pire " + pires.at(-1).toFixed(1) + " s" + (secours ? " ; " + secours + " déblocage(s)" : "")); for (const [e, L] of Object.entries(faux)) { console.log("  NON ", e, L.length); for (const x of L.slice(0, 4)) console.log("        ", x.slice(0, 420)); } if (!Object.keys(faux).length) console.log("  oui  toutes finissent, comme annoncé");
+pires.sort((a, b) => a - b); console.log(n + " attaques jouées ; écart avec la durée prévue : au milieu " + pires[n >> 1].toFixed(1) + " s, au pire " + pires.at(-1).toFixed(1) + " s" + (secours ? " ; " + secours + " déblocage(s)" : "")); console.log("la plus longue, montre en main : " + Object.entries(long).map(([c, r]) => `${r.t.toFixed(1)} s jusqu'à ${c} monstres (n° ${r.k}, ${r.n})`).join(", ")); for (const [e, L] of Object.entries(faux)) { console.log("  NON ", e, L.length); for (const x of L.slice(0, 4)) console.log("        ", x.slice(0, 420)); } if (!Object.keys(faux).length) console.log("  oui  toutes finissent, comme annoncé");
 await fin(); process.exit(Object.keys(faux).length ? 1 : 0);

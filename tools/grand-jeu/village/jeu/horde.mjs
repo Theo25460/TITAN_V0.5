@@ -64,9 +64,9 @@ export class Horde {
   get finie() { return this.g >= this.plan.groupes.length && this.L.every((o) => o.etat === "fini" || o.ecarte || (o.etat === "battu" && o.tb > 0.75)); }
   // le groupe que l'on regarde
   get groupe() { return this.plan.groupes[this.g - 1]; }
-  // le groupe suivant : quand le précédent a fini son bâtiment, qu'il n'en reste qu'un ou deux, et que c'est son heure. Le géant attend que tous les autres soient partis
+  // le groupe suivant : quand le précédent a fini son bâtiment, qu'il n'en reste qu'un ou deux, et que c'est son heure. Le géant attend que tous les autres soient battus ou s'en aillent
   entrer(jeu) {
-    const G = this.plan.groupes[this.g], C = this.plan.casses, a = this.groupe; if (!G || this.t < G.t || (G.seul ? this.vivants > 0 : this.attaquent > RESTENT) || (a && ((a.piege !== undefined && !a.pris) || a.casses.some((j) => !C[j].fait) || a.L.some((i) => this.L[i].etat === "attend" || (this.L[i].m.meurt !== null && !["battu", "fini"].includes(this.L[i].etat)))))) return; if (a?.casses.length && this.t < C[a.casses.at(-1)].quand + 0.35) return;
+    const G = this.plan.groupes[this.g], C = this.plan.casses, a = this.groupe; if (!G || this.t < G.t || this.attaquent > (G.seul ? 0 : RESTENT) || (a && ((a.piege !== undefined && !a.pris) || a.casses.some((j) => !C[j].fait) || a.L.some((i) => this.L[i].etat === "attend" || (this.L[i].m.meurt !== null && !["battu", "fini"].includes(this.L[i].etat)))))) return; if (a?.casses.length && this.t < C[a.casses.at(-1)].quand + 0.35) return;
     this.g++; G.t0 = this.t; for (const i of G.L) { const o = this.L[i]; o.part = this.t + o.m.part; o.m.meurt = o.m.tir === null ? null : this.t + o.m.tir; } if (G.casses.length) C[G.casses[0]].t = this.t + G.casse; jeu.entre?.(G);
   }
   aller(o, x, z) { const q = o.q; o.pasAPas = 0; o.R = this.ch.aller(q.x, q.z, x, z); o.L = o.R.reduce(([l, a, b], [c, d]) => [l + loin(a, b, c, d), c, d], [0, q.x, q.z])[0]; o.etat = "court"; o.tc = 0; this.o.jouer(q, "course", { fondu: 0.12 }); }
@@ -89,7 +89,7 @@ export class Horde {
   // par où il ressort : un sol libre près de sa place, juste hors de l'image, d'où le chemin est court. Il n'arrive pas forcément du côté d'où il vient : il n'était plus que du brouillard
   sortie(o) {
     const { x, z } = o.place, L = []; let n = 0; for (const r of [4.5, 6, 7.5, 9, 11]) for (let i = 0; i < 16; i++) { const a = i * 0.3927, X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r; if (Math.abs(X) < LISIERE && !this.ch.ferme(X, Z) && !this.jeu.voit(X, Z, 0.9)) L.push([X, Z, r]); }
-    let m = null; for (const [X, Z, r] of L) { if (n++ > 11 || (m && r > m.l)) break; const R = this.ch.aller(X, Z, x, z), l = R.reduce(([s, u, v], [c, d]) => [s + loin(u, v, c, d), c, d], [0, X, Z])[0]; if (!m || l < m.l) m = { X, Z, R, l }; } return m;
+    let m = null; for (const [X, Z, r] of L) { if (n++ > 11 || (m && r > m.l)) break; const R = this.ch.aller(X, Z, x, z); if (!this.ch.vue([X, Z], R[0])) continue; /* une case libre, mais fermée tout autour : il n'en sortirait pas */ const l = R.reduce(([s, u, v], [c, d]) => [s + loin(u, v, c, d), c, d], [0, X, Z])[0]; if (!m || l < m.l) m = { X, Z, R, l }; } return m;
   }
   // il n'est plus que du brouillard : il ressort plus loin
   ressortir(o) { const { X, Z, R } = this.sortie(o) || o.voile; o.voile = 0; o.saute = o.m.suite[o.j]; Object.assign(o.q, { x: X, z: Z, y: this.ch.sol(X, Z), cap: R.length ? Math.atan2(R[0][0] - X, R[0][1] - Z) : o.q.cap }); o.R = R; o.v = o.s.vite; }
