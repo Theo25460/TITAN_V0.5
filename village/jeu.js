@@ -5956,12 +5956,264 @@ d = k;
 }
 exports.Bete = Bete;
 };
+D["village/jeu/chemins.mjs"] = function (exports) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.Chemins = exports.FEU = exports.MARGE = exports.dans = exports.ABRI = void 0;
+exports.ABRI = { x: -10.8, z: -8.8, a: 0.16 };
+const dans = (x, z, { x: X, z: Z, a } = exports.ABRI) => [X + x * Math.cos(a) + z * Math.sin(a), Z - x * Math.sin(a) + z * Math.cos(a)];
+exports.dans = dans;
+exports.MARGE = 0.31, exports.FEU = 0.87;
+const BORDS = [
+[9.25, -24.25, 9, 9.3, -24.5, -24], [10.25, -23.75, 9.91, 10.5, -24, -23.5], [10.25, -23.25, 9.91, 10.5, -23.5, -23],
+[-5.75, -9.75, -6, -5.5, -9.7, -9.5], [-6.25, -9.75, -6.5, -6, -9.7, -9.5], [-6.75, -9.75, -7, -6.5, -9.7, -9.5],
+[-8.75, 3.25, -9, -8.5, 3.4, 3.5],
+[-12.25, -11.25, -12.5, -12.32, -11.5, -11.14, 1], [-12.25, -11.75, -12.5, -12.36, -11.75, -11.5, 1], [-12.75, -10.75, -13, -12.78, -11, -10.64, 1], [-12.75, -9.75, -13, -12.9, -9.82, -9.5, 1], [-12.25, -8.75, -12.25, -12.08, -8.8, -8.5, 1],
+[6.25, -32.25, 6.31, 6.44, -32.07, -31.95, 2],
+[-2.25, -14.75, -2.5, -2.43, -14.86, -14.5], [-1.75, -14.75, -1.91, -1.66, -14.68, -14.5], [-1.25, -15.75, -1.42, -1.19, -16, -15.71],
+];
+const SCENE = [[-6.75, -0.75, -7, -6.86, -0.56, -0.5], [-7.25, -0.75, -7.5, -7, -0.82, -0.5], [-6.75, -1.75, -6.93, -6.5, -2, -1.79], [-6.25, -1.75, -6.5, -6, -2, -1.74], [-5.75, -1.75, -6, -5.5, -2, -1.7], [-5.25, -1.75, -5.5, -5.29, -2, -1.68]];
+class Chemins {
+constructor(d, haut) {
+this.d = d;
+this.haut = haut;
+const n = d.nx * d.nz, g = (this.g = new Uint8Array(n));
+let k = 0;
+for (const r of d.m) {
+const q = Math.floor(r / 3);
+g.fill(r % 3, k, k + q);
+k += q;
+}
+this.ronds = [];
+this.rond(0, 0, exports.FEU, 1.05);
+for (let x = -1.6; x <= 1.5; x += 0.2)
+for (let z = -3; z <= -0.3; z += 0.2) {
+if (x < -0.9 && z < -2.2)
+continue;
+const [X, Z] = (0, exports.dans)(x, z);
+g[Math.floor((Z - d.z0) / d.pas) * d.nx + Math.floor((X - d.x0) / d.pas)] = 0;
+}
+this.plus = new Uint8Array(n);
+this.murs = {};
+this.bords = new Map(BORDS.map(([x, z, ...q]) => [this.k(x, z), q]));
+this.pris = new Uint8Array(n);
+this.prix = new Float32Array(n);
+this.c = new Float32Array(n);
+this.v = new Int32Array(n);
+this.t = new Int32Array(n);
+this.tour = 0;
+}
+k(x, z) { return Math.floor((z - this.d.z0) / this.d.pas) * this.d.nx + Math.floor((x - this.d.x0) / this.d.pas); }
+change(k) { const { prix } = this, nx = this.d.nx; for (const q of [k, k - 1, k + 1, k - nx, k + nx])
+if (q >= 0 && q < prix.length)
+prix[q] = 0; }
+X(i) { return this.d.x0 + (i + 0.5) * this.d.pas; }
+Z(j) { return this.d.z0 + (j + 0.5) * this.d.pas; }
+batir(n, ...niveaux) { this.prix.fill(0); const q = niveaux.flatMap((k) => this.d.sites[n]?.[k] || []); for (const [L, v] of [[this.murs[n] || [], -1], [q, 1]])
+for (let i = 0; i < L.length; i += 2)
+for (let k = 0; k < L[i + 1]; k++)
+this.plus[L[i] + k] += v; this.murs[n] = q; if (n === "scene")
+for (const [x, z, ...b] of SCENE)
+if (niveaux.every((k) => k > 0))
+this.bords.set(this.k(x, z), b);
+else
+this.bords.delete(this.k(x, z)); }
+bloquer([x0, z0, x1, z1], v) { const d = this.d, m = 0.17, i0 = Math.floor((x0 - m - d.x0) / d.pas), i1 = Math.floor((x1 + m - d.x0) / d.pas), j0 = Math.floor((z0 - m - d.z0) / d.pas), j1 = Math.floor((z1 + m - d.z0) / d.pas); for (let j = j0; j <= j1; j++)
+for (let i = i0; i <= i1; i++)
+this.change(j * d.nx + i, this.pris[j * d.nx + i] += v); }
+sol(x, z) { const p = this.d.pont, h = this.haut(x, z); return x > p[0] - 0.2 && x < p[1] + 0.2 && z > p[2] && z < p[3] + 0.6 ? Math.max(h, p[4]) : h; }
+libre(i, j) { const { nx, nz } = this.d; return i >= 0 && j >= 0 && i < nx && j < nz && this.g[j * nx + i] < 2 && !this.plus[j * nx + i] && !this.pris[j * nx + i]; }
+ferme(x, z) { return !this.libre(Math.floor((x - this.d.x0) / this.d.pas), Math.floor((z - this.d.z0) / this.d.pas)); }
+rond(x, z, r, R) { this.ronds.push([x, z, r]); this.prix?.fill(0); const { nx, nz } = this.d; for (let j = 0; j < nz; j++)
+for (let i = 0; i < nx; i++)
+if (Math.hypot(this.X(i) - x, this.Z(j) - z) < R)
+this.g[j * nx + i] = 3; }
+place(x, z, pousse = null, murs = true) {
+const { x0, z0, pas, nx } = this.d, i = Math.floor((x - x0) / pas), j = Math.floor((z - z0) / pas);
+let m = exports.MARGE;
+for (const [a, b, r] of this.ronds) {
+const f = Math.hypot(x - a, z - b) || 1e-6, d = f - r;
+if (d >= exports.MARGE)
+continue;
+m = Math.min(m, d);
+if (pousse) {
+pousse[0] += ((x - a) / f) * (exports.MARGE - d);
+pousse[1] += ((z - b) / f) * (exports.MARGE - d);
+}
+}
+if (murs)
+for (let b = -1; b <= 1; b++)
+for (let a = -1; a <= 1; a++) {
+const k = (j + b) * nx + i + a;
+const V = this.bords.get(k);
+if ((this.libre(i + a, j + b) && !V?.[4]) || this.g[k] === 3)
+continue;
+const X = x0 + (i + a) * pas, Z = z0 + (j + b) * pas, [p, q, r, s] = V || [X, X + pas, Z, Z + pas], dx = Math.max(p - x, 0) - Math.max(x - q, 0), dz = Math.max(r - z, 0) - Math.max(z - s, 0), d = Math.hypot(dx, dz);
+if (d >= exports.MARGE)
+continue;
+m = Math.min(m, d);
+if (pousse && d > 1e-4) {
+pousse[0] -= (dx / d) * (exports.MARGE - d);
+pousse[1] -= (dz / d) * (exports.MARGE - d);
+}
+}
+return m;
+}
+large(a, b, m = exports.MARGE, murs = true) { if (!murs && !this.vue(a, b))
+return false; const l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(l / 0.12) || 1; for (let k = 0; k <= n; k++)
+if (this.place(a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n, null, murs) < m - 0.005)
+return false; return true; }
+ecarter([x, z]) { for (let k = 0; k < 4; k++) {
+const q = [0, 0];
+if (this.place(x, z, q) >= exports.MARGE)
+break;
+if (this.ferme(x + q[0] * 0.6, z + q[1] * 0.6))
+break;
+x += q[0] * 0.6;
+z += q[1] * 0.6;
+} return [x, z]; }
+aPart = (k) => this.ronds.every(([x, z, r]) => Math.hypot(this.X(k % this.d.nx) - x, this.Z((k / this.d.nx) | 0) - z) >= r + exports.MARGE);
+seuil(x, z) { const c = this.case(x, z, this.aPart); return c ? c[1] * this.d.nx + c[0] : -1; }
+autour(a, b, B) { const { pris } = this, vus = this.voir(a), S = [...new Set([this.seuil(...a), this.seuil(...b)])].filter((k) => k >= 0), v = S.map((k) => pris[k]); for (const q of B)
+this.bloquer(q, 1); const w = S.map((k) => pris[k]); S.forEach((k, i) => this.change(k, (pris[k] = v[i]))); this.vus = vus; const R = this.marcher(a, b); this.vus = null; S.forEach((k, i) => this.change(k, (pris[k] = w[i]))); for (const q of B)
+this.bloquer(q, -1); for (let i = 0; i < R.length - 1; i++)
+R[i] = this.ecarter(R[i]); return R; }
+voir(a) { const { x0, z0, pas, nx, nz } = this.d, V = new Set(), i = Math.floor((a[0] - x0) / pas), j = Math.floor((a[1] - z0) / pas), m = Math.min(0.24, this.place(...a)); for (let q = Math.max(0, j - 4); q <= Math.min(nz - 1, j + 4); q++)
+for (let p = Math.max(0, i - 4); p <= Math.min(nx - 1, i + 4); p++)
+if (this.libre(p, q) && this.aPart(q * nx + p) && this.vue(a, [this.X(p), this.Z(q)]) && this.large(a, [this.X(p), this.Z(q)], m))
+V.add(q * nx + p); return V; }
+cout(n, x, y) { return this.prix[n] || (this.prix[n] = this.aPart(n) && this.bords.get(n)?.[4] !== 2 ? this.serre(x, y) : -1); }
+serre(x, y) { const g = !this.libre(x - 1, y), d = !this.libre(x + 1, y), b = !this.libre(x, y - 1), h = !this.libre(x, y + 1); return (g && d) || (b && h) ? 12 : g || d || b || h ? 2.5 : 1; }
+ouvert(x, z) { const k = this.k(x, z), nx = this.d.nx; return this.libre(k % nx, (k / nx) | 0) && this.cout(k, k % nx, (k / nx) | 0) === 1; }
+case(x, z, veut = null) { const d = this.d, bon = (i, j) => this.libre(i, j) && (!veut || veut(j * d.nx + i)); let i = Math.floor((x - d.x0) / d.pas), j = Math.floor((z - d.z0) / d.pas); if (bon(i, j))
+return [i, j]; for (let r = 1; r < 9; r++) {
+let m = null, md = 1e9;
+for (let b = -r; b <= r; b++)
+for (let a = -r; a <= r; a++)
+if (Math.max(Math.abs(a), Math.abs(b)) === r && bon(i + a, j + b)) {
+const q = Math.hypot(this.X(i + a) - x, this.Z(j + b) - z);
+if (q < md) {
+md = q;
+m = [i + a, j + b];
+}
+}
+if (m)
+return m;
+} return null; }
+vue(a, b) { const d = this.d.pas * 0.4, l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(l / d); for (let k = 0; k <= n; k++) {
+const x = a[0] + ((b[0] - a[0]) * k) / n, z = a[1] + ((b[1] - a[1]) * k) / n;
+if (!this.libre(Math.floor((x - this.d.x0) / this.d.pas), Math.floor((z - this.d.z0) / this.d.pas)))
+return false;
+} return true; }
+aller(ax, az, bx, bz, veut = null, detail = false, corps = false) {
+const nx = this.d.nx, hors = corps ? this.aPart : null;
+let vues = 0, coupe = false, B = this.case(bx, bz, hors);
+const A = this.case(ax, az, hors && veut ? (k) => hors(k) && veut(k) : veut || hors);
+if (!A || !B)
+return [[bx, bz]];
+const t = ++this.tour;
+let but = B[1] * nx + B[0];
+const dep = A[1] * nx + A[0], tas = [[0, dep]], c = this.c, v = this.v, T = this.t;
+c[dep] = 0;
+T[dep] = t;
+v[dep] = -1;
+const met = (q) => { let i = tas.push(q) - 1; while (i) {
+const p = (i - 1) >> 1;
+if (tas[p][0] <= q[0])
+break;
+tas[i] = tas[p];
+i = p;
+} tas[i] = q; }, prend = () => { const r = tas[0], q = tas.pop(); if (tas.length) {
+let i = 0;
+for (;;) {
+let k = 2 * i + 1;
+if (k >= tas.length)
+break;
+if (k + 1 < tas.length && tas[k + 1][0] < tas[k][0])
+k++;
+if (tas[k][0] >= q[0])
+break;
+tas[i] = tas[k];
+i = k;
+}
+tas[i] = q;
+} return r; };
+while (tas.length) {
+const [, k] = prend();
+if (k === but)
+break;
+vues++;
+const i = k % nx, j = (k / nx) | 0;
+for (const [a, b, l] of VOISINS) {
+const x = i + a, y = j + b;
+if (!this.libre(x, y) || (a && b && (!this.libre(i + a, j) || !this.libre(i, j + b))))
+continue;
+const n = y * nx + x;
+const s = corps ? this.cout(n, x, y) : 1;
+if (s < 0)
+continue;
+const q = c[k] + l * (this.g[n] === 1 ? 1 : 1.55) * s;
+if (T[n] !== t || q < c[n] - 1e-4) {
+T[n] = t;
+c[n] = q;
+v[n] = k;
+met([q + Math.hypot(x - B[0], y - B[1]), n]);
+}
+}
+}
+if (T[but] !== t) {
+if (vues < 40) {
+const Q = veut ? [[bx, bz]] : this.aller(ax, az, bx, bz, (k) => T[k] !== t && (!this.vus || this.vus.has(k)), detail, corps);
+if (corps && (veut || !this.vus))
+Q.coupe = true;
+return Q;
+}
+B = this.case(bx, bz, (k) => T[k] === t);
+if (!B)
+return [[bx, bz]];
+but = B[1] * nx + B[0];
+coupe = true;
+}
+let L = [];
+for (let k = but; k >= 0; k = v[k])
+L.push([this.X(k % nx), this.Z((k / nx) | 0)]);
+L.reverse();
+if (corps)
+L = L.map((q) => this.ecarter(q));
+if (corps && L.length > 1 && !this.large([ax, az], L[1]))
+L.unshift([ax, az]);
+else
+L[0] = [ax, az];
+if (detail)
+return [...L, [bx, bz]];
+const R = [L[0]];
+let i = 0;
+while (i < L.length - 1) {
+let j = Math.min(L.length - 1, i + 9);
+while (j > i + 1 && !(corps ? this.large(R.at(-1), L[j]) : this.vue(R.at(-1), L[j])))
+j--;
+R.push(L[j]);
+i = j;
+}
+if (corps && R.length > 1 && Math.hypot(R.at(-2)[0] - bx, R.at(-2)[1] - bz) < 1.3 && this.large(R.at(-2), [bx, bz]))
+R.pop();
+R.push([bx, bz]);
+const Q = R.slice(1);
+Q.coupe = coupe;
+return Q;
+}
+marcher(a, b) { return this.aller(...a, ...b, null, false, true); }
+}
+exports.Chemins = Chemins;
+const D = Math.SQRT2, VOISINS = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, D], [1, -1, D], [-1, 1, D], [-1, -1, D]];
+};
 D["village/jeu/renard.mjs"] = function (exports) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.Renard = void 0;
 const bete_mjs_1 = prendre("village/jeu/bete.mjs");
 const taniere_mjs_1 = prendre("village/jeu/taniere.mjs");
+const chemins_mjs_1 = prendre("village/jeu/chemins.mjs");
 const xz = (q) => [q.x, q.z];
 class Renard {
 constructor(jeu) { this.jeu = jeu; this.b = new bete_mjs_1.Bete(jeu, "renard"); this.pret = this.b.charger().then(() => { this.la = 1; this.placer(); }); }
@@ -5970,14 +6222,21 @@ this.placer(); }
 get dort() { return taniere_mjs_1.RENARD.dort[this.n]; }
 get assis() { return taniere_mjs_1.RENARD.assis[this.n]; }
 placer() { this.b.poser(this.dort, "dort"); this.ou = "dort"; this.t = 12; this.hote = null; }
+trajet(L) { const { ch } = this.jeu, R = []; let a = [this.b.x, this.b.z]; L.forEach((q, i) => { const fin = i === L.length - 1; if (!fin && (ch.ferme(...q) || ch.place(...q) < chemins_mjs_1.MARGE - 0.01)) {
+const c = ch.case(...q);
+if (!c)
+return;
+q = ch.ecarter([ch.X(c[0]), ch.Z(c[1])]);
+} const P = ch.large(a, q) ? [q] : ch.marcher(a, q); if (P.coupe && !fin)
+return; R.push(...P); a = q; }); return R; }
 lever() { const F = []; if (this.ou === "dort")
 F.push({ faire: "coucher", envers: 1 }); if (this.ou !== "debout")
 F.push({ faire: "assoir", envers: 1 }); this.ou = "debout"; return F; }
-aller(ou) { const q = this[ou], F = [...this.lever(), { va: [xz(q)] }, { cap: q.cap }, { faire: "assoir" }]; if (ou === "dort")
+aller(ou) { const q = this[ou], F = [...this.lever(), { va: this.trajet([xz(q)]) }, { cap: q.cap }, { faire: "assoir" }]; if (ou === "dort")
 F.push({ faire: "coucher" }); F.push({ faire: ou, d: 0.1, debut: () => { this.ou = ou; } }); this.b.donner(F); }
-tour() { const F = this.lever(), q = this.assis; this.b.donner([...F, { va: [...taniere_mjs_1.RENARD.tour.map(xz), xz(q)] }, { cap: q.cap }, { faire: "assoir" }, { faire: "assis", d: 0.1, debut: () => { this.ou = "assis"; } }]); }
+tour() { const F = this.lever(), q = this.assis; this.b.donner([...F, { va: this.trajet([...taniere_mjs_1.RENARD.tour.map(xz), xz(q)]) }, { cap: q.cap }, { faire: "assoir" }, { faire: "assis", d: 0.1, debut: () => { this.ou = "assis"; } }]); }
 get disponible() { return !!this.la && this.b.vue && this.b.libre && !this.hote; }
-venir(p, x, z, cap) { this.hote = p; this.arrive = false; this.b.donner([...this.lever(), { va: [[x, z]], avec: p }, { cap }, { faire: "debout", d: 0.2, fin: () => { this.arrive = true; } }]); }
+venir(p, x, z, cap) { this.hote = p; this.arrive = false; this.b.donner([...this.lever(), { va: this.trajet([[x, z]]), avec: p }, { cap }, { faire: "debout", d: 0.2, fin: () => { this.arrive = true; } }]); }
 laisser() { this.hote = null; this.t = 6; }
 avance(dt) {
 if (!this.la)
@@ -6350,7 +6609,7 @@ const palier = [E.haut.x, E.haut.z, E.haut.y], assez = (d) => ({ n: 2, r: 0.05, 
 exports.default = {
 modele: M, nom: "L’auberge", le: "l’auberge", de: "de l’auberge", e: "e", apporte: ["Un voyageur s’y arrête toutes les deux semaines et te propose une quête.", "Le voyageur te laisse choisir entre deux quêtes.", "Ses quêtes mènent à un lieu caché."], fini: ["L’auberge est ouverte. Un voyageur viendra bientôt.", "L’auberge a une aile et une galerie.", "L’auberge est finie, avec sa treille et son colombier."],
 haut: 4.6, devant: { x: -10, z: 4.6, zoom: 0.62 }, devants: { 2: { x: -13.4, z: 5.0, zoom: 0.76 }, 3: { x: -15.2, z: 5.2, zoom: 0.88 } }, degage: { arbres: [[-16.2, 6.6, 1], [-21.6, 12.2, 1]] },
-abords: (f) => (0, meubles_mjs_1.meubler)(f, ["tonneau", "marmite", "table_pain"].map((n, i) => [n, n, L[["tonneau", "remuer", "trancher"][i]], { niveaux: [1, 2, 3] }])), clos: (n) => (n ? [[-5.1, 7.3, -4.6, 7.9], [-9.8, 4.15, -9.5, 4.35], [-5.15, 4.1, -4.25, 4.45], ...(n > 2 ? [[-9.0, 3.3, -8.4, 3.6]] : [])] : []),
+abords: (f) => (0, meubles_mjs_1.meubler)(f, ["tonneau", "marmite", "table_pain"].map((n, i) => [n, n, L[["tonneau", "remuer", "trancher"][i]], { niveaux: [1, 2, 3] }])), clos: (n) => (n ? [[-5.1, 7.3, -4.6, 7.9], [-9.8, 4.15, -9.5, 4.35], [-5.15, 4.1, -4.25, 4.45], ...(n > 2 ? [[-9.0, 3.3, -8.68, 3.6]] : [])] : []),
 reserve: { L: 1.8, pierres: { x: -10.7, z: 3.2, n: 3 }, murs: [[-9.4, 6.22, 0]], etabli: { x: -15.6, z: 4.0, n: 3 }, chevre: { x: -3.5, z: 8.5, quoi: "paille", n: 3 }, toit: { bois: [-8.6, 3.5, 7.6], paille: [-6.9, 4.0, 8.6] }, 2: { etabli: { x: -20.6, z: 3.2, n: 3 }, chevre: { x: -15.5, z: 3.5, quoi: "bois", n: 3 }, toit: { bois: [-15.6, 5.4, 8.4] } }, 3: { etabli: { x: -23.4, z: 3.4, n: 3 }, chevre: { x: -20.4, z: 4.2, quoi: "bois", n: 3 }, toit: { bois: [-20.6, 5.2, 8.6] } } },
 chantier: { d: 13, base: 0.13, vue: { x: -9.2, z: 12.6, zoom: 0.72 }, tour: 4.6, haut: [3.4, 7, 8.6], mur: 0.86, fete: [-11.6, -2.2, 5.2], 2: { vue: { x: -14.4, z: 9.6, zoom: 0.74 } }, 3: { vue: { x: -16.6, z: 9.6, zoom: 0.76 } } }, photo: [0, 2.3, 0, 16.5, 24, 42, 0.28], photos: { 2: [-3.3, 2.9, 0, 24.5, 26, 42, 0.58], 3: [-5.6, 3.2, 0, 24, 24, 42, 0.2] },
 trou: {
@@ -13375,13 +13634,14 @@ const oeil_mjs_1 = prendre("village/jeu/oeil.mjs");
 const remparts_mjs_1 = prendre("village/jeu/remparts.mjs");
 const fracas_mjs_1 = prendre("village/jeu/fracas.mjs");
 const bruits_mjs_1 = prendre("village/jeu/bruits.mjs");
+const chemins_mjs_1 = prendre("village/jeu/chemins.mjs");
 const moteur_mjs_1 = prendre("village/jeu/moteur.mjs");
 const textes_mjs_1 = prendre("village/jeu/textes.mjs");
 const P = Math.PI, borne = (x, a, b) => Math.min(b, Math.max(a, x)), doux = (a, b, x) => { const t = borne((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, entre2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), vers2 = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]);
 const SONNE = [-1.5, -3.4], FENETRE = [-9.6, 1.5, 6.0, 1.2], NUIT = 0.62;
 const COR = { de: [-3.1, 3.3, -10.2], vers: [-0.9, 1.7, 6], f: 46, vif: 5 };
 const EN_BOIS = { mur: "bois", toit: "bois", tombe: { bois: 1 } };
-const FILES = [-1, 1].map((s) => [[0.80, -2.75], [1.28, -3.35], [0.78, -3.95], [1.25, -4.75], [0.78, -5.35], [1.28, -6.00], [0.80, -6.65], [1.30, -7.30]].map(([x, z]) => (0, refuge_mjs_1.dansRefuge)(s * x, z))), SEUIL = (0, refuge_mjs_1.dansRefuge)(0, -2.0), DEDANS = (0, refuge_mjs_1.dansRefuge)(0, -0.55), COURT = 3.4;
+const FILES = [[[-0.80, -2.75], [-0.70, -3.35], [-1.50, -2.90], [-0.60, -3.95], [0, -4.25], [-0.60, -4.55], [0, -4.85], [-0.60, -5.15]], [[0.80, -2.75], [0.50, -3.35], [1.05, -3.50], [0.60, -3.95], [1.20, -4.10], [0.65, -4.55], [1.35, -4.70], [0.75, -5.15], [1.80, -5.15], [1.20, -5.60]]].map((f) => f.map(([x, z]) => (0, refuge_mjs_1.dansRefuge)(x, z))), SEUIL = (0, refuge_mjs_1.dansRefuge)(0, -2.0), DEDANS = (0, refuge_mjs_1.dansRefuge)(0, -0.55), COURT = 3.4;
 exports.ESSAIS = (0, vagues_mjs_1.essais)(Object.fromEntries(Object.entries(batiments_mjs_1.FICHES).map(([n, f]) => [n, f.max])));
 class Vague {
 constructor(jeu) {
@@ -13476,10 +13736,10 @@ this.departs = {};
 for (const nom of L) {
 const p = this.jeu.h.par[nom], x = (p.x - refuge_mjs_1.REFUGE.x) * Math.cos(refuge_mjs_1.REFUGE.a) - (p.z - refuge_mjs_1.REFUGE.z) * Math.sin(refuge_mjs_1.REFUGE.a);
 let s = x > 0 ? 1 : 0;
-if (n[s] > n[1 - s])
+if ((n[s] > n[1 - s] && n[1 - s] < FILES[1 - s].length) || n[s] >= FILES[s].length)
 s = 1 - s;
 R.push([nom, n[s] * 2 + (s === R[0]?.[2] || !R.length ? 0 : 1), s]);
-this.places[nom] = FILES[s][n[s]++ % 8];
+this.places[nom] = FILES[s][n[s]++ % FILES[s].length];
 }
 R.sort((a, b) => a[1] - b[1]).forEach(([nom], i) => { this.rangs[nom] = i; this.departs[nom] = Math.max(0, 0.42 + i * 0.235 - entre2(this.places[nom], SEUIL) / COURT); });
 }
@@ -13752,21 +14012,29 @@ for (const [r, A] of [[2.1, [-60, -28, 4, 36]], [3.5, [-70, -44, -14, 20, 48, 72
 for (const d of A) {
 const a = (d * P) / 180, q = (0, refuge_mjs_1.dansRefuge)(r * Math.sin(a), -2.0 - r * Math.cos(a));
 let ok = true;
-for (let i = 1; i <= 24 && ok; i++)
-if (ch.ferme(SEUIL[0] + ((q[0] - SEUIL[0]) * i) / 24, SEUIL[1] + ((q[1] - SEUIL[1]) * i) / 24))
+for (let i = 1; i <= 24 && ok; i++) {
+const x = SEUIL[0] + ((q[0] - SEUIL[0]) * i) / 24, z = SEUIL[1] + ((q[1] - SEUIL[1]) * i) / 24;
+if (ch.ferme(x, z) || ((r * i) / 24 > 0.9 && ch.place(x, z) < chemins_mjs_1.MARGE - 0.005))
 ok = false;
-if (ok)
+}
+if (ok) {
+q.va = [q];
 L.push(q);
+}
 }
 for (let r = 4; r < 13 && L.length < k; r += 1.1)
 for (let d = -80; d <= 80 && L.length < k; d += 20) {
 const a = (d * P) / 180, q = (0, refuge_mjs_1.dansRefuge)(r * Math.sin(a), -2.0 - r * Math.cos(a));
-if (!ch.ferme(...q) && !ch.aller(...SEUIL, ...q).coupe && !L.some((p) => entre2(p, q) < 1.5)) {
-q.loin = true;
+if (!ch.ferme(...q) && ch.place(...q) >= chemins_mjs_1.MARGE - 0.005 && !ch.marcher(SEUIL, q).coupe && !L.some((p) => entre2(p, q) < 1.5))
 L.push(q);
 }
+const E = L.slice(0, k);
+for (const q of E) {
+let a = SEUIL;
+q.va = q.va || ch.marcher(SEUIL, q);
+q.l = q.va.reduce((l, b) => { const d = entre2(a, b); a = b; return l + d; }, 0);
 }
-return L.slice(0, k).reverse();
+return E.sort((a, b) => b.l - a.l);
 }
 sortir() {
 const { vie, h, m } = this.jeu, L = ["ruben", ...this.ordre.slice(2).reverse(), ...this.ordre.slice(0, 2)].filter((n) => h.par[n] && !h.par[n].mort && this.monde.includes(h.par[n])), E = this.eventail(L.length), t0 = m.t + 0.75;
@@ -13776,7 +14044,7 @@ this.sorties = {};
 for (const n of L)
 if (!h.par[n].absent)
 this.cacher(h.par[n]);
-vie.appeler(L, (n, i) => { const p = h.par[n], a = (this.sorties[n] = E[i]), v = 2.6; p.cap = P + refuge_mjs_1.REFUGE.a; return [{ faire: "debout", cap: P + refuge_mjs_1.REFUGE.a, d: 99, dit: "abri", attend: () => m.t > t0 + i * 0.26 && this.refuge.k > 0.75, fin: () => (p.absent = false) }, { faire: "course", vitesse: v / 3.571, vers: SEUIL, cap: P + refuge_mjs_1.REFUGE.a, lie: 1, d: 1.45 / v, dit: "abri" }, a.loin ? { aller: a, par: "course", dit: "abri" } : { faire: "course", vitesse: v / 3.571, vers: a, cap: vers2(SEUIL, a), lie: 1, d: entre2(a, SEUIL) / v, dit: "abri" }, { faire: i % 2 ? "guette" : "debout", cap: 0.6 - (i % 4) * 0.4, d: 0.8 + (i % 3) * 0.5, dit: "abri", attend: () => m.t > t0 + L.length * 0.26 + 1.4 + (i % 4) * 0.35, fin: () => vie.appels.delete(n) }]; });
+vie.appeler(L, (n, i) => { const p = h.par[n], a = (this.sorties[n] = E[i]), v = 2.6; p.cap = P + refuge_mjs_1.REFUGE.a; return [{ faire: "debout", cap: P + refuge_mjs_1.REFUGE.a, d: 99, dit: "abri", attend: () => m.t > t0 + i * 0.26 && this.refuge.k > 0.75, fin: () => (p.absent = false) }, { faire: "course", vitesse: v / 3.571, vers: SEUIL, cap: P + refuge_mjs_1.REFUGE.a, lie: 1, d: 1.45 / v, dit: "abri" }, ...a.va.map((q, k, R) => ({ faire: "course", vitesse: v / 3.571, vers: q, cap: vers2(R[k - 1] || SEUIL, q), lie: 1, d: entre2(q, R[k - 1] || SEUIL) / v, dit: "abri" })), { faire: i % 2 ? "guette" : "debout", cap: 0.6 - (i % 4) * 0.4, d: 0.8 + (i % 3) * 0.5, dit: "abri", attend: () => m.t > t0 + L.length * 0.26 + 1.4 + (i % 4) * 0.35, fin: () => vie.appels.delete(n) }]; });
 }
 vider() { const { vie, h, ch } = this.jeu; for (const [n, [x, z]] of Object.entries(this.sorties || {})) {
 const p = h.par[n];
@@ -16193,7 +16461,8 @@ this.pou.souffler(x, this.l.haut(x, z) + 0.15, z, { n: 4, r: 0.6, t: 1.1, v: 0.7
 }
 if (w.k === w.etapes)
 this.ouvrages.annoncer(n);
-this.chantier = new chantier_mjs_1.Chantier(this, n, { cible: w.niveau, k: w.k, etapes: w.etapes }, () => { const fini = w.k === w.etapes; this.chantier = null; delete this.reserves[n]; this.i.regarder(false); if (fini) {
+this.vie.travaux = true;
+this.chantier = new chantier_mjs_1.Chantier(this, n, { cible: w.niveau, k: w.k, etapes: w.etapes }, () => { const fini = w.k === w.etapes; this.chantier = null; this.vie.travaux = false; delete this.reserves[n]; this.i.regarder(false); if (fini) {
 this.i.annoncer(f.fini[w.niveau - 1], "", 5200);
 this.apres(n);
 for (const q in batiments_mjs_1.FICHES)
@@ -17889,9 +18158,10 @@ this.haut = q.max.y;
 barrer(ch) { ["arbreEst", "arbreOuest"].forEach((n, i) => { if (arbre_mjs_1.BANC[i].tailles.includes(this.n))
 metiers_mjs_1.LIEUX[n] = arbre_mjs_1.BANC[i];
 else
-delete metiers_mjs_1.LIEUX[n]; }); const d = ch.d; for (let j = 0; j < d.nz; j++)
+delete metiers_mjs_1.LIEUX[n]; }); const d = ch.d; ch.rond(arbre_mjs_1.SITE.x, arbre_mjs_1.SITE.z, 1.25, R); if (this.n === 4)
+for (let j = 0; j < d.nz; j++)
 for (let i = 0; i < d.nx; i++)
-if (Math.hypot(ch.X(i) - arbre_mjs_1.SITE.x, ch.Z(j) - arbre_mjs_1.SITE.z) < R || (this.n === 4 && Math.hypot(ch.X(i) - arbre_mjs_1.SITE.x - 1.35, ch.Z(j) - arbre_mjs_1.SITE.z) < 0.56))
+if (Math.hypot(ch.X(i) - arbre_mjs_1.SITE.x - 1.35, ch.Z(j) - arbre_mjs_1.SITE.z) < 0.56)
 ch.pris[j * d.nx + i]++; }
 lampe() { return (0, arbre_mjs_1.lampe)(this.n, (0, arbre_mjs_1.etat)(this.combien)); }
 effacer(cam, dt, points, vague) {
@@ -18747,158 +19017,6 @@ this.m.aRefaire = true; }
 }
 exports.Lieu = Lieu;
 };
-D["village/jeu/chemins.mjs"] = function (exports) {
-"use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.Chemins = exports.dans = exports.ABRI = void 0;
-exports.ABRI = { x: -10.8, z: -8.8, a: 0.16 };
-const dans = (x, z, { x: X, z: Z, a } = exports.ABRI) => [X + x * Math.cos(a) + z * Math.sin(a), Z - x * Math.sin(a) + z * Math.cos(a)];
-exports.dans = dans;
-class Chemins {
-constructor(d, haut) {
-this.d = d;
-this.haut = haut;
-const n = d.nx * d.nz, g = (this.g = new Uint8Array(n));
-let k = 0;
-for (const r of d.m) {
-const q = Math.floor(r / 3);
-g.fill(r % 3, k, k + q);
-k += q;
-}
-for (let j = 0; j < d.nz; j++)
-for (let i = 0; i < d.nx; i++)
-if (Math.hypot(this.X(i), this.Z(j)) < 1.05)
-g[j * d.nx + i] = 2;
-for (let x = -1.6; x <= 1.5; x += 0.2)
-for (let z = -3; z <= -0.3; z += 0.2) {
-const [X, Z] = (0, exports.dans)(x, z);
-g[Math.floor((Z - d.z0) / d.pas) * d.nx + Math.floor((X - d.x0) / d.pas)] = 0;
-}
-this.plus = new Uint8Array(n);
-this.murs = {};
-this.pris = new Uint8Array(n);
-this.c = new Float32Array(n);
-this.v = new Int32Array(n);
-this.t = new Int32Array(n);
-this.tour = 0;
-}
-X(i) { return this.d.x0 + (i + 0.5) * this.d.pas; }
-Z(j) { return this.d.z0 + (j + 0.5) * this.d.pas; }
-batir(n, ...niveaux) { const q = niveaux.flatMap((k) => this.d.sites[n]?.[k] || []); for (const [L, v] of [[this.murs[n] || [], -1], [q, 1]])
-for (let i = 0; i < L.length; i += 2)
-for (let k = 0; k < L[i + 1]; k++)
-this.plus[L[i] + k] += v; this.murs[n] = q; }
-bloquer([x0, z0, x1, z1], v) { const d = this.d, m = 0.17, i0 = Math.floor((x0 - m - d.x0) / d.pas), i1 = Math.floor((x1 + m - d.x0) / d.pas), j0 = Math.floor((z0 - m - d.z0) / d.pas), j1 = Math.floor((z1 + m - d.z0) / d.pas); for (let j = j0; j <= j1; j++)
-for (let i = i0; i <= i1; i++)
-this.pris[j * d.nx + i] += v; }
-sol(x, z) { const p = this.d.pont, h = this.haut(x, z); return x > p[0] - 0.2 && x < p[1] + 0.2 && z > p[2] && z < p[3] + 0.6 ? Math.max(h, p[4]) : h; }
-libre(i, j) { const { nx, nz } = this.d; return i >= 0 && j >= 0 && i < nx && j < nz && this.g[j * nx + i] < 2 && !this.plus[j * nx + i] && !this.pris[j * nx + i]; }
-ferme(x, z) { return !this.libre(Math.floor((x - this.d.x0) / this.d.pas), Math.floor((z - this.d.z0) / this.d.pas)); }
-case(x, z, veut = null) { const d = this.d, bon = (i, j) => this.libre(i, j) && (!veut || veut(j * d.nx + i)); let i = Math.floor((x - d.x0) / d.pas), j = Math.floor((z - d.z0) / d.pas); if (bon(i, j))
-return [i, j]; for (let r = 1; r < 9; r++) {
-let m = null, md = 1e9;
-for (let b = -r; b <= r; b++)
-for (let a = -r; a <= r; a++)
-if (Math.max(Math.abs(a), Math.abs(b)) === r && bon(i + a, j + b)) {
-const q = Math.hypot(this.X(i + a) - x, this.Z(j + b) - z);
-if (q < md) {
-md = q;
-m = [i + a, j + b];
-}
-}
-if (m)
-return m;
-} return null; }
-vue(a, b) { const d = this.d.pas * 0.4, l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(l / d); for (let k = 0; k <= n; k++) {
-const x = a[0] + ((b[0] - a[0]) * k) / n, z = a[1] + ((b[1] - a[1]) * k) / n;
-if (!this.libre(Math.floor((x - this.d.x0) / this.d.pas), Math.floor((z - this.d.z0) / this.d.pas)))
-return false;
-} return true; }
-aller(ax, az, bx, bz, veut = null, detail = false) {
-let vues = 0, coupe = false, B = this.case(bx, bz);
-const A = this.case(ax, az, veut), nx = this.d.nx;
-if (!A || !B)
-return [[bx, bz]];
-const t = ++this.tour;
-let but = B[1] * nx + B[0];
-const dep = A[1] * nx + A[0], tas = [[0, dep]], c = this.c, v = this.v, T = this.t;
-c[dep] = 0;
-T[dep] = t;
-v[dep] = -1;
-const met = (q) => { let i = tas.push(q) - 1; while (i) {
-const p = (i - 1) >> 1;
-if (tas[p][0] <= q[0])
-break;
-tas[i] = tas[p];
-i = p;
-} tas[i] = q; }, prend = () => { const r = tas[0], q = tas.pop(); if (tas.length) {
-let i = 0;
-for (;;) {
-let k = 2 * i + 1;
-if (k >= tas.length)
-break;
-if (k + 1 < tas.length && tas[k + 1][0] < tas[k][0])
-k++;
-if (tas[k][0] >= q[0])
-break;
-tas[i] = tas[k];
-i = k;
-}
-tas[i] = q;
-} return r; };
-while (tas.length) {
-const [, k] = prend();
-if (k === but)
-break;
-vues++;
-const i = k % nx, j = (k / nx) | 0;
-for (const [a, b, l] of VOISINS) {
-const x = i + a, y = j + b;
-if (!this.libre(x, y) || (a && b && (!this.libre(i + a, j) || !this.libre(i, j + b))))
-continue;
-const n = y * nx + x, q = c[k] + l * (this.g[n] === 1 ? 1 : 1.55);
-if (T[n] !== t || q < c[n] - 1e-4) {
-T[n] = t;
-c[n] = q;
-v[n] = k;
-met([q + Math.hypot(x - B[0], y - B[1]), n]);
-}
-}
-}
-if (T[but] !== t) {
-if (vues < 40)
-return veut ? [[bx, bz]] : this.aller(ax, az, bx, bz, (k) => T[k] !== t, detail);
-B = this.case(bx, bz, (k) => T[k] === t);
-if (!B)
-return [[bx, bz]];
-but = B[1] * nx + B[0];
-coupe = true;
-}
-let L = [];
-for (let k = but; k >= 0; k = v[k])
-L.push([this.X(k % nx), this.Z((k / nx) | 0)]);
-L.reverse();
-L[0] = [ax, az];
-if (detail)
-return [...L, [bx, bz]];
-const R = [L[0]];
-let i = 0;
-while (i < L.length - 1) {
-let j = Math.min(L.length - 1, i + 9);
-while (j > i + 1 && !this.vue(R.at(-1), L[j]))
-j--;
-R.push(L[j]);
-i = j;
-}
-R.push([bx, bz]);
-const Q = R.slice(1);
-Q.coupe = coupe;
-return Q;
-}
-}
-exports.Chemins = Chemins;
-const D = Math.SQRT2, VOISINS = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, D], [1, -1, D], [-1, 1, D], [-1, -1, D]];
-};
 D["village/jeu/vie.mjs"] = function (exports) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -18906,6 +19024,7 @@ exports.Vie = void 0;
 const gens_mjs_1 = prendre("village/jeu/gens.mjs");
 const lieu_mjs_1 = prendre("village/jeu/lieu.mjs");
 const metiers_mjs_1 = prendre("village/jeu/metiers.mjs");
+const chemins_mjs_1 = prendre("village/jeu/chemins.mjs");
 const P = Math.PI, DEVANT = 0.44, borne = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const REPOS = { bancEst: { faire: "assis", d: [10, 16], assis: 1 }, bancSud: { faire: "assis", d: [10, 16], assis: 1 }, auberge: { faire: "assis", d: [14, 20], assis: 1 }, arbreEst: { faire: "assis", d: [14, 20], assis: 1, dit: "arbre" }, arbreOuest: { faire: "assis", d: [14, 20], assis: 1, dit: "arbre" }, lac: { faire: "guette", d: [8, 12], libre: 1 }, porteSud: { faire: "guette", d: [6, 9], libre: 1 }, guet: { faire: "longue_vue", outil: "soi", d: [13, 20], libre: 1 }, guetRive: { faire: "longue_vue", outil: "soi", d: [13, 20], libre: 1 }, musique: { faire: "luth_assis", outil: "soi", d: [20, 30], assis: 1 }, fleurs: { faire: "fleurs", outil: "soi", d: [9, 13], libre: 1 }, bouquet: { faire: "fleurs", outil: "soi", d: [8, 11], libre: 1 } };
 const ROLES = { isaure: ["conter", "ronde"], tomaz: ["buche", "poutre", "charrette", "bancEst"], joren: ["puiser", "arroser", "ponton", "bancSud", "arbreOuest"], lison: ["balayer", "pain", "linge", "bancSud"], marthe: ["becher", "pommes", "potager", "bancEst", "arbreEst"], sacha: ["gerbe", "lanterne", "bancSud", "pierres", "lac"], odile: ["auberge", "pommes", "arbreEst", "rive"], ruben: ["guet", "bancEst", "guetRive", "porteSud"], nine: ["fleurs", "dalles", "bouquet", "dalles"],
@@ -18978,9 +19097,15 @@ barreaux(E) { const b = E.barreaux; if (!b)
 return []; const main = (c, k) => (p, o) => { const v = (p.y + 1.28 - b.y) / b.pas, n = Math.floor((v - k) / 2) * 2 + k, u = Math.max(0, (v - n) / 2 - 0.7) / 0.3, h = Math.min(b.n, n + 2 * u), y = b.y + h * b.pas, f = b.loin + (y - p.y) * b.penche - 0.12 * Math.sin(Math.PI * u), g = c === "R" ? -0.14 : 0.14; return o.set(p.x + Math.sin(E.cap) * f + Math.cos(E.cap) * g, y, p.z + Math.cos(E.cap) * f - Math.sin(E.cap) * g); }; return [{ k: 0, avant: 0.01, tient: 99, apres: 0.2, mains: { R: main("R", 0), L: main("L", 1) } }]; }
 debuter(p, phase = 0) {
 if (p.assis && !p.file[0]?.assis) {
-const c = p.cap;
-p.assis = 0;
-p.file.unshift({ faire: "debout", d: 0.6, leve: 1, vers: [p.x + Math.sin(c) * DEVANT, p.z + Math.cos(c) * DEVANT] });
+const c = p.cap, [x, z] = p.siege || [p.x, p.z], a = [x + Math.sin(c) * DEVANT, z + Math.cos(c) * DEVANT];
+if ((p.retenu = (p.retenu || 0) + 1) < 4 && this.h.tous.some((o) => o !== p && o.e?.aller && !ailleurs(p, o) && Math.hypot(o.x - a[0], o.z - a[1]) < 0.7)) {
+p.e = { faire: p.geste, assis: 1, d: 0.3 };
+p.t = 0;
+p.touches = [];
+return;
+}
+p.retenu = p.assis = 0;
+p.file.unshift({ faire: "debout", d: 0.6, leve: 1, vers: a });
 }
 if (p.etage && p.y < this.ch.sol(p.x, p.z) + 0.25)
 p.etage = null;
@@ -19008,8 +19133,9 @@ e.debut(p);
 if (e.aller) {
 const [x, z] = this.place(p, p.file[0], e.aller) || e.aller;
 const r = Math.hypot(x - p.x, z - p.z);
-p.route = r < 0.6 || (r < 1.3 && this.ch.vue([p.x, p.z], [x, z])) ? [[x, z]] : this.ch.aller(p.x, p.z, x, z);
+p.route = r < 0.6 || (r < 1.3 && this.ch.large([p.x, p.z], [x, z])) ? [[x, z]] : this.ch.marcher([p.x, p.z], [x, z]);
 p.but = [x, z];
+p.dou = [p.x, p.z];
 const v = e.par || "marche";
 this.h.tenir(p, e.porte || null, v);
 this.h.geste(p, v, { vitesse: p.allure, phase: this.g(), fondu: p.assis ? 0.55 : 0.3 });
@@ -19021,6 +19147,8 @@ else {
 this.h.tenir(p, e.outil || null, e.faire);
 this.h.geste(p, e.faire, { phase, vitesse: e.vitesse || 1, fondu: e.assis ? 0.6 : 0.35 });
 p.assis = e.assis || 0;
+if (p.assis)
+p.siege = e.vers || [p.x, p.z];
 p.touches = (e.touches || []).map((t) => Object.assign(Object.create(t), { vu: 0 }));
 }
 }
@@ -19289,7 +19417,14 @@ p.touches = g.touches;
 e?.tient?.(p);
 return true;
 }
+frole(p) { return this.travaux || p.dit === "chantier"; }
+tient(p, x, z) { const m = !this.frole(p); return !this.ch.ferme(x, z) && this.ch.place(x, z, null, m) >= Math.min(chemins_mjs_1.MARGE, this.ch.place(p.x, p.z, null, m)) - 1e-4; }
 glisser(p, x, z, a, but, dt) {
+if (p.traverse > 0) {
+p.x = x;
+p.z = z;
+return;
+}
 let gene = false;
 const pres = p.serre > 0 ? SERRE : CORPS;
 for (const o of this.h.tous) {
@@ -19308,7 +19443,7 @@ const r = Math.max(Math.min(R, avant), 0.05), ux = (p.x - o.x) / (avant || 1), u
 let bon = null;
 for (const s of [cote, -cote]) {
 const k = (s * Math.max(a, 0.35 * dt)) / r, c = Math.cos(k), q = Math.sin(k), X = o.x + (ux * c - uz * q) * r, Z = o.z + (ux * q + uz * c) * r;
-if (!this.ch.ferme(X, Z) && !this.h.tous.some((w) => w !== p && w !== o && !ailleurs(p, w) && Math.hypot(w.x - X, w.z - Z) < Math.min(Math.min(pres, CORPS - 0.06), Math.hypot(w.x - p.x, w.z - p.z)))) {
+if (this.tient(p, X, Z) && !this.h.tous.some((w) => w !== p && w !== o && !ailleurs(p, w) && Math.hypot(w.x - X, w.z - Z) < Math.min(Math.min(pres, CORPS - 0.06), Math.hypot(w.x - p.x, w.z - p.z)))) {
 if (s !== cote && p.bute !== o.nom)
 continue;
 bon = [X, Z];
@@ -19329,10 +19464,10 @@ return;
 }
 if (p.patience < 2.5 && !(p.serre > 0))
 return;
-let place = p.patience > 6;
+let place = p.patience > 14;
 for (const s of [cote, -cote]) {
 const k = (s * Math.max(a, 0.35 * dt)) / SERRE, c = Math.cos(k), q = Math.sin(k), X = o.x + (ux * c - uz * q) * SERRE, Z = o.z + (ux * q + uz * c) * SERRE;
-if (!this.ch.ferme(X, Z) && !this.h.tous.some((w) => w !== p && w !== o && !ailleurs(p, w) && Math.hypot(w.x - X, w.z - Z) < Math.min(SERRE - 0.01, Math.hypot(w.x - p.x, w.z - p.z)))) {
+if (this.tient(p, X, Z) && !this.h.tous.some((w) => w !== p && w !== o && !ailleurs(p, w) && Math.hypot(w.x - X, w.z - Z) < Math.min(SERRE - 0.01, Math.hypot(w.x - p.x, w.z - p.z)))) {
 x = X;
 z = Z;
 place = true;
@@ -19343,7 +19478,9 @@ if (!place)
 return;
 }
 }
-if (!gene) {
+if (gene)
+p.pousse = 1;
+else {
 p.patience = 0;
 p.devie = false;
 p.occupe = Math.max(0, (p.occupe || 0) - dt * 0.2);
@@ -19352,21 +19489,33 @@ p.x = x;
 p.z = z;
 }
 elan(p, e) { const k = Math.min(1, p.t / (e.assis ? 0.6 : e.d)); return e.lie ? k : k * k * (3 - 2 * k); }
-barre(p, e, dt) { if (e.assis || e.leve || (e.tient || 0) > 1.6)
+barre(p, e, dt) { if (e.assis || e.leve || (e.tient || 0) > 2.4)
 return false; const q = this.elan(p, e), x = p.de[0] + (e.vers[0] - p.de[0]) * q, z = p.de[1] + (e.vers[1] - p.de[1]) * q; if (!this.h.tous.some((o) => { if (o === p || ailleurs(p, o))
-return false; const d = Math.hypot(o.x - x, o.z - z); return d < 0.44 && d < Math.hypot(o.x - p.x, o.z - p.z) - 1e-3; }))
-return false; e.tient = (e.tient || 0) + dt; p.t -= dt; return true; }
+return false; const d = Math.hypot(o.x - x, o.z - z); return d < 0.44 && d < Math.hypot(o.x - p.x, o.z - p.z) - 1e-3; })) {
+e.tient = Math.max(0, (e.tient || 0) - dt);
+return false;
+} e.tient = (e.tient || 0) + dt; p.t -= dt; return true; }
 demeler(p, dt) {
 const i = p.ici;
 p.serre = Math.max(0, (p.serre || 0) - dt);
+p.traverse = Math.max(0, (p.traverse || 0) - dt);
 if (!i || i[2] !== p.e || Math.hypot(p.x - i[0], p.z - i[1]) > 0.3) {
 p.ici = [p.x, p.z, p.e];
-p.fige = p.bloque = 0;
+p.fige = p.bloque = p.coince = 0;
 return false;
 }
 if ((p.fige += dt) < 1.5)
 return false;
 p.fige = 0;
+if ((p.coince = (p.coince || 0) + 1) > 3) {
+if (this.ceder(p))
+return true;
+if (this.h.tous.some((o) => o !== p && o.e?.aller && !ailleurs(p, o) && Math.hypot(o.x - p.x, o.z - p.z) < 1.2 && this.ceder(o)))
+return false;
+p.traverse = 1.8;
+p.route = this.ch.marcher([p.x, p.z], p.but);
+return false;
+}
 if (p.e.aPeuPres && (p.bloque = (p.bloque || 0) + 1) > 1) {
 p.route = [];
 p.e = null;
@@ -19376,14 +19525,33 @@ if (!this.contourner(p, ...this.h.tous.filter((o) => o !== p && !ailleurs(p, o) 
 p.serre = 1.5;
 return false;
 }
+ceder(p) {
+if (this.frole(p) || this.appels.has(p.nom))
+return false;
+let l = 0, a = [p.x, p.z], bon = null;
+for (const q of this.ch.marcher(a, p.dou)) {
+const d = Math.hypot(q[0] - a[0], q[1] - a[1]), n = Math.ceil(d / 0.5);
+for (let k = 1; k <= n && !bon; k++) {
+const x = a[0] + ((q[0] - a[0]) * k) / n, z = a[1] + ((q[1] - a[1]) * k) / n;
+if (l + (d * k) / n > 2.5 && this.ch.ouvert(x, z) && !this.h.tous.some((o) => o !== p && Math.hypot(o.x - x, o.z - z) < 0.9))
+bon = [x, z];
+}
+l += d;
+a = q;
+}
+if (!bon)
+return false;
+const e = p.e;
+p.file.unshift({ aller: bon, par: e.par, porte: e.porte, dit: e.dit }, e);
+p.e = null;
+for (const o of this.h.tous)
+if (Math.hypot(o.x - p.x, o.z - p.z) < 1.6)
+o.coince = o.fige = 0;
+return true;
+}
 contourner(p, ...L) {
-const B = L.map((o) => [o.x - 0.32, o.z - 0.32, o.x + 0.32, o.z + 0.32]);
-for (const b of B)
-this.ch.bloquer(b, 1);
-const R = this.ch.aller(p.x, p.z, p.but[0], p.but[1]), va = !R.coupe && (R.length > 1 || this.ch.vue([p.x, p.z], R[0]));
-for (const b of B)
-this.ch.bloquer(b, -1);
-let l = 0, a = [p.x, p.z];
+const ici = [p.x, p.z], R = this.ch.autour(ici, p.but, L.map((o) => [o.x - 0.32, o.z - 0.32, o.x + 0.32, o.z + 0.32])), va = !R.coupe && (R.length > 1 || (this.ch.vue(ici, R[0]) && this.ch.large(ici, R[0], Math.min(this.ch.place(...ici), this.ch.place(...R[0])))));
+let l = 0, a = ici;
 for (const q of R) {
 l += Math.hypot(q[0] - a[0], q[1] - a[1]);
 a = q;
@@ -19448,7 +19616,7 @@ const e = p.e, a = (e.refait || 0) < 2 && this.place(p, p.file[0], e.aller);
 if (a && Math.hypot(a[0] - p.but[0], a[1] - p.but[1]) > 0.12) {
 e.refait = (e.refait || 0) + 1;
 p.but = a;
-p.route = this.ch.aller(p.x, p.z, ...a);
+p.route = this.ch.marcher([p.x, p.z], a);
 return;
 }
 p.e = null;
@@ -19457,16 +19625,31 @@ e.fin(p);
 return;
 }
 const dx = q[0] - p.x, dz = q[1] - p.z, r = Math.hypot(dx, dz), dernier = p.route.length === 1;
-if (r < 0.03 || (!dernier && r < 0.35 && (r < 0.08 || this.ch.vue([p.x, p.z], p.route[1])))) {
+if (r < 0.03 || (!dernier && r < 0.35 && this.ch.large([p.x, p.z], p.route[1], r < 0.08 ? Math.min(this.ch.place(...q), this.ch.place(...p.route[1])) - 0.02 : chemins_mjs_1.MARGE, !this.frole(p)))) {
+if (dernier) {
+[p.x, p.z] = q;
+const h = this.ch.sol(...q) - p.y;
+p.y += h * Math.min(1, dt * 12);
+if (Math.abs(h) > 0.01)
+return;
+}
 p.route.shift();
 return;
+}
+if (p.pousse && (p.refaire = (p.refaire || 0) - dt) < 0 && !(dernier && r < 1)) {
+p.pousse = 0;
+if (!this.ch.large([p.x, p.z], q, chemins_mjs_1.MARGE, !this.frole(p))) {
+p.refaire = 0.5;
+p.route = this.ch.marcher([p.x, p.z], p.but);
+return;
+}
 }
 const cap = Math.atan2(dx, dz), ecart = r < 0.12 ? 0 : this.tourner(p, cap, dt, 5.5);
 p.lent = Math.min(1, p.lent + dt * 1.8);
 let v = p.pas * p.lent * (ecart > 1.2 ? 0.15 : ecart > 0.5 ? 0.6 : 1), sx = 0, sz = 0;
 const c = Math.cos(cap), s = Math.sin(cap), vif = Math.max(1, v / 1.36);
 for (const o of this.h.tous) {
-if (o === p || ailleurs(p, o))
+if (o === p || p.traverse > 0 || ailleurs(p, o))
 continue;
 const ox = p.x - o.x, oz = p.z - o.z, d = Math.hypot(ox, oz);
 const face = o.e?.aller && Math.cos(o.cap - cap) < 0.3 ? 2.1 : 1.15;
@@ -19488,8 +19671,12 @@ const k = Math.min(1.15, (face - d) * (face > 2 ? 0.8 : 1)) * 2.4 * vif * (lat <
 sx += c * k;
 sz -= s * k;
 }
-if ((sx || sz) && this.ch.ferme(p.x + sx * 0.12, p.z + sz * 0.12))
+if (sx || sz) {
+if (this.ch.large([p.x + sx * 0.12, p.z + sz * 0.12], q, chemins_mjs_1.MARGE, !this.frole(p)))
+p.pousse = 1;
+else
 sx = sz = 0;
+}
 const a = Math.min(r, v * dt);
 this.glisser(p, p.x + (dx / r) * a + sx * dt, p.z + (dz / r) * a + sz * dt, a, dernier ? q : p.route.at(-1), dt);
 const y = this.ch.sol(p.x, p.z);
@@ -19751,5 +19938,5 @@ window.PRET = true;
 };
 // Dans l'ordre du jeu, comme le navigateur le ferait à partir de main.mjs ; le lien vient ensuite.
 for (const nom of ["village/jeu/moteur.mjs","village/jeu/charge.mjs","village/jeu/lieu.mjs","village/jeu/camera.mjs","village/jeu/gens.mjs","village/jeu/chemins.mjs","village/jeu/vie.mjs","village/jeu/metiers.mjs","village/jeu/feu.mjs","village/jeu/oiseaux.mjs","village/jeu/interface.mjs","village/jeu/doigts.mjs","village/jeu/partie.mjs","village/jeu/poussiere.mjs","village/jeu/sons.mjs","village/jeu/soir.mjs","village/jeu/batiments.mjs","village/jeu/regles.mjs"]) prendre(nom);
-prendre("tools/village/liaison-jeu.mjs").brancher({ paquet: PAQUET, base: 5859790, lots: LOTS, reserve, lancer: () => D["village/jeu/main.mjs"]({}) });
+prendre("tools/village/liaison-jeu.mjs").brancher({ paquet: PAQUET, base: 5859797, lots: LOTS, reserve, lancer: () => D["village/jeu/main.mjs"]({}) });
 })();

@@ -296,6 +296,13 @@ quelqu'un ou traverse un mur, si un bâtiment casse sans coup, sous le coup d'un
 lisière, ou si cela dure trop (9 secondes pour 3 monstres, 17 pour 12, 40 pour 38). `node atelier/plan.mjs 20000` vérifie le calcul seul, sur des villages au hasard. `PARLE=1` refait tout en touchant
 la personne toutes les cinq secondes. Ceux qui ne jouent pas sont écartés. `SEUL=buche,linge` n'en joue que quelques-uns, `VAGUE=0,2` quelques attaques.
 
+`SEUL=bords node atelier/contacts.mjs` (compris dans la série entière) suit pas à pas tous les habitants et toutes les bêtes de trois villages, avant, pendant et après une attaque : personne ne doit
+passer à moins de 30 cm des pierres du feu, du puits, du décor ou d'un bâtiment, mesuré sur les vraies formes et non sur la grille. Qui a sa place contre un mur s'en approche sur le dernier mètre, sans
+jamais traverser. `BORDS=feu`, `12` ou `38` n'en suit qu'un ; `--tout` donne chaque passage trop près et chaque place contre un mur. Le jeu tient cette distance dans `jeu/chemins.mjs` : `marcher` pour les gens
+et le renard (une largeur, `MARGE`), `aller` pour les monstres (inchangé). Une grille d'un demi-mètre ne voit pas le milieu d'un passage de 70 cm : `BORDS`, dans ce fichier, en donne le vrai bord.
+Deux limites voulues (`jeu/vie.mjs`) : sur un chantier ou une réparation, celui qui travaille au milieu du passage se contourne en frôlant un mur, jamais le feu (`frole`) ; et quand deux personnes sont face à face dans
+une ruelle depuis six secondes, l'une revient sur ses pas jusqu'au premier endroit dégagé, puis reprend son trajet (`ceder`).
+
 `node atelier/coups.mjs [dossier] [3|1,2,3]` joue une attaque de 38 et s'arrête à chaque dégât des onze bâtiments. Il échoue si :
 - la patte est à plus de 1 m de ce qui casse, ou à plus de 0,80 m du mur. Quand le bâtiment s'effondre, le morceau frappé est déjà tombé : on mesure alors de la patte au trou (1 m), puis du trou à ce qui part en premier (0,35 m) ;
 - la chute, qui avance par vagues de 0,07 seconde, saute un vide de plus de 0,35 m. Sans ces deux mesures, une chute partie de l'autre bout du bâtiment passait inaperçue ; essayé exprès, elle est maintenant refusée sur neuf bâtiments sur onze (le marché et le four sont trop petits pour faire la différence) ;
