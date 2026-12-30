@@ -1,5 +1,5 @@
 // La forge. Le modèle, les places et les mesures viennent de la finition visuelle (forge.mjs) ; ici, ce que le jeu en fait.
-import * as M from "./forge.mjs"; const { FEU } = M, ROUGE = [1.5, 0.55, 0.12], VAPEUR = [0.62, 0.70, 0.74];
+import * as M from "./forge.mjs"; import { Etal } from "./etal.mjs"; const { FEU } = M, ROUGE = [1.5, 0.55, 0.12], VAPEUR = [0.62, 0.70, 0.74];
 export default {
   modele: M, nom: "La forge", le: "la forge", de: "de la forge", e: "e", apporte: ["Les pièges ralentissent les monstres 10 % de plus.", "Les pièges ralentissent les monstres 20 % de plus.", "Les pièges ralentissent les monstres 30 % de plus."], fini: ["La forge est rallumée.", "La forge a une vraie cheminée.", "Le grand fourneau est allumé."],
   haut: 3.6, devant: { x: 12.2, z: -9.6, zoom: 0.5 }, degage: { arbres: [[12.4, -13.6, 1.5], [6.6, -13.2, 1.5]] },
@@ -7,6 +7,7 @@ export default {
   chantier: { d: 11, base: 0.1, vue: { x: 12.0, z: -7.2, zoom: 0.62 }, tour: 3.2, haut: [3.6, 6.5, 6.5], fete: [9.0, -10.6, 4.6] },
   trou: { L: 1.7, monte: [11.6, -8.6], sol: [[13.0, -8.8, 0.10], [11.7, -8.7, -0.30], [12.4, -9.6, 0.25]], attend: [10.6, -10.4], vue: { x: 12.8, z: -7.4, zoom: 0.55 }, haut: 0.5 },
   lampes: { 1: [[FEU.x, FEU.y + 0.3, FEU.z - 0.5, 1]] },
+  vit: Etal,                                                                                     // le râtelier aux pièges
   // l'enclume, la cuve et l'établi : on en fait le tour
   clos: () => [[11.0, -7.15, 11.45, -6.75], [9.55, -7.0, 10.0, -6.55], [13.35, -6.75, 13.7, -5.85]],
   gestes: {
