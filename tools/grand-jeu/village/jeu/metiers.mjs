@@ -77,7 +77,7 @@ export class Metiers {
     if (this.citr.every((q) => q !== 1) && !this.pris?.jardin && !this.vu(-2.8, -16.5, 2.5)) this.semerCitrouilles(); if (this.lit.every((q) => q === 3) && !this.pris?.jardin && !this.vu(-6.3, -16.8, 2)) { this.lit = this.lit.map(() => 0); this.lits(); }
   }
   // ce que la personne a sur elle : le marteau à la ceinture de Tomaz
-  ceinture(p) { const o = this.h.prises.prendre(p, { c: this.c, i: this.A.marteau, sorte: "noeud", noeud: "hips", garde: 1 }); p.racine.position.set(0, 0, 0); p.racine.rotation.y = 0; p.racine.updateWorldMatrix(true, true); const h = p.noeud("hips"); h.updateWorldMatrix(true, false); this.hanche = o.local = h.matrixWorld.clone().invert().multiply(cadre(-0.195, 0.93, 0.03, [0, 0, 1], [0.12, 0.99, 0.05])); return o; }
+  ceinture(p) { const o = this.h.prises.prendre(p, { c: this.c, i: this.A.marteau, sorte: "noeud", noeud: "hips", garde: 1 }); p.racine.position.set(0, 0, 0); p.racine.rotation.y = 0; p.racine.updateWorldMatrix(true, true); const h = p.noeud("hips"); h.updateWorldMatrix(true, false); this.hanche = o.local = h.matrixWorld.clone().invert().multiply(cadre(-0.180, 0.90, -0.075, [0, 0, 1], [0.12, 0.99, 0.05])); return o; }
 
   // ------------------------------------------------------------------ les ouvrages : une liste d'étapes, ou rien quand il n'y a rien à faire
   plan(n, p) { return this["f_" + n]?.(p) ?? this.ouvrages?.plan(n, p) ?? null; }
@@ -94,7 +94,7 @@ export class Metiers {
     }
     return F;
   }
-  fendu(p, i, h0, h1, x, y, z, W, M0) { const c = this.c; c.cacher(i); this.son("fendre", p, { g: 1 }); this.souffle(x, y + 0.2, z, { n: 3, r: 0.22, t: 0.5, v: 0.5 }); for (const [j, s] of [[h0, -1], [h1, 1]]) { c.mettre(j, M0.clone()); const g = gau(W, s * 0.352), dv = dev(W), yy = Math.max(this.sol(x + g.x - dv.x * 0.2, z + g.z - dv.z * 0.2), this.sol(x + g.x + dv.x * 0.2, z + g.z + dv.z * 0.2)); this.glisse(c, j, cadre(x + g.x - dv.x * 0.2, yy, z + g.z - dv.z * 0.2, haut(s), dv), 0.38); } }
+  fendu(p, i, h0, h1, x, y, z, W, M0) { const c = this.c; c.cacher(i); this.son("fendre", p, { g: 1 }); this.souffle(x, y + 0.2, z, { n: 3, r: 0.22, t: 0.5, v: 0.5 }); for (const [j, s] of [[h0, -1], [h1, 1]]) { c.mettre(j, M0.clone()); const g = gau(W, s * 0.352), dv = dev(W), yy = Math.max(this.sol(x + g.x - dv.x * 0.2, z + g.z - dv.z * 0.2), this.sol(x + g.x + dv.x * 0.2, z + g.z + dv.z * 0.2)); this.glisse(c, j, cadre(x + g.x - dv.x * 0.2, yy, z + g.z - dv.z * 0.2, haut(s), dv), 0.6, { saut: 0.26 }); } }
   f_charrette(p) {
     const k = this.chev.indexOf(-1), m = p.ports?.find((o) => o.i === this.A.marteau); if (k < 0 || !m) return null; const { c, A } = this, i = A.cheville[k], cap = LIEUX.charrette.cap, H = (this.haute = { v: 0.065 }), ou = () => this.ouChev(k, H.v - 0.05), tete = (o) => o.setFromMatrixPosition(ou()).add(haut(0.11)), coup = (n) => ({ k: n + 0.71, avant: 0.16, tient: 0.03, apres: 0.14, nom: "charrette", frappe: { i: A.marteau, pointe: [0, 0.27, 0.075], axe: [0, 0, 1], manche: [0, 1, 0], deux: 1, vers: () => new V3(0, -1, 0), tenu: (q) => dev(q.cap).add(haut(0.05)), cible: (_, o) => tete(o), sur: () => [c, i] }, fait: (q) => { H.v -= 0.017; c.mettre(i, ou()); this.son("planche", q, { g: 0.7, vitesse: 1.2 + 0.05 * n, ecart: 0.1 }); this.souffle(3.46, this.sol(3.9, 9.4) + 1.0, 8.8, { n: 1, r: 0.08, t: 0.35 }); } });
     const prise = (q, o) => o.setFromMatrixPosition(m.N); return [

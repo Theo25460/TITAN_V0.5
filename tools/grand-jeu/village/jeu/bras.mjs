@@ -2,14 +2,14 @@
 import { Vector3, Quaternion } from "../../chapitre-1/lib/three.mjs";
 const S = new Vector3(), E = new Vector3(), W = new Vector3(), W_ = new Vector3(), H = new Vector3(), B = new Vector3(), D = new Vector3(), K = new Vector3(), A = new Vector3(), Q = new Quaternion(), P = new Quaternion(), R = new Quaternion(), UN = new Quaternion(), MAIN = new Quaternion();
 // une rotation du monde appliquée à un os
-function tourner(o, q) { o.parent.getWorldQuaternion(P); R.copy(P).invert().multiply(q).multiply(P); o.quaternion.premultiply(R); o.updateWorldMatrix(false, true); }
+export function tourner(o, q) { o.parent.getWorldQuaternion(P); R.copy(P).invert().multiply(q).multiply(P); o.quaternion.premultiply(R); o.updateWorldMatrix(false, true); }
 export function membres(g) {
   g.updateWorldMatrix(true, true); const o = (n) => g.getObjectByName(n), m = { R: [o("upper_arm_R"), o("forearm_R"), o("hand_R"), o("prise_R")], L: [o("upper_arm_L"), o("forearm_L"), o("hand_L"), o("prise_L")], tete: o("head"), cou: o("neck"), dos: o("spine"), bassin: o("hips"), jambes: ["R", "L"].map((s) => [o("thigh_" + s), o("shin_" + s), o("foot_" + s)]) }; m.tete.getWorldQuaternion(Q); m.devant = new Vector3(0, 0, 1).applyQuaternion(Q.invert());
-  m.os = [...m.R.slice(0, 3), ...m.L.slice(0, 3), m.tete, m.cou, m.dos, ...m.jambes.flat()]; m.haut = m.bassin.position.clone(); m.pose = m.os.map((b) => b.quaternion.clone()); const l = ([a, b, c]) => a.getWorldPosition(S).distanceTo(b.getWorldPosition(E)) + E.distanceTo(c.getWorldPosition(W)); m.long = { R: l(m.R), L: l(m.L) }; return m;
+  m.os = [...m.R.slice(0, 3), ...m.L.slice(0, 3), m.tete, m.cou, m.dos, ...m.jambes.flat()]; m.haut = m.bassin.position.clone(); m.hautQ = m.bassin.quaternion.clone(); m.pose = m.os.map((b) => b.quaternion.clone()); const l = ([a, b, c]) => a.getWorldPosition(S).distanceTo(b.getWorldPosition(E)) + E.distanceTo(c.getWorldPosition(W)); m.long = { R: l(m.R), L: l(m.L) }; return m;
 }
 // l'animation ne réécrit pas un os qui n'a pas bougé : on lui rend donc sa pose avant l'image suivante
-export function rendre(m) { m.os.forEach((b, i) => b.quaternion.copy(m.pose[i])); m.bassin.position.copy(m.haut); }
-export function garder(m) { m.os.forEach((b, i) => m.pose[i].copy(b.quaternion)); m.haut.copy(m.bassin.position); }
+export function rendre(m) { m.os.forEach((b, i) => b.quaternion.copy(m.pose[i])); m.bassin.position.copy(m.haut); m.bassin.quaternion.copy(m.hautQ); }
+export function garder(m) { m.os.forEach((b, i) => m.pose[i].copy(b.quaternion)); m.haut.copy(m.bassin.position); m.hautQ.copy(m.bassin.quaternion); }
 // on plie les genoux quand ce que l'on prend est bas : le bassin descend, les pieds ne bougent pas
 export function flechir(m, W, cap, max = 0.32) {
   let h = 0; for (const q of W) { const [a, , c, p] = m[q.c]; a.getWorldPosition(S); c.getWorldPosition(E); p.getWorldPosition(H); B.copy(q.pos).sub(H).add(E); D.copy(B).sub(S); const l = D.length(), trop = l - m.long[q.c] * 0.93; if (trop > 0 && D.y < 0) h = Math.max(h, trop * Math.min(1, (-D.y / l) * 1.25) * q.w); } h = Math.min(max, h * 0.8); if (h < 0.004) return;

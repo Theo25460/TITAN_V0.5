@@ -209,7 +209,7 @@ export function eauDuPuits() { return matiere(/* glsl */ `varying vec2 vL; void 
   vec3 c = fond + uCielH * mix(vec3(.62, .60, .56), vec3(1.0, .98, .92), ciel_) * (.02 + fr) * ciel_ * (.5 + 1.1 * smoothstep(-.12, .16, b.x + b.y + an * .8)) + uSolC * pow(max(dot(R, uSol), 0.), 60.) * .4 * bord_; c *= .35 + .65 * bord_; c += lueur(vP, n) * .05; gl_FragColor = vec4(finir(c), 1.); }`); }
 
 // ---------------------------------------------------------------- les habitants
-const GENS_V = /* glsl */ `
+export const GENS_V = /* glsl */ `
 uniform float uGonfle; uniform vec3 uCapuche;
 #include <common>
 #include <skinning_pars_vertex>
@@ -231,6 +231,7 @@ export function gens(carte, relief, { cape = null, nue = false, linge = [1, 1, 1
 
 // un villageois : une seule petite image, où les plis sont déjà peints ; ses ombres restent franches, la peau et le lin gardent leur couleur au soleil
 const HABIT = (alb) => /* glsl */ `uniform sampler2D uC; varying vec3 vN; void main(){ vec3 alb = ${alb}, n = normalize(vN) * (gl_FrontFacing ? 1. : -1.), V = normalize(cameraPosition - vP); float nl = dot(n, uSol), s = ombre(vP, n, .05), lu = dot(alb, vec3(.3, .55, .15)); alb = max(mix(vec3(lu), alb, 1.18), 0.) * mix(1.22, .86, smoothstep(.10, .42, lu));
+  alb *= 1. + smoothstep(9., 34., distance(cameraPosition, vP)) * smoothstep(.42, .72, V.y) * (.24 + .50 * (1. - smoothstep(.03, .30, lu))) * (.55 + .45 * smoothstep(-.1, .7, n.y));                   // vu de haut : comme habits.mjs, la tête et les épaules prennent plus de jour
   vec3 L = uSolC * .92 * max(nl, 0.) * s * nuage(vP.xz) + autour(n) * (.62 + .22 * max(dot(n, V), 0.)) + lueur(vP, n); gl_FragColor = vec4(finir(alb * L), 1.); }`;
 export function villageois(carte) { return matiere(GENS_V, "varying vec2 vU; " + HABIT("texture2D(uC, vU).rgb"), { uC: u(carte), uGonfle: u(0), uCapuche: u(V3(8, 9, 0)), uCape: u(V4(0, 0, 0, 0)) }, {}, { side: T.DoubleSide }); }
 // les mêmes, vus de loin : toute la foule en un dessin (foule.mjs). aTeinte : la place dans la grande image des habits, ou une couleur quand w vaut 1

@@ -115,19 +115,19 @@ Des comptes, dans une image de 390 x 844. Ce n'est pas une vitesse : **aucun té
 
 | Moment | Appels de dessin (77) | Triangles (150 000) |
 |---|---|---|
-| Au téléphone, 192 vues de tout le village calme, les douze bâtiments au plus haut niveau, seize habitants | 55 | 88 753 |
-| Au téléphone, une attaque de 38 monstres dans ce même village, chaque image | 56 | 90 573 |
-| Au téléphone, après cette attaque : le bilan, puis onze réparations | 56 | 97 180 |
+| Au téléphone, 192 vues de tout le village calme, les douze bâtiments au plus haut niveau, seize habitants | 55 | 89 074 |
+| Au téléphone, une attaque de 38 monstres dans ce même village, chaque image | 56 | 90 790 |
+| Au téléphone, après cette attaque : le bilan, puis onze réparations | 56 | 97 302 |
 | Au téléphone, la fête à la fin d'un chantier (marché, auberge et tanière, niveau 3) | 47 | 80 418 |
-| Sur un écran large (16 sur 9), les mêmes 192 vues | 57 | 110 525 |
-| Sur un écran large, la même attaque | 55 | 105 475 |
-| Sur un écran large, après l'attaque | 59 | 122 795 |
+| Sur un écran large (16 sur 9), les mêmes 192 vues | 57 | 110 647 |
+| Sur un écran large, la même attaque | 55 | 109 510 |
+| Sur un écran large, après l'attaque | 59 | 122 913 |
 
 **Cette marge n'est pas à redépenser** : elle sert à l'attaque et aux téléphones lents. `atelier/poids.mjs` dit ce que pèse chaque chose, et échoue au-delà
 d'une limite (`MAX=105000,65`). D'où vient la place : les faces que l'on ne voit jamais ne sont plus dessinées (`atelier/vues.mjs`, à relancer si un modèle
 change), le décor est rangé par cases et tient en un dessin (`jeu/mosaique.mjs`), les objets lointains ont une forme simple (`jeu/choses.mjs`).
 Un bâtiment passe à sa forme de loin en un tiers de seconde, les deux formes mêlées point par point : rien ne saute quand on zoome.
-Pour y tenir aussi, cinq habitants au plus ont leur forme complète (quatre de loin), une pièce cachée n'est plus envoyée au dessin, les petits objets ne font
+Pour y tenir aussi, trois habitants au plus ont leur forme complète (deux de loin), une pièce cachée n'est plus envoyée au dessin, les petits objets ne font
 plus d'ombre de loin, le décor passe plus tôt à sa forme légère sur un écran large, et là, pendant une attaque, les outils posés à plus de 14 m ne sont plus dessinés.
 Si l'image d'un écran large dépasse quand même 146 000 triangles, trois habitants de plus puis le décor passent à leur forme de loin (`gens.mjs`, `alleger`).
 
@@ -136,8 +136,8 @@ Pendant une attaque, on allège encore (`m.peu`) : une seule personne garde sa f
 Le brouillard et le trait de la tour se calculent pour chaque point de l'image : c'est ce qui risque le plus de peser sur un téléphone. Si l'image
 ralentit, le jeu passe seul à un brouillard plus simple, avant de baisser sa finesse.
 
-L'ombre fixe du soleil se calcule une fois, avant la première image, en plusieurs morceaux (`m.preparerOmbre`). La première image compte 67 299 triangles
-au téléphone et 97 681 sur un écran large (377 356 et 394 201 avant ce partage). `m.premiere` garde la pire image du chargement.
+L'ombre fixe du soleil se calcule une fois, avant la première image, en plusieurs morceaux (`m.preparerOmbre`). La première image compte 67 485 triangles
+au téléphone et 97 825 sur un écran large (377 356 et 394 201 avant ce partage). `m.premiere` garde la pire image du chargement.
 
 Après le choix d'une attaque dans l'essai, l'écran restait noir 8,3 secondes. Le village reste maintenant à l'image, avec le mot « Chargement » au bout d'un
 tiers de seconde, puis le noir du changement dure 0,65 à 0,78 seconde (ici, réseau bridé à 10 Mbit/s et processeur ralenti quatre fois ; ce n'est pas un
@@ -150,6 +150,7 @@ une forme deux fois plus légère.
 
 - Les monstres ne viennent que du lac. Les remparts sont posés, mais le côté des bois reste à faire.
 - Personne n'a encore écouté les sons de l'attaque. Ce sont ceux de la proposition A, en attendant un choix.
+- Assise, la jupe de Solène perce son tablier par endroits. Et quand on touche quelqu'un toutes les cinq secondes pendant les réparations, Joren prend un sac à 3,1 cm de sa main, pour une limite de 3.
 - Dans un passage étroit, deux personnes bloquées face à face se serrent pour passer : on les voit à 37 cm l'une de l'autre, un court instant.
 - Un arbre du bord cache parfois le pied d'un mur abîmé quand personne n'y travaille ; il s'efface dès que les habitants réparent.
 - À l'échelle de la tour, les mains tiennent chaque barreau, mais les pieds marchent sans s'y poser.
@@ -195,7 +196,7 @@ image. Un habitant qui a `absent` est au refuge : tout ce qui compte les gens do
 être une case libre (`ch.ferme`), sinon il tourne autour sans fin. Une grue de réparation (`chevre`) ferme deux mètres sur six : si elle bouche le seul passage, on fait le tour du village avec sa planche. Après
 l'avoir placée, `node atelier/encore.mjs <nom>` doit dire « réparé » en moins de 60 secondes.
 
-**Où reprendre (29/12, 22 h UTC).** L'attaque refaite est jouable avec les douze bâtiments, et acceptée par la session qui suit les missions. Un modèle ravagé retouché se branche seul : copier `<nom>-<niveau>.glb` et
+**Où reprendre (30/12, 2 h UTC).** L'attaque refaite est jouable avec les douze bâtiments, et acceptée par la session qui suit les missions. Les seize habitants refaits sont réunis. Un modèle ravagé retouché se branche seul : copier `<nom>-<niveau>.glb` et
 `<nom>-<niveau>-degats.glb` dans `donnees/`, `eclats.mjs` dans `jeu/`, puis `node atelier/vues.mjs <nom>-<niveau>,…` (les faces que l'on ne voit jamais ; `verifier` dit lesquelles sont à refaire) et
 `node atelier/vignettes.mjs <nom>`.
 
@@ -229,7 +230,7 @@ Rien d'autre dans le jeu ne nomme un bâtiment. Ce qu'une fiche peut dire en plu
 
 ## Entrer dans TITAN
 
-- **Poids** : 6,95 Mo pour un village neuf, tout compris, avant que le serveur ne compresse le code (1,60 Mo de code) ; 10,35 Mo quand tout est construit au plus haut
+- **Poids** : 7,31 Mo pour un village neuf, tout compris, avant que le serveur ne compresse le code ; environ 5,7 Mo une fois compressé (calculé ici, pas mesuré en ligne) ; environ 9,9 Mo avant compression quand tout est construit au plus haut
   niveau, avec les seize habitants. Un niveau ne se charge que quand il est bâti.
 - **Chargement** : jamais au démarrage de l'application. On charge quand la personne ouvre l'écran du village. La barre d'avancement est faite.
 - **Arrêt** : page cachée, plus rien n'est dessiné. `J.quitter()` arrête tout et rend la mémoire ; c'est essayé.
@@ -250,7 +251,7 @@ node atelier/photo.mjs "village/index.html?pas" /tmp/vues "J.v.poser(0,2,1); J.m
 | Le gazon, les touffes, les feuilles | `python matieres_sol.py [gazon] [touffes] [houppier]`, puis `node emballer.mjs images`. La grille de l'image et ses réglages : `IMAGE.md` |
 | Le lieu et les bâtiments | `python village.py` (Python avec `bpy`), plan dans `plan.py` |
 | Les fichiers de `donnees/` | `node emballer.mjs` |
-| Les habitants | Livrés par `claude/finition-visuelle` : copier `village-habitants/*.glb` et `*.png` dans `$JEU_TRAVAIL/village/gens/`, puis `node emballer.mjs habitants` ; recopier aussi `outils.mjs` dans `jeu/outils-gens.mjs` |
+| Les habitants | Livrés par `claude/village-personnages` (1438ec044), déjà emballés : copier `donnees/gens/`, `jeu/habits.mjs` (leur matière) et `jeu/vivant.mjs` (souffle, regard, paupières) sans changement. `FINS` (`jeu/gens.mjs`) liste ceux qui ont une image de relief `-r.ktx2` : n'y mettre un nom que si le fichier est là, sinon la page ne s'ouvre pas |
 | Les chemins où l'on peut marcher | `python passages.py`, après tout changement du décor |
 | Le refuge seul | `python refuge.py`, puis `node emballer.mjs` ; sa butte d'herbe est faite par `jeu/refuge.mjs` |
 | Les monstres | Livrés par `claude/village-personnages` : copier `jeu/monstres.mjs` et `donnees/monstres/` sans changement |

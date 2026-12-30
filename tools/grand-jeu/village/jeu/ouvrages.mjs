@@ -44,9 +44,9 @@ class Atelier {
   }
   placer(nom, o) { for (const i of this.P[nom]) this.c.mettre(i, this.place(this.par[i], o)); }
   anime(d, f) { this.m.pousse.push({ t: 0, d, f }); }
-  // quand personne ne regarde, et que personne n'est là ni en route pour y travailler ; sinon on attend encore
-  plusTard(x, z, r, f) { if (this.attend) return; this.attend = 1; const q = { x, z, r, f: () => { if (this.jeu.h.tous.some((p) => this.vient(p, x, z, r + 0.6))) return this.m.perdus.push({ ...q }); this.attend = 0; f(); } }; this.m.perdus.push(q); }
-  vient(p, x, z, r) { const la = (a) => Array.isArray(a) && Math.hypot(a[0] - x, a[1] - z) < r; return !p.absent && (la([p.x, p.z]) || [p.e, ...(p.file || [])].some((e) => e && (la(e.aller) || la(e.place)))); }
+  // quand personne ne regarde, et que personne n'y travaille ni ne s'y rend pour travailler ; sinon on attend encore
+  plusTard(x, z, r, f) { if (this.attend) return; this.attend = 1; const q = { x, z, r, f: () => { if (this.jeu.h.tous.some((p) => this.oeuvre(p, x, z, r))) return this.m.perdus.push({ ...q }); this.attend = 0; f(); } }; this.m.perdus.push(q); }
+  oeuvre(p, x, z, r) { return !p.absent && [p.e, ...(p.file || [])].some((e) => Array.isArray(e?.place) && Math.hypot(e.place[0] - x, e.place[1] - z) < r); }
   son(n, p, o) { this.m.son(n, p, o); } souffler(x, y, z, o) { this.jeu.pou.souffler(x, y, z, o); }
   // un point devant la personne : à sa gauche, en haut, devant
   devant(p, a, y, d) { const g = gau(p.cap, a), v = dev(p.cap, d); return new V3(p.x + g.x + v.x, p.y + y, p.z + g.z + v.z); }
