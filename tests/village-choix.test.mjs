@@ -1,6 +1,6 @@
 // Le village du grand jeu : sous la griffe, c'est le morceau touché qui cède, puis celui qu'il portait (tools/grand-jeu/village/jeu/choix.mjs).
 import test from "node:test"; import assert from "node:assert/strict";
-import { HAUT, MAX, auPied, choisir, coucher, decouper, ecart, frappables, proche, tour, tours } from "../tools/grand-jeu/village/jeu/choix.mjs";
+import { HAUT, MAX, auPied, choisir, coucher, decouper, ecart, frappables, proche, relier, tour, tours } from "../tools/grand-jeu/village/jeu/choix.mjs";
 
 // une façade de planches : x de 0 à 6, y de 0 à 3 puis un second rang de 3 à 5 ; chaque planche est une boîte de 12 triangles
 function facade({ classe = () => 2 } = {}) {
@@ -43,4 +43,11 @@ test("rien à portée : on prend ce qui est au pied, entier, et jamais plus haut
 test("l'effondrement part du trou et s'éloigne", () => {
   const h = [3, 1, 0], D = Array.from({ length: 50 }, (_, i) => ecart([3 + i * 0.1, 1, 0], h)), B = tours(D, 5), R = D.map((d) => tour(d, B));
   assert.equal(R[0], 0); assert.equal(R.at(-1), 4); assert.ok(R.every((r, i) => !i || r >= R[i - 1])); for (let k = 0; k < 5; k++) assert.equal(R.filter((r) => r === k).length, 10); assert.ok(ecart([3, 2, 0], h) > ecart([4, 1, 0], h));
+});
+test("entre le trou et ce qui s'effondre, des pièces cèdent de proche en proche ; rien si cela se touche déjà", () => {
+  // un poteau de six caisses empilées : le trou en bas, l'effondrement en haut
+  const P = [], I = [], c = []; for (let k = 0; k < 6; k++) { const n = P.length; for (let i = 0; i < 8; i++) P.push([i & 1 ? 0.5 : 0, k + (i & 2 ? 0.95 : 0), i & 4 ? 0.5 : 0]); for (const [p, q, r, s] of [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]]) { I.push(n + p, n + q, n + r, n + p, n + r, n + s); c.push(...[k === 5 ? 2 : 0, k === 5 ? 2 : 0]); } }
+  const trou = decouper(P, I, c.map((_, t) => (t < 12 ? 2 : 0))), d = c.map((x, t) => (t < 12 ? 1 : x)), R = relier(P, I, d, trou), Y = R.map((L) => L.reduce((s, t) => s + t.m[1], 0) / L.length);
+  assert.ok(R.length >= 2 && Y.every((y, i) => !i || y > Y[i - 1]), `hauteurs ${Y}`); const S = R.flat().map((t) => t.t); assert.equal(new Set(S).size, S.length, "aucune pièce prise deux fois"); assert.ok(S.every((t) => d[t] === 0));
+  assert.deepEqual(relier(P, I, d.map((x, t) => (t >= 12 && t < 24 ? 2 : x)), trou), []);
 });
