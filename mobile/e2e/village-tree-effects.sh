@@ -1,27 +1,33 @@
 #!/usr/bin/env bash
-# The memory tree with one effect less each time: which one does the graphics driver of this phone not survive? A phone that falls is started again.
+# The memory tree with part of its preparation taken away each time: what does the graphics driver of this phone not survive? A phone that falls is started again.
 # It only looks: a fall here is an answer, not a failure.
 set -uo pipefail
 OUT="${1:?output folder}"; mkdir -p "$OUT"
 APP=fr.titanapp.app; EMULATOR="$ANDROID_HOME/emulator/emulator"
+# The first phone was not started from here: the next ones leave a trace when they fall. One is enough to read, and it is as big as the phone.
+ulimit -c unlimited; sudo sysctl -q -w kernel.core_pattern=/tmp/fall.%p || true
+command -v gdb > /dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq gdb; } > /dev/null 2>&1 || true
+trace() {
+  local core; core="$(find /tmp -maxdepth 1 -name 'fall.*' | head -1)"; [ -n "$core" ] || return 0
+  if [ ! -s "$OUT/fall.txt" ]; then
+    sudo timeout 150 gdb -batch -ex "bt 30" -ex "info registers rip rdi rax" -ex "x/6i \$rip" "$ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64-headless" "$core" > "$OUT/fall.txt" 2>&1 || true
+    echo "tree: where it fell ($1)"; grep -E "^#|SIG|terminated|=>" "$OUT/fall.txt" | cut -c1-260 | head -n 40 || true
+  fi
+  sudo rm -f /tmp/fall.*
+}
 alive() { timeout 10 adb get-state > /dev/null 2>&1; }
 open_place() { timeout 30 adb shell am start -W -a android.intent.action.VIEW -d "titan://demonstration/$1" "$APP" > /dev/null 2>&1; }
 restart() {
   local pid; pid="$(pgrep -f qemu-system | head -1 || true)"
-  # Still there but silent: what each of its threads was doing says who fell.
-  if [ -n "$pid" ]; then
-    command -v gdb > /dev/null || sudo apt-get install -y -qq gdb > /dev/null 2>&1 || true
-    sudo timeout 90 gdb -p "$pid" -batch -ex "thread apply all bt 14" > "$OUT/fall-$1.txt" 2>&1 || true
-    grep -nE "crash|abort|SIG|gfxstream|swiftshader|angle|GLES|vk_|libGL" "$OUT/fall-$1.txt" | head -n 40 || true
-    kill -9 "$pid" 2>/dev/null || true; sleep 3
-  fi
+  sleep 5; trace "$1"
+  if [ -n "$pid" ]; then kill -9 "$pid" 2>/dev/null || true; sleep 3; fi
   rm -f "$HOME"/.android/avd/test.avd/*.lock
   "$EMULATOR" -port 5554 -avd test -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none > "$OUT/emulator-$1.txt" 2>&1 &
   timeout 240 adb wait-for-device || return 1
   for _ in $(seq 1 100); do [ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && return 0; sleep 2; done
   return 1
 }
-for effect in ${EFFECTS:-liste temoin vide fond bulles opaque moyen petit mipmap}; do
+for effect in ${EFFECTS:-temoin sans contexte nuanceurs textures toiles profondeur lisse}; do
   timeout 20 adb shell am force-stop "$APP" || true
   open_place aventure/rien; sleep 6; open_place "aventure/souvenirs$effect"
   said="no answer"

@@ -48,21 +48,28 @@ function evasion(jeu: string) {
   return [...scripts, ESSAIS + fin.slice(fin.indexOf("</script>"))].join("<script>").replace(/script-src [^;]+/, "script-src 'unsafe-inline'");
 }
 
-/* The tree with one effect less each time, to find the one a graphics driver does not survive (e2e/village-tree-effects.sh). The game itself is not
-   changed: these lines run before it and stand between its drawing and the graphics card. « temoin » takes nothing away. */
+/* The tree with part of its preparation taken away each time, to find what a graphics driver does not survive (e2e/village-tree-effects.sh). The first
+   nine openings (30/12/2026) said that it is none of its effects: the phone falls even when nothing is drawn. The game itself is not changed: these
+   lines run before it and stand between it and the graphics card. « temoin » takes nothing away; « liste » asks for no drawing at all. */
 const EFFETS = {
   temoin: "", liste: "",
-  vide: "P.drawArrays = P.drawArraysInstanced = () => {};",
-  fond: "P.drawArraysInstanced = () => {};",
-  bulles: "P.drawArrays = () => {};",
-  opaque: "const e = P.enable; P.enable = function (x) { if (x !== this.BLEND) e.call(this, x); };",
-  moyen: "const s = P.shaderSource; P.shaderSource = function (x, t) { s.call(this, x, t.replace('precision highp', 'precision mediump')); };",
-  petit: "Object.defineProperty(window, 'devicePixelRatio', { value: 1 });",
-  mipmap: "P.generateMipmap = () => {}; const t = P.texParameteri; P.texParameteri = function (a, b, c) { t.call(this, a, b, c === this.LINEAR_MIPMAP_LINEAR ? this.LINEAR : c); };",
+  sans: "faux(() => 1);",
+  contexte: "taire(/./);",
+  nuanceurs: "taire(/^(?!.*(Shader|Program|shaderSource|ActiveUniform|UniformLocation))|^useProgram/);",
+  textures: "taire(/^(?!.*(Texture|texImage|texParameter|Mipmap))/);",
+  toiles: "avec((quoi, o) => (quoi === '2d' ? { ...o, willReadFrequently: true } : o));",
+  profondeur: "avec((quoi, o) => (quoi === 'webgl2' ? { ...o, depth: true, stencil: true } : o));",
+  lisse: "avec((quoi, o) => (quoi === 'webgl2' ? { ...o, antialias: true } : o));",
 } as const;
+/** taire: these functions answer « all is well » and do nothing. avec: other options for a drawing surface. faux: no graphics card at all, and the page does not know. */
+const OUTILS = `const P = WebGL2RenderingContext.prototype, H = HTMLCanvasElement.prototype, vrai = H.getContext;
+  const reponse = (n) => (/^getActive/.test(n) ? { name: "x", size: 1, type: 0 } : /^create|^getExtension|^getUniformLocation/.test(n) ? {} : /Parameter$|Status$/.test(n) ? 1 : null);
+  const taire = (r) => { for (const n of Object.getOwnPropertyNames(P)) if (r.test(n) && n !== "getExtension" && typeof Object.getOwnPropertyDescriptor(P, n).value === "function") P[n] = () => reponse(n); };
+  const avec = (f) => { H.getContext = function (quoi, o) { return vrai.call(this, quoi, f(quoi, o)); }; };
+  const faux = () => { H.getContext = function (quoi, o) { return quoi === "webgl2" ? new Proxy({}, { get: (_, n) => (n === String(n).toUpperCase() ? 1 : () => reponse(String(n))) }) : vrai.call(this, quoi, o); }; };`;
 type Effet = keyof typeof EFFETS;
 /** The page with that prelude. Its rule of security keeps everything closed but the scripts of this test. */
-const prive = (page: string, effet: Effet) => page.replace("<script>", () => `<script>(() => { const P = WebGL2RenderingContext.prototype; ${EFFETS[effet]} })();</script>\n<script>`).replace(/script-src [^;]+/, "script-src 'unsafe-inline' 'wasm-unsafe-eval'");
+const prive = (page: string, effet: Effet) => page.replace("<script>", () => `<script>(() => { ${OUTILS} ${EFFETS[effet]} })();</script>\n<script>`).replace(/script-src [^;]+/, "script-src 'unsafe-inline' 'wasm-unsafe-eval'");
 
 export const VUES = ["jeu", "souvenirs", "evasion", "rien", "vide", "garde", "cache", ...(Object.keys(EFFETS) as Effet[]).map((e) => `souvenirs${e}` as const)] as const;
 export type DemoVue = (typeof VUES)[number];
