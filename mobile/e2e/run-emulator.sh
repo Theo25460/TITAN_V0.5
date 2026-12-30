@@ -69,13 +69,21 @@ cd "$OUT"
 status=0
 # What Android itself wrote about a stop of the application, native or not. The live journal is not enough: its lines read « AndroidRuntime( 1234): ».
 crash_trace() { timeout 30 adb logcat -b crash -d -v brief 2>/dev/null | grep -vE "^-+ beginning" | tail -n 120 || true; }
-if [ "${TITAN_E2E_ONLY:-}" = village ]; then
-  # The verdict first: the comparison takes the time that is left, and says nothing about it.
-  timeout 2400 "$ROOT/mobile/e2e/village-android.sh" "$OUT/village" || status=$?
-  timeout 1500 "$ROOT/mobile/e2e/village-memory.sh" "$OUT/village-memory" || echo "village: the comparison of the memory did not finish"
-  # An emulator that disappears says nothing by itself: what this machine had left, and what its system wrote.
-  adb get-state > /dev/null 2>&1 || { echo "village: the emulator itself is gone"; free -m; pgrep -a qemu | cut -c1-120; sudo dmesg 2>/dev/null | grep -iE "out of memory|oom|qemu|segfault" | tail -n 5; } || true
-  echo "::group::Traces d'arrêt"; crash_trace; grep -E "fr\.titanapp|chromium|WebView" "$OUT/logcat.txt" | tail -n 80 || true; echo "::endgroup::"
+# One short test instead of the whole journey, each on a phone of its own and within its time (e2e_village_only).
+if [ -n "${TITAN_E2E_ONLY:-}" ]; then
+  # What this machine has left, every five seconds: an emulator that disappears says nothing by itself.
+  while sleep 5; do echo "$(date -u +%T) free $(free -m | awk '/^Mem/ { print $7 }') MB, emulator $(ps -eo rss,comm | awk '/qemu-system/ { s += $1 } END { print int(s / 1024) }') MB"; done > "$OUT/machine.txt" 2>&1 &
+  WATCH=$!
+  case "$TITAN_E2E_ONLY" in
+    controle) timeout 1500 "$ROOT/mobile/e2e/village-android.sh" "$OUT/village" || status=$? ;;
+    arbre) timeout 900 "$ROOT/mobile/e2e/village-tree.sh" "$OUT/arbre" || status=$? ;;
+    comparaison) timeout 1500 "$ROOT/mobile/e2e/village-memory.sh" "$OUT/village-memory" || status=$? ;;
+    navigation) timeout 1200 "$ROOT/mobile/e2e/navigation-memory.sh" "$OUT/navigation" || status=$? ;;
+    *) echo "::error::unknown part: $TITAN_E2E_ONLY"; status=1 ;;
+  esac
+  kill "$WATCH" 2>/dev/null || true
+  timeout 10 adb get-state > /dev/null 2>&1 || { echo "::error::the emulator itself is gone"; sudo dmesg 2>/dev/null | grep -iE "out of memory|oom|qemu|segfault|general protection" | tail -n 8 || true; status=1; }
+  echo "::group::La machine et les traces d'arrêt"; sort -t' ' -k3n "$OUT/machine.txt" | head -n 1; tail -n 12 "$OUT/machine.txt"; crash_trace; grep -E "fr\.titanapp|chromium|WebView|lowmemory|gralloc|EGL|OpenGL" "$OUT/logcat.txt" | tail -n 100 || true; echo "::endgroup::"
   kill "$LOGCAT" 2>/dev/null || true
   exit "$status"
 fi

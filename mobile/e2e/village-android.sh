@@ -5,18 +5,9 @@ set -euo pipefail
 OUT="${1:?output folder}"; mkdir -p "$OUT"
 APP=fr.titanapp.app
 open_place() { adb shell am start -W -a android.intent.action.VIEW -d "titan://demonstration/$1" "$APP" > /dev/null; }
-photo() { adb exec-out screencap -p > "$OUT/$1.png"; }
-screen_text() { for _ in 1 2 3; do adb shell uiautomator dump /sdcard/village.xml > /dev/null 2>&1 && adb shell cat /sdcard/village.xml && return; sleep 1; done; }
-# Waits for a text, up to 40 seconds (or twice the number given: this machine draws the village without a graphics card); the last hierarchy stays in the evidence.
-wait_for() { for _ in $(seq 1 "${2:-20}"); do [ -n "$(adb shell pidof "$APP")" ] || { echo "::error::village: the application stopped before « $1 »"; exit 1; }; screen_text > "$OUT/screen.xml" || true; grep -q "$1" "$OUT/screen.xml" && return 0; sleep 2; done; photo echec; echo "::error::village: « $1 » never appeared"; exit 1; }
 pages() { adb shell ps -A -o NAME | tr -d '\r' | grep -c "sandboxed_process" || true; }
 # awk reads to the end: a command that stops at its first line closes the pipe on adb, and « pipefail » then stops the whole journey (141).
 memory() { adb shell dumpsys meminfo "$APP" | tr -d '\r' | awk '!n && /TOTAL( PSS:)? +[0-9]+/ { match($0, /TOTAL( PSS:)? +[0-9]+/); n = substr($0, RSTART, RLENGTH); gsub(/[^0-9]/, "", n) } END { if (!n) exit 1; print n }'; }
-
-# The page lives in a process of its own, which « memory » does not count: this one does. Read from the system: asking that process itself
-# (« dumpsys meminfo ») is refused by its sandbox, and stops it.
-web_memory() { local pid sum=0 n; for pid in $(adb shell ps -A -o PID,NAME | tr -d '\r' | awk '/webview.*sandboxed_process/ { print $1 }'); do n="$(adb shell "su 0 cat /proc/$pid/smaps_rollup" | tr -d '\r' | awk '/^Pss:/ { print $2 }')"; sum=$((sum + ${n:-0})); done; echo "$sum"; }
-
 . "$(dirname "$0")/memory.sh"
 
 # « rien » is this same screen without the view: another tab would bring its own memory into the count (village-memory.sh measures it).

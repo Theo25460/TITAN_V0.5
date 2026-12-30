@@ -58,7 +58,7 @@ on:
         default: true
         type: boolean
       e2e_village_only:
-        description: "Émulateur : seulement le village (essai court, sans effet avec signing=upload, qui exige le parcours entier)"
+        description: "Émulateur : seulement le village et la mémoire, en quatre essais courts à la fois (sans effet avec signing=upload, qui exige le parcours entier)"
         required: false
         default: false
         type: boolean
@@ -352,16 +352,18 @@ jobs:
           if-no-files-found: error
 
   e2e:
-    name: Parcours réel sur émulateur Android (réplique locale du backend, schéma ${{ matrix.schema }})
+    name: Parcours réel sur émulateur Android (réplique locale du backend, schéma ${{ matrix.schema }}${{ matrix.partie != 'tout' && format(', {0}', matrix.partie) || '' }})
     needs: checks
     if: github.event_name != 'workflow_dispatch' || inputs.e2e
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: ${{ inputs.e2e_village_only && inputs.signing != 'upload' && 50 || 90 }}
     strategy:
       fail-fast: false
       matrix:
         # The same synthetic fixture is exercised against the deployed and candidate schemas.
         schema: ${{ fromJSON(inputs.e2e_post_migrations && '["production","after-migrations"]' || '["production"]') }}
+        # Everything in a row, or the four short tests of mobile/e2e/run-emulator.sh, each on its own phone.
+        partie: ${{ fromJSON(inputs.e2e_village_only && inputs.signing != 'upload' && '["controle","arbre","comparaison","navigation"]' || '["tout"]') }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -426,7 +428,7 @@ jobs:
           exit 1
       - name: Parcours sur émulateur (Android 14)
         env:
-          TITAN_E2E_ONLY: ${{ inputs.e2e_village_only && inputs.signing != 'upload' && 'village' || '' }}
+          TITAN_E2E_ONLY: ${{ matrix.partie != 'tout' && matrix.partie || '' }}
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 34
@@ -460,6 +462,6 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
-          name: titan-android-e2e-preuves-${{ matrix.schema }}
+          name: titan-android-e2e-preuves-${{ matrix.schema }}${{ matrix.partie != 'tout' && format('-{0}', matrix.partie) || '' }}
           path: e2e-out/
           retention-days: 30
