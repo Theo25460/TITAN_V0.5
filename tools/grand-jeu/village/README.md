@@ -77,13 +77,18 @@ Jouable du début à la fin, au doigt et à la souris :
 - **Les pièges** : lanternes 50 pièces, clochettes 85, braises 140, choisis avant de lancer. Le bouton dit ce que chacun change (« Arrête 3 monstres »), et la fiche se met à jour. Un piège qui ne
   servirait à rien ne se vend pas. Celui que l'on a payé agit une fois, sous nos yeux.
 - **Réparer** : le bilan tient en deux phrases. « Tout réparer, 450 » : un appui, et une équipe de deux va à chaque bâtiment, ramasse les morceaux, dresse une chèvre et referme le toit ; « Passer » finit
-  tout de suite. S'il manque des pièces, le bouton propose le premier dans l'ordre de la règle (la tour, les remparts, puis du moins cher au plus cher). Ou bien on laisse faire les habitants : c'est gratuit,
+  tout de suite. Si le dernier chantier date d'une semaine et que tout payer empêcherait le suivant, « Tout réparer » garde de quoi le payer et le dit : « On garde 110 pièces pour ton prochain chantier. » (`aGarder` de la progression, comparé sur 6 000 villages.) S'il manque des pièces, le bouton propose le premier dans l'ordre de la règle (la tour, les remparts, puis du moins cher au plus cher). Ou bien on laisse faire les habitants : c'est gratuit,
   un tiers des toits est bouché chaque semaine où l'on bouge, puis il reste à payer la remise à neuf, une seule fois, quand on veut. Un bâtiment abîmé garde son niveau.
 - **Voir une attaque** (bouton en haut, à côté du son) : le village est prêté tout construit avec 500 pièces, et 3, 12 ou 38 monstres arrivent.
 - **Gagner** : « J'ai fait une séance » donne les pièces de la semaine : 160, 40, 40, 20, 20, puis rien.
 
 - **L'arbre à souvenirs** : au milieu du village, il grandit en quatre tailles avec les souvenirs gardés, une lanterne par souvenir. On s'assoit sur le banc qui l'entoure. On touche l'arbre
   entier : la vue plonge vers le creux du tronc et `J.p.ouvrirSouvenirs(revenir)` ouvre un écran à part (session mémoire). Pour l'essayer : `?arbre=4&souvenirs=20`.
+  Quand on demande moins de mouvement, il n'y a pas de plongée. Tant que cet écran est ouvert, le village ne se dessine plus.
+- **La boîte aux lettres** : à côté du puits, visible dès la première vue. Quand il y a du courrier, un petit drapeau bleu se lève et une enveloppe dépasse : ni chiffre, ni bulle.
+  `J.p.l.boite.lever(oui)` la règle ; la toucher appelle `J.p.ouvrirBoite()`. Tant que personne ne le fournit, on s'en approche et le drapeau remue.
+- **La tanière finie** s'ouvre au toucher avec `J.p.ouvrirTaniere()`, s'il est fourni ; avant, sa fiche a un bouton de plus, « Voir les trouvailles ». Sinon, la fiche habituelle.
+- **Quelqu'un a quelque chose à montrer** : `J.p.signe("odile")` lui fait lever le bras vers nous de temps en temps, quand il a une main libre. `J.p.signe(null)` arrête. Le toucher marche comme d'habitude.
 
 Un arbre qui cache un bâtiment ou quelqu'un s'en va tout à fait, en un tiers de seconde. Il ne reste jamais à moitié effacé.
 
@@ -110,15 +115,18 @@ Des comptes, dans une image de 390 x 844. Ce n'est pas une vitesse : **aucun té
 
 | Moment | Appels de dessin (77) | Triangles (150 000) |
 |---|---|---|
-| Au téléphone, 192 vues de tout le village calme, les douze bâtiments au plus haut niveau, seize habitants | 71 | 125 983 |
-| Au téléphone, une attaque de 38 monstres dans ce même village, image par image | 67 | 119 124 |
-| Au téléphone, après cette attaque : le bilan, puis onze réparations | 75 | 120 763 |
-| Sur un écran large (16 sur 9), les mêmes 192 vues | 77 | 145 519 |
-| Sur un écran large, la même attaque | 71 | 131 010 |
-| Sur un écran large, après l'attaque | 77 | 139 625 |
+| Au téléphone, 192 vues de tout le village calme, les douze bâtiments au plus haut niveau, seize habitants | 55 | 89 294 |
+| Au téléphone, une attaque de 38 monstres dans ce même village, une image tous les quarts de seconde | 52 | 81 551 |
+| Au téléphone, après cette attaque : le bilan, puis onze réparations (avant l'allègement, à remesurer) | 75 | 120 763 |
+| Sur un écran large (16 sur 9), les mêmes 192 vues | 57 | 111 495 |
+| Sur un écran large, la même attaque | 59 | 103 840 |
+| Sur un écran large, après l'attaque (avant l'allègement, à remesurer) | 77 | 139 625 |
 
-**Au téléphone, il reste deux appels de dessin et 24 000 triangles.** Sur un écran large, il ne reste rien. Ce qui s'ajoute doit remplacer quelque
-chose. Pour y tenir, cinq habitants au plus ont leur forme complète (quatre de loin), une pièce cachée n'est plus envoyée au dessin, les petits objets ne font
+**Cette marge n'est pas à redépenser** : elle sert à l'attaque et aux téléphones lents. `atelier/poids.mjs` dit ce que pèse chaque chose, et échoue au-delà
+d'une limite (`MAX=105000,65`). D'où vient la place : les faces que l'on ne voit jamais ne sont plus dessinées (`atelier/vues.mjs`, à relancer si un modèle
+change), le décor est rangé par cases et tient en un dessin (`jeu/mosaique.mjs`), les objets lointains ont une forme simple (`jeu/choses.mjs`).
+Un bâtiment passe à sa forme de loin en un tiers de seconde, les deux formes mêlées point par point : rien ne saute quand on zoome.
+Pour y tenir aussi, cinq habitants au plus ont leur forme complète (quatre de loin), une pièce cachée n'est plus envoyée au dessin, les petits objets ne font
 plus d'ombre de loin, le décor passe plus tôt à sa forme légère sur un écran large, et là, pendant une attaque, les outils posés à plus de 14 m ne sont plus dessinés.
 Si l'image d'un écran large dépasse quand même 146 000 triangles, trois habitants de plus puis le décor passent à leur forme de loin (`gens.mjs`, `alleger`).
 
@@ -127,9 +135,8 @@ Pendant une attaque, on allège encore (`m.peu`) : une seule personne garde sa f
 Le brouillard et le trait de la tour se calculent pour chaque point de l'image : c'est ce qui risque le plus de peser sur un téléphone. Si l'image
 ralentit, le jeu passe seul à un brouillard plus simple, avant de baisser sa finesse.
 
-L'ombre fixe du soleil se calcule **une seule fois, sur la toute première image**. Village complet, au téléphone : cette image compte 77 appels et
-231 652 triangles, dont 122 795 pour cette ombre. La toute première image dépasse donc la limite
-des triangles, une seule fois, derrière l'écran de chargement. `J.m.mesures.dontOmbreFixe` donne cette part.
+L'ombre fixe du soleil se calcule une fois, avant la première image, en plusieurs morceaux (`m.preparerOmbre`). La première image compte 67 536 triangles
+au téléphone et 97 873 sur un écran large (377 356 et 394 201 avant ce partage). `m.premiere` garde la pire image du chargement.
 
 Après le choix d'une attaque dans l'essai, l'écran restait noir 8,3 secondes. Le village reste maintenant à l'image, avec le mot « Chargement » au bout d'un
 tiers de seconde, puis le noir du changement dure 0,65 à 0,78 seconde (ici, réseau bridé à 10 Mbit/s et processeur ralenti quatre fois ; ce n'est pas un
@@ -238,6 +245,7 @@ node atelier/photo.mjs "village/index.html?pas" /tmp/vues "J.v.poser(0,2,1); J.m
 | Pour refaire | Commande, dans `atelier/` |
 |---|---|
 | Les matières dessinées | `python matieres.py` |
+| Le gazon, les touffes, les feuilles | `python matieres_sol.py [gazon] [touffes] [houppier]`, puis `node emballer.mjs images`. La grille de l'image et ses réglages : `IMAGE.md` |
 | Le lieu et les bâtiments | `python village.py` (Python avec `bpy`), plan dans `plan.py` |
 | Les fichiers de `donnees/` | `node emballer.mjs` |
 | Les habitants | Livrés par `claude/finition-visuelle` : copier `village-habitants/*.glb` et `*.png` dans `$JEU_TRAVAIL/village/gens/`, puis `node emballer.mjs habitants` ; recopier aussi `outils.mjs` dans `jeu/outils-gens.mjs` |

@@ -12,3 +12,5 @@ export function ferme(id, niveaux, la) {
 }
 // qui est là, après tant de jours où l'on a bougé, dans tant de semaines ; dans l'ordre d'arrivée
 export const presents = (jours, semaines) => N.ARRIVEES.filter((a) => (a.jours !== undefined && jours >= a.jours) || (a.semaine !== undefined && semaines >= a.semaine)).map((a) => a.id);
+// ce que « Tout réparer » laisse pour le prochain chantier, quand tout payer l'empêcherait : celui qui est commencé, sinon le moins cher. chantiers : [{ prix, commence }] ; note : toutes les réparations
+export const aGarder = (pieces, note, chantiers) => { const [q] = [...chantiers].sort((a, b) => b.commence - a.commence || a.prix - b.prix); return note && q && pieces - note < q.prix ? Math.min(q.prix, pieces) : 0; };

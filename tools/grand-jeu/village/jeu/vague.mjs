@@ -1,9 +1,9 @@
 // Une attaque. Une fiche dit qui arrive et ce que l'on risque ; on choisit ses pièges, on lance. Ruben sonne, tout le monde rentre au refuge, les monstres sortent du brouillard en courant, la tour en bat, les autres cassent. Puis ils s'enfuient dans la forêt, le jour revient et l'on répare. Personne n'est blessé.
 // Tout est décidé au moment où l'on lance (attaque.mjs) : ce que l'on regarde et ce que montre « Passer » sont la même chose.
-import { PIEGES as PRIX, essais, prevision, prixReparer, prixNeuf } from "./vagues.mjs"; import { FICHES } from "./batiments.mjs"; import { Toits } from "./toits.mjs"; import { Refuge, REFUGE, dansRefuge } from "./refuge.mjs"; import { Pieges, PIEGES } from "./pieges.mjs"; import { Monstres } from "./monstres.mjs"; import { Faisceau } from "./faisceau.mjs"; import { Horde } from "./horde.mjs"; import { plan } from "./attaque.mjs"; import { Fracas } from "./fracas.mjs"; import { Bruits } from "./bruits.mjs"; import { options } from "./moteur.mjs"; import { Vector3 } from "../../chapitre-1/lib/three.mjs";
+import { PIEGES as PRIX, essais, prevision, prixReparer, prixNeuf } from "./vagues.mjs"; import { FICHES } from "./batiments.mjs"; import { Toits } from "./toits.mjs"; import { Refuge, REFUGE, dansRefuge } from "./refuge.mjs"; import { Pieges, PIEGES } from "./pieges.mjs"; import { Monstres } from "./monstres.mjs"; import { Faisceau } from "./faisceau.mjs"; import { Horde } from "./horde.mjs"; import { plan } from "./attaque.mjs"; import { Fracas } from "./fracas.mjs"; import { Bruits } from "./bruits.mjs"; import { calme, options } from "./moteur.mjs"; import { Vector3 } from "../../chapitre-1/lib/three.mjs";
 const P = Math.PI, borne = (x, a, b) => Math.min(b, Math.max(a, x)), doux = (a, b, x) => { const t = borne((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, entre2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), vers2 = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]);
 // là où Ruben sonne : sur la place, tourné vers le lac ; la fenêtre de l'auberge ; la nuit la plus noire
-const SONNE = [-1.5, -3.4], FENETRE = [-9.6, 1.5, 6.0, 1.2], NUIT = 0.62, CALME = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const SONNE = [-1.5, -3.4], FENETRE = [-9.6, 1.5, 6.0, 1.2], NUIT = 0.62;
 // l'image du cor : derrière Ruben, le lac et le brouillard au fond
 const COR = { de: [-3.1, 3.3, -10.2], vers: [-0.9, 1.7, 6], f: 46, vif: 5 };
 // de quoi sont faits les murs et ce qui tombe : lu dans la forme du bâtiment (degats.mjs), ou du bois si elle manque
@@ -100,7 +100,7 @@ export class Vague {
   // deux cris au plus, l'un après l'autre
   fuite(o) { if (this.cris < 2) this.bruits.jouer("fuite", { x: o.q.x, z: o.q.z, g: 1.5, retard: this.cris++ * 0.35, haut: o.m.grand ? 0.6 : 1 }); }
   // l'image tremble un peu : jamais quand on a demandé moins de mouvement
-  trembler(f) { const F = this.jeu.v.film; if (CALME || !F) return; const h = () => (Math.random() - 0.5) * f; F.r.x += h(); F.r.y += h(); F.r.z += h(); }
+  trembler(f) { const F = this.jeu.v.film; if (calme() || !F) return; const h = () => (Math.random() - 0.5) * f; F.r.x += h(); F.r.y += h(); F.r.z += h(); }
   // ------------------------------------------------------------------ la caméra : toujours du sud vers le nord, on ne perd jamais le sens du village
   viser(x, y, z, large, vif, pente = 44) { const a = innerWidth / innerHeight, f = 42, D = Math.max(large / a, large * 0.72) / (2 * Math.tan((f * P) / 360)), r = (pente * P) / 180, bas = a < 1 ? -D * 0.06 : 0; this.regard = { x, y: y + 1, z }; this.jeu.v.filmer({ de: [x, y + Math.sin(r) * D, z - bas - Math.cos(r) * D], vers: [x, y, z - bas], f, vif }); if (this.sec) { const F = this.jeu.v.film; F.p.copy(F.w.p); F.r.copy(F.w.r); F.f = F.w.f; this.sec = false; } }
   // l'image coupe : on est tout de suite devant ce bâtiment (horde.mjs, couper)
