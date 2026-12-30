@@ -40,7 +40,7 @@ function progression() {
 const effets = () => Object.entries(HUIT).flatMap(([id, b]) => b.effets.map((e, i) => [`${FR.NOMS[id]}, niveau ${i + 1} : ${e}`, ...AUTRES.map((l) => `${l.progression.NOMS[id]}: ${l.progression.EFFETS[id][i]}`)]));
 /** Le jeu : l'anglais et l'allemand seulement, son français est dans village/jeu/textes.mjs. */
 const EXEMPLES = { parle: [{ avec: "nine" }], niveau: ["auberge", 2], etape: [PHASES[1], 4, 8], posee: [PHASES[2], 7, 8], image: ["forge"], attend: ["forge"], apres: ["ecurie", "forge"], inventee: ["…", "…"] };
-const DOUBLES = { "T encore": [3], "VAGUE encore": [14], "T arrive": [["Ruben", "Nine"]], "VAGUE arrive": [12, true], "VAGUE risque": [{ ombres: 12, entrent: 4 }, 3], "VAGUE arrete": [{ arrete: 3 }], "VAGUE bilan": [["tour", "forge"]], "VAGUE suite": [["auberge"]], "VAGUE reparer": [["tour"]], "ABIME tous": [3], "ABIME seuls": [2, 3], "ABIME laisserTous": [2, 270] };
+const DOUBLES = { "T encore": [3], "VAGUE encore": [14], "T arrive": [["Ruben", "Nine"]], "VAGUE arrive": [12, true], "VAGUE risque": [{ ombres: 12, entrent: 4 }, 3], "VAGUE arrete": [{ arrete: 3 }], "VAGUE bilan": [["tour", "forge"]], "VAGUE suite": [["auberge"]], "VAGUE reparer": [["tour", "forge"], false], "ABIME tous": [3], "ABIME seuls": [2, 3], "ABIME laisserTous": [2] };
 function jeu() {
   const plat = (v, groupe, k) => (typeof v === "string" ? [v] : typeof v === "function" ? [[v(...(DOUBLES[`${groupe} ${k}`] || EXEMPLES[k] || [60]))].flat().join(" ")] : Object.entries(v).flatMap(([x, y]) => plat(y, groupe, x)));
   const [a, b] = AUTRES.map((l) => ["FICHES", "VIE", "T", "VAGUE", "ABIME"].flatMap((g) => plat(l.jeu[g], g)));
@@ -51,7 +51,7 @@ export function pageVillage() {
   return `${["# Le village en trois langues", "",
     "Français, anglais, allemand. Fichier écrit par `node tools/grand-jeu/phrases/lecture.mjs`.",
     "Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire relire par des personnes dont c’est la langue maternelle.**",
-    "", "**À la réunion avec `claude/vrai-jeu`** (référence des phrases du jeu : `12d8a6773`) :", "",
+    "", "**À la réunion avec `claude/vrai-jeu`** (référence des phrases du jeu : `b96c52ddf`) :", "",
     "- `tools/village/langues-jeu.mjs` et `liaison-jeu.mjs` sont à suivre : `abri` veut maintenant dire « Sort du refuge. », `defense` a disparu, une dizaine de gestes et de messages sont nouveaux. `ATTAQUE` est devenu `ABIME`, et `BATIMENTS` les fiches de `batiments.mjs`. Tout est écrit dans `langues/village/en/jeu.mjs` et `langues/village/de/jeu.mjs`, sous les mêmes noms.",
     "- Relancer `node --test tests/grand-jeu-village-langues.test.mjs` : dès que ces fichiers du jeu sont là, il compare chaque forme avec le français, et refuse un bâtiment ou un geste sans traduction. Avant, cette comparaison est faite à la main.",
     "", "## Les chantiers, les vagues, le repos, les réparations", ...progression().flatMap((x) => bloc(x, codes)),

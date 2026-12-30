@@ -3,7 +3,7 @@
 Français, anglais, allemand. Fichier écrit par `node tools/grand-jeu/phrases/lecture.mjs`.
 Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire relire par des personnes dont c’est la langue maternelle.**
 
-**À la réunion avec `claude/vrai-jeu`** (référence des phrases du jeu : `12d8a6773`) :
+**À la réunion avec `claude/vrai-jeu`** (référence des phrases du jeu : `b96c52ddf`) :
 
 - `tools/village/langues-jeu.mjs` et `liaison-jeu.mjs` sont à suivre : `abri` veut maintenant dire « Sort du refuge. », `defense` a disparu, une dizaine de gestes et de messages sont nouveaux. `ATTAQUE` est devenu `ABIME`, et `BATIMENTS` les fiches de `batiments.mjs`. Tout est écrit dans `langues/village/en/jeu.mjs` et `langues/village/de/jeu.mjs`, sous les mêmes noms.
 - Relancer `node --test tests/grand-jeu-village-langues.test.mjs` : dès que ces fichiers du jeu sont là, il compare chaque forme avec le français, et refuse un bâtiment ou un geste sans traduction. Avant, cette comparaison est faite à la main.
@@ -1601,6 +1601,9 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
 - en : Close
   - de : Schließen
 
+- en : See the finds
+  - de : Fundstücke ansehen
+
 - en : You’ll have 60 left.
   - de : Dir bleiben 60.
 
@@ -1751,8 +1754,8 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
 - en : The inn is still damaged Nobody is hurt.
   - de : Das Gasthaus ist noch beschädigt Niemand ist verletzt.
 
-- en : Repair the watchtower
-  - de : Den Wachturm reparieren
+- en : Repair two buildings
+  - de : Zwei Gebäude reparieren
 
 - en : The well is damaged
   - de : Der Brunnen ist beschädigt
@@ -1775,8 +1778,8 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
 - en : The rampart is damaged
   - de : Der Wall ist beschädigt
 
-- en : A monster made a hole in the wood. Nobody is hurt.
-  - de : Ein Monster hat ein Loch ins Holz gerissen. Niemand ist verletzt.
+- en : A monster made a hole in the wall. Nobody is hurt.
+  - de : Ein Monster hat ein Loch in die Mauer gerissen. Niemand ist verletzt.
 
 - en : The forge is damaged
   - de : Die Schmiede ist beschädigt
@@ -1871,8 +1874,8 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
 - en : The watchtower, with a hole in the roof
   - de : Der Wachturm, mit einem Loch im Dach
 
-- en : The rampart, with a hole in the wood
-  - de : Der Wall, mit einem Loch im Holz
+- en : The rampart, with a hole in the wall
+  - de : Der Wall, mit einem Loch in der Mauer
 
 - en : The forge, with a hole in the roof
   - de : Die Schmiede, mit einem Loch im Dach
@@ -1900,6 +1903,9 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
 
 - en : Repair
   - de : Reparieren
+
+- en : We’re keeping 60 coins for your next build.
+  - de : Wir behalten 60 Taler für deinen nächsten Bau.
 
 - en : You’re 60 coins short. Your next session will bring some.
   - de : Dir fehlen 60 Taler. Deine nächste Einheit bringt welche.
@@ -1985,14 +1991,14 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
 - en : The villagers have repaired two buildings. Three are left.
   - de : Die Bewohner haben zwei Gebäude repariert. Drei sind noch beschädigt.
 
-- en : Two roofs patched per active week. Like new later: 270 coins.
-  - de : Pro aktive Woche werden zwei Dächer geflickt. Später wie neu: 270 Taler.
+- en : Free, but slower: two buildings per active week.
+  - de : Kostenlos, aber langsamer: zwei Gebäude pro aktive Woche.
 
 - en : Let the villagers do it
   - de : Die Bewohner machen lassen
 
-- en : Patched after one active week. Like new later: 60 coins.
-  - de : Nach einer aktiven Woche geflickt. Später wie neu: 60 Taler.
+- en : Free, but slower: done after one active week.
+  - de : Kostenlos, aber langsamer: fertig nach einer aktiven Woche.
 
 - en : The villagers are on it.
   - de : Die Bewohner kümmern sich darum.
