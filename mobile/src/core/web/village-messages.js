@@ -2,16 +2,19 @@
    Le cadre n'a ni le compte, ni la session, ni le stockage du site : il reçoit l'état du village et demande des gestes. Ce qu'il envoie est tenu
    pour hostile : une forme inconnue, une clé de trop, un texte trop long, et le message est ignoré. Rien n'est repris tel quel : le message lu est
    reconstruit. Les règles (js/core/village-moteur.js), puis le serveur, jugent ensuite le geste.
-   Le jeu dit :   pret · recu · debout { dessine } · geste { n, action } · parler { id } · ouvrir { quoi } · vu { change?, surprises?, dite?, nouvelles? } · panne
+   Le jeu dit :   pret · besoin { lots } · recu · debout { dessine } · geste { n, action } · parler { id } · ouvrir { quoi } · vu { change?, surprises?, dite?, nouvelles? } · panne
                   et, depuis l'arbre à souvenirs : arbre { ouvert, echec? } · seance { id } · page { jour } · masquer { id } · remettre { ids }
-   La page dit :  donnees { octets, part } puis { fin } · etat { … } · refus { n, code, phrase } · parole { id, texte } · souvenirs { entree, calme, liste } · retour
+   La page dit :  donnees { octets } puis { fin }, pour la base ; les mêmes avec { lot }, ou { lot, absent } · etat { … } · refus { n, code, phrase } · parole { id, texte } · souvenirs { entree, calme, liste } · retour
    « recu » : la tranche de données est arrivée, la suivante peut partir (application seulement : là, une tranche est un texte, et toutes à la fois pèsent lourd).
+   « besoin » : le jeu demande des lots de ses propres fichiers, par leur nom ; la page n'en connaît pas d'autres (LOT), et ne lit jamais une adresse venue du jeu.
    « pret » : le programme est là, il attend ses données et l'état. « debout » : le village est à l'écran, avec les bâtiments qu'il sait dessiner. Le détail est dans tools/village/CONTRAT-JEU.md. */
 (function (root) {
   "use strict";
   const SIGNE = "titan-village", VERSION = 1;
   /** Ce que le jeu peut faire ouvrir à la page : ses feuilles, ou l'écran d'une séance. Jamais une adresse. */
   const QUOI = Object.freeze(["seance", "batir", "vague", "reparer", "gens", "quete", "autres", "liste", "souvenirs", "taniere", "boite"]);
+  /** Un habitant, un bâtiment à un niveau, le même abîmé, l'arbre, l'attaque. */
+  const LOT = /^(?:attaque|gens-[a-z]{2,16}|[a-z]{2,16}-[1-9](?:-abime)?)$/, LOTS_MAX = 80;
   const NOM = /^[a-z][a-z0-9-]{0,47}$/, DITE = /^[a-z0-9/-]{1,80}$/, N_MAX = 1e9;
   /** Un souvenir de l'arbre, une séance, un jour : les mêmes formes que titan_village_memory_v1. La page vérifie ensuite que la séance est bien à la personne. */
   const SOUVENIR = /^(?:seance [A-Za-z0-9_:-]{1,64}|village [a-z0-9-]{1,40})$/, SEANCE = /^[A-Za-z0-9_:-]{1,64}$/, JOUR = /^20\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/, REMIS_MAX = 50;
@@ -31,6 +34,7 @@
   const CORPS = {
     pret: () => ({}),
     recu: () => ({}),
+    besoin: (m) => (Array.isArray(m.lots) && m.lots.length > 0 && m.lots.length <= LOTS_MAX && m.lots.every((x) => texte(x, LOT)) ? { lots: [...new Set(m.lots)] } : null),
     debout: (m) => (noms(m.dessine, 24) ? { dessine: [...m.dessine] } : null),
     parler: (m) => (nom(m.id) ? { id: m.id } : null),
     panne: () => ({}),
@@ -46,7 +50,7 @@
       return { ...("change" in m && { change: m.change }), ...("surprises" in m && { surprises: [...m.surprises] }), ...("dite" in m && { dite: m.dite }), ...("nouvelles" in m && { nouvelles: true }) };
     },
   };
-  const PORTE = { pret: [], recu: [], debout: ["dessine"], parler: ["id"], panne: [], geste: ["n", "action"], ouvrir: ["quoi"], arbre: ["ouvert", "echec"], seance: ["id"], page: ["jour"], masquer: ["id"], remettre: ["ids"], vu: ["change", "surprises", "dite", "nouvelles"] };
+  const PORTE = { pret: [], recu: [], besoin: ["lots"], debout: ["dessine"], parler: ["id"], panne: [], geste: ["n", "action"], ouvrir: ["quoi"], arbre: ["ouvert", "echec"], seance: ["id"], page: ["jour"], masquer: ["id"], remettre: ["ids"], vu: ["change", "surprises", "dite", "nouvelles"] };
 
   /** Un message du jeu, reconstruit, ou null. */
   function lire(data) {

@@ -1,21 +1,18 @@
-// Ce qui attend devant chaque ruine : les pierres, les poutres, l'établi, la chèvre qui hisse les charges. Tout est là dès le début, et tout part dans le bâtiment à mesure que les habitants le montent.
+// Ce qui attend devant chaque ruine : les pierres, les poutres, l'établi, la chèvre qui hisse les charges. Rien n'y est tant que le chantier n'a pas commencé ; ensuite tout part dans le bâtiment à mesure que les habitants le montent.
 import * as T from "../../chapitre-1/lib/three.mjs"; import { Moule, Choses, BOIS, VIEUX, PALE, LIEN, mat4 } from "./choses.mjs"; import { cadre, gau, haut, doux } from "./prises.mjs";
 const P = Math.PI, UN = [1, 1, 1], FER = [0.60, 0.62, 0.66], CORDE = [0.80, 0.68, 0.48], SOMBRE = [0.52, 0.40, 0.26], PIERRE = [1.12, 1.03, 0.89], BRAS = 0.95, ARRIERE = 0.20, BAS = 0.62, HAUTE = 2.42, POULIE = 3.02;
 export const TABLE = 0.80, CHARGE = BRAS;
-// L : la longueur des poutres. pierres : le tas, et les places du mur où on les pose (x, z, tourné vers). etabli : le banc et ce qui l'attend. chevre : le mât, sa charge du côté du joueur. toit : où part ce qui est prêt
-export const RESERVES = {
-  puits: { L: 1.5, pierres: { x: 8.9, z: 2.55, n: 4 }, murs: [[6.40, 4.47, 0.20], [7.46, 4.99, -1.12]], etabli: { x: 4.3, z: 4.5, n: 2 }, toit: { bois: [6.6, 2.0, 5.2] } },
-  auberge: { L: 1.8, pierres: { x: -10.1, z: 2.9, n: 3 }, murs: [[-9.4, 6.22, 0]], etabli: { x: -7.4, z: 2.7, n: 3 }, chevre: { x: -4.75, z: 8.5, quoi: "paille", n: 3 }, toit: { bois: [-8.6, 3.5, 7.6], paille: [-6.9, 4.0, 8.6] } },
-  tour: { L: 1.7, etabli: { x: 10.3, z: 18.7, n: 3 }, chevre: { x: 6.75, z: 20.4, quoi: "bois", n: 3 }, toit: { bois: [8.8, 5.2, 21.8] } },
-};
+// Un plan (reserve, dans la fiche du bâtiment) : L, la longueur des poutres. pierres : le tas, et murs, les places du mur où on les pose (x, z, tourné vers). etabli : le banc et ce qui l'attend. chevre : le mât, sa charge du côté du joueur. toit : où part ce qui est prêt
 export class Reserve {
-  constructor(m, im, ch, n, site, graine, plan = RESERVES[n]) {
+  constructor(m, im, ch, n, site, graine, plan) {
     const pl = (this.plan = plan), f = new Moule(graine), S = (this.sol = (x, z) => ch.sol(x, z)), A = (this.A = {}), k = (q, fn) => Array.from({ length: q }, (_, i) => { const p = f.piece(); fn(i); return p; }), fixes = []; this.n = n; this.site = site; this.ch = ch; const L = pl.L, X = [], Z = [];
     const poutre = (i) => f.barre([-L / 2, 0, 0], [L / 2, 0, 0], 0.13, 0.13, i % 2 ? VIEUX : BOIS, { rabat: 0.12 }), pose = (i, m) => fixes.push([i, m]), clos = []; this.clos = clos;
     // les pierres : taillées, presque carrées, en deux rangs
     A.pierre = []; if (pl.pierres) { const q = pl.pierres; A.pierre = k(q.n, (i) => f.pierre([0, 0.115, 0], [0.185 + (i % 3) * 0.012, 0.118, 0.135], PIERRE, { fin: 2, mat: i % 2 ? "roche" : "mur", rude: 0.05, ech: 1.5, carre: 0.5 })); const gr = pl.murs.length, par = q.n / gr, b = Math.ceil(par * 0.6); this.tasPierre = Array.from({ length: gr }, () => []); A.pierre.forEach((i, r) => { const g = Math.floor(r / par), e = r % par, x = q.x + (g - (gr - 1) / 2) * 1.35, [u, y, v] = e < b ? [(e - (b - 1) / 2) * 0.45, 0, r % 2 ? 0.04 : -0.04] : [(e - b - (par - b - 1) / 2) * 0.45, 0.215, 0]; this.tasPierre[g].push(i); pose(i, mat4(x + u, S(x + u, q.z) - 0.02 + y, q.z + v, r * 0.13 - 0.15)); }); clos.push([q.x - 0.45 - (gr - 1) * 0.68, q.z - 0.2, q.x + 0.45 + (gr - 1) * 0.68, q.z + 0.2]); }
     if (pl.etabli) {
       const e = pl.etabli, y = S(e.x, e.z), l = L / 2 + 0.08; const [b] = k(1, () => { for (const z of [-0.165, 0.004, 0.17]) f.barre([-l, TABLE - 0.022, z], [l, TABLE - 0.022, z + 0.003], 0.162, 0.044, VIEUX); for (const x of [-l + 0.22, l - 0.22]) { f.barre([x, TABLE - 0.09, -0.25], [x, TABLE - 0.09, 0.25], 0.08, 0.09, BOIS); for (const z of [-0.2, 0.2]) f.barre([x, TABLE - 0.12, z * 0.9], [x + Math.sign(x) * 0.05, -0.06, z * 1.45], 0.065, 0.065, BOIS); f.barre([x, 0.30, -0.22], [x, 0.30, 0.22], 0.05, 0.05, BOIS); } }); pose(b, mat4(e.x, y, e.z)); this.etabli = { i: b, x: e.x, y, z: e.z };
+      // le marteau, couché au bout du banc : chacun peut s'en servir
+      A.marteau = k(1, () => f.barre([0, -0.10, 0], [0, 0.26, 0], 0.032, 0.022, PALE).barre([0, 0.27, -0.075], [0, 0.27, 0.075], 0.05, 0.05, FER, { mat: "uni", bout: [0.75, 0.77, 0.8], rabat: 0.2 }))[0]; this.ouMarteau = () => cadre(e.x + 0.30, y + TABLE + 0.027, e.z + 0.17, [0, 1, 0], [0.12, 0, -1]); pose(A.marteau, this.ouMarteau());
       A.bois = k(e.n, poutre); A.cheville = k(e.n, () => f.barre([0, 0, 0], [0, 0.13, 0], 0.032, 0.032, PALE)); this.cheville0 = mat4(0, 0.045, 0); this.surBanc = () => mat4(e.x, y + TABLE + 0.065, e.z); this.tasBois = { x: e.x, z: e.z - 1.95 };
       A.bois.forEach((i, r) => { const M = r ? mat4(e.x, S(e.x, e.z - 1.95) + 0.062 + 0.128 * Math.floor((r - 1) / 2), e.z - 1.95 + ((r - 1) % 2) * 0.16, 0.01 * r) : this.surBanc(); pose(i, M); pose(A.cheville[r], M.clone().multiply(this.cheville0)); }); clos.push([e.x - l, e.z - 0.28, e.x + l, e.z + 0.28], [e.x - l, e.z - 2.1, e.x + l, e.z - 1.7]);
     }

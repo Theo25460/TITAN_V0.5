@@ -1,6 +1,6 @@
 {
   "source": "Theo25460/TITAN_V0.5",
-  "sha": "2a1ba0e1397a5eedbe0432fa29253965c505d854",
+  "sha": "a145314202066adf85996865b15c839381d27257",
   "files": {
     "format.js": "9cd741730ed3974f96415795585bddc1db03e43f723b0c19425312b5e4111a6f",
     "cime.js": "09fabad938a5a9f8a1b4a68cc1975513b0e4bd1cc625b7ad5dd852a33b29ef4b",
@@ -124,8 +124,8 @@
     "annonces.js": "10834805ee550cec4635ee2d41ce682c40d2d96d82c72dd5632b4e1fb0cbadcb",
     "village-arbre.js": "a57966f7c0c4c020e4d6e08d2704ad05160695ca7ae622eadca8639d0e2bf638",
     "village-partie.js": "502af68f51cbcbe507956b2239f8a0195196955951b99836c01b06c00e7f1eed",
-    "village-liste.js": "53091f267f30dc50d431837a467e53dbf125580e0533c217b59eb78fe1c64b56",
-    "village-messages.js": "aba6c2aabdc5fd5e3426eb879960017481eb1f91ef0efe998c85622e27371e47",
+    "village-liste.js": "44e46440f29812ab7c0561a44eece6e99c306235143d722f26558275cd30f04f",
+    "village-messages.js": "2426c2cd1f110845882ef8dc2e5eb666e87d05e940cc46a785f90e94f7ee52e0",
     "hameau.js": "df8b6067f60bb78158f55dd564058c3da84a9b8c61bd88976e080f644c80eed5",
     "hameau-calques.js": "c08bb010d36ac3600448b9b705bcc98169c31086dc72aaa23678cd203f57b515",
     "trouvailles.js": "124977257d159a7fe33f5afce9dd58a17f909ace014852555d1dc26a423c1fef",

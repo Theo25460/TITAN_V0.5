@@ -23,6 +23,29 @@ Son avis après avoir joué au village, mot pour mot :
 
 La direction est donc validée. Deux suites ont été données : chaque geste touche un vrai objet, et un habitant que l'on touche répond.
 
+Sur l'attaque du héron, où l'on choisissait une défense, mot pour mot, le 29 décembre :
+
+> de base je voulais pas que ce soit un jeu a choix... je voulais que les habitants fuient vers le refuge et que le village soit défendue par la tour
+> de gaie, les monstres auraient du etre des ombres tu vois un peu mysterieux ca colle parfaitement avec le lore ils sortent du brouillard, les hordes
+> deviennent de plus en plus grosses (proportionnelles au niveau du joeur), le joueur peux activer des pièges pour ralentir les monstres (ils coutent
+> des pieces) comme ca ca ralonge encore plus la durée du jeu, et on reste à une vague par semaine
+
+Le choix, les casseroles et la corde ont donc disparu. La vague d'ombres les remplace.
+
+Sur la vague d'ombres et l'arbre à souvenirs, mot pour mot, le 29 décembre :
+
+> oui l'arbre me plaît, continue comme ça, par contre pour les vagues la les ombres arrivent toutes en mêmes temps cest un bordel...
+
+Sur la vague par petits groupes, mot pour mot, le 29 décembre :
+
+> pour l'attaque, le meme son se repete en boucle, […] trouve des nouveaux sons, cest très mou et très lent, faut que ce soit rapide on va pas passer
+> 30min a regarder une attaque tu vois et faut qupn puisse passer et que ca simule les dégâts, fin jsp je trouve l'attaque pas chouette du tout et en
+> plus on les vois meme pas faire des degats genre ca se casse tout seul sans contexte a lautre bout tu sais pas pq et oublie les objets et les animaux
+> juste des monstres qui s'évapore quand elles sont battue tant que cest pas battue ca reste en vie donc le village peut etre détruit a 100% une fois
+> que cest fait elles s'enfuient dans la foret
+
+L'attaque a donc été refaite : des monstres qui courent, frappent et s'évaporent, en quinze secondes pour douze. Un bâtiment ne casse que sous un coup.
+
 Le chapitre 1 reste tel quel dans `../chapitre-1/` (commit `1ac471b1c`). Le village lui emprunte ses matières, ses personnages et leurs gestes.
 
 ## Où on en est
@@ -31,24 +54,47 @@ Jouable du début à la fin, au doigt et à la souris :
 
 - **Regarder** : un doigt déplace, deux doigts rapprochent ou éloignent, un appui choisit.
 - **Vivre** : Isaure, Marthe, Tomaz, Joren, Lison et Sacha ont chacun leurs tâches et leur outil, se croisent et se parlent. Personne ne les
-  dirige. Odile arrive par la route quand l'auberge ouvre.
+  dirige. Odile arrive par la route quand l'auberge ouvre, Ruben et Nine quand la tour est debout. Ruben guette, Nine cueille des fleurs et saute
+  d'une dalle à l'autre. Nine ne travaille jamais aux chantiers.
 - **Se parler** : on touche quelqu'un, il finit son geste, se tourne, lève la tête vers nous et dit une phrase sur la dernière séance, puis reprend là
   où il en était. Une petite ligne dit toujours ce qu'il fait. Le toucher encore donne une autre phrase.
 - **Toucher de vrais objets** : la bûche se fend, le linge monte sur la corde, le seau se remplit, Isaure prend son bâton contre un piquet, Odile
   pose son panier sur la table avant de s'asseoir. Un essai mesure chaque contact (plus bas).
-- **Bâtir** : le puits, l'auberge, la tour de guet. Les habitants accourent, déblaient, vident les tas de pierres, de bois et de paille, puis tout
-  le village se met en rang devant le bâtiment et fait la fête.
-- **Se défendre** : une fois le puits, l'auberge et la tour bâtis, le héron arrive. On choisit une défense d'un appui, des casseroles ou des cordes.
-  Trois habitants décrochent les casseroles du râtelier et tapent dessus avec une louche ; deux tendent la corde. Les autres courent sous la toile de
-  l'abri. Le héron donne un coup de bec, puis repart. Bien choisi : une chose abîmée, et il retrouve ses couleurs. Mal choisi : deux. Personne n'est
-  blessé. L'attaque dure une demi-minute.
-- **Réparer** : un appui, 50 pièces, et trois habitants ramassent les morceaux tombés, dressent une chèvre et referment le toit botte par botte. Ou bien
-  on les laisse faire : c'est gratuit et fini la semaine suivante, puis la remise à neuf coûte 100 pièces, quand on veut.
+- **Bâtir** : les douze bâtiments des règles. Le puits a un niveau ; l'auberge, la tour, la forge, l'écurie, les remparts, la tanière, l'infirmerie et le marché en ont trois, en 8 puis 14 étapes que l'on voit monter ; le four, le moulin et la petite scène, un seul, en quatre étapes. À deux, un chantier dure autant qu'à plusieurs : il y a autant de choses à porter que de bras. Les habitants accourent, déblaient, vident les tas de pierres, de bois et de paille, puis tout
+  le village se met en rang devant le bâtiment et fait la fête. La vue glisse alors juste ce qu'il faut pour montrer le bâtiment et tout le monde (`rassembler`, `jeu/camera.mjs`), sauf si le joueur a bougé la vue.
+- **Travailler** : chaque bâtiment a ses gestes, avec un vrai objet à toucher. Basile tire de la bière, remue la soupe, coupe le pain et met la pâte au four ; Ruben monte à l'échelle de la
+  tour et guette du balcon ; on prend l'air sur la galerie de l'auberge ; Tomaz, Gil et Joren portent les sacs du moulin, dont les ailes tournent ; Maïa joue du luth, de la flûte ou du tambour sur
+  la scène, Anselme y raconte, et ceux qui ont fini leur travail viennent s'asseoir sur les bancs, écouter, puis applaudir.
+- **L'attaque** : après quatre jours où l'on a bougé, puis une fois par semaine. Une fiche dit combien de monstres arrivent, combien la défense en arrêtera et combien de
+  bâtiments seront abîmés. On choisit ses pièges, on appuie sur « Défendre le village ». Ruben sonne du cor, chacun court au refuge : Nine entre la première avec un adulte, Ruben le
+  dernier. Personne n'est blessé.
+- **Des monstres** : le rôdeur, le griffu, le massif et le géant, qui mène une attaque sur quatre. Ils sortent du brouillard en courant. Un trait de la tour en touche un : il recule, puis part en
+  fumée. Il en faut trois pour le géant. Sans la tour, c'est le feu de la place qui les arrête.
+- **Les dégâts ont une cause** : un bâtiment ne casse que sous le coup d'un monstre qui est devant, et la caméra y est avant. Les douze ont deux états de dégâts. Les règles ne cassent jamais le puits : les siens servent si elles changent. Ce qui vole est de la
+  matière du bâtiment : planches, pierres, chaume ou toile. Tant qu'un monstre n'est pas battu, il passe au bâtiment suivant : tout le
+  village peut être abîmé. À la fin, les survivants se retrouvent à la lisière, se retournent, leurs yeux s'allument, et la forêt les avale.
+- **Vite** : 7 secondes pour 3 monstres, 13 pour 12, 23 pour 38. Quand un seul monstre doit casser tout le village, il ne court pas plus de 1,4 fois sa vitesse : l'image coupe d'un bâtiment à l'autre. Un appui sur « Passer » montre tout de suite le même résultat.
+- **Les pièges** : lanternes 50 pièces, clochettes 85, braises 140, choisis avant de lancer. Le bouton dit ce que chacun change (« Arrête 3 monstres »), et la fiche se met à jour. Un piège qui ne
+  servirait à rien ne se vend pas. Celui que l'on a payé agit une fois, sous nos yeux.
+- **Réparer** : le bilan tient en deux phrases. « Tout réparer, 450 » : un appui, et une équipe de deux va à chaque bâtiment, ramasse les morceaux, dresse une chèvre et referme le toit ; « Passer » finit
+  tout de suite. Si le dernier chantier date d'une semaine et que tout payer empêcherait le suivant, « Tout réparer » garde de quoi le payer et le dit : « On garde 110 pièces pour ton prochain chantier. » (`aGarder` de la progression, comparé sur 6 000 villages.) S'il manque des pièces, un seul appui répare tout ce qu'elles permettent, dans l'ordre de la règle (la tour, les remparts, puis du moins cher au plus cher) : « Réparer trois bâtiments ». S'il n'y a pas de quoi en réparer deux, le bouton nomme le premier. Ou bien on laisse faire les habitants : c'est gratuit,
+  un tiers des toits est bouché chaque semaine où l'on bouge, puis il reste à payer la remise à neuf, une seule fois, quand on veut. Un bâtiment abîmé garde son niveau.
+- **Voir une attaque** (bouton en haut, à côté du son) : le village est prêté tout construit avec 500 pièces, et 3, 12 ou 38 monstres arrivent.
 - **Gagner** : « J'ai fait une séance » donne les pièces de la semaine : 160, 40, 40, 20, 20, puis rien.
+
+- **L'arbre à souvenirs** : au milieu du village, il grandit en quatre tailles avec les souvenirs gardés, une lanterne par souvenir. On s'assoit sur le banc qui l'entoure. On touche l'arbre
+  entier : la vue plonge vers le creux du tronc et `J.p.ouvrirSouvenirs(revenir)` ouvre un écran à part (session mémoire). Pour l'essayer : `?arbre=4&souvenirs=20`.
+  Quand on demande moins de mouvement, il n'y a pas de plongée. Tant que cet écran est ouvert, le village ne se dessine plus.
+- **La boîte aux lettres** : à côté du puits, visible dès la première vue. Quand il y a du courrier, un petit drapeau bleu se lève et une enveloppe dépasse : ni chiffre, ni bulle.
+  `J.p.l.boite.lever(oui)` la règle ; la toucher appelle `J.p.ouvrirBoite()`. Tant que personne ne le fournit, on s'en approche et le drapeau remue.
+- **La tanière finie** s'ouvre au toucher avec `J.p.ouvrirTaniere()`, s'il est fourni ; avant, sa fiche a un bouton de plus, « Voir les trouvailles ». Sinon, la fiche habituelle.
+- **Quelqu'un a quelque chose à montrer** : `J.p.signe("odile")` lui fait lever le bras vers nous de temps en temps, quand il a une main libre. `J.p.signe(null)` arrête. Le toucher marche comme d'habitude.
 
 Un arbre qui cache un bâtiment ou quelqu'un s'en va tout à fait, en un tiers de seconde. Il ne reste jamais à moitié effacé.
 
-`OUVERTE` dans `jeu/attaque.mjs` ouvre ou ferme l'attaque ; `node atelier/page.mjs` n'emporte le héron que si elle est ouverte.
+Le compte est fait d'avance dans `jeu/vagues.mjs` : ce que la phrase du début annonce arrive toujours, sans tirage au sort. **Les nombres et les
+prix sont ceux de la session progression** (claude/grand-jeu-progression, 718a1b21c). `node atelier/nombres.mjs dossier` les lit chez elle, écrit
+`jeu/nombres.mjs`, puis compare les deux calculs sur 4 000 villages inventés, et la réserve de « Tout réparer » sur 6 000 : aucun écart. La clôture n'est pas dessinée : elle n'est pas comptée.
 
 ## Règles propres à l'essai
 
@@ -69,24 +115,46 @@ Des comptes, dans une image de 390 x 844. Ce n'est pas une vitesse : **aucun té
 
 | Moment | Appels de dessin (77) | Triangles (150 000) |
 |---|---|---|
-| Vue d'ensemble, les trois bâtiments finis | 62 | 109 313 |
-| Au pire du chantier du puits | 50 | 115 686 |
-| Au pire du chantier de l'auberge | 64 | 134 231 |
-| Au pire du chantier de la tour | 70 | 114 854 |
-| Au pire de l'attaque et des réparations | 63 | 119 361 |
-| Au pire d'une partie entière, jouée au doigt | 63 | 132 291 |
+| Au téléphone, 192 vues de tout le village calme, les douze bâtiments au plus haut niveau, seize habitants | 55 | 89 074 |
+| Au téléphone, une attaque de 38 monstres dans ce même village, chaque image | 56 | 90 790 |
+| Au téléphone, après cette attaque : le bilan, puis onze réparations | 56 | 97 302 |
+| Au téléphone, la fête à la fin d'un chantier (marché, auberge et tanière, niveau 3) | 47 | 80 418 |
+| Sur un écran large (16 sur 9), les mêmes 192 vues | 57 | 110 647 |
+| Sur un écran large, la même attaque | 55 | 109 510 |
+| Sur un écran large, après l'attaque | 59 | 122 913 |
 
-Sur un écran d'ordinateur, plus large, on voit plus de choses : 148 931 triangles et 74 appels au pire, dans la vue la plus haute.
-C'est tout près de la limite. Pour y tenir, cinq habitants au plus ont leur forme complète (quatre de loin), une pièce cachée n'est plus envoyée au
-dessin, les petits objets ne font plus d'ombre de loin, et le décor passe plus tôt à sa forme légère sur un écran large.
+**Cette marge n'est pas à redépenser** : elle sert à l'attaque et aux téléphones lents. `atelier/poids.mjs` dit ce que pèse chaque chose, et échoue au-delà
+d'une limite (`MAX=105000,65`). D'où vient la place : les faces que l'on ne voit jamais ne sont plus dessinées (`atelier/vues.mjs`, à relancer si un modèle
+change), le décor est rangé par cases et tient en un dessin (`jeu/mosaique.mjs`), les objets lointains ont une forme simple (`jeu/choses.mjs`).
+Un bâtiment passe à sa forme de loin en un tiers de seconde, les deux formes mêlées point par point : rien ne saute quand on zoome.
+Pour y tenir aussi, trois habitants au plus ont leur forme complète (deux de loin), une pièce cachée n'est plus envoyée au dessin, les petits objets ne font
+plus d'ombre de loin, le décor passe plus tôt à sa forme légère sur un écran large, et là, pendant une attaque, les outils posés à plus de 14 m ne sont plus dessinés.
+Si l'image d'un écran large dépasse quand même 146 000 triangles, trois habitants de plus puis le décor passent à leur forme de loin (`gens.mjs`, `alleger`).
+
+Pendant une attaque, on allège encore (`m.peu`) : une seule personne garde sa forme complète, et seules les grandes choses font une ombre au sol.
+
+Le brouillard et le trait de la tour se calculent pour chaque point de l'image : c'est ce qui risque le plus de peser sur un téléphone. Si l'image
+ralentit, le jeu passe seul à un brouillard plus simple, avant de baisser sa finesse.
+
+L'ombre fixe du soleil se calcule une fois, avant la première image, en plusieurs morceaux (`m.preparerOmbre`). La première image compte 67 485 triangles
+au téléphone et 97 825 sur un écran large (377 356 et 394 201 avant ce partage). `m.premiere` garde la pire image du chargement.
+
+Après le choix d'une attaque dans l'essai, l'écran restait noir 8,3 secondes. Le village reste maintenant à l'image, avec le mot « Chargement » au bout d'un
+tiers de seconde, puis le noir du changement dure 0,65 à 0,78 seconde (ici, réseau bridé à 10 Mbit/s et processeur ralenti quatre fois ; ce n'est pas un
+téléphone).
 
 Quand un bâtiment change, l'ombre du soleil est redessinée par morceaux de 6 500 triangles, un par image. De loin, le décor et l'auberge passent à
 une forme deux fois plus légère.
 
 ## Ce qui reste faible
 
-- Le héron n'a qu'un point faible, le bruit. Les règles en prévoient quatre ; deux défenses sur quatre se jouent ici.
-- L'attaque se passe toujours au même endroit, devant l'auberge, et se joue une seule fois.
+- Les monstres ne viennent que du lac. Les remparts sont posés, mais le côté des bois reste à faire.
+- Personne n'a encore écouté les sons de l'attaque. Ce sont ceux de la proposition A, en attendant un choix.
+- Assise, la jupe de Solène perce son tablier par endroits. Et quand on touche quelqu'un toutes les cinq secondes pendant les réparations, Joren prend un sac à 3,1 cm de sa main, pour une limite de 3.
+- Dans un passage étroit, deux personnes bloquées face à face se serrent pour passer : on les voit à 37 cm l'une de l'autre, un court instant.
+- Un arbre du bord cache parfois le pied d'un mur abîmé quand personne n'y travaille ; il s'efface dès que les habitants réparent.
+- À l'échelle de la tour, les mains tiennent chaque barreau, mais les pieds marchent sans s'y poser.
+- Au niveau 3 de la tour, la cloche et la poulie barrent la galerie : Ruben reste du côté du village.
 - Quand un arbre s'en va, son ombre reste au sol.
 - Un habitant assis dos à la vue, ou qui tient un outil à deux mains, tourne seulement le buste et la tête : on voit son profil, pas son visage.
 - Un habitant qui travaille finit d'abord son geste : on attend parfois une à trois secondes avant qu'il parle. Trois points le montrent.
@@ -94,9 +162,76 @@ une forme deux fois plus légère.
 - Les murs de l'auberge montent d'un bloc, rangée par rangée : on ne voit pas chaque pierre arriver, comme au puits.
 - Dans la vue d'ensemble, un habitant mesure une vingtaine de points : on le voit bouger, on ne voit pas ce qu'il fait.
 
+## Pour reprendre ce travail
+
+Écrit pour une session qui arrive. L'ordre des demandes vient de la session qui suit les missions ; elle joue avant de prévenir Théo.
+
+**Qui fait quoi.** Cette branche (`claude/vrai-jeu`) garde l'attaque, les pièges, le refuge, la réparation, puis Gil et Anselme, l'album, et l'entrée
+commune avec TITAN. `claude/village-batiments-poses` pose les autres bâtiments, leurs niveaux, leurs postes de travail et l'ordre d'arrivée ; son
+travail sera réuni ici. `claude/grand-jeu-progression` donne les prix et les nombres (`tools/grand-jeu/progression/regles.mjs`, `vagues.mjs`,
+`phrases.mjs`) : les lire, ne jamais les recopier à la main. `claude/finition-visuelle` dessine les habitants et les bâtiments.
+`claude/village-integration` branche le jeu dans TITAN ; ce que le jeu reçoit et renvoie est dans son `tools/village/CONTRAT-JEU.md`, avec la liste
+des noms de fonctions à ne pas changer.
+
+**Où regarder.**
+
+| Pour | Fichier |
+|---|---|
+| Le déroulé d'une attaque (`loin`, `fiche`, `attaque`, `calme`, `reste`), la caméra, « Passer » | `jeu/vague.mjs` |
+| Combien de monstres, combien d'arrêtés, les prix des pièges, ce qui s'abîme | `jeu/vagues.mjs`, `jeu/nombres.mjs` (écrit par `atelier/nombres.mjs`) |
+| Le plan : qui casse quoi, à quelle seconde, qui est battu et quand (calcul pur, fait une seule fois) | `jeu/attaque.mjs` |
+| Comment chacun court, frappe, recule, s'enfuit | `jeu/horde.mjs` |
+| À quoi ils ressemblent | `jeu/monstres.mjs`, `donnees/monstres/` (copiés de `claude/village-personnages`, 6b2f6d2bd) |
+| Les bâtiments abîmés, ce qui en tombe | `jeu/toits.mjs`, `jeu/degats.mjs` (tous les gravats en un seul dessin), `jeu/eclats.mjs` et `donnees/*-degats.glb` (`claude/finition-visuelle`, cae8b2678), `jeu/fracas.mjs` (les petits morceaux, et de quoi ils sont faits) |
+| Les sons, jamais deux fois de suite le même | `jeu/bruits.mjs`, `sons-attaque/` |
+| Tout ce qui est propre à un bâtiment : place, phrases, chantier, toit troué, fumée, lampes, gestes, arbres à enlever | sa fiche, dans `jeu/batiments.mjs` et `jeu/fiche-*.mjs` |
+| Ce que font les habitants à un bâtiment (prendre l'outil, toucher, laisser une trace) | `jeu/ouvrages.mjs` |
+| Quand un niveau s'ouvre, ce qu'il coûte, qui arrive et quand | `jeu/regles.mjs`, avec les nombres de `jeu/nombres.mjs` |
+| La nuit, les lampes, le brouillard | `jeu/soir.mjs`, `jeu/lumiere.mjs` |
+| Ce que fait chacun, et comment on s'évite | `jeu/metiers.mjs`, `jeu/vie.mjs` |
+
+**Ce qui surprend.** x va vers la gauche de l'écran, z vers le lac, y vers le haut. Le paquet de three.js est réduit : vérifier qu'une classe y est
+avant de s'en servir. `J.m.avance(dt)` fait vivre sans dessiner, `J.m.image(dt)` dessine : une attaque entière se vérifie en quelques secondes sans
+image. Un habitant qui a `absent` est au refuge : tout ce qui compte les gens doit l'ignorer. Une place où l'on envoie quelqu'un, ou un monstre, doit
+être une case libre (`ch.ferme`), sinon il tourne autour sans fin. Une grue de réparation (`chevre`) ferme deux mètres sur six : si elle bouche le seul passage, on fait le tour du village avec sa planche. Après
+l'avoir placée, `node atelier/encore.mjs <nom>` doit dire « réparé » en moins de 60 secondes.
+
+**Où reprendre (30/12, 2 h UTC).** L'attaque refaite est jouable avec les douze bâtiments, et acceptée par la session qui suit les missions. Les seize habitants refaits sont réunis. Un modèle ravagé retouché se branche seul : copier `<nom>-<niveau>.glb` et
+`<nom>-<niveau>-degats.glb` dans `donnees/`, `eclats.mjs` dans `jeu/`, puis `node atelier/vues.mjs <nom>-<niveau>,…` (les faces que l'on ne voit jamais ; `verifier` dit lesquelles sont à refaire) et
+`node atelier/vignettes.mjs <nom>`.
+
+**Ce qui reste, dans l'ordre.** Le côté des bois, maintenant que les remparts sont posés. Gil et Anselme avec leur vrai
+travail. L'entrée commune avec TITAN : partir de l'état reçu, demander chaque geste et attendre la réponse, pause, image fixe quand les
+animations sont réduites, dire clairement que le jeu ne peut pas démarrer. Puis l'auberge le soir et son voyageur, la seconde monture de l'écurie, et
+l'album : le dessin du village doit rester entièrement calculable à partir de son état et d'une date, sans rien qui dépende de ce qui a été affiché
+avant.
+
+## Ajouter un bâtiment
+
+1. Ses formes : `donnees/<nom>-0.glb` (la ruine) à `-3.glb`, et le module livré par la finition visuelle dans `jeu/<nom>.mjs`, copié sans changement.
+2. Sa fiche `jeu/fiche-<nom>.mjs`, puis une ligne dans `FICHES` (`jeu/batiments.mjs`, qui explique chaque champ). La clé est le nom des règles.
+3. `node atelier/emballer.mjs clair`, puis `python atelier/passages.py sites` : ce qu'il ferme au sol, niveau par niveau (à refaire dès qu'une forme change). `node atelier/vignettes.mjs <nom>` : ses images.
+4. Vérifier : `SEUL=chantier CHANTIER=<nom> node atelier/contacts.mjs`, `SEUL=<geste>,<geste> node atelier/contacts.mjs` (avec `NIVEAU=1`, `2`, `3`) et
+   `node atelier/encore.mjs <nom>`. Puis le regarder de près, le jour et le soir.
+
+Rien d'autre dans le jeu ne nomme un bâtiment. Ce qu'une fiche peut dire en plus, quand il le faut :
+
+| Champ | Ce que cela fait |
+|---|---|
+| `abords` | des objets que le jeu ajoute autour (le tonneau, la marmite, le tambour : `jeu/meubles.mjs`), par niveau |
+| `clos` | des cases où l'on ne marche plus, par niveau |
+| `reserve`, `chantier` avec `2: {…}`, `3: {…}` | ce qui change pour bâtir ce niveau-là ; `devants` et `photos` : la vue et l'image de la fiche, par niveau |
+| `vit` | une chose qui bouge toute seule : le renard, les ailes du moulin (`jeu/ailes.mjs`) |
+| `etages`, puis `etage` dans un geste | un endroit où l'on monte : `bas`, `haut`, `d` ; avec `barreaux`, c'est une échelle |
+| `flamme` | un feu de plus, comme au sommet de la tour |
+| `faisceau` | d'où part chaque lumière de la tour, par niveau |
+| `presse` dans un geste | on y va dès que l'on a fini ce que l'on faisait : le public d'un concert |
+| `des`, `jusque` dans un geste | à partir de quel niveau, jusqu'à quel niveau |
+
 ## Entrer dans TITAN
 
-- **Poids** : 7,2 Mo à l'ouverture, tout compris, avant que le serveur ne compresse le code ; 0,2 Mo de plus quand Odile arrive.
+- **Poids** : 7,31 Mo pour un village neuf, tout compris, avant que le serveur ne compresse le code ; environ 5,7 Mo une fois compressé (calculé ici, pas mesuré en ligne) ; environ 9,9 Mo avant compression quand tout est construit au plus haut
+  niveau, avec les seize habitants. Un niveau ne se charge que quand il est bâti.
 - **Chargement** : jamais au démarrage de l'application. On charge quand la personne ouvre l'écran du village. La barre d'avancement est faite.
 - **Arrêt** : page cachée, plus rien n'est dessiné. `J.quitter()` arrête tout et rend la mémoire ; c'est essayé.
 - **Téléphones modestes** : si les images prennent trop de temps, le village réduit sa finesse d'affichage par paliers. À régler d'après une vraie
@@ -108,24 +243,36 @@ une forme deux fois plus légère.
 node atelier/photo.mjs "village/index.html?pas" /tmp/vues "J.v.poser(0,2,1); J.m.image(.1)"
 ```
 
-`?pas` arrête le temps. `&etat=puits,auberge,tour` montre les bâtiments finis. `J.v.poser(x, z, zoom)` place la vue, de 0 (tout près) à 1 (tout loin).
+`?pas` arrête le temps. `&etat=puits,auberge,tour,forge:3` montre les bâtiments finis, au niveau voulu ; `&semaine=44` fait venir les habitants de cette semaine-là. `J.v.poser(x, z, zoom)` place la vue, de 0 (tout près) à 1 (tout loin).
 
 | Pour refaire | Commande, dans `atelier/` |
 |---|---|
 | Les matières dessinées | `python matieres.py` |
+| Le gazon, les touffes, les feuilles | `python matieres_sol.py [gazon] [touffes] [houppier]`, puis `node emballer.mjs images`. La grille de l'image et ses réglages : `IMAGE.md` |
 | Le lieu et les bâtiments | `python village.py` (Python avec `bpy`), plan dans `plan.py` |
 | Les fichiers de `donnees/` | `node emballer.mjs` |
-| Les habitants | Livrés par `claude/finition-visuelle` : copier `village-habitants/*.glb` et `*.png` dans `$JEU_TRAVAIL/village/gens/`, puis `node emballer.mjs habitants` ; recopier aussi `outils.mjs` dans `jeu/outils-gens.mjs` |
-| Les chemins où l'on peut marcher | `python passages.py` |
-| Les images des fiches | `node vignettes.mjs` |
+| Les habitants | Livrés par `claude/village-personnages` (1438ec044), déjà emballés : copier `donnees/gens/`, `jeu/habits.mjs` (leur matière) et `jeu/vivant.mjs` (souffle, regard, paupières) sans changement. `FINS` (`jeu/gens.mjs`) liste ceux qui ont une image de relief `-r.ktx2` : n'y mettre un nom que si le fichier est là, sinon la page ne s'ouvre pas |
+| Les chemins où l'on peut marcher | `python passages.py`, après tout changement du décor |
+| Le refuge seul | `python refuge.py`, puis `node emballer.mjs` ; sa butte d'herbe est faite par `jeu/refuge.mjs` |
+| Les monstres | Livrés par `claude/village-personnages` : copier `jeu/monstres.mjs` et `donnees/monstres/` sans changement |
+| Les images des fiches | `node vignettes.mjs [forge,ecurie] [niveau]` |
 
-Deux parties jouées par la machine, sans réseau : `node atelier/essai.mjs` (normale, au doigt ; `CHOIX=corde` joue le mauvais choix) et
-`node atelier/maladroit.mjs` (gestes au hasard, écran tourné, page cachée, puis à la souris). Elles disent ce qui ne marche pas.
+Deux parties jouées par la machine, sans réseau : `node atelier/essai.mjs` (normale, au doigt : la première attaque, puis 12 monstres et tout réparer, 12 encore
+et laisser faire les habitants, la remise à neuf, un piège, 38 monstres et « Passer », puis 38 en entier) et `node atelier/maladroit.mjs` (gestes au hasard, écran tourné, page cachée, puis à
+la souris). Elles disent ce qui ne marche pas. Sur une machine lente, `LENT=6` devant la commande ne dessine qu'une image sur six ; le jeu, lui, avance
+à chaque pas.
 
-`node atelier/contacts.mjs` joue tous les ouvrages, les trois chantiers et trois attaques avec leurs réparations, et mesure la distance entre l'outil, ou la main, et sa cible au moment du
-contact. Il échoue au-delà de 3 cm, si la personne n'est pas tournée vers ce qu'elle fait, si rien ne change après, ou si elle traverse quelque chose.
-`PARLE=1` refait tout en touchant la personne toutes les cinq secondes. `SEUL=buche,linge` n'en joue que quelques-uns,
-`SEUL=attaque` les attaques seules : personne à moins de 1,50 m du héron, la corde reste dans les mains, les outils reviennent au râtelier.
+`node atelier/contacts.mjs` joue tous les ouvrages, les chantiers et dix attaques, et mesure la distance entre l'outil, ou la main, et sa cible au
+moment du contact. Il échoue au-delà de 3 cm, si la personne n'est pas tournée vers ce qu'elle fait, si rien ne change après, ou si elle traverse
+quelque chose. Pour une attaque, il échoue aussi si ce que la fiche annonce n'arrive pas, si Nine n'entre pas la première, si quelqu'un reste dehors, si un monstre s'approche à moins de 2,50 m de
+quelqu'un ou traverse un mur, si un bâtiment casse sans coup, sous le coup d'un monstre battu ou hors de l'image, si un piège n'emporte pas le compte annoncé, si les survivants ne se retrouvent pas à la
+lisière, ou si cela dure trop (10 secondes pour 3 monstres, 15,5 pour 12, 25,5 pour 38). `node atelier/plan.mjs 20000` vérifie le calcul seul, sur des villages au hasard. `PARLE=1` refait tout en touchant
+la personne toutes les cinq secondes. Ceux qui ne jouent pas sont écartés. `SEUL=buche,linge` n'en joue que quelques-uns, `VAGUE=0,2` quelques attaques.
+
+`node atelier/touches.mjs` touche la boîte aux lettres, l'arbre et la tanière, demande le signe de la main à chacun, vérifie la réserve de « Tout réparer », et que toute la
+fête d'un chantier tient à l'écran, pour chaque bâtiment.
+
+`node atelier/longtemps.mjs [minutes]` laisse vivre le village dans trois états, sans y toucher : aucune erreur, et l'arbre à souvenirs garde ses feuilles.
 
 `JEU_TRAVAIL` est le dossier des fichiers intermédiaires, `JEU_OUTILS` celui des outils : voir `../chapitre-1/README.md`.
 Les prix viennent de `regles-definitives.md` (branche `claude/grand-jeu-economie`). Les textes de l'écran sont dans `jeu/textes.mjs`.

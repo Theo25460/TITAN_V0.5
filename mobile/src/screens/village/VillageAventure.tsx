@@ -36,7 +36,7 @@ type Nom = "batir" | "vague" | "reparer" | "gens" | "quete" | "autres" | "parler
 /** What is about to be paid: a building repaired, a repair finished, or everything. */
 type Paiement = { titre: string; prix: number; action: VillageAction; dit?: string };
 /** The tree alone receives nothing of the village. */
-const VIDE = {};
+const VIDE = {}, MONTRES = ["regarder", "poser", "retirer", "reparer", "finir", "laisser"];
 const CHOIX = "titan.village-liste.v1";
 /** Written before the tree is drawn, erased once it is there: still written, this phone could not open it with this version. */
 const ESSAI = "titan.village-arbre.v1";
@@ -71,8 +71,10 @@ export function VillageAventure({ after }: { after?: ReactNode }) {
     setFeuille(null);
     dire(jouer(a));
   }
+  /** What the game shows by itself, in its own words: said again on top, it would hide it. A building site keeps its « Annuler » here. */
   function dire(r: ReturnType<typeof jouer>) {
     for (const e of r?.evenements ?? []) {
+      if (!la && dessine.current.length && MONTRES.includes(e.type)) continue;
       if (e.type === "batir") say({ text: e.fini && !la && dessine.current.includes(e.id!) ? leur(e.id!) : e.fini ? t("village.bati.leve", { nom: nomDe(e.id!), n: e.niveau! }) : t("village.bati.pose", { nom: nomDe(e.id!), n: e.etape!, de: e.sur! }), action: { label: t("village.bati.annuler"), onPress: () => { if (jouer({ v: "annuler" })) say({ text: t("village.bati.annule") }); } } });
       else if (e.type === "regarder") say({ text: apresVague(e, r!.etat) });
       else if (e.type === "poser") say({ text: t("village.vague.pose", { nom: piege(e.piege!) }), action: { label: t("village.bati.annuler"), onPress: () => dire(jouer({ v: "retirer", piege: e.piege! })) } });
@@ -106,14 +108,14 @@ export function VillageAventure({ after }: { after?: ReactNode }) {
   const fini = !arbre || !!arbre.la, passe = () => { if (essai.current) { essai.current = false; void remove(ESSAI); } };
   useEffect(() => { if (fini) passe(); }, [fini]);
   useEffect(() => passe, []);
-  async function entrerDansArbre() {
+  async function entrerDansArbre(rendre?: () => void) {
     if (demande.current || arbre) return;
     demande.current = true;
     try {
       const [, lecteur, tombe] = await Promise.all([lireArbre(), AccessibilityInfo.isScreenReaderEnabled().catch(() => false), readJSON<string | null>(ESSAI, null)]), simple = calme || tombe === versionLine();
       if (!simple) { await writeJSON(ESSAI, versionLine()).catch(() => undefined); essai.current = true; }
       if (demande.current) setArbre({ seul: la, liste: lecteur || simple, simple }); else passe();
-    } catch { if (demande.current) say({ text: t("village.arbre.non") }); }
+    } catch { if (demande.current) { rendre?.(); say({ text: t("village.arbre.non") }); } } // the game waits at the foot of the tree
     demande.current = false;
   }
   /** Not drawn: the same memories as a list, in a new view and without the graphics card. If that fails too, or if the person went back, one sentence. */
@@ -162,7 +164,7 @@ export function VillageAventure({ after }: { after?: ReactNode }) {
     } else if (m.type === "parler") {
       if (vue?.ecran.gens.includes(m.id)) repondre("parole", { id: m.id, texte: motDe(m.id) });
     } else if (m.type === "ouvrir") {
-      if (m.quoi === "seance") seance(); else if (m.quoi === "souvenirs") void entrerDansArbre(); else if (m.quoi === "taniere") taniere(); else if (m.quoi === "boite") void ouvrirBoite(); else if (m.quoi === "liste") setVoulue(true); else setFeuille({ nom: m.quoi as Nom });
+      if (m.quoi === "seance") seance(); else if (m.quoi === "souvenirs") void entrerDansArbre(() => repondre("souvenirs", { entree: null })); else if (m.quoi === "taniere") taniere(); else if (m.quoi === "boite") void ouvrirBoite(); else if (m.quoi === "liste") setVoulue(true); else setFeuille({ nom: m.quoi as Nom });
     } else if (m.type === "vu" && vue) {
       if (m.nouvelles) village.raconte();
       village.aVu({ change: vue.vie.change?.id === m.change ? vue.vie.change : undefined, surprises: vue.vie.surprises.filter((s) => m.surprises?.includes(s.id)), dite: m.dite });

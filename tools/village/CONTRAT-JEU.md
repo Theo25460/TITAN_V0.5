@@ -23,10 +23,13 @@ c'est lui qui change quand le jeu change de forme. Les messages, eux, sont ceux 
 - `ecran.degats` : `choses[{ id, prix, manque }]`, `laisse` ; `ecran.quete`, `ecran.expedition`, `ecran.moment` ;
 - `ecran.pause` : le village se repose, sans jamais dire pourquoi. Ni vague ni pièce ; on peut bâtir et réparer ;
 - à la prochaine version du jeu acceptée, un seul oui ou non de plus : `platre`, le personnage porte un plâtre et une béquille. Jamais la date ;
+- `ecran.attaque` a aussi, pour la fiche du jeu : `entrent` (combien arrivent aux maisons), `entrees[]` (le même nombre sans piège, avec le premier, avec les deux
+  premiers…), `tout` (il ne restera rien debout), `sert[id]` `{ arrete, affaiblit }` (ce que chaque piège change) ;
+- `courrier` : combien de courriers à lire. Au-dessus de zéro, le drapeau de la boîte se lève. `ecran.moment.qui` : l'habitant qui fait signe ;
 - `ecran.attaque` (null : rien ne vient, ou le village se repose) : `arrive`, `la` (les monstres sont là), `grande`, `ombres`, `force`, `arretees` et `passent`
   (en force : leur somme fait `force`), `choses` (ce qui sera abîmé), `cout`, `pieges` (posés), `offres[{ id, prix, manque, plus, non }]`, `conseil`.
   Rien n'est tiré au sort : ce qui est annoncé est ce qui se passe ;
-- `evenements[]` : ce que le dernier geste a fait (`{ type: "batir", id, etape, sur, niveau, fini }`…) ;
+- `evenements[]` : ce que le dernier geste a fait (`{ type: "batir", id, etape, sur, niveau, fini }`…), dit une seule fois : un état envoyé pour une autre raison n'en a pas ;
 - `vie` : ce que le village a de nouveau à montrer aujourd'hui ;
 - `textes` : `bouton` et `phrase` du geste du moment, `nouvelles[]`, `noms[id]`, `faits[id]` (« Auberge : niveau 1 terminé. ») et `fiches[id]`
   (`titre`, `dit`, `prix`, `ou`, `manque`, `bouton`).
@@ -40,7 +43,7 @@ c'est lui qui change quand le jeu change de forme. Les messages, eux, sont ceux 
 | `debout` `{ dessine: [ids] }` | Le village est à l'écran. `dessine` : les bâtiments que cette version sait dessiner. |
 | `geste` `{ n, action: { v, id?, piege? } }` | Un seul geste, jamais un prix : `batir`, `poser`, `retirer`, `regarder`, `reparer`, `finir`, `laisser`, `annuler`, `partir`, `reprendre`… |
 | `parler` `{ id }` | Un habitant est touché. |
-| `ouvrir` `{ quoi }` | Une feuille de la page : `seance`, `batir`, `vague`, `reparer`, `gens`, `quete`, `autres`, `liste`, `souvenirs`. |
+| `ouvrir` `{ quoi }` | Une feuille de la page : `seance`, `batir`, `vague`, `reparer`, `gens`, `quete`, `autres`, `liste`, `souvenirs`, `boite`, `taniere`. |
 | `vu` `{ nouvelles?, change?, surprises? }` | Ce qui a été montré, pour ne pas le montrer deux fois. |
 | `panne` | Il ne peut pas continuer (carte graphique perdue, erreur) : la liste prend sa place. |
 
@@ -64,8 +67,8 @@ il ne reçoit alors ni les données du jeu, ni l'état. Les bulles sont à tout 
 | `page` `{ jour }` | « Page de l'album ». Sans effet tant que l'écran de l'album n'existe pas : aucun bouton n'y mène. |
 | `masquer` `{ id }`, `remettre` `{ ids }` | Un souvenir caché, ou remis (cinquante au plus par message). Le choix suit le compte. |
 
-Le village s'arrête (`J.m.pause`) pendant que la personne est dedans. Cette version du jeu n'a pas l'arbre dehors : on entre par la liste, en fondu. Quand
-le jeu l'aura, il enverra `ouvrir` `{ quoi: "souvenirs" }` et donnera `village` à `ouvrirArbre()` (`LIVRAISON.md`).
+L'arbre du village, touché : le jeu y plonge, arrête son dessin et envoie `ouvrir` `{ quoi: "souvenirs" }`. Il attend alors une réponse, toujours : l'arbre qui
+s'ouvre, ou `souvenirs` `{ entree: null }` si la page n'a pas pu lire les souvenirs. Sans réponse, le village resterait arrêté.
 
 ## Une vague
 
@@ -73,7 +76,7 @@ le jeu l'aura, il enverra `ouvrir` `{ quoi: "souvenirs" }` et donnera `village` 
 
 1. Dès l'annonce, deux jours avant (`ecran.attaque` n'est plus null), et jusqu'au lancement, chaque piège touché envoie `poser` ; la réponse redonne `ecran.attaque`, et avec elle les offres,
    ce qui passe et ce qui sera abîmé. Quand `ecran.attaque.la` est vrai, la scène peut commencer. Une fois `regarder` envoyé, plus aucun piège.
-2. Les monstres arrivent sur la place, ou l'on touche « Passer » : le jeu envoie `regarder`, une seule fois.
+2. « Défendre le village » : le jeu envoie `regarder`, une seule fois, et l'attaque se joue. Ses monstres ne se chargent pas : il l'envoie quand même, et montre le bilan seul.
 3. L'événement `regarder` `{ id, ombres, grande, force, arretees, passent, pieges, entrent, coups, fuient, choses, crans, note, n, premiere }` est joué tel quel. « Passer » donne le même.
 
    `entrent` : les monstres à montrer sur la place (jamais `passent`, qui est un poids). `coups[{ tour, ombre, chose }]` : la liste des coups, dans l'ordre, calculée une seule fois par le serveur ;
@@ -84,14 +87,19 @@ La page fermée entre les deux : les pièges payés restent posés, et la vague 
 ## Ce que la page décide, et le jeu jamais
 
 Les pièces, les prix, ce qui est possible, qui est arrivé, les textes des fiches et des boutons, le résultat d'une vague. Le jeu montre l'état reçu,
-même si une animation disait autre chose : un geste annulé pendant un chantier revient à la ruine.
+même si une animation disait autre chose : un geste annulé pendant un chantier revient à la ruine. Un prix affiché dans une fiche du jeu vient toujours de l'état reçu.
+
+Les phrases du jeu viennent de lui (`textes.mjs`, `batiments.mjs`) ; en anglais et en allemand, de `tools/grand-jeu/phrases/langues/village/`. La clôture n'a pas de
+dessin abîmé : ses quatre phrases sont dans `langues-jeu.mjs`. Ce que le jeu montre, la page ne le redit pas, sauf le début d'un chantier, qui porte « Annuler ».
 
 ## Ce que le lien attend du jeu
 
-- `Partie`, `Interface`, `Vue`, `Paroles` gardent leurs méthodes : `commencer`, `ouvert`, `montrer`, `appui`, `voir`, `construire`, `apres`,
-  `annoncer`, `ouvrir`, `habitant`, `aller`. `window.J` reste, avec `J.quitter()`.
-- `options.etat` (bâtiments debout au départ), `VILLAGEOIS` (habitants présents), `textes.mjs` (objets modifiables), `#voile` et sa barre.
-- `attaque.mjs` garde `OUVERTE = true` écrit ainsi tant que l'ancienne attaque existe : l'emballage le ferme. Les versions qui jouent les vagues n'ont plus ce fichier.
+- `Partie`, `Interface`, `Vague`, `Vue`, `Paroles`, `Habitants` gardent leurs méthodes : la liste est dans `liaison-jeu.mjs`, sous « Ce que TITAN décide à la place du jeu ».
+  `window.J` reste, avec `J.quitter()`.
+- `options.etat` (`auberge:2,tour`), `options.arbre`, `options.calme`, `textes.mjs` et `FICHES` (objets modifiables), `vignette()`, `#voile` et sa barre.
+- `ouvrirBoite`, `ouvrirTaniere`, `ouvrirSouvenirs(revenir)`, `signe(id)`, `boite.lever(oui)`.
+- Un bâtiment en travaux ne se dessine pas abîmé : il ne l'est alors que dans les textes, et se répare d'un coup.
+- Des fichiers du jeu s'appellent en rond : l'emballage les éveille dans l'ordre de `main.mjs`.
 - Aucun `eval`, aucun fichier demandé hors de `donnees/` et du chapitre 1, aucune adresse.
 
 La fabrication s'arrête si l'une des formes qu'elle change a disparu. `tests/village-jeu.test.mjs` et `tests/e2e/village.e2e.mjs` disent le reste.

@@ -15,8 +15,8 @@ const ATTENTE = 12_000, DEBOUT = 60_000;
 const AUCUN: "none"[] = ["none"];
 /** A page without an address: what the two systems call a text shown from memory. Anything else is not our game. */
 const SANS_ADRESSE = /^(?:null|about:blank|data:text\/html[^/]*)?$/;
-export type JeuDit = Exclude<VillageMessage, { type: "pret" } | { type: "recu" } | { type: "debout" } | { type: "panne" }>;
-export type Dire = (type: "etat" | "refus" | "parole", corps: object) => void;
+export type JeuDit = Exclude<VillageMessage, { type: "pret" } | { type: "besoin" } | { type: "recu" } | { type: "debout" } | { type: "panne" }>;
+export type Dire = (type: "etat" | "refus" | "parole" | "souvenirs", corps: object) => void;
 
 /** The memory tree in the same view: over the game, or alone (`seul`), and then the view receives neither the game's data nor the village. */
 export type Arbre = { entree: VillageSouvenirs; calme: boolean; /** With a screen reader: its list at once. */ liste: boolean; seul: boolean };
@@ -32,6 +32,8 @@ export function JeuVillage({ titre, etat, arbre = null, onDit, onPanne, onArbreR
   dernier.current = etat;
   // The text is data, quoted twice: nothing in it can be read as code.
   const envoyer = useCallback((type: string, corps: object) => vue.current?.injectJavaScript(`window.TitanPont&&TitanPont.recevoir&&TitanPont.recevoir(JSON.parse(${JSON.stringify(JSON.stringify(VillageMessages.ecrire(type, corps)))}));true;`), []), dire: Dire = envoyer;
+  /** What a gesture did is told once: a later state (the mail of the day, a calmer phone) must not play the same attack again. */
+  const dits = useRef<unknown>(undefined), direEtat = useCallback((e: { evenements?: unknown }) => { envoyer("etat", e.evenements === dits.current ? { ...e, evenements: [] } : e); dits.current = e.evenements; }, [envoyer]);
   const attendre = useCallback((ms: number) => { clearTimeout(minuterie.current); minuterie.current = setTimeout(() => panne.current(), ms); }, []);
   useEffect(() => {
     la.current = true;
@@ -39,14 +41,16 @@ export function JeuVillage({ titre, etat, arbre = null, onDit, onPanne, onArbreR
     if (page === undefined) lirePage().then((t) => { if (la.current) { attendre(ATTENTE); setHtml(t); } }).catch(() => { if (la.current) panne.current(); });
     return () => { la.current = false; clearTimeout(minuterie.current); suite.current?.(); };
   }, [attendre, page]);
-  /** The web view reaches no file: its data goes to it from here. */
-  function nourrir() {
-    attendre(DEBOUT);
-    lireDonnees((octets, part) => new Promise<void>((arrive) => { suite.current = arrive; envoyer("donnees", { octets, part }); }), () => la.current)
-      .then(() => { if (la.current) { attendre(DEBOUT); envoyer("donnees", { fin: true }); } })
-      .catch(() => { if (la.current) panne.current(); });
-  }
-  useEffect(() => { if (pret.current && !seul) dire("etat", etat); }, [etat, dire, seul]);
+  /** The web view reaches no file: its data goes to it from here, one slice at a time: the base, then the parts it asks for. Once the village stands, a missing part is only missing. */
+  const file = useRef<Promise<void>>(undefined), debout = useRef(false);
+  const lire = (lot?: string) => {
+    if (!debout.current) attendre(DEBOUT);
+    return lireDonnees((octets) => new Promise<void>((arrive) => { suite.current = arrive; envoyer("donnees", { ...(lot && { lot }), octets }); }), () => la.current, lot)
+      .then(() => { if (la.current) { if (!debout.current) attendre(DEBOUT); envoyer("donnees", { ...(lot && { lot }), fin: true }); } });
+  };
+  const nourrir = () => { file.current = lire().catch(() => { if (la.current) panne.current(); }); };
+  const apporter = (lots: string[]) => { for (const lot of lots) file.current = file.current?.then(() => (la.current ? lire(lot).catch(() => { if (la.current) envoyer("donnees", { lot, absent: true }); }) : undefined)); };
+  useEffect(() => { if (pret.current && !seul) direEtat(etat); }, [etat, direEtat, seul]);
   /** Sent when the person enters, then at each change of the journal: the tree keeps its place and its open memory. */
   const planter = useCallback(() => {
     const a = porte.current;
@@ -71,8 +75,9 @@ export function JeuVillage({ titre, etat, arbre = null, onDit, onPanne, onArbreR
     const m = VillageMessages.lire(lu);
     if (m?.type === "recu") { const arrive = suite.current; suite.current = undefined; return arrive?.(); } // one per slice, nothing without a slice
     if (!m || !passe.current(performance.now())) return;
-    if (m.type === "pret") { if (!pret.current) { pret.current = true; if (porte.current?.seul) attendre(ATTENTE); else { dire("etat", dernier.current); nourrir(); } planter(); } return; }
-    if (m.type === "debout") { clearTimeout(minuterie.current); onDebout?.(m.dessine); return; }
+    if (m.type === "pret") { if (!pret.current) { pret.current = true; if (porte.current?.seul) attendre(ATTENTE); else { direEtat(dernier.current); nourrir(); } planter(); } return; }
+    if (m.type === "besoin") return apporter(m.lots);
+    if (m.type === "debout") { debout.current = true; clearTimeout(minuterie.current); onDebout?.(m.dessine); return; }
     if (m.type === "panne") return onPanne();
     if (!pret.current) return;
     if (m.type === "arbre" && m.ouvert) { arbreLa.current = true; clearTimeout(attente.current); if (seul) clearTimeout(minuterie.current); }

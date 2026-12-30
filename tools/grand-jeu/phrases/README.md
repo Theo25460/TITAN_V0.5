@@ -67,7 +67,7 @@ jeu (`jeu.mjs`). Côte à côte avec le français : [LANGUES-VILLAGE.md](LANGUES
 
 - `progression` : les mêmes fonctions, avec les mêmes arguments, que `progression/phrases.mjs` et `economie/phrases.mjs`. Les nombres viennent des règles (`calcul.mjs`).
 - `surprise(prise)` : le texte d'une petite chose déjà choisie par `surprises()`. Changer de langue relit la même, avec les mêmes personnes.
-- `jeu` : les mêmes noms que `village/jeu/textes.mjs` de `claude/vrai-jeu` (référence `12d8a6773`), et `FICHES` pour ce que disent les bâtiments de `batiments.mjs`. L'essai ne compare la vague et les réparations avec le français
+- `jeu` : les mêmes noms que `village/jeu/textes.mjs` de `claude/vrai-jeu` (référence `b96c52ddf`), et `FICHES` pour ce que disent les bâtiments de `batiments.mjs`. L'essai ne compare la vague et les réparations avec le français
   qu'une fois ces textes réunis ici. L'application a déjà ses propres libellés d'écran (`mobile/src/i18n/messages/village.ts`) et une partie des phrases du jeu
   (`tools/village/langues-jeu.mjs`) : mêmes mots ici.
 - Le repos ne dit jamais sa raison. Une petite chose tirée au sort ne donne pas de genre à la personne.

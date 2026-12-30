@@ -35,7 +35,7 @@ jest.mock("../src/data/hooks", () => { const actual = jest.requireActual("../src
 jest.mock("../src/screens/village/fichiers", () => {
   const { readFileSync: lire } = jest.requireActual("node:fs"), { join } = jest.requireActual("node:path"), de = (f: string) => lire(join(__dirname, "../assets/village", f));
   return { lirePage: async () => { if (mockFichiers === "page") throw new Error("absent"); return de("jeu.html").toString("utf8"); },
-    lireDonnees: async (donner: (o: string, p: number) => Promise<void>) => { if (mockFichiers === "donnees") throw new Error("absent"); await donner(de("donnees.bin").subarray(0, 300).toString("base64"), 0.5); await donner(de("donnees.bin").subarray(300, 600).toString("base64"), 1); } };
+    lireDonnees: async (donner: (o: string) => Promise<void>, encore: () => boolean, lot = "base") => { if (mockFichiers === "donnees" || mockFichiers === lot) throw new Error("absent"); for (const ou of lot === "base" ? [0, 300] : [600]) if (encore()) await donner(de("donnees.bin").subarray(ou, ou + 300).toString("base64")); } };
 });
 jest.mock("../src/lib/haptics", () => ({ haptic: jest.fn() }));
 /* eslint-disable @typescript-eslint/no-require-imports */
@@ -111,11 +111,26 @@ describe("the isolated view", () => {
     await ouvrir();
     await dit("recu"); await dit("pret"); await dit("pret");
     // One slice at a time: the next one leaves once the game has the last.
-    expect(dits().map((d) => [d.type, d.part])).toEqual([["etat", undefined], ["donnees", 0.5]]);
+    const recus = () => dits().map((d) => [d.type, d.lot, d.absent ? "absent" : d.fin ? "fin" : d.octets ? "octets" : undefined]), base = [["etat", undefined, undefined], ["donnees", undefined, "octets"], ["donnees", undefined, "octets"], ["donnees", undefined, "fin"]];
+    expect(recus()).toEqual(base.slice(0, 2));
     await dit("recu");
-    expect(dits().map((d) => [d.type, d.part, d.fin])).toHaveLength(3);
+    expect(recus()).toEqual(base.slice(0, 3));
     await dit("recu"); await dit("recu");
-    expect(dits().map((d) => [d.type, d.part, d.fin])).toEqual([["etat", undefined, undefined], ["donnees", 0.5, undefined], ["donnees", 1, undefined], ["donnees", undefined, true]]);
+    expect(recus()).toEqual(base);
+  });
+  test("the rest of its files leaves only when it asks, one part after the other; one that cannot be read is only missing", async () => {
+    mockFichiers = "auberge-2";
+    await ouvrir();
+    await dit("pret"); await dit("besoin", { lots: ["gens-lison", "auberge-2"] });
+    const lots = () => dits().filter((d) => d.lot).map((d) => [d.lot, d.absent ? "absent" : d.fin ? "fin" : "octets"]);
+    expect(lots()).toEqual([]); // the base first
+    await dit("recu"); await dit("recu");
+    expect(lots()).toEqual([["gens-lison", "octets"]]);
+    await dit("recu");
+    expect(lots()).toEqual([["gens-lison", "octets"], ["gens-lison", "fin"], ["auberge-2", "absent"]]);
+    await dit("besoin", { lots: ["../../secret"] });
+    expect(lots()).toHaveLength(3);
+    expect(screen.getByTestId("village-jeu")).toBeTruthy();
   });
   test.each(["page", "donnees"])("a file of the game cannot be read (%s): the list takes its place", async (quoi) => {
     mockFichiers = quoi;
@@ -141,6 +156,19 @@ describe("the isolated view", () => {
     expect(screen.getByText("Les habitants construisent la tour.")).toBeTruthy();
     await act(async () => { fireEvent.press(screen.getByText("Annuler")); });
     expect((dits().at(-1)!.ecran as { pieces: number }).pieces).toBe(500);
+  });
+  test("what a gesture did is told once: a later state plays nothing again, and what the game shows is not said on top", async () => {
+    const v = await ouvrir(partieVillage({ fin: (e) => ({ ...e, batiments: { ...(e.batiments as object), forge: 1 }, rafistoles: { forge: 1 } }) }));
+    await dit("pret"); await dit("debout", { dessine: ["tour", "forge"] });
+    await dit("geste", { n: 1, action: { v: "finir", id: "forge" } });
+    const avec = () => dits().filter((d) => d.type === "etat" && (d.evenements as { type: string }[]).some((e) => e.type === "finir")).length;
+    expect(avec()).toBe(1);
+    const n = dits().length;
+    mockCalme = false;
+    await v.encore();
+    expect(dits().slice(n)).toEqual([expect.objectContaining({ type: "etat", calme: false, evenements: [] })]);
+    expect(avec()).toBe(1);
+    expect(screen.queryByText("C’est réparé.")).toBeNull();
   });
   test("a word that looks like code stays a word", async () => {
     await ouvrir(partieVillage({ fin: (e) => ({ ...e, premier: "\u2028'\"</script>`${1}\\" as never }) }));

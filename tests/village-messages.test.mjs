@@ -37,6 +37,7 @@ test("toute autre forme est ignorée, sans jamais lever d'erreur", () => {
     ...[undefined, null, "", "Isaure", "../isaure", ["isaure"], "a".repeat(60)].map((id) => M.ecrire("parler", { id })), M.ecrire("parler", { id: "isaure", texte: "x" }),
     ...[undefined, "tour", [1], ["<b>"], Array(25).fill("tour")].map((dessine) => M.ecrire("debout", { dessine })), M.ecrire("parole", { id: "isaure", texte: "x" }), M.ecrire("donnees", { fin: true }),
     ...["", "https://example.com", "javascript:alert(1)", "constructor", 1, null, ["seance"]].map((quoi) => M.ecrire("ouvrir", { quoi })),
+    ...[undefined, "attaque", [], [1], ["../jeu"], ["/etc"], ["attaque/../x"], ["gens-"], ["Gens-lison"], ["auberge-2-abime.bin"], ["auberge-0"], ["constructor"], ["attaque", "https://example.com"], Array(81).fill("attaque")].map((lots) => M.ecrire("besoin", { lots })),
     ...[{ change: { id: "x" } }, { change: "" }, { surprises: "passe" }, { surprises: Array(9).fill("passe") }, { dite: "x".repeat(81) }, { dite: "<b>" }, { nouvelles: false }, { memoire: {} }].map((x) => M.ecrire("vu", x)), M.ecrire("pret", { origine: "x" })];
   mauvais.push(...[{}, { ouvert: "true" }, { ouvert: true, echec: true }, { ouvert: false, echec: false }, { ouvert: true, id: "x" }].map((x) => M.ecrire("arbre", x)),
     ...[undefined, null, "", 3, "../profile", "a b", "a?x=1", "a".repeat(65), ["a"], { toString: () => "a" }].flatMap((id) => [M.ecrire("seance", { id }), M.ecrire("masquer", { id })]),

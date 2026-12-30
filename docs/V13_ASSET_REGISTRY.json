@@ -120777,9 +120777,9 @@
     {
       "path": "mobile/assets/village/donnees.bin",
       "family": "brand",
-      "bytes": 7075282,
-      "sha256": "2d5253f0a3a8f5c18f901fb7f530db0f6fa8b5e605ea8200320dd4d6560a3e79",
-      "version": "sha256:2d5253f0a3a8f5c18f901fb7f530db0f6fa8b5e605ea8200320dd4d6560a3e79",
+      "bytes": 16537365,
+      "sha256": "5e68185f52e4edca37943252e06d48451208a439a7f3da6965abe0d7efecbac0",
+      "version": "sha256:5e68185f52e4edca37943252e06d48451208a439a7f3da6965abe0d7efecbac0",
       "format": "bin",
       "width": null,
       "height": null,
@@ -120797,14 +120797,14 @@
         {
           "source": "mobile/src/screens/village/fichiers.ts",
           "lines": [
-            15
+            20
           ],
           "evidence": "literal"
         }
       ],
       "platform": "native",
       "distribution": "native-bundle-candidate",
-      "expectedDeliveredBytes": 7075282,
+      "expectedDeliveredBytes": 16537365,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -120832,9 +120832,9 @@
     {
       "path": "mobile/assets/village/jeu.html",
       "family": "brand",
-      "bytes": 1685332,
-      "sha256": "35e7a8c2ccea3fb26b3fe3a7ec11c03a177689ab91331eff1709fab24ccf872b",
-      "version": "sha256:35e7a8c2ccea3fb26b3fe3a7ec11c03a177689ab91331eff1709fab24ccf872b",
+      "bytes": 2169494,
+      "sha256": "db69e0828ea6a7d2d1b0c7d6b90b6bc89e2858e4991e6db2d18399bcff9804f6",
+      "version": "sha256:db69e0828ea6a7d2d1b0c7d6b90b6bc89e2858e4991e6db2d18399bcff9804f6",
       "format": "html",
       "width": null,
       "height": null,
@@ -120845,14 +120845,61 @@
         {
           "source": "mobile/src/screens/village/fichiers.ts",
           "lines": [
-            12
+            13
           ],
           "evidence": "literal"
         }
       ],
       "platform": "native",
       "distribution": "native-bundle-candidate",
-      "expectedDeliveredBytes": 1685332,
+      "expectedDeliveredBytes": 2169494,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/screens/village/fichiers.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "non-raster or dimensions unavailable",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/village/lots.json",
+      "family": "brand",
+      "bytes": 2708,
+      "sha256": "2879f2d6d3b1fb3773265154e4d2e8ad7e1d7ee827afdc9f8ae663f929fb763d",
+      "version": "sha256:2879f2d6d3b1fb3773265154e4d2e8ad7e1d7ee827afdc9f8ae663f929fb763d",
+      "format": "json",
+      "width": null,
+      "height": null,
+      "ratio": null,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/screens/village/fichiers.ts",
+          "lines": [
+            5
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 2708,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -121259,7 +121306,7 @@
       "source": "mobile/src/core/icons.generated.ts",
       "description": "Native vector icon catalogue",
       "bytes": 98184,
-      "version": "sha256:8f9e51da2e457170939c49b4190d317a833282f4ccb2eb3ccf1ac945dcf289e8",
+      "version": "sha256:29fd545d5662a34c0a5effe83d351b2ee32bd540cf40747c8a576062c46da994",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",

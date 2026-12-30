@@ -25,13 +25,15 @@ test("le jeu de l'application démarre, en anglais, et un appui sort par le pont
   const p = await partie({ actifs: [0], pieces: 500, fin: (s) => ({ ...s, batiments: { ...s.batiments, remparts: 1 } }) }), ecran = require("../../js/core/village-liste.js").ecran(p.etat, p.jour), par = (v) => Object.fromEntries(ecran.batiments.map((b) => [b.id, v(b)]));
   const envoyer = (type, corps) => page.evaluate((m) => window.TitanPont.recevoir(JSON.parse(m)), JSON.stringify({ titan: "titan-village", version: 1, type, ...corps }));
   await envoyer("etat", { etat: p.etat, jour: p.jour, ecran, vie: {}, evenements: [], calme: true, langue: "en", textes: { bouton: "Choose", phrase: "You can build today.", nouvelles: ["Two people moved in <b>."], noms: par((b) => b.id), faits: par(() => "Done"), fiches: par((b) => ({ titre: b.id, dit: "", prix: b.prix, ou: "", manque: "", bouton: "Build" })) } });
-  const octets = lire("donnees.bin"), TRANCHE = 384 * 1024;
-  for (let ou = 0; ou < octets.length; ou += TRANCHE) await envoyer("donnees", { octets: octets.subarray(ou, ou + TRANCHE).toString("base64"), part: Math.min(1, (ou + TRANCHE) / octets.length) });
+  const places = JSON.parse(lire("lots.json")), octets = lire("donnees.bin").subarray(0, places.base[1]), TRANCHE = 384 * 1024;
+  for (let ou = 0; ou < octets.length; ou += TRANCHE) await envoyer("donnees", { octets: octets.subarray(ou, ou + TRANCHE).toString("base64") });
   // Chaque tranche se dit reçue : l'application attend ce mot pour envoyer la suivante.
   assert.equal(await page.evaluate(() => window.dits.filter((d) => d.type === "recu").length), Math.ceil(octets.length / TRANCHE));
   await envoyer("donnees", { fin: true });
   await page.waitForFunction(() => window.dits.some((d) => ["debout", "panne"].includes(d.type)), null, { timeout: 60000 });
-  assert.deepEqual(await page.evaluate(() => window.dits.filter((d) => !["vu", "recu"].includes(d.type)).map((d) => [d.type, d.dessine])), [["pret", undefined], ["debout", ["auberge", "tour"]]]);
+  assert.deepEqual(await page.evaluate(() => window.dits.filter((d) => !["vu", "recu"].includes(d.type)).map((d) => [d.type, d.dessine])), [["pret", undefined], ["debout", ["auberge", "tour", "remparts", "forge", "ecurie", "renard", "infirmerie", "marche", "four", "moulin", "scene"]]]);
+  // Un village neuf ne demande rien de plus que la base.
+  assert.deepEqual(await page.evaluate(() => window.dits.filter((d) => d.type === "besoin")), []);
   await page.getByText("Two people moved in <b>.").waitFor(); // un texte reste un texte
   assert.match(await page.locator("#jeu").innerText(), /500\s+coins/);
   await page.getByRole("button", { name: "Choose" }).dispatchEvent("click");

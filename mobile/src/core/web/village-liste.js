@@ -15,7 +15,15 @@
     const v = V(), { arrive } = s.attaque;
     if (!arrive || s.pause || !(s.progres.dit || arrive <= jour)) return null;
     const la = arrive <= jour, p = v.prevision(s), poses = v.poses(s), mieux = p.passent ? v.conseil(s) : null;
+    // Pour la fiche du jeu. tout : il ne restera rien debout. entrees : combien arrivent aux maisons sans piège, avec le premier, avec les deux premiers…
+    // sert : ce que chaque piège change, posé ou à poser : les monstres de moins aux maisons, et s'il affaiblit au moins le géant.
+    const sert = (id) => {
+      const mis = poses.lastIndexOf(id), autre = v.prevision(s, mis < 0 ? [...poses, id] : poses.filter((_, i) => i !== mis)), [sans, avec] = mis < 0 ? [p, autre] : [autre, p];
+      return { arrete: sans.entrent - avec.entrent, affaiblit: avec.passent < sans.passent };
+    };
     return {
+      entrent: p.entrent, tout: p.choses.length > 1 && [v.CLOTURE, ...Object.keys(s.batiments).filter((id) => s.batiments[id])].every((id) => p.choses.includes(id) || s.degats?.choses.includes(id)),
+      entrees: poses.map((_, i) => v.prevision(s, poses.slice(0, i)).entrent).concat(p.entrent), sert: Object.fromEntries(Object.keys(v.PIEGES).map((id) => [id, sert(id)])),
       arrive, la, grande: p.grande, ombres: p.ombres, force: p.force, arretees: p.force - p.passent, passent: p.passent, fuient: p.fuient, choses: p.choses, cout: p.cout, pieges: poses,
       // plus : ce qu'un piège de plus arrêterait. Rien à vendre quand la tour et le rempart suffisent.
       offres: p.passent ? Object.entries(v.PIEGES).map(([id, { prix }]) => ({ id, prix, manque: Math.max(0, prix - s.pieces), plus: v.arret(s, [...poses, id]) - v.arret(s, poses), non: refus(s, { v: "poser", piege: id }) })) : [],

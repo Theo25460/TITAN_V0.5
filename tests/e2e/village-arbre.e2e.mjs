@@ -117,7 +117,7 @@ test("par-dessus le jeu : le village s'arrête derrière l'arbre, puis repart l�
   const f = await pret(t, { liste: false }), { page, arbre } = f;
   await page.locator(".vi-cadre[data-pret]").waitFor({ timeout: 60000 });
   const cadre = await page.locator(".vi-cadre").elementHandle().then((e) => e.contentFrame());
-  await cadre.evaluate(() => window.TitanPont.dire("ouvrir", { quoi: "souvenirs" }));
+  await cadre.evaluate(() => window.J.p.souvenirs()); // l'arbre du village, touché
   await arbre.waitFor();
   assert.deepEqual(await cadre.evaluate(() => [window.J.m.pause, document.getElementById("jeu").inert]), [true, true]);
   await page.goBack();

@@ -6,7 +6,7 @@
   "use strict";
   const UI = root.TitanUI, { ecrire, bouton, boutonIcone, rangee } = UI;
   const T = (cle, v) => { const dit = UI.texte(`village.${cle}`, v); return v?.n >= 1000 ? dit.replace(String(v.n), root.TitanFormat.number(v.n)) : dit; }, E = () => root.TitanVillageEtat, L = () => root.TitanVillageListe, M = () => root.TitanVillageMessages, W = () => root.TitanVillageVie;
-  const ADRESSE = "/village/", DONNEES = "/village/donnees.bin", TAILLE = 7e6, ATTENTE = 12000, SILENCE = 4000, LENT = 25000, DEBOUT = 45000, CLE_LISTE = "titan_village_liste", TEXTES = ["/js/core/village-souvenirs.js?v=1", "/js/core/village-lettres.js?v=1"];
+  const ADRESSE = "/village/", DONNEES = "/village/donnees.bin", LOTS = "/village/lots/", ATTENTE = 12000, SILENCE = 4000, LENT = 25000, DEBOUT = 45000, CLE_LISTE = "titan_village_liste", TEXTES = ["/js/core/village-souvenirs.js?v=1", "/js/core/village-lettres.js?v=1"];
   const nom = (id) => T(`nom.${id}`), piege = (id) => T(`piege.${id}`), gens = (id) => W().HABITANTS[id].nom, liste = (ids) => ids.map((id) => nom(id).toLocaleLowerCase("fr-FR")).join(", ");
   /** Une phrase commence par une majuscule, un métier aussi. */
   const grand = (t) => t.charAt(0).toLocaleUpperCase("fr-FR") + t.slice(1), metier = (id) => grand(W().HABITANTS[id].metier);
@@ -44,8 +44,11 @@
     try { return E().agir(action); } catch (e) { UI.message({ texte: refusDit(e.code) }); return null; }
   }
   const annuler = { libelle: T("bati.annuler"), faire: () => { if (jouer({ v: "annuler" })) UI.message({ texte: T("bati.annule") }); } };
+  /** Ce que le jeu montre lui-même, avec ses mots : le redire par-dessus le cacherait. Le début d'un chantier, lui, garde ici son bouton « Annuler ». */
+  const MONTRES = ["regarder", "poser", "retirer", "reparer", "finir", "laisser"];
   function raconter(evenements) {
     for (const e of evenements || []) {
+      if (cadre?.dessine.length && MONTRES.includes(e.type)) continue;
       if (e.type === "batir") UI.message({ texte: e.fini && cadre?.dessine.includes(e.id) ? T("bati.leur", { le: T(`le.${e.id}`) }) : T(e.fini ? "bati.leve" : "bati.pose", { nom: nom(e.id), n: e.fini ? e.niveau : e.etape, de: e.sur }), action: annuler });
       else if (e.type === "regarder") { const x = L().apres(e, E().vue().etat); UI.message({ texte: T(x.cle, x.choses ? { choses: liste(x.choses) } : { n: x.n }) }); }
       else if (e.type === "poser") UI.message({ texte: T("vague.pose", { nom: piege(e.piege) }), action: { libelle: T("bati.annuler"), faire: () => raconter(jouer({ v: "retirer", piege: e.piege })) } });
@@ -287,33 +290,37 @@
     let minuterie = setTimeout(abandonner, ATTENTE);
     const attendre = (ms) => { clearTimeout(minuterie); minuterie = setTimeout(abandonner, ms); };
     const dire = (type, corps, dons) => f.contentWindow?.postMessage(M().ecrire(type, corps), "*", dons); // une origine isolée n'a pas de nom ; seul ce cadre reçoit
-    /** Le cadre n'a aucun réseau : c'est la page qui va chercher ses données et les lui donne, morceau par morceau. */
-    async function nourrir() {
-      attendre(LENT);
-      try {
-        const r = await fetch(DONNEES, { signal: fin.signal });
-        if (!r.ok) throw new Error(String(r.status));
-        const taille = Number(r.headers.get("Content-Length")) || TAILLE, lecteur = r.body.getReader();
-        for (let lu = 0; ;) {
-          const { done, value } = await lecteur.read();
-          if (done) break;
-          attendre(LENT);
-          lu += value.length;
-          const { buffer: octets } = value.byteLength === value.buffer.byteLength ? value : value.slice();
-          dire("donnees", { octets, part: Math.min(1, lu / taille) }, [octets]);
-        }
-        attendre(DEBOUT);
-        dire("donnees", { fin: true });
-      } catch { if (!fin.signal.aborted) abandonner(); }
+    /** Le cadre n'a aucun réseau : c'est la page qui va chercher ses fichiers et les lui donne, morceau par morceau. D'abord la base, puis les lots qu'il demande,
+        chacun son tour. Avant que le village ne soit debout, un silence trop long l'abandonne ; après, un lot qui manque ne fait que manquer. */
+    const patienter = (ms) => { if (!("pret" in f.dataset)) attendre(ms); };
+    async function lireFichier(adresse, lot) {
+      patienter(LENT);
+      const r = await fetch(adresse, { signal: fin.signal });
+      if (!r.ok) throw new Error(String(r.status));
+      for (const lecteur = r.body.getReader(); ;) {
+        const { done, value } = await lecteur.read();
+        if (done) break;
+        patienter(LENT);
+        const { buffer: octets } = value.byteLength === value.buffer.byteLength ? value : value.slice();
+        dire("donnees", { ...lot, octets }, [octets]);
+      }
+      patienter(DEBOUT);
+      dire("donnees", { ...lot, fin: true });
+    }
+    let suite = null;
+    const nourrir = () => { suite = lireFichier(DONNEES).catch(() => { if (!fin.signal.aborted) abandonner(); }); };
+    function apporter(lots) {
+      for (const lot of lots) suite = suite.then(() => (fin.signal.aborted ? null : lireFichier(`${LOTS}${lot}.bin`, { lot }).catch(() => { if (!fin.signal.aborted) dire("donnees", { lot, absent: true }); })));
     }
     function entendre(e) {
       if (e.source !== f.contentWindow || e.origin !== "null") return;
       const m = M().lire(e.data);
       if (!m || !passe(performance.now())) return;
-      if (m.type === "pret") { if (!pret) { pret = true; if (seul) { attendre(ATTENTE); envoyerArbre(); } else { envoyer(); void nourrir(); } } return; }
+      if (m.type === "pret") { if (!pret) { pret = true; if (seul) { attendre(ATTENTE); envoyerArbre(); } else { envoyer(); nourrir(); } } return; }
       if (m.type === "debout") { clearTimeout(minuterie); f.dataset.pret = ""; cadre.dessine = m.dessine; return; }
       if (m.type === "panne") { abandonner(); return; }
       if (!pret) return;
+      if (m.type === "besoin") { if (suite) apporter(m.lots); return; }
       if (entendreArbre(m, () => clearTimeout(minuterie)) || seul) return;
       if (m.type === "geste") {
         try { raconter(E().agir(m.action)); } catch (x) { dire("refus", { n: m.n, code: String(x.code || "INCONNU"), phrase: refusDit(x.code) }); }
@@ -351,7 +358,7 @@
     const moi = (arbre = { dernier: "", la: false, minuterie: 0, sortir: () => {} }), encore = () => arbre === moi && hote;
     try {
       await Promise.all([lesTextes(), E().lireMemoire()]);
-    } catch { if (encore()) { arbre = null; UI.message({ texte: T("arbre.non") }); } return; }
+    } catch { if (encore()) { arbre = null; cadre?.dire("souvenirs", { entree: null }); UI.message({ texte: T("arbre.non") }); } return; } // le jeu attend au pied de l'arbre : lui rendre la main
     if (!encore()) return;
     moi.sortir = UI.empiler({ fermer: () => finArbre(), vivante: () => arbre === moi });
     if (cadre) { moi.minuterie = setTimeout(() => finArbre(true), ATTENTE); envoyerArbre(); return; }

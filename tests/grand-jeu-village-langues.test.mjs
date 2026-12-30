@@ -163,15 +163,15 @@ test("les phrases du jeu : les mêmes formes partout, dans les deux langues et a
     for (const g of ["isaure", "nine"]) propre(L, L.jeu.VIE.parle({ avec: g }), "parle");
     for (const n of [1, 3, 12, 21, 38]) { for (const geant of [false, true]) propre(L, L.jeu.VAGUE.arrive(n, geant), "arrive"); for (const entrent of [0, 1, n - 1, n]) for (const casses of [0, 1, 2, 12]) for (const tout of [false, true]) propre(L, L.jeu.VAGUE.risque({ ombres: n, entrent, tout }, casses), "risque"); }
     for (const x of [{ arrete: 1 }, { arrete: 7 }, { arrete: 0, affaiblit: true }, { arrete: 0 }]) propre(L, L.jeu.VAGUE.arrete(x), "arrete");
-    for (const G of [["tour"], ["remparts"], ["four", "scene"], Object.keys(L.jeu.FICHES)]) for (const t of [...L.jeu.VAGUE.bilan(G, false), ...L.jeu.VAGUE.bilan(G, true), ...L.jeu.VAGUE.suite(G), L.jeu.VAGUE.reparer(G)]) propre(L, t, "après l'attaque");
-    for (const n of [2, 3, 12]) for (const reste of [0, 1, 5]) { propre(L, L.jeu.ABIME.tous(n), "tous"); L.jeu.ABIME.seuls(n, reste).filter(Boolean).forEach((t) => propre(L, t, "seuls")); assert.equal(Boolean(L.jeu.ABIME.seuls(n, reste)[1]), reste > 0); for (const plus of [0, 270]) propre(L, L.jeu.ABIME.laisserTous(n - 1, plus), "laisserTous"); }
+    for (const G of [["tour"], ["remparts"], ["four", "scene"], Object.keys(L.jeu.FICHES)]) for (const t of [...L.jeu.VAGUE.bilan(G, false), ...L.jeu.VAGUE.bilan(G, true), ...L.jeu.VAGUE.suite(G), L.jeu.VAGUE.reparer(G), L.jeu.VAGUE.reparer(G, false)]) propre(L, t, "après l'attaque");
+    for (const n of [2, 3, 12]) for (const reste of [0, 1, 5]) { propre(L, L.jeu.ABIME.tous(n), "tous"); L.jeu.ABIME.seuls(n, reste).filter(Boolean).forEach((t) => propre(L, t, "seuls")); assert.equal(Boolean(L.jeu.ABIME.seuls(n, reste)[1]), reste > 0); propre(L, L.jeu.ABIME.laisserTous(n - 1), "laisserTous"); }
     assert.equal(L.jeu.ABIME.manque(60, false), L.jeu.T.manque(60)); assert.equal(L.jeu.ABIME.manque(60, true), L.jeu.T.manquePlein(60));
     for (const id of Object.keys(L.jeu.FICHES)) for (const t of [L.jeu.T.niveau(id, 1), L.jeu.T.niveau(id, 3), L.jeu.T.image(id), L.jeu.T.attend(id), L.jeu.T.apres(id, "tour"), L.jeu.T.apres(id, "forge")]) propre(L, t, id);
     for (const p of R.PHASES) for (const t of [L.jeu.T.etape(p, 2, 8), ...L.jeu.T.posee(p, 2, 8)]) propre(L, t, p);
     assert.throws(() => L.jeu.T.etape("la cave", 1, 8), /phase inconnue/);
     for (const n of [1, 3, 14]) { propre(L, L.jeu.T.encore(n), "T encore"); propre(L, L.jeu.VAGUE.encore(n), "VAGUE encore"); assert.ok(L.jeu.VAGUE.encore(n).length <= 9, "une petite étiquette"); }
     for (const G of [["Thaïs"], ["Ruben", "Nine"]]) { propre(L, L.jeu.T.arrive(G), "T arrive"); for (const g of G) assert.ok(L.jeu.T.arrive(G).includes(g)); }
-    for (const n of [0, 1, 60]) { propre(L, L.jeu.ABIME.laisserDit(n), "laisserDit"); L.jeu.VAGUE.rien(n).forEach((t) => propre(L, t, "rien")); propre(L, L.jeu.T.manque(n), "manque"); }
+    for (const n of [0, 1, 60]) { propre(L, L.jeu.ABIME.garde(n), "garde"); L.jeu.VAGUE.rien(n).forEach((t) => propre(L, t, "rien")); propre(L, L.jeu.T.manque(n), "manque"); }
   }
 });
 
