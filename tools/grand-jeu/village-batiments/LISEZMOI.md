@@ -95,7 +95,7 @@ Dessinés directement à leur place, sans site : base 0. Le passage de la porte 
 4. Niveau 3 : deux tours inégales, une chambre de planches, la herse, un chemin de ronde couvert, des ancres de fer, deux paniers de braise.
 
 - Un trou par niveau (`TROU[n]`), toujours dans du bois : l'effet du jeu garde la pierre. À la tour et à l'auberge, son milieu est au-dessus du toit : les bardeaux partent, on voit le plancher du grenier, et à la tour les chevrons cassés.
-- À retirer du décor : les quatre vieux murs et les cinq éboulis. Le sapin en (-2,1 ; -35,1) cache la moitié droite du mur : le déplacer aiderait.
+- À retirer du décor : les quatre vieux murs et les cinq éboulis. Le sapin en (-2,1 ; -35,1) est déjà retiré par le jeu (« degage » dans `fiche-remparts.mjs`) ; il reste visible dans les aperçus de ce dossier.
 
 ## L'écurie
 
