@@ -117,7 +117,7 @@ export class Vague {
   // le géant encaisse : la lumière le touche, et il continue
   resiste(o) { this.tirer(o, false); this.dire("geant"); }
   // une ligne sous le compte : pourquoi un monstre passe, puis ce qu'il casse
-  dire(quoi, n) { this.dit = quoi === "touche" ? VAGUE.touche(n) : VAGUE.passe[quoi](n); this.jeu.i.vague(true); }
+  dire(quoi, n) { if (!this.enCours) return; this.dit = quoi === "touche" ? VAGUE.touche(n) : VAGUE.passe[quoi](n); this.jeu.i.vague(true); }
   evaporer(o) { const { q } = o, F = this.fracas, k = o.haut / 1.7; this.bruits.jouer(o.m.grand ? "grand_fin" : "evapore", { x: q.x, z: q.z }); F.fumee.souffler(q.x, q.y + 0.9 * k, q.z, { n: 4, r: 0.4 * k, t: 1.3 * k, v: 1.5 * k, d: 0.8, ton: [0.55, 0.66, 0.82] }); if (o.m.grand) this.trembler(0.8); }
   // un piège que l'on a payé agit à chaque groupe qui passe dessus, devant nous
   pieger({ n, q, ou: [x, z] }, L) { const w = { x, z }, F = this.fracas, y = this.jeu.ch.sol(x, z), chaud = n !== "clochettes"; this.pieges.agir(q); this.bruits.jouer(n, { x: w.x, z: w.z, g: 1.5 }); for (const k of [-1, 0, 1]) F.eclair(w.x + k * 1.6, y + 1.2, w.z, chaud ? 4 : 2.6, 0.4); F.fumee.souffler(w.x, y + 0.4, w.z, { n: 10, r: 2.0, t: 1.7, v: 1.8, d: 0.7, ton: chaud ? [1.5, 0.95, 0.45] : [0.9, 0.9, 0.8] }); this.trembler(0.4); }
