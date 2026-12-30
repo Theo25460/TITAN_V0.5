@@ -278,6 +278,10 @@ et laisser faire les habitants, la remise à neuf, un piège, 38 monstres et « 
 la souris). Elles disent ce qui ne marche pas. Sur une machine lente, `LENT=6` devant la commande ne dessine qu'une image sur six ; le jeu, lui, avance
 à chaque pas. `node atelier/boutique.mjs` suit les pièges, du début du jeu à l'attaque : rien avant la forge, la forge proposée à l'arrivée de Thaïs, l'achat, le piège qui sert puis disparaît.
 
+`node atelier/blocage.mjs 3000` joue des milliers d'attaques au hasard avec les vrais monstres sur la vraie carte, sans dessiner (village, pièges, rythme des images, pièges achetés avant
+ou après l'ouverture de la fiche) : chacune doit finir, casser ce qui est annoncé et montrer chaque piège. À relancer après tout changement dans `horde.mjs`, `chemins.mjs` ou `pieges.mjs` : le
+30 décembre, une attaque restait bloquée sans fin quand le piège était posé avant la fiche, et aucun autre essai ne le voyait.
+
 `node atelier/contacts.mjs` joue tous les ouvrages, les chantiers et douze attaques, et mesure la distance entre l'outil, ou la main, et sa cible au
 moment du contact. Il échoue au-delà de 3 cm, si la personne n'est pas tournée vers ce qu'elle fait, si rien ne change après, ou si elle traverse
 quelque chose. Pour une attaque, il échoue aussi si ce que la fiche annonce n'arrive pas, si Nine n'entre pas la première, si quelqu'un reste dehors, si un monstre s'approche à moins de 2,50 m de

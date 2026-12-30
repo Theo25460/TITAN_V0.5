@@ -179,6 +179,8 @@ export class Vague {
     // les ombres des bâtiments ravagés se refont pendant que l'on regarde la lisière : il reste de la place dans l'image
     if (!this.ombres && this.horde.t > this.horde.fuite && this.touches.length === this.plan.casses.length) { this.ombres = true; if (this.touches.some((n) => this.toits.trous[n].casse)) this.jeu.m.refaire(); }
     const H = this.horde, d = Math.max(0, ...this.plan.casses.map((c) => c.quand || 0)); if (H.t > H.fuite && H.t > d + 1.1 && (H.finie || H.t > H.fuite + 2.6)) this.calmer();
+    // dernier recours : une attaque ne reste jamais sans fin. Le résultat est décidé d'avance, on l'applique comme « Passer » (atelier/blocage.mjs vérifie que cela n'arrive pas)
+    else if (H.t > this.plan.duree + 8) { console.warn("attaque trop longue : passée", Math.round(H.t)); this.sauter(); }
   }
   // c'est fini : le jour revient, la fiche du bilan vient tout de suite, et l'on ressort pendant qu'on la lit
   calmer(vite) { const j = this.jeu; this.aller("calme"); this.regard = null; this.noir = this.k; j.i.vague(false); this.monstres.vider(); this.horde.L = []; for (const q of this.achats.keys()) this.pieges.user(q); if (vite) this.bruits.silence(); else { this.bruits.fond(false); this.sortir(); } this.bruits.jouer(this.touches.length ? "abime" : "gagne"); if (!this.ombres && this.touches.some((n) => this.toits.trous[n].casse)) j.m.refaire(); j.devantTout(this.touches); j.v.filmer(null, vite ? 0.01 : 1.1); }

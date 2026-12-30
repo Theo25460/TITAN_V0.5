@@ -27,8 +27,9 @@ export class Horde {
   ou(n, sorte) { const p = this.autour(n, sorte)[0], t = this.sites[n].trou; return p ? [p.x, p.z] : [t[0], t[2]]; }
   // pour le plan : où l'on frappe chacun, par où l'on vient, et la vraie longueur du chemin d'un endroit à l'autre
   reperer() { const L = (sorte) => Object.fromEntries(Object.keys(this.sites).map((n) => [n, this.ou(n, sorte)])); return { lieux: L("griffu"), grands: L("colosse"), route: this.route, sortir: this.sortir }; }
+  // on refait la carte des passages : un piège posé avant la fiche y était encore fermé, et ils se seraient arrêtés au bord sans jamais y entrer
   lancer(plan) {
-    this.plan = plan; this.t = 0; this.fait = 0; this.dernier = 0; this.g = 0; this.fuite = Infinity; this.o.vider(); this.L = [];
+    this.relier(); this.plan = plan; this.t = 0; this.fait = 0; this.dernier = 0; this.g = 0; this.fuite = Infinity; this.o.vider(); this.L = [];
     // la place : quand il n'y a rien à casser, ils courent vers le feu
     this.cercle = Array.from({ length: 12 }, (_, i) => { const a = i * 2.4, [x, z] = this.libre(Math.sin(a) * 3.8, 1 + Math.cos(a) * 3.8); return { x, z, mur: [0, 0], pres: true, c: i }; });
     // la lisière la plus proche du dernier bâtiment : les derniers s'y retournent, côte à côte
@@ -48,14 +49,14 @@ export class Horde {
   get groupe() { return this.plan.groupes[this.g - 1]; }
   // le groupe suivant : quand le précédent a fini son bâtiment, qu'il n'en reste qu'un ou deux, et que c'est son heure. Le géant attend que tous les autres soient partis
   entrer(jeu) {
-    const G = this.plan.groupes[this.g], C = this.plan.casses, a = this.groupe; if (!G || this.t < G.t || (G.seul ? this.vivants > 0 : this.attaquent > RESTENT) || (a && (a.casses.some((j) => !C[j].fait) || a.L.some((i) => this.L[i].etat === "attend" || (this.L[i].m.meurt !== null && !["battu", "fini"].includes(this.L[i].etat)))))) return; if (a?.casses.length && this.t < C[a.casses.at(-1)].quand + 0.35) return;
+    const G = this.plan.groupes[this.g], C = this.plan.casses, a = this.groupe; if (!G || this.t < G.t || (G.seul ? this.vivants > 0 : this.attaquent > RESTENT) || (a && ((a.piege !== undefined && !a.pris) || a.casses.some((j) => !C[j].fait) || a.L.some((i) => this.L[i].etat === "attend" || (this.L[i].m.meurt !== null && !["battu", "fini"].includes(this.L[i].etat)))))) return; if (a?.casses.length && this.t < C[a.casses.at(-1)].quand + 0.35) return;
     this.g++; G.t0 = this.t; for (const i of G.L) { const o = this.L[i]; o.part = this.t + o.m.part; o.m.meurt = o.m.tir === null ? null : this.t + o.m.tir; } if (G.casses.length) C[G.casses[0]].t = this.t + G.casse; jeu.entre?.(G);
   }
-  aller(o, x, z) { const q = o.q; o.R = this.ch.aller(q.x, q.z, x, z); o.L = o.R.reduce(([l, a, b], [c, d]) => [l + loin(a, b, c, d), c, d], [0, q.x, q.z])[0]; o.etat = "court"; o.tc = 0; this.o.jouer(q, "course", { fondu: 0.12 }); }
+  aller(o, x, z) { const q = o.q; o.pasAPas = 0; o.R = this.ch.aller(q.x, q.z, x, z); o.L = o.R.reduce(([l, a, b], [c, d]) => [l + loin(a, b, c, d), c, d], [0, q.x, q.z])[0]; o.etat = "court"; o.tc = 0; this.o.jouer(q, "course", { fondu: 0.12 }); }
   // vers le bâtiment suivant
   viser(o) {
-    // droit dans le piège
-    const piege = o.m.piege ?? o.m.detours?.[0]; if (piege !== undefined) { const G = this.plan.groupes[o.m.gr]; if (!G.pris) { const p = this.plan.pieges[piege], [x, z] = this.libre(p.ou[0] + (o.m.k - 0.5) * 2.4, p.ou[1] + 0.9); o.n = null; o.place = null; this.aller(o, x, z); o.va = Math.min(8.4, o.s.vite * 1.1) * this.plan.presse; return; } if (o.m.piege !== undefined) o.m.meurt = this.t; }
+    // droit dans le piège, côte à côte comme ils sont sortis : personne n'a à passer devant personne
+    const piege = o.m.piege ?? o.m.detours?.[0]; if (piege !== undefined) { const G = this.plan.groupes[o.m.gr]; if (!G.pris) { const p = this.plan.pieges[piege], N = G.L.length, [x, z] = this.libre(p.ou[0] + ((G.L.indexOf(o.i) + 0.5) / N - 0.5) * 2.4, p.ou[1] + 0.9); o.n = null; o.place = null; this.aller(o, x, z); o.va = Math.min(8.4, o.s.vite * 1.1) * this.plan.presse; return; } if (o.m.piege !== undefined) o.m.meurt = this.t; }
     const n = this.nom(o), k = o.m.suite[o.j]; o.place = null; if (!n) return this.rejoindre(o); const c = this.plan.casses[k], sien = o.m.casse.includes(k), p = this.prendre(o, n, sien ? 0 : 1 + (o.i % 3)); if (!p) return this.rejoindre(o); o.place = p; o.n = n; this.aller(o, p.x, p.z); o.va = o.s.vite * 0.8;
     // son deuxième bâtiment, ou le premier après un piège : le temps d'y arriver
     if (sien && (c.t === undefined || o.surpris)) { o.surpris = 0; c.t = Math.max(c.t || 0, this.t + (o.j || o.m.loin ? Math.min(o.L, o.m.saut) : o.L) / o.s.vite + o.s.cogne + 0.12); } if (c) this.presser(o);
@@ -96,7 +97,7 @@ export class Horde {
     }
     this.pousser(dt); this.pieger(jeu); if (this.fuite === Infinity && this.g >= P.groupes.length && !P.casses.some((c) => !c.fait) && !this.L.some((o) => o.etat === "attend")) this.fuite = t + 0.3;
     // la tour : chacun son moment, prévu d'avance
-    for (const o of this.L) if (o.m.meurt !== null && !o.vise && t > o.m.meurt - (o.pv - 1) * 0.55 && o.q.presence > 0.6 && ["court", "frappe"].includes(o.etat) && t > this.dernier + 0.13) { this.dernier = t; if (o.pv > 1) { o.pv--; o.q.coup = 1; jeu.tirer(o, false); } else { o.vise = 1; this.battre(o, jeu); } break; }
+    for (const o of this.L) if (o.m.meurt !== null && !o.vise && t > o.m.meurt - (o.pv - 1) * 0.55 && o.q.presence > 0.6 && ["court", "frappe"].includes(o.etat) && t > this.dernier + 0.13) { this.dernier = t; if (o.pv > 1) { o.pv--; o.q.coup = 1; jeu.tirer(o, false); } else if (o.m.detours?.length) continue; else { o.vise = 1; this.battre(o, jeu); } break; }
     // le géant qui passera est touché lui aussi, et l'on voit qu'il tient
     const g = this.groupe?.seul ? this.L[this.groupe.L[0]] : null; if (g?.m.tient?.length && g.etat === "court" && t > this.groupe.t0 + g.m.tient[0] + (g.m.casse.length ? 0 : 0.4)) { g.m.tient.shift(); g.q.coup = 1; jeu.resiste(g); }
     this.o.avance(dt); for (const o of this.L) if (o.etat === "attente" && o.tc > 0) o.q.presence = 1 + Math.min(1.1, o.tc * 5);                       // plus que présents : leurs yeux s'allument (monstres.mjs)
@@ -106,7 +107,7 @@ export class Horde {
   // un piège se déclenche quand le groupe y est : ils trébuchent et partent en fumée l'un après l'autre. Le géant, lui, est jeté en arrière, puis repart
   pieger(jeu) {
     const G = this.groupe; if (!G || G.pris) return; const V = G.L.map((i) => this.L[i]).filter((o) => o.m.piege !== undefined || o.m.detours?.length); if (!V.length) return; const q = V[0].m.piege ?? V[0].m.detours[0], p = this.plan.pieges[q], R = (o) => loin(o.q.x, o.q.z, ...p.ou), la = (o, r) => ["court", "recule"].includes(o.etat) && R(o) < r;
-    if (p.ici !== G.t0) { if (!V.some((o) => la(o, 1.7))) return; p.ici = G.t0; p.t0 = this.t; } if (this.t < p.t0 + 0.7 && !V.every((o) => la(o, this.t < p.t0 + 0.3 ? 3.4 : 6))) return;
+    if (p.ici !== G.t0) { if (!V.some((o) => la(o, 1.7) || (o.etat === "court" && !o.R.length))) return; p.ici = G.t0; p.t0 = this.t; } if (this.t < p.t0 + 0.7 && !V.every((o) => la(o, this.t < p.t0 + 0.3 ? 3.4 : 6))) return;
     p.quand = this.t; const vers = (o, f) => { const a = Math.atan2(o.q.x - p.ou[0], o.q.z - p.ou[1]); o.rx = Math.sin(a) * f; o.rz = Math.cos(a) * f; };
     if (V[0].m.piege === undefined) { const o = V[0]; o.m.detours.shift(); p.ici = 0; o.surpris = 1; o.place = null; o.etat = "recule"; o.tr = 0; vers(o, 7); this.o.jouer(o.q, "touche", { fondu: 0.05 }); return jeu.pieger(p, []); }
     G.pris = true; const pris = V.filter((o) => la(o, 8)).sort((a, b) => R(a) - R(b)); pris.forEach((o, k) => { o.etat = "pris"; o.tr = -k * 0.09; vers(o, 5); }); for (const o of V) if (!pris.includes(o)) o.m.meurt = this.t + 0.2; jeu.pieger(p, pris);
@@ -126,14 +127,16 @@ export class Horde {
     if (!c || c.fait || this.fait !== j || this.t < c.t - Math.min(0.5, dure * 0.5) || !(sien ? o.place.pres || this.t > c.t + 0.3 : o.m.meurt === null && o.place.pres && this.t > c.t + 0.35)) return;
     c.fait = true; c.quand = this.t; this.fait++; this.jeu.casser(c.n, o); let k = 0; for (const b of this.L) if (b.m.apres === j) b.m.meurt = this.t + 0.42 + k++ * 0.17 + (b.pv - 1) * 0.55;
   }
+  // un point du chemin est atteint : au suivant
+  passe(o) { o.R.shift(); if (o.pasAPas > 0 && !--o.pasAPas && o.R.length > 1) { const [u, v] = o.R.at(-1); o.R = this.ch.aller(o.q.x, o.q.z, u, v); } }
   // vrai quand une patte touche le sol
   courir(o, dt) {
-    const q = o.q, ch = this.ch; let reste = 0; while (o.R.length && (reste = loin(o.R[0][0], o.R[0][1], q.x, q.z)) < (o.R.length > 1 ? (ch.vue([q.x, q.z], o.R[1]) ? 0.9 : 0.1) : 0.12)) o.R.shift(); if (!o.R.length) return false;
+    const q = o.q, ch = this.ch; let reste = 0; while (o.R.length && (reste = loin(o.R[0][0], o.R[0][1], q.x, q.z)) < (o.pasAPas > 0 && o.R.length > 1 ? 0.02 : o.R.length > 1 ? (ch.vue([q.x, q.z], o.R[1]) ? 0.9 : 0.1) : 0.12)) this.passe(o); if (!o.R.length) { o.pasAPas = 0; return false; }
     const [x, z] = o.R[0], a = Math.atan2(x - q.x, z - q.z), fin = o.R.length === 1 && o.etat === "court", d = borne(a - q.cap); q.cap += Math.sign(d) * Math.min(Math.abs(d), dt * (o.m.grand ? 5 : 11)); o.v += (o.va * (fin ? Math.min(1, 0.45 + reste * 0.35) : 1) * Math.max(0.45, 1 - Math.abs(d) * 0.35) - o.v) * Math.min(1, dt * 9);
     const l = Math.min(o.v * dt, reste); let X = q.x + Math.sin(a) * l, Z = q.z + Math.cos(a) * l;
-    // poussé hors de son chemin, il longe ce qui gêne au lieu de le traverser ; s'il n'avance plus, il cherche une autre route
-    if (ch.ferme(X, Z) && !ch.ferme(q.x, q.z)) { if (!ch.ferme(X, q.z) && Math.abs(X - q.x) > l * 0.2) Z = q.z; else if (!ch.ferme(q.x, Z) && Math.abs(Z - q.z) > l * 0.2) X = q.x; else { X = q.x; Z = q.z; } if ((o.gene = (o.gene || 0) + dt) > 0.12) { o.gene = 0; const [u, v] = o.R.at(-1); o.R = ch.aller(q.x, q.z, u, v); } }
-    const av = Math.floor(q.pas * 2); q.x = X; q.z = Z; this.o.marche(q, l); q.y += (ch.sol(q.x, q.z) - q.y) * Math.min(1, dt * 14); return Math.floor(q.pas * 2) > av;
+    // poussé hors de son chemin, il longe ce qui gêne au lieu de le traverser ; s'il n'avance plus, il passe case par case sur quelques mètres (pasAPas) : une ligne droite recoupait le même coin, et il courait sur place sans fin
+    if (ch.ferme(X, Z) && !ch.ferme(q.x, q.z)) { if (!ch.ferme(X, q.z) && Math.abs(X - q.x) > l * 0.2) Z = q.z; else if (!ch.ferme(q.x, Z) && Math.abs(Z - q.z) > l * 0.2) X = q.x; else { X = q.x; Z = q.z; } if ((o.gene = (o.gene || 0) + dt) > 0.12) { o.gene = 0; o.pasAPas = 7; const [u, v] = o.R.at(-1); o.R = ch.aller(q.x, q.z, u, v, null, true); } }
+    const av = Math.floor(q.pas * 2); q.x = X; q.z = Z; if (loin(X, Z, x, z) < 0.02) this.passe(o); /* compté tout de suite : un voisin va peut-être le pousser, et il n'y serait plus à l'image suivante */ this.o.marche(q, l); q.y += (ch.sol(q.x, q.z) - q.y) * Math.min(1, dt * 14); return Math.floor(q.pas * 2) > av;
   }
   // deux monstres ne se marchent pas dedans : ils se poussent, sans entrer dans un mur ; le géant ne se laisse pas pousser
   pousser(dt) { const L = this.L.filter((o) => PRESENT.includes(o.etat)); for (let i = 0; i < L.length; i++) for (let k = i + 1; k < L.length; k++) { const a = L[i], b = L[k], dx = a.q.x - b.q.x, dz = a.q.z - b.q.z, d = Math.hypot(dx, dz) || 0.01, r = (a.s.large + b.s.large) * 0.95; if (d > r) continue; const l = Math.min(r - d, dt * 7), pese = (o) => (o.m.grand ? 0.06 : 1), S = pese(a) + pese(b); for (const [o, s] of [[a, 1], [b, -1]]) { if (o.etat === "frappe" || o.etat === "attente") continue; const p = (l * pese(o)) / S, x = o.q.x + (dx / d) * p * s, z = o.q.z + (dz / d) * p * s; if (!this.ch.ferme(x, z)) { o.q.x = x; o.q.z = z; } } } }
