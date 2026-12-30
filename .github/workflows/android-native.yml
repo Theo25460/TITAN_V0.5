@@ -356,7 +356,7 @@ jobs:
     needs: checks
     if: github.event_name != 'workflow_dispatch' || inputs.e2e
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ inputs.e2e_village_only && inputs.signing != 'upload' && 50 || 90 }}
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
