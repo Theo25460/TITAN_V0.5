@@ -19,6 +19,7 @@ import { useInbox, type InboxItem } from "../../data/inbox";
 import { formatDate, t, useLocale } from "../../i18n";
 import { localWorlds } from "../../lib/adventureAccess";
 import { errorMessage } from "../../lib/errors";
+import { ouvrirPageDeTitan } from "../../lib/pageDeTitan";
 import { useOnline } from "../../lib/network";
 import { colors, layout } from "../../theme/tokens";
 import { Button, TARGET } from "../../ui/Button";
@@ -30,7 +31,7 @@ import { cadenceKey, useHeldWeeks } from "../community/reads";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Nav = { navigate: (...args: any[]) => void };
-type Line = { icon: IconName; text: string; detail?: string; open?: () => void };
+type Line = { icon: IconName; text: string; detail?: string; open?: () => void; /** What the button says, when it is not « Voir ». */ label?: string };
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const day = (iso: string) => formatDate(iso.length === 10 ? `${iso}T12:00:00` : iso, { weekday: "long", day: "numeric", month: "long" });
@@ -56,6 +57,7 @@ function lineOf(item: InboxItem, navigation: Nav, pieces: boolean): Line {
     case "match": return { icon: "layers", text: t("common.inbox.match", { count: item.count }), detail: t("common.inbox.matchHint"), open: () => navigation.navigate("SessionDetail", { id: item.log }) };
     case "beacon": return { icon: "compass", text: t("common.inbox.beacon", { chapter: item.chapter }), detail: localWorlds().find((w) => w.id === item.world)?.name ?? Codex.worlds.find((w) => w.id === item.world)?.name, open: () => navigation.navigate("World", { id: item.world }) };
     case "week": return { icon: "check", text: t(item.now ? "community.events.weekHeld" : "community.events.lastWeekHeld"), detail: t(pieces ? "common.inbox.weekPieces" : "common.inbox.week", { count: item.days, goal: item.goal, reward: item.reward }) };
+    case "annonce": { const { titre, texte, lien } = item.annonce; return { icon: "info", text: titre, detail: texte, ...(lien && { open: () => ouvrirPageDeTitan(navigation, lien.href), label: lien.libelle }) }; }
     case "cheer": return { icon: "heart", text: t("common.inbox.cheers", { count: item.count, title: item.title }), detail: item.at ? capital(Format.relativeDay(item.at)) : undefined };
   }
 }
@@ -137,7 +139,7 @@ export function InboxScreen({ navigation }: { navigation: Nav }) {
                 {item.kind === "friend"
                   ? <Button label={t("common.inbox.accept")} accessibilityLabel={t("common.inbox.acceptA11y", { name: item.name })} loading={busy === item.user} onPress={() => accept(item.user, item.name)} style={styles.action} />
                   : item.kind === "week" ? <Button label={t("common.inbox.collect")} accessibilityLabel={pieces ? t("community.events.claimCreditsPieces", { reward: item.reward }) : t("community.events.claimCredits", { reward: item.reward })} loading={busy === item.week} onPress={() => collect(item.week, item.reward)} style={styles.action} />
-                  : line.open ? <Button kind="secondary" label={t("common.inbox.see")} accessibilityLabel={t("common.inbox.seeA11y", { what: line.text })} onPress={line.open} style={styles.action} /> : null}
+                  : line.open ? <Button kind="secondary" label={line.label ?? t("common.inbox.see")} accessibilityLabel={line.label ? `${line.label}, ${line.text}` : t("common.inbox.seeA11y", { what: line.text })} onPress={line.open} style={styles.action} /> : null}
               </View>
             );
           })}

@@ -273,7 +273,7 @@
     }));
     if (m.atlas) lignes.push(u.rangee({ visuel: u.icone("compass"), titre: m.atlas.titre, complement: m.atlas.note, href: "/adventure", attrs: { "data-resultat": "atlas" } }));
     if (m.sansNom) lignes.push(u.rangee({ visuel: u.icone("user"), titre: root.titanTexte("entree.nom"), href: "/reglages#identite", attrs: { "data-resultat": "nom" } }));
-    return `<div class="rangees">${lignes.join("")}</div>${m.visiteur ? `<div class="resultat-compte"><p class="t-texte">${u.ecrire(t("compte"))}</p>${u.bouton({ libelle: t("creer"), genre: "second", href: "/login?mode=signup", attrs: { "data-resultat": "compte" } })}</div>` : ""}`;
+    return `<div class="rangees">${lignes.join("")}</div>${m.visiteur ? `<div class="resultat-compte"><p class="t-texte">${u.ecrire(t("compte"))}</p></div>` : ""}`;
   }
   /** F3 : la séance que le coach attendait. c : { taches, etat: "question" | "panne" | "faite", coach }. Rien n'est relié avant un oui. */
   function htmlCoach(c) {
@@ -311,7 +311,10 @@
         <div data-zone="personnage" aria-live="polite"></div>
         <div data-zone="coach" aria-live="polite"></div>
       </div>
-      <footer class="resultat-pied">${u.bouton({ libelle: t("terminer"), seance: true, attrs: { "data-resultat": "terminer" } })}</footer>`;
+      <footer class="resultat-pied">${m.visiteur
+    // Sans compte, la séance peut se perdre : c'est elle qu'on garde d'abord.
+    ? `${u.bouton({ libelle: t("creer"), seance: true, href: "/login?mode=signup", attrs: { "data-resultat": "compte" } })}${u.bouton({ libelle: t("creerPlusTard"), genre: "texte", attrs: { "data-resultat": "terminer" } })}`
+    : u.bouton({ libelle: t("terminer"), seance: true, attrs: { "data-resultat": "terminer" } })}</footer>`;
   }
 
   /** Où partager : une image, ou ses amis. Après une séance et sur la page d'une sortie (js/app/detail-seance.js). */

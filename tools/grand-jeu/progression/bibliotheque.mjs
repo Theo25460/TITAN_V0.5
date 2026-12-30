@@ -1,7 +1,7 @@
 /* La bibliothèque des petites choses à voir : une ligne par surprise.
      [nom, rareté, "texte", "qui", "gestes", "objets", { conditions, dessin }]
    Rareté : c courante, r rare, t très rare. {a} et {b} : n'importe qui de présent ; {de a} écrit « de Joren » ou « d’Isaure ».
-   Conditions : saison, temps, heure, batiment, jour ("seance" ou "repos"), apres (un moment de vie déjà vu), sauf (qui ne le fait pas), connu (une vague d'ombres déjà passée).
+   Conditions : saison, temps, heure, batiment, jour ("seance" ou "repos"), apres (un moment de vie déjà vu), sauf (qui ne le fait pas), connu (une vague de monstres déjà passée).
    dessin : ce que le prototype ne sait pas montrer. Les personnes, les bâtiments, la nuit et la pluie se comptent tout seuls (dessins.mjs). */
 const petit = { sauf: ["nine"] };
 const LIGNES = {
@@ -184,11 +184,11 @@ const LIGNES = {
     ["repetition", "r", "{a} et {b} répètent une pièce. Personne ne sait son texte.", "a b", "parler joie", "", { batiment: "scene" }],
   ],
   "Fausses alertes": [
-    ["ombre-lac", "r", "Une grande ombre passe au-dessus du lac. Elle ne s’arrête pas.", "", "", "", { connu: true }],
+    ["ombre-lac", "r", "Un grand monstre passe au-dessus du lac. Il ne s’arrête pas.", "", "", "", { connu: true }],
     ["cloche-nuage", "c", "Ruben tape sur sa casserole. C’était un nuage.", "ruben", "ouvrage guette", "casserole"],
     ["branche", "c", "{a} entend un bruit dans le bois. C’était une branche.", "a", "guette abri", "", { connu: true }],
     ["traces", "r", "De grandes traces au bord du lac. Elles repartent.", "a", "pencher guette", "", { connu: true, dessin: "traces au sol" }],
-    ["loin", "t", "Une petite ombre regarde le village de loin, puis s’en va.", "", "", "", { connu: true, dessin: "petite ombre" }],
+    ["loin", "t", "Un petit monstre regarde le village de loin, puis s’en va.", "", "", "", { connu: true, dessin: "petit monstre" }],
     ["exercice", "r", "Exercice d’alerte : tout le monde à l’abri, sauf {a}.", "a", "abri course debout", "", { connu: true }],
     ["garde-louche", "c", "{a} monte la garde avec une louche.", "a", "guette debout", "louche", { connu: true }],
     ["feu-baisse", "r", "Le feu baisse d’un coup, puis repart. Isaure ne dit rien.", "isaure", "guette", "baton", { connu: true }],

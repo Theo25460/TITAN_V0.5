@@ -125,3 +125,11 @@ test("Son image : une par âge et par geste pour le renard, une par geste pour l
   assert.equal(C.image({ qui: "renard", age: null, geste: "assis" }), "renard-renardeau-assis");
   assert.equal(C.image({ qui: "loutre", age: "hiver", geste: "assis" }, "couche"), "loutre-couche");
 });
+
+test("Le renard du village : adulte et seul, il connaît tous ses gestes, ne compte rien et n'annonce personne", () => {
+  const e = C.auVillage();
+  assert.deepEqual([e.qui, e.age, e.geste, e.jours, e.venus, e.suivant, e.prochain], ["renard", "adulte", "assis", null, [], null, null]);
+  assert.deepEqual(e.poses, C.GESTES.map((g) => g.id));
+  assert.equal(C.image(C.auVillage("porte")), "renard-adulte-porte");
+  assert.deepEqual(Object.keys(e).sort(), Object.keys(etat(journal(3))).sort(), "la même forme que le compagnon : les écrans sont les mêmes");
+});

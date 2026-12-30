@@ -13,7 +13,7 @@
     if (!b) return null;
     return {
       titre: t("titre", { n: index }), monde: b.boss ? t("mondeFini", { nom: w.name }) : w.name, image: `/image/relief/${w.image}.webp`,
-      histoire: b.boss ? w.ending : b.story, suivante: suivante ? t("suivante", { nom: suivante.name }) : "", insigne: t("insigne", { nom: b.title }), dessin: `${id}-${index}`,
+      histoire: b.boss ? w.ending : "", suivante: suivante ? t("suivante", { nom: suivante.name }) : "", insigne: t("insigne", { nom: b.title }), dessin: `${id}-${index}`,
     };
   }
   /** L'insigne gagné, dans la lumière de la balise. */

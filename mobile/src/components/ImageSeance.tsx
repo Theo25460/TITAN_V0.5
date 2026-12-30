@@ -52,7 +52,7 @@ export function Peint({ r, width, dit, montre }: { r: Dessin; width: number; dit
     </View>
   );
 }
-const BOITE = { petit: { L: 390, H: 200 }, fil: { L: 390, H: 160 }, /** Le premier écran : rien d'autre à montrer. */ depart: { L: 390, H: 280 }, large: { L: 720, H: 320 } };
+const BOITE = { petit: { L: 390, H: 200 }, fil: { L: 390, H: 160 }, /** Le premier jour : un bandeau bas, il ne montre encore rien de la personne. */ depart: { L: 390, H: 120 }, departLarge: { L: 720, H: 180 }, large: { L: 720, H: 320 } };
 const boiteDe = (width: number, fil: boolean) => (width >= 600 ? BOITE.large : fil ? BOITE.fil : BOITE.petit);
 
 /** Le dessin d'une séance, ou rien quand elle n'a aucune mesure. */
@@ -71,7 +71,7 @@ export function ImageSeance({ dessin: r, width }: { dessin: Dessin | null; width
 }
 /** Le premier jour, sur l'Accueil seulement. */
 export function ImageDepart({ width }: { width: number }) {
-  const r = useMemo(() => Images.depart(width >= 600 ? BOITE.large : BOITE.depart), [width]);
+  const r = useMemo(() => Images.depart(width >= 600 ? BOITE.departLarge : BOITE.depart), [width]);
   return <Peint r={r} width={width} dit={t("image.depart")} montre={false} />;
 }
 

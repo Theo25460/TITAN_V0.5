@@ -98,6 +98,8 @@ export function SettingsScreen() {
 
   return (
     <Screen>
+      {/* Un seul bloc : l'écart de l'écran s'ajoutait à celui des groupes et laissait de grands trous. */}
+      <View>
       <Group first id="sport" title={t("settings.group.sport")}>
         <ListRow visual={mark("run")} title={t("common.nav.sports")} note={!profile ? undefined : !sports.length ? t("settings.row.sportsNone") : sports.length === 1 ? sports[0] : t("settings.row.sportsMore", { first: sports[0]!, count: sports.length - 1 })} onPress={() => navigation.navigate("Sports")} testID="set-sports" />
         <ListRow visual={mark("target")} title={t("common.nav.weekGoal")} note={!profile ? undefined : prefs.weeklyGoalSessions ? t("common.days", { count: prefs.weeklyGoalSessions }) : t("settings.weekGoal.none")} onPress={() => navigation.navigate("WeekGoal")} testID="set-week-goal" />
@@ -129,6 +131,7 @@ export function SettingsScreen() {
         <ListRow visual={mark("logout")} title={t("progress.profile.logout")} chevron={false} onPress={logout} testID="set-logout" />
         <ListRow visual={mark("trash", true)} danger title={t("common.nav.deleteAccount")} onPress={() => navigation.navigate("DeleteAccount")} testID="set-delete" last />
       </Group>
+      </View>
     </Screen>
   );
 }

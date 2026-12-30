@@ -14,9 +14,9 @@ const copie = (x) => JSON.parse(JSON.stringify(x));
 const refus = (code, plusDe = {}) => Object.assign(new Error(code), { code, ...plusDe });
 
 /** Une partie neuve. pieces : le solde de crédits du compte, repris tel quel. ouvert : le jour de la bascule, ou de l'inscription. */
-export function nouvelle({ ouvert, graine = 1, pieces = BIENVENUE, premier = PREMIER, permis = TOUS, mondes = [], tarif, entraide }) {
+export function nouvelle({ ouvert, graine = 1, pieces = BIENVENUE, premier = PREMIER, permis = TOUS, mondes = [], tarif, entraide, dabord, equipe }) {
   return {
-    v: VERSION, graine, ouvert, pieces, premier, ...(tarif && { tarif: [...tarif] }), ...(entraide && { entraide: [...entraide] }), // d'autres tables que REPARER et ENTRAIDE de regles.mjs
+    v: VERSION, graine, ouvert, pieces, premier, ...(tarif && { tarif: [...tarif] }), ...(entraide && { entraide: [...entraide] }), ...(dabord && { dabord: [...dabord] }), ...(equipe && { equipe }), // d'autres tables que REPARER et ENTRAIDE de regles.mjs ; dabord : ce qui se répare en premier
     isaure: null, // le jour où Isaure a donné ses quatre Élan : au compte, pas à la région ni à l'appareil
     livre: {}, // { lundi: pièces payées }, tenu par la même fonction que le livre d'Élan
     acquis: {}, // { lundi: pièces déjà dépensées d'une séance retirée } : on ne les redemande jamais
@@ -63,12 +63,15 @@ export function avancer(etat, seances, jour, pas = []) {
     if (!s.degats) break;
     s.degats.semaine = k;
     if (s.pause || --s.degats.reste > 0) continue;
-    const id = parPrix(s).at(-1);
-    // Ce qu'ils réparent tient debout. Il faudra le réparer pour de bon avant de monter ce bâtiment d'un niveau.
-    // sansSuite : la première attaque de ../progression, que les habitants remettent à neuf sans rien laisser à payer.
-    if (id !== CLOTURE && !s.degats.sansSuite) { s.rafistoles[id] = Math.min(PLUS_TARD_MAX, (s.rafistoles[id] || 0) + 1); poser(s, "arret", jour, { id }); }
-    retirer(s, [id]);
-    dire("entraide", { id, reste: s.degats?.choses.length || 0 });
+    // equipe : quand beaucoup est abîmé, ils réparent plusieurs choses la même semaine, une pour « equipe » choses abîmées.
+    for (let k = Math.ceil(s.degats.choses.length / (s.equipe || Infinity)) || 1; k > 0 && s.degats; k--) {
+      const id = dabord(s)[0] || parPrix(s).at(-1);
+      // Ce qu'ils réparent tient debout. Il faudra le réparer pour de bon avant de monter ce bâtiment d'un niveau.
+      // sansSuite : la première attaque de ../progression, que les habitants remettent à neuf sans rien laisser à payer.
+      if (id !== CLOTURE && !s.degats.sansSuite) { s.rafistoles[id] = Math.min(PLUS_TARD_MAX, (s.rafistoles[id] || 0) + 1); poser(s, "arret", jour, { id }); }
+      retirer(s, [id]);
+      dire("entraide", { id, reste: s.degats?.choses.length || 0 });
+    }
   }
   for (const [semaine, jours] of Object.entries(actifs)) {
     const n = Math.min(JOURS_MAX, jours.filter((j) => j >= s.ouvert).length), avant = s.comptes[semaine] || 0;
@@ -111,6 +114,7 @@ export function avancer(etat, seances, jour, pas = []) {
 
 /** Les choses à réparer, de la moins chère à la plus chère. */
 const parPrix = (s) => [...s.degats.choses].sort((a, b) => prixReparation(a, s.batiments, s.tarif) - prixReparation(b, s.batiments, s.tarif));
+const dabord = (s) => (s.dabord || []).filter((id) => s.degats.choses.includes(id));
 const attente = (s, choses) => Math.max(...choses.map((id) => (s.entraide || ENTRAIDE)[s.batiments[id] || 0]));
 /** Enlève des choses réparées, payées ou non : le village rouvre, et les habitants passent à la suivante. Modifie l'état donné. */
 function retirer(s, ids) {
@@ -205,9 +209,9 @@ export function agir(etat, action, { jour, habitants = 0, rallumes = [] }) {
       // Une chose choisie, ou toutes, de la moins chère à la plus chère, aussi loin que va la bourse. Les planches de la caravane paient leur part d'abord.
       if (action.planches && !s.caravane.planches) throw refus("PAS_DE_PLANCHES");
       if (action.id && !s.degats.choses.includes(action.id)) throw refus("RIEN_A_REPARER");
-      const choses = action.id ? [action.id] : parPrix(s), aide = action.planches ? PLANCHES : 0;
+      const choses = action.id ? [action.id] : [...new Set([...dabord(s), ...parPrix(s)])], aide = action.planches ? PLANCHES : 0;
       let total = 0, faits = 0;
-      while (choses.length && total + prixReparation(choses[0], s.batiments, s.tarif) <= s.pieces + aide) { const id = choses.shift(); total += prixReparation(id, s.batiments, s.tarif); retirer(s, [id]); faits++; }
+      for (const id of choses) { const prix = prixReparation(id, s.batiments, s.tarif); if (total + prix <= s.pieces + aide) { total += prix; retirer(s, [id]); faits++; } }
       if (!faits) throw refus("PIECES");
       if (action.planches) s.caravane.planches = 0;
       const prix = Math.max(0, total - aide);

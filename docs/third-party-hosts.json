@@ -225,6 +225,26 @@
       "host": "en.wikipedia.org",
       "kind": "link",
       "note": "Climbing-grade source linked from cotations-voies-escalade.html. User-initiated navigation only; no script, image, preconnect or automatic request to this host."
+    },
+    {
+      "host": "freedoom.github.io",
+      "kind": "link",
+      "note": "Author's site in the credits page credits.html (Freedoom, sounds of the village). A plain link: nothing is loaded from this host; user-initiated navigation only."
+    },
+    {
+      "host": "kenney.nl",
+      "kind": "link",
+      "note": "Author's site in the credits page credits.html (Kenney, sounds of the village). A plain link: nothing is loaded from this host; user-initiated navigation only."
+    },
+    {
+      "host": "www.makehumancommunity.org",
+      "kind": "link",
+      "note": "Author's site in the credits page credits.html (MakeHuman, bodies of the residents). A plain link: nothing is loaded from this host; user-initiated navigation only."
+    },
+    {
+      "host": "threejs.org",
+      "kind": "link",
+      "note": "Author's site in the credits page credits.html (three.js, the drawing library of the village). A plain link: nothing is loaded from this host; user-initiated navigation only."
     }
   ],
   "openAllowances": []

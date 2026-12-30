@@ -4,8 +4,8 @@
 import * as Eco from "../economie/partie.mjs";
 import { Atlas, PREMIERE_ATTAQUE, lundi, plus, prixPlusTard, prixReparation } from "../economie/regles.mjs";
 import { actif } from "../economie/malus.mjs";
-import { ABSENCE, ARRIVEES, BATIMENTS, CHANTIER_DABORD, DETTE, ENTRAIDE, GAGNEE, LONG, NIVEAUX_AVANT, NIVEAUX_TOTAL, OUVRE, PIEGES, PIEGES_MAX, PREAVIS, PREMIERE, REPARER, REPIT, REPORT, REPORT_LONG, PAR_JOUR, SANS_PIECES, SOUFFLE, SUITE, compte, etapesDe, niveaux, phase, prixEtape } from "./regles.mjs";
-import { jours, poses, prevision } from "./vagues.mjs";
+import { ABSENCE, ARRIVEES, BATIMENTS, CHANTIER_DABORD, DABORD, DETTE, ENTRAIDE, EQUIPE, GAGNEE, LONG, NIVEAUX_AVANT, NIVEAUX_TOTAL, OUVRE, PIEGES, PIEGES_MAX, PREAVIS, PREMIERE, REPARER, REPIT, REPORT, REPORT_LONG, PAR_JOUR, SANS_PIECES, SOUFFLE, SUITE, compte, etapesDe, niveaux, phase, prixEtape } from "./regles.mjs";
+import { jours, poses, prevision, utile, vendus } from "./vagues.mjs";
 
 const refus = (code) => Object.assign(new Error(code), { code });
 const copie = (x) => JSON.parse(JSON.stringify(x));
@@ -16,7 +16,7 @@ export const PERMIS = Object.freeze(["pacte"]);
 const DEPENSER = ["reparer", "finir", "acheter", "rendre"];
 
 export function nouvelle(o) {
-  return { ...Eco.nouvelle({ tarif: REPARER, entraide: ENTRAIDE, permis: PERMIS, ...o }), progres: {
+  return { ...Eco.nouvelle({ tarif: REPARER, entraide: ENTRAIDE, dabord: DABORD, equipe: EQUIPE, permis: PERMIS, ...o }), progres: {
     poses: {}, // { bâtiment: étapes déjà posées du niveau en cours }
     etapes: 0, // toutes les étapes prises depuis le début : un premier niveau en prend deux
     pose: null, // le jour de la dernière étape posée
@@ -128,8 +128,14 @@ export function empeche(s, id, jour) {
   if (etapesEnMain(s) < compte(id, p.niveau)) return "BOUGER";
   return s.pieces < p.prix ? "PIECES" : null;
 }
-/** Faut-il proposer ce chantier avant de payer les réparations ? Oui si la dernière étape date de deux semaines et que tout payer empêcherait la suivante. Une proposition : la personne choisit. */
+/** Faut-il proposer ce chantier avant de payer les réparations ? Oui si la dernière étape date d'une semaine et que tout payer empêcherait la suivante. Une proposition : la personne choisit. */
 export const chantierDabord = (s, id, jour) => Boolean(s.degats && s.progres.pose && prochain(s, id) && jours(s.progres.pose, jour) >= CHANTIER_DABORD && s.pieces >= prochain(s, id).prix && s.pieces - Eco.note(s) < prochain(s, id).prix);
+/** Ce que « Tout réparer » garde pour le chantier : le prix de la prochaine étape, celle du chantier en cours sinon la moins chère, si la dernière date d'une semaine et que tout payer l'empêcherait. 0 : rien. */
+export function aGarder(s, jour) {
+  if (!s.degats || !s.progres.pose || jours(s.progres.pose, jour) < CHANTIER_DABORD) return 0;
+  const [etape] = choix(s).map((id) => ({ prix: prochain(s, id).prix, neuf: s.progres.poses[id] ? 0 : 1 })).sort((a, b) => a.neuf - b.neuf || a.prix - b.prix);
+  return etape && s.pieces - Eco.note(s) < etape.prix ? Math.min(etape.prix, s.pieces) : 0;
+}
 export const complet = (s) => niveaux(s.batiments) >= NIVEAUX_TOTAL && !Object.keys(s.rafistoles).length;
 
 export function agir(etat, action, o) {
@@ -160,13 +166,18 @@ export function agir(etat, action, o) {
     if (!s.batiments.auberge) s.quete = null;
     return { etat: s, evenements: [{ type: "annuler" }] };
   }
-  if (action.v === "poser" || action.v === "retirer") return pieger(etat, action);
+  if (action.v === "poser" || action.v === "retirer") return pieger(etat, action, jour);
   if (action.v === "regarder") return regarder(etat, jour);
-  if (action.v === "pause" && !etat.pause && etat.attaque.arrive && etat.attaque.arrive <= jour) { // les ombres sont déjà là : cette vague se termine d'abord
+  if (action.v === "pause" && !etat.pause && etat.attaque.arrive && etat.attaque.arrive <= jour) { // les monstres sont déjà là : cette vague se termine d'abord
     const la = regarder(etat, jour), r = agir(la.etat, action, o);
     return { etat: r.etat, evenements: [...la.evenements, ...r.evenements] };
   }
-  const depense = etat.pause && DEPENSER.includes(action.v), r = Eco.agir(depense ? { ...etat, pause: null } : etat, action, o);
+  const depense = etat.pause && DEPENSER.includes(action.v), garde = action.v === "reparer" && !action.id ? aGarder(etat, jour) : 0;
+  let r;
+  try { r = Eco.agir(depense || garde ? { ...etat, pause: depense ? null : etat.pause, pieces: etat.pieces - garde } : etat, action, o); } catch (e) {
+    throw garde && e.code === "PIECES" ? refus("RESERVE") : e; // il faut choisir une chose précise, ou laisser faire
+  }
+  if (garde) { r.etat.pieces += garde; r.evenements[0].garde = garde; }
   if (depense) r.etat.pause = etat.pause;
   tarif(r.etat);
   if (action.v === "pause") reposer(r.etat, jour);
@@ -199,8 +210,8 @@ function rouvrir(s, avant, jour) {
   return { pieces: r.au, vague: a.arrive };
 }
 
-/** Un piège, pour la vague annoncée. Posé, il peut se reprendre jusqu'à ce qu'on la regarde, et il est rendu à son prix. */
-function pieger(etat, { v, piege }) {
+/** Un piège : de l'annonce, deux jours avant, jusqu'à ce qu'on lance l'attaque, quand `regarder` calcule le résultat. Jamais après. */
+function pieger(etat, { v, piege }, jour) {
   const s = copie(etat), p = s.progres;
   if (!Object.hasOwn(PIEGES, piege)) throw refus("INCONNU");
   const { prix } = PIEGES[piege];
@@ -211,10 +222,12 @@ function pieger(etat, { v, piege }) {
     return { etat: s, evenements: [{ type: v, piege, prix }] };
   }
   if (s.pause) throw refus("PAUSE");
-  if (!s.attaque.arrive) throw refus("PAS_ENCORE");
+  if (!s.attaque.arrive || s.attaque.arrive > plus(jour, PREAVIS)) throw refus("PAS_ENCORE");
+  if (!vendus(s).includes(piege)) throw refus("FORGE"); // Thaïs ne le vend pas encore
   if (!prevision(s).passent) throw refus("INUTILE"); // jamais une pièce pour rien
   if (poses(s).length >= PIEGES_MAX) throw refus("COMPLET");
   if (s.pieces < prix) throw refus("PIECES");
+  if (!utile(s, piege)) throw refus("INUTILE"); // ni seul, ni avec un autre que l'on peut encore payer
   p.pieges.push(piege);
   s.pieces -= prix;
   s.dernier = null;
@@ -244,5 +257,5 @@ function regarder(etat, jour) {
   }
   guetter(s, jour);
   // geant : l'ancien nom de « grande », que lit encore la mémoire du village.
-  return { etat: s, evenements: [{ type: "regarder", id, ombres: v.ombres, grande: v.grande, geant: v.grande, arretees: v.force - v.passent, force: v.force, passent: v.passent, pieges, choses: v.choses, crans: v.choses.length, note: Eco.note(s), n: v.passent ? 0 : GAGNEE, premiere: v.premiere }] };
+  return { etat: s, evenements: [{ type: "regarder", id, ombres: v.ombres, grande: v.grande, geant: v.grande, arretees: v.force - v.passent, force: v.force, passent: v.passent, entrent: v.entrent, coups: v.coups, fuient: v.fuient, pieges, choses: v.choses, crans: v.choses.length, note: Eco.note(s), n: v.passent ? 0 : GAGNEE, premiere: v.premiere }] };
 }

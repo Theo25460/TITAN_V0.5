@@ -49,5 +49,5 @@ export const volumeTool = `<div class="pub-wrap"><section class="load-tool" aria
   </div>
   <noscript>Active JavaScript pour modifier les séries. Le calcul détaillé reste disponible ci-dessous.</noscript>
   <p class="pub-fine">Calcul dans ce navigateur, sans sauvegarde. Les chiffres ne sont pas transférés au carnet.</p>
-  <a class="pub-link" href="/onboarding?sport=muscu_gym">Ouvrir mon carnet de musculation gratuit →</a>
+  <a class="pub-link" href="/onboarding?sport=muscu_gym">Ouvrir mon carnet de musculation gratuit</a>
 </section></div>`;

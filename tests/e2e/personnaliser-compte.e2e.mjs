@@ -411,6 +411,9 @@ test("compte gratuit : une ligne dit que l'application donne les pièces du jour
   assert.equal(await poserEtLire(["ads.ios", "ads.ios.rewarded"]), "Dans l’application iPhone, gratuite : 12 pièces par jour.");
   assert.equal(await poserEtLire(["ads.android.rewarded"]), "Dans l’application Android, gratuite : 12 pièces par jour.");
   assert.equal(await poserEtLire(["ads.ios", "ads.ios.rewarded", "ads.android.rewarded"]), "Dans l’application, gratuite : 12 pièces par jour.");
+  assert.equal(await poserEtLire(["ads.android.rewarded", "ads.teens"], "13-14"), "Dans l’application Android, gratuite : 12 pièces par jour.", "13 et 14 ans, leur drapeau ouvert");
+  assert.equal(await poserEtLire(["ads.teens"], "13-14"), null, "ce drapeau n'ouvre aucune publicité à lui seul");
+  assert.equal(await poserEtLire(["ads.android.rewarded", "ads.teens"], null), null, "sans âge déclaré, rien");
   for (const age of ["13-14", null]) assert.equal(await poserEtLire(["ads.ios", "ads.ios.rewarded"], age), null, `âge : ${age}`);
   assert.equal(await page.locator("[data-du-jour]").count(), 0);
   assert.deepEqual(errors, []); await context.close();

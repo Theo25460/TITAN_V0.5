@@ -87,6 +87,7 @@
     const actif = document.activeElement, garde = actif && zone.contains(actif) ? ["data-filtre", "data-valeurs", "data-comparer", "data-bilan", "data-autres", "data-choisir-totaux", "data-reglage", "data-reessayer", "data-labo"].map((a) => (actif.hasAttribute(a) ? `[${a}${actif.getAttribute(a) ? `="${actif.getAttribute(a)}"` : ""}]` : "")).find(Boolean) : "";
     poser(mesure ? pageMesure() : ecran());
     zone.setAttribute("aria-busy", "false");
+    partage();
     if (garde) zone.querySelector(garde)?.focus({ preventScroll: true });
     periodeDemandee();
   }
@@ -117,11 +118,14 @@
   }
 
   /* ---------- La page d'une mesure ---------- */
+  /** Sans séance, il n'y a rien à partager. L'en-tête s'écrit avant l'arrivée des séances : l'icône se montre avec elles. */
+  function partage() { const b = page?.querySelector("[data-outils] [data-partager]"); if (b) b.hidden = !R.sports(logs()).length; }
   function tete() {
     if (!mesure) {
+      V.entete(page, null);
       const outils = page.querySelector("[data-outils]");
       if (outils) outils.innerHTML = UI.boutonIcone({ icone: "share", nom: T("partager"), attrs: { "data-partager": true, "aria-haspopup": "dialog" } });
-      return;
+      return partage();
     }
     if (mesure === "laboratoire") return V.entete(page, { vue: "laboratoire", titre: T("mesure.laboratoire"), retour: "/stats" });
     V.entete(page, { vue: "mesure", titre: T(`mesure.${mesure}`), retour: "/stats" });

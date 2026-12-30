@@ -132,10 +132,13 @@ test("SEA-24 : un seul bouton plein, le partage en icône, le compte en une lign
   const log = { ...course("2026-12-23", 8.2, 45), syncStatus: "local" };
   const html = M.ecran(M.modele(log, { logs: [log], compte: "guest_1", partage: true, maintenant: MAINTENANT }));
   assert.equal((html.match(/class="bt j/g) || []).length, 1);
-  assert.match(html, /class="bt j[^"]*"[^>]*data-resultat="terminer"/);
+  // Changé exprès (29/12/2026) : sans compte la séance peut se perdre, garder la séance est donc le bouton plein et « Plus tard » ferme.
+  assert.match(html, /class="bt j[^"]*" href="\/login\?mode=signup" data-resultat="compte"/);
+  assert.match(html, /class="bt t[^"]*"[^>]*data-resultat="terminer"[^>]*>(?:<[^>]+>)*Plus tard/);
+  assert.match(M.ecran(M.modele({ ...log, syncStatus: "confirmed" }, { logs: [log], compte: "moi", maintenant: MAINTENANT })), /class="bt j[^"]*"[^>]*data-resultat="terminer"/);
   assert.match(html, /class="ib"[^>]*aria-label="Partager"/);
   assert.match(plat(html), /Crée ton compte pour garder cette séance/);
-  assert.match(html, /class="bt c[^"]*" href="\/login\?mode=signup"/);
+  assert.equal((html.match(/href="\/login\?mode=signup"/g) || []).length, 1, "une seule fois");
   assert.doesNotMatch(html, /<img/, "aucune image de décor");
   assert.doesNotMatch(plat(M.ecran(M.modele({ ...log, syncStatus: "confirmed" }, { logs: [log], compte: "moi", maintenant: MAINTENANT }))), /compte/i);
 });

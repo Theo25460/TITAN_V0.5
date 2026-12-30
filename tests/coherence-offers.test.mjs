@@ -163,13 +163,14 @@ test("the seat rotation limit of the server is published in the terms and explai
   assert.match(coaching, /SEAT_CHURN_LIMIT: "Trop de nouveaux suivis en 30 jours/);
 });
 
-test("no price is written by hand: Google Play shows it (Android texts, web application, every public page)", () => {
+test("no price is written by hand: Google Play shows it (Android texts, web application, every public page), except TITAN+ in France", () => {
   const amount = /\d+(?:[,.]\d{1,2})? ?(?:€|euros?\b|EUR\b)(?: ?(?:\/|par) ?(?:mois|an))?/g;
   for (const [name, text] of Object.entries({ ...PAGES, "playBilling.ts": billing.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, ""), "TitanPlusScreen.tsx": plusScreen, "Offre.tsx": offre, "atelier.js": atelier, "coaching.js": coaching })) {
-    const found = [...text.replace(NBSP, " ").matchAll(amount)].map((m) => m[0]).filter((a) => !/^0 ?€$/.test(a));
+    const found = [...text.replace(NBSP, " ").matchAll(amount)].map((m) => m[0]).filter((a) => !/^0 ?€$/.test(a) && !(/^(?:titan-plus|index|(?:en|de)\/index)\.html$/.test(name) && /^4,99 ?€(?: par mois)?$/.test(a)));
     assert.deepEqual(found, [], `${name}: a price is written (${found.join(", ")}); the only amount TITAN states is « 0 € » for the free offer`);
   }
-  // One exception, decided by the owner: TITAN+ in France, on the offer screen of the site, near the button that leads to Google Play. One constant; null
+  // One exception, decided by the owner: TITAN+ in France, on the public pages (since 29/12/2026, tools/lib/prix.mjs reads this very constant) and on the
+  // offer screen of the site, near the button that leads to Google Play. One constant; null
   // removes the amount and brings back « Prix affiché par Google Play ». The sentence next to it says where this price applies.
   const written = read("js/app/titan-plus.js").match(/const PRIX_FRANCE = ([^;]+);/g);
   assert.equal(written.length, 1);
@@ -195,8 +196,10 @@ test("TITAN+ limits: comparisons, saved views and routines are the ones the code
 
   const views = int(sql(MIGRATIONS.filter((f) => sql(f).includes("raise exception 'VIEW_LIMIT'")).at(-1)), /titan_analysis_views where user_id=u\)>=(\d+) then\s+raise exception 'VIEW_LIMIT'/, "the saved views limit");
   assert.equal(views, 10);
-  for (const name of ["index.html", "titan-plus.html"]) assert.ok(page(name).includes(`${views} vues d’analyse privées`), name);
-  assert.ok(page("titan-plus.html").includes(`Retrouve ${views} vues privées`) && page("titan-plus.html").includes(`Nomme jusqu’à ${views} vues`));
+  for (const name of ["index.html", "titan-plus.html"]) assert.ok(page(name).includes(`${views} comparaisons ou bilans gardés avec leurs réglages`), name);
+  // Changed on purpose: the offer page explains the views once, no longer three times. Every number it gives must still be the server's.
+  assert.ok(page("titan-plus.html").includes(`TITAN+ en garde ${views} pour toi`));
+  assert.deepEqual([...new Set([...page("titan-plus.html").matchAll(/(\d+) comparaisons ou bilans/g)].map((m) => Number(m[1])))], [views]);
 
   const routines = seance.match(/const limite = window\.titanIsElite\?\.\(\) \? (\d+) : (\d+);/);
   assert.ok(routines, "the routine limit moved in js/app/seance.js");

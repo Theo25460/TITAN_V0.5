@@ -14,6 +14,7 @@ TEXTES.village = require("../js/textes/village.js");
 TEXTES.laboratoire = require("../js/textes/laboratoire.js").TEXTES;
 // La crête du plan (F20) aussi.
 TEXTES.crete = require("../js/textes/crete.js");
+TEXTES.convalescence = require("../js/textes/convalescence.js");
 const lire = (cle) => cle.split(".").reduce((o, k) => (o && typeof o === "object" ? o[k] : undefined), TEXTES);
 const FICHIERS = ["js/app", "js/ui"].flatMap((d) => readdirSync(new URL(`../${d}`, import.meta.url)).filter((f) => f.endsWith(".js")).map((f) => `${d}/${f}`));
 

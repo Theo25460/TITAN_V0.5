@@ -180,7 +180,7 @@ test("a new account: the adventure starts by itself at the first opening, once; 
 test("a start that fails holds nothing back: the session button stays, and the next opening asks again", async () => {
   mockServer.snapshot = snap(four(), { level: 1, xp: 0 }); mockServer.fail = { start: "NETWORK" };
   const first = opened(<AdventureScreen />);
-  await waitFor(() => expect(textIn("adventure-main")).toMatch(/L’aventure démarrera toute seule, avec ta prochaine séance\./));
+  await waitFor(() => expect(textIn("adventure-main")).toMatch(/L’aventure n’a pas encore démarré\. Ta prochaine séance la lancera\./));
   expect(screen.getByTestId("mission-session")).toBeTruthy();
   await laid();
   // La première balise est mise en avant avant même le départ, comme sur le site ; elle s'ouvre (F39).

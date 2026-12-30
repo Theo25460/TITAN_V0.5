@@ -15,7 +15,14 @@ test("les messages du jeu se lisent, reconstruits et sans rien de plus", () => {
   assert.deepEqual(dit("debout", { dessine: ["auberge", "tour"] }), { type: "debout", dessine: ["auberge", "tour"] });
   assert.deepEqual(dit("parler", { id: "isaure" }), { type: "parler", id: "isaure" });
   assert.deepEqual(dit("ouvrir", { quoi: "seance" }), { type: "ouvrir", quoi: "seance" });
+  assert.deepEqual(dit("ouvrir", { quoi: "taniere" }), { type: "ouvrir", quoi: "taniere" });
   assert.deepEqual(dit("vu", { change: "fete-crepes-2027", surprises: ["passe"], dite: "marthe/calme/11czwcj", nouvelles: true }), { type: "vu", change: "fete-crepes-2027", surprises: ["passe"], dite: "marthe/calme/11czwcj", nouvelles: true });
+  assert.deepEqual(dit("arbre", { ouvert: true }), { type: "arbre", ouvert: true });
+  assert.deepEqual(dit("arbre", { ouvert: false, echec: true }), { type: "arbre", ouvert: false, echec: true });
+  assert.deepEqual(dit("seance", { id: "0b7c2d1e-0000-4000-8000-000000000001" }), { type: "seance", id: "0b7c2d1e-0000-4000-8000-000000000001" });
+  assert.deepEqual(dit("page", { jour: "2026-12-05" }), { type: "page", jour: "2026-12-05" });
+  assert.deepEqual(dit("masquer", { id: "village bati-auberge-1" }), { type: "masquer", id: "village bati-auberge-1" });
+  assert.deepEqual(dit("remettre", { ids: ["seance a:1", "village ouverture"] }), { type: "remettre", ids: ["seance a:1", "village ouverture"] });
   const dessine = ["tour"], lu = dit("debout", { dessine });
   dessine.push("forge");
   assert.deepEqual(lu.dessine, ["tour"], "une copie, pas le même objet");
@@ -30,7 +37,13 @@ test("toute autre forme est ignorée, sans jamais lever d'erreur", () => {
     ...[undefined, null, "", "Isaure", "../isaure", ["isaure"], "a".repeat(60)].map((id) => M.ecrire("parler", { id })), M.ecrire("parler", { id: "isaure", texte: "x" }),
     ...[undefined, "tour", [1], ["<b>"], Array(25).fill("tour")].map((dessine) => M.ecrire("debout", { dessine })), M.ecrire("parole", { id: "isaure", texte: "x" }), M.ecrire("donnees", { fin: true }),
     ...["", "https://example.com", "javascript:alert(1)", "constructor", 1, null, ["seance"]].map((quoi) => M.ecrire("ouvrir", { quoi })),
+    ...[undefined, "attaque", [], [1], ["../jeu"], ["/etc"], ["attaque/../x"], ["gens-"], ["Gens-lison"], ["auberge-2-abime.bin"], ["auberge-0"], ["constructor"], ["attaque", "https://example.com"], Array(81).fill("attaque")].map((lots) => M.ecrire("besoin", { lots })),
     ...[{ change: { id: "x" } }, { change: "" }, { surprises: "passe" }, { surprises: Array(9).fill("passe") }, { dite: "x".repeat(81) }, { dite: "<b>" }, { nouvelles: false }, { memoire: {} }].map((x) => M.ecrire("vu", x)), M.ecrire("pret", { origine: "x" })];
+  mauvais.push(...[{}, { ouvert: "true" }, { ouvert: true, echec: true }, { ouvert: false, echec: false }, { ouvert: true, id: "x" }].map((x) => M.ecrire("arbre", x)),
+    ...[undefined, null, "", 3, "../profile", "a b", "a?x=1", "a".repeat(65), ["a"], { toString: () => "a" }].flatMap((id) => [M.ecrire("seance", { id }), M.ecrire("masquer", { id })]),
+    ...["seance", "seance ", "Seance a", "village Tour", "village ../x", "compte a", "seance a\n", "seance <b>"].map((id) => M.ecrire("masquer", { id })),
+    ...[undefined, "", "2026-13-01", "2026-12-32", "1926-12-01", "2026-12-05T00:00:00Z", 20261205, ["2026-12-05"]].map((jour) => M.ecrire("page", { jour })),
+    ...[undefined, "seance a", [], ["x"], ["seance a", null], Array(M.REMIS_MAX + 1).fill("seance a")].map((ids) => M.ecrire("remettre", { ids })), M.ecrire("souvenirs", { entree: {} }), M.ecrire("retour"));
   for (const m of mauvais) assert.equal(M.lire(m), null);
   assert.equal(M.lire(JSON.parse('{"titan":"titan-village","version":1,"type":"pret","__proto__":{"a":1}}')), null);
 });

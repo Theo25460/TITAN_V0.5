@@ -38,7 +38,7 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
   - en : The watchtower, level 2: the foundations, step 1 of 8, 90 coins.
   - de : Der Wachturm, Level 2: das Fundament, Schritt 1 von 8, 90 Taler.
 
-- 3 ombres sortiront du brouillard le 11 avril.
+- 3 monstres sortiront du brouillard le 11 avril.
   - en : 3 monsters will come out of the fog on 11 April.
   - de : 3 Monster kommen am 11. April aus dem Nebel.
 
@@ -46,7 +46,11 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
   - en : The tower and the rampart will be enough, without traps.
   - de : Der Turm und der Wall reichen aus, ohne Fallen.
 
-- Les ombres sont là. On va d’abord au refuge.
+- Thaïs vendra des pièges quand sa forge sera debout.
+  - en : Thaïs will sell traps once her forge is standing.
+  - de : Thaïs verkauft Fallen, sobald ihre Schmiede steht.
+
+- Les monstres sont là. On va d’abord au refuge.
   - en : The monsters are here. Everyone to the shelter first.
   - de : Die Monster sind da. Zuerst in den Unterschlupf.
 
@@ -58,13 +62,13 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
   - en : After the market, an ordinary wave will get through. The tower or the rampart would stop it.
   - de : Nach dem Markt kommt eine gewöhnliche Welle durch. Der Turm oder der Wall könnte sie aufhalten.
 
+- 10 monstres sortiront du brouillard, par petits groupes, le 22 avril.
+  - en : 10 monsters will come out of the fog on 22 April. They come in small groups.
+  - de : 10 Monster kommen am 22. April in kleinen Gruppen aus dem Nebel.
+
 - La tour de guet, niveau 2 : les murs, étape 4 sur 8, 90 pièces.
   - en : The watchtower, level 2: the walls, step 4 of 8, 90 coins.
   - de : Der Wachturm, Level 2: die Mauern, Schritt 4 von 8, 90 Taler.
-
-- 11 ombres sortiront du brouillard le 29 avril. Une grande ombre les mène.
-  - en : 11 monsters will come out of the fog on 29 April. A big monster leads them.
-  - de : 11 Monster kommen am 29. April aus dem Nebel. Ein großes Monster führt sie an.
 
 - La vague est trop forte pour le village. Une chose sera à réparer, pour 80 pièces.
   - en : The wave is too strong for the village. One thing will need repair, for 80 coins.
@@ -78,93 +82,145 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
   - en : The watchtower, level 2: the roof, step 7 of 8, 90 coins.
   - de : Der Wachturm, Level 2: das Dach, Schritt 7 von 8, 90 Taler.
 
+- 7 monstres sortiront du brouillard, par petits groupes, le 27 mai. Un grand monstre viendra le dernier.
+  - en : 7 monsters will come out of the fog on 27 May. They come in small groups. A big monster will come last.
+  - de : 7 Monster kommen am 27. Mai in kleinen Gruppen aus dem Nebel. Ein großes Monster kommt zuletzt.
+
 - Une vague ordinaire passe déjà. La tour ou le rempart l’arrêteraient.
   - en : An ordinary wave already gets through. The tower or the rampart would stop it.
   - de : Eine gewöhnliche Welle kommt schon durch. Der Turm oder der Wall könnte sie aufhalten.
 
-- La vague est trop forte pour le village. Deux choses seront à réparer, pour 200 pièces.
-  - en : The wave is too strong for the village. Two things will need repair, for 200 coins.
-  - de : Die Welle ist zu stark für das Dorf. Zwei Schäden werden zu reparieren sein, für 200 Taler.
+- La vague est trop forte pour le village. Deux choses seront à réparer, pour 180 pièces.
+  - en : The wave is too strong for the village. Two things will need repair, for 180 coins.
+  - de : Die Welle ist zu stark für das Dorf. Zwei Schäden werden zu reparieren sein, für 180 Taler.
 
-- Le moins cher : des lanternes, pour 50 pièces. Il restera un peu à réparer.
-  - en : Cheapest choice: lanterns, for 50 coins. A little will be left to repair.
-  - de : Am günstigsten: Laternen, für 50 Taler. Es bleibt etwas zu reparieren.
+- Le moins cher : deux fois des clochettes, pour 170 pièces. Rien ne passerait.
+  - en : Cheapest choice: two sets of little bells, for 170 coins. Nothing would get through.
+  - de : Am günstigsten: zweimal Glöckchen, für 170 Taler. Nichts käme durch.
 
-- Laisser faire les habitants : gratuit. Ils réparent une chose par semaine où tu bouges. Avant le niveau suivant, il restera 200 pièces à payer.
-  - en : Let the villagers do it: free. They repair one thing for each week you’re active. Before the next level, 200 coins will be left to pay.
-  - de : Die Bewohner machen lassen: kostenlos. Sie schaffen eine Reparatur für jede aktive Woche. Vor dem nächsten Ausbau bleiben 200 Taler zu zahlen.
+- Thaïs vendra des braises avec la forge au niveau 2.
+  - en : Thaïs will sell embers once the forge is at level 2.
+  - de : Thaïs verkauft Glut, sobald die Schmiede Stufe 2 hat.
 
-- Laisser faire les habitants : gratuit. Ce sera fait la prochaine semaine où tu bouges. Avant le niveau suivant, il restera 100 pièces à payer.
-  - en : Let the villagers do it: free. It will be done the next week you’re active. Before the next level, 100 coins will be left to pay.
-  - de : Die Bewohner machen lassen: kostenlos. In deiner nächsten aktiven Woche ist es fertig. Vor dem nächsten Ausbau bleiben 100 Taler zu zahlen.
+- Laisser faire les habitants : gratuit. Ils réparent une chose par semaine où tu bouges. Avant le niveau suivant, il restera 180 pièces à payer.
+  - en : Let the villagers do it: free. They repair one thing for each week you’re active. Before the next level, 180 coins will be left to pay.
+  - de : Die Bewohner machen lassen: kostenlos. Sie schaffen eine Reparatur für jede aktive Woche. Vor dem nächsten Ausbau bleiben 180 Taler zu zahlen.
+
+- Laisser faire les habitants : gratuit. Ce sera fait la prochaine semaine où tu bouges. Avant le niveau suivant, il restera 90 pièces à payer.
+  - en : Let the villagers do it: free. It will be done the next week you’re active. Before the next level, 90 coins will be left to pay.
+  - de : Die Bewohner machen lassen: kostenlos. In deiner nächsten aktiven Woche ist es fertig. Vor dem nächsten Ausbau bleiben 90 Taler zu zahlen.
+
+- La vague est trop forte pour le village. Trois choses seront à réparer, pour 270 pièces.
+  - en : The wave is too strong for the village. Three things will need repair, for 270 coins.
+  - de : Die Welle ist zu stark für das Dorf. Drei Schäden werden zu reparieren sein, für 270 Taler.
 
 - Le moins cher : des lanternes, pour 50 pièces. Rien ne passerait.
   - en : Cheapest choice: lanterns, for 50 coins. Nothing would get through.
   - de : Am günstigsten: Laternen, für 50 Taler. Nichts käme durch.
 
-- Tout réparer : 100 pièces.
-  - en : Repair everything: 100 coins.
-  - de : Alles reparieren: 100 Taler.
+- Tout réparer : 270 pièces.
+  - en : Repair everything: 270 coins.
+  - de : Alles reparieren: 270 Taler.
 
-- Réparer la tour de guet seulement : 100 pièces.
-  - en : Repair only the watchtower: 100 coins.
-  - de : Nur den Wachturm reparieren: 100 Taler.
+- Réparer la tour de guet seulement : 90 pièces ; les habitants s'occupent du reste.
+  - en : Repair only the watchtower: 90 coins. The villagers see to the rest.
+  - de : Nur den Wachturm reparieren: 90 Taler. Um den Rest kümmern sich die Bewohner.
 
-- La vague est trop forte pour le village. Trois choses seront à réparer, pour 300 pièces.
-  - en : The wave is too strong for the village. Three things will need repair, for 300 coins.
-  - de : Die Welle ist zu stark für das Dorf. Drei Schäden werden zu reparieren sein, für 300 Taler.
+- Réparer la forge seulement : 90 pièces ; les habitants s'occupent du reste.
+  - en : Repair only the forge: 90 coins. The villagers see to the rest.
+  - de : Nur die Schmiede reparieren: 90 Taler. Um den Rest kümmern sich die Bewohner.
 
-- Le moins cher : des lanternes et des clochettes, pour 135 pièces. Il restera un peu à réparer.
-  - en : Cheapest choice: lanterns and little bells, for 135 coins. A little will be left to repair.
-  - de : Am günstigsten: Laternen und Glöckchen, für 135 Taler. Es bleibt etwas zu reparieren.
+- Réparer l'écurie seulement : 90 pièces.
+  - en : Repair only the stable: 90 coins.
+  - de : Nur den Stall reparieren: 90 Taler.
 
-- Encore 2 niveaux à finir ailleurs, et ce sera possible.
-  - en : After 2 more levels elsewhere, it will be possible.
-  - de : Noch 2 Level woanders, dann geht es.
+- La vague est trop forte pour le village. Quatre choses seront à réparer, pour 360 pièces.
+  - en : The wave is too strong for the village. Four things will need repair, for 360 coins.
+  - de : Die Welle ist zu stark für das Dorf. Vier Schäden werden zu reparieren sein, für 360 Taler.
 
-- Le moins cher : des lanternes et des clochettes, pour 135 pièces. Rien ne passerait.
-  - en : Cheapest choice: lanterns and little bells, for 135 coins. Nothing would get through.
-  - de : Am günstigsten: Laternen und Glöckchen, für 135 Taler. Nichts käme durch.
+- Le moins cher : deux fois des clochettes, pour 170 pièces. Il restera un peu à réparer.
+  - en : Cheapest choice: two sets of little bells, for 170 coins. A little will be left to repair.
+  - de : Am günstigsten: zweimal Glöckchen, für 170 Taler. Es bleibt etwas zu reparieren.
 
-- Réparer l'auberge seulement : 100 pièces ; les habitants s'occupent du reste.
-  - en : Repair only the inn: 100 coins. The villagers see to the rest.
-  - de : Nur das Gasthaus reparieren: 100 Taler. Um den Rest kümmern sich die Bewohner.
+- Laisser faire les habitants : gratuit. Ils réparent deux choses la prochaine semaine où tu bouges. Avant le niveau suivant, il restera 90 pièces à payer.
+  - en : Let the villagers do it: free. They repair two things the next week you’re active. Before the next level, 90 coins will be left to pay.
+  - de : Die Bewohner machen lassen: kostenlos. In deiner nächsten aktiven Woche beheben sie zwei Schäden. Vor dem nächsten Ausbau bleiben 90 Taler zu zahlen.
 
-- 15 ombres sortiront du brouillard le 1er juillet.
-  - en : 15 monsters will come out of the fog on 1 July.
-  - de : 15 Monster kommen am 1. Juli aus dem Nebel.
+- Réparer l'auberge seulement : 90 pièces ; les habitants s'occupent du reste.
+  - en : Repair only the inn: 90 coins. The villagers see to the rest.
+  - de : Nur das Gasthaus reparieren: 90 Taler. Um den Rest kümmern sich die Bewohner.
+
+- Laisser faire les habitants : gratuit. Ils réparent une chose par semaine où tu bouges.
+  - en : Let the villagers do it: free. They repair one thing for each week you’re active.
+  - de : Die Bewohner machen lassen: kostenlos. Sie schaffen eine Reparatur für jede aktive Woche.
+
+- 15 monstres sortiront du brouillard, par petits groupes, le 1er juillet.
+  - en : 15 monsters will come out of the fog on 1 July. They come in small groups.
+  - de : 15 Monster kommen am 1. Juli in kleinen Gruppen aus dem Nebel.
+
+- La vague est trop forte pour le village. Tout sera à réparer, pour 370 pièces.
+  - en : The wave is too strong for the village. Everything will need repair, for 370 coins.
+  - de : Die Welle ist zu stark für das Dorf. Alles wird zu reparieren sein, für 370 Taler.
+
+- Le moins cher : des clochettes, pour 85 pièces. Rien ne passerait.
+  - en : Cheapest choice: little bells, for 85 coins. Nothing would get through.
+  - de : Am günstigsten: Glöckchen, für 85 Taler. Nichts käme durch.
+
+- On garde 200 pièces pour ton prochain chantier.
+  - en : We’re keeping 200 coins for your next build.
+  - de : Wir behalten 200 Taler für deinen nächsten Bau.
 
 - Le pacte tient jusqu’au 26 juillet. Un niveau de rempart en moins, puis une page rare. Tu peux le rompre, sans la page.
   - en : The pact holds until 26 July. Your rampart loses one level, then you get a rare page. You can break it, without the page.
   - de : Der Pakt gilt bis zum 26. Juli. Ein Level weniger für den Wall, dann eine seltene Seite. Du kannst ihn brechen, ohne die Seite.
 
-- Réparer le rempart seulement : 160 pièces.
-  - en : Repair only the rampart: 160 coins.
-  - de : Nur den Wall reparieren: 160 Taler.
+- Le moins cher : des lanternes et des clochettes, pour 135 pièces. Rien ne passerait.
+  - en : Cheapest choice: lanterns and little bells, for 135 coins. Nothing would get through.
+  - de : Am günstigsten: Laternen und Glöckchen, für 135 Taler. Nichts käme durch.
 
-- Réparer l'écurie seulement : 100 pièces ; les habitants s'occupent du reste.
-  - en : Repair only the stable: 100 coins. The villagers see to the rest.
-  - de : Nur den Stall reparieren: 100 Taler. Um den Rest kümmern sich die Bewohner.
+- Laisser faire les habitants : gratuit. Ils réparent deux choses la prochaine semaine où tu bouges.
+  - en : Let the villagers do it: free. They repair two things the next week you’re active.
+  - de : Die Bewohner machen lassen: kostenlos. In deiner nächsten aktiven Woche beheben sie zwei Schäden.
 
-- Réparer l'auberge seulement : 160 pièces.
-  - en : Repair only the inn: 160 coins.
-  - de : Nur das Gasthaus reparieren: 160 Taler.
+- Le moins cher : deux fois des lanternes, pour 100 pièces. Rien ne passerait.
+  - en : Cheapest choice: two sets of lanterns, for 100 coins. Nothing would get through.
+  - de : Am günstigsten: zweimal Laternen, für 100 Taler. Nichts käme durch.
 
-- Réparer la forge seulement : 100 pièces ; les habitants s'occupent du reste.
-  - en : Repair only the forge: 100 coins. The villagers see to the rest.
-  - de : Nur die Schmiede reparieren: 100 Taler. Um den Rest kümmern sich die Bewohner.
+- Laisser faire les habitants : gratuit. Ils réparent trois choses la prochaine semaine où tu bouges. Avant le niveau suivant, il restera 90 pièces à payer.
+  - en : Let the villagers do it: free. They repair three things the next week you’re active. Before the next level, 90 coins will be left to pay.
+  - de : Die Bewohner machen lassen: kostenlos. In deiner nächsten aktiven Woche beheben sie drei Schäden. Vor dem nächsten Ausbau bleiben 90 Taler zu zahlen.
 
-- Réparer l'écurie seulement : 160 pièces.
-  - en : Repair only the stable: 160 coins.
-  - de : Nur den Stall reparieren: 160 Taler.
+- Réparer la forge seulement : 90 pièces.
+  - en : Repair only the forge: 90 coins.
+  - de : Nur die Schmiede reparieren: 90 Taler.
 
-- Le moins cher : des clochettes, pour 85 pièces. Il restera un peu à réparer.
-  - en : Cheapest choice: little bells, for 85 coins. A little will be left to repair.
-  - de : Am günstigsten: Glöckchen, für 85 Taler. Es bleibt etwas zu reparieren.
+- Pour que rien ne passe : des lanternes et deux fois des clochettes. Cela coûte 220 pièces.
+  - en : To let nothing through: lanterns and two sets of little bells. That costs 220 coins.
+  - de : Damit nichts durchkommt: Laternen und zweimal Glöckchen. Das kostet 220 Taler.
 
-- Réparer la forge seulement : 100 pièces.
-  - en : Repair only the forge: 100 coins.
-  - de : Nur die Schmiede reparieren: 100 Taler.
+- Le moins cher : des lanternes, pour 50 pièces. Il restera un peu à réparer.
+  - en : Cheapest choice: lanterns, for 50 coins. A little will be left to repair.
+  - de : Am günstigsten: Laternen, für 50 Taler. Es bleibt etwas zu reparieren.
+
+- Pour que rien ne passe : trois fois des clochettes. Cela coûte 255 pièces.
+  - en : To let nothing through: three sets of little bells. That costs 255 coins.
+  - de : Damit nichts durchkommt: dreimal Glöckchen. Das kostet 255 Taler.
+
+- Réparer l'écurie seulement : 72 pièces ; les habitants s'occupent du reste.
+  - en : Repair only the stable: 72 coins. The villagers see to the rest.
+  - de : Nur den Stall reparieren: 72 Taler. Um den Rest kümmern sich die Bewohner.
+
+- Le moins cher : trois fois des lanternes, pour 150 pièces. Il restera un peu à réparer.
+  - en : Cheapest choice: three sets of lanterns, for 150 coins. A little will be left to repair.
+  - de : Am günstigsten: dreimal Laternen, für 150 Taler. Es bleibt etwas zu reparieren.
+
+- Réparer l'infirmerie seulement : 72 pièces ; les habitants s'occupent du reste.
+  - en : Repair only the infirmary: 72 coins. The villagers see to the rest.
+  - de : Nur die Krankenstube reparieren: 72 Taler. Um den Rest kümmern sich die Bewohner.
+
+- Réparer l'infirmerie seulement : 72 pièces.
+  - en : Repair only the infirmary: 72 coins.
+  - de : Nur die Krankenstube reparieren: 72 Taler.
 
 - Une étape d’abord ? Les habitants réparent gratuitement pendant ce temps.
   - en : A step first? The villagers repair for free in the meantime.
@@ -174,7 +230,7 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
   - en : Sign the pact: your rampart loses one level for 3 weeks. In return, a rare page if a wave comes.
   - de : Den Pakt schließen: Dein Wall ist 3 Wochen lang ein Level schwächer. Dafür gibt es eine seltene Seite, wenn eine Welle kommt.
 
-- Le village se repose avec toi. Aucune ombre ne vient, et rien ne se perd. Aucune pièce ne rentre non plus, pendant 5 jours au moins. Celles que tu as se dépensent toujours.
+- Le village se repose avec toi. Aucun monstre ne vient, et rien ne se perd. Aucune pièce ne rentre non plus, pendant 5 jours au moins. Celles que tu as se dépensent toujours.
   - en : The village rests with you. No monsters come, and nothing is lost. No coins come in either, for at least 5 days. You can still spend the ones you have.
   - de : Das Dorf ruht sich mit dir aus. Kein Monster kommt, und nichts geht verloren. Es kommen auch keine Taler dazu, mindestens 5 Tage lang. Deine Taler kannst du weiter ausgeben.
 
@@ -182,19 +238,19 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
   - en : The village is waiting for you. Take all the time you need.
   - de : Das Dorf wartet auf dich. Nimm dir die Zeit, die du brauchst.
 
-- Des lanternes : 50 pièces. Les ombres ralentissent, et la tour a plus de temps.
+- Des lanternes : 50 pièces. Les monstres ralentissent, et la tour a plus de temps.
   - en : Lanterns: 50 coins. The monsters slow down, and the tower has more time.
   - de : Laternen: 50 Taler. Die Monster werden langsamer, und der Turm hat mehr Zeit.
 
-- Des clochettes : 85 pièces. Les ombres ralentissent, et la tour a plus de temps.
+- Des clochettes : 85 pièces. Les monstres ralentissent, et la tour a plus de temps.
   - en : Little bells: 85 coins. The monsters slow down, and the tower has more time.
   - de : Glöckchen: 85 Taler. Die Monster werden langsamer, und der Turm hat mehr Zeit.
 
-- Des braises : 140 pièces. Les ombres ralentissent, et la tour a plus de temps.
+- Des braises : 140 pièces. Les monstres ralentissent, et la tour a plus de temps.
   - en : Embers: 140 coins. The monsters slow down, and the tower has more time.
   - de : Glut: 140 Taler. Die Monster werden langsamer, und der Turm hat mehr Zeit.
 
-- Les ombres sont reparties dans le brouillard. Rien n’est cassé. 60 pièces pour le village.
+- Les monstres sont repartis dans le brouillard. Rien n’est cassé. 60 pièces pour le village.
   - en : The monsters have gone back into the fog. Nothing is broken. 60 coins for the village.
   - de : Die Monster sind zurück im Nebel. Nichts ist kaputt. 60 Taler für das Dorf.
 
@@ -210,21 +266,25 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
   - en : Everyone has left the shelter. Nothing more is broken.
   - de : Alle sind wieder aus dem Unterschlupf heraus. Sonst ist nichts kaputt.
 
+- Les monstres se sont enfuis dans la forêt. Tout le monde est sorti du refuge. Douze choses sont à réparer.
+  - en : The monsters have fled into the forest. Everyone has left the shelter. Twelve things need repair.
+  - de : Die Monster sind in den Wald geflohen. Alle sind wieder aus dem Unterschlupf heraus. Zwölf Schäden sind zu reparieren.
+
 - Le village reprend. Rien n’a changé.
   - en : The village is back. Nothing has changed.
   - de : Das Dorf macht weiter. Nichts hat sich geändert.
 
-- Le village reprend. Les pièces reviennent le 5 janvier. Aucune ombre avant le 8 janvier.
+- Le village reprend. Les pièces reviennent le 5 janvier. Aucun monstre avant le 8 janvier.
   - en : The village is back. Coins come back on 5 January. No monsters before 8 January.
   - de : Das Dorf macht weiter. Die Taler kommen am 5. Januar zurück. Keine Monster vor dem 8. Januar.
 
-- Le village reprend. Les ombres attendaient dans le brouillard. Elles sont là.
+- Le village reprend. Les monstres attendaient dans le brouillard. Ils sont là.
   - en : The village is back. The monsters were waiting in the fog. They are here.
   - de : Das Dorf macht weiter. Die Monster haben im Nebel gewartet. Sie sind da.
 
-- Un renseignement : la route de la prochaine vague. Des lanternes l’attendent déjà.
-  - en : A tip: the road the next wave will take. Lanterns are already waiting for it.
-  - de : Ein Hinweis: der Weg der nächsten Welle. Laternen warten dort schon auf sie.
+- Un renseignement, et des lanternes offertes. Elles servent dès que la forge est debout.
+  - en : A tip, and free lanterns. They work as soon as the forge is standing.
+  - de : Ein Hinweis und geschenkte Laternen. Sie wirken, sobald die Schmiede steht.
 
 - Des planches : 25 pièces de moins sur ta prochaine réparation.
   - en : Planks: 25 coins off your next repair.
@@ -248,27 +308,27 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
 
 ## Ce qu’apporte chaque niveau
 
-- la tour de guet, niveau 1 : sa lumière arrête 4 ombres
+- la tour de guet, niveau 1 : sa lumière arrête 4 monstres
   - en : the watchtower: its light stops 4 monsters
   - de : der Wachturm: sein Licht hält 4 Monster auf
 
-- la tour de guet, niveau 2 : sa lumière arrête 12 ombres
+- la tour de guet, niveau 2 : sa lumière arrête 12 monstres
   - en : the watchtower: its light stops 12 monsters
   - de : der Wachturm: sein Licht hält 12 Monster auf
 
-- la tour de guet, niveau 3 : sa lumière arrête 21 ombres
+- la tour de guet, niveau 3 : sa lumière arrête 21 monstres
   - en : the watchtower: its light stops 21 monsters
   - de : der Wachturm: sein Licht hält 21 Monster auf
 
-- le rempart, niveau 1 : bois : retient 3 ombres
+- le rempart, niveau 1 : bois : retient 3 monstres
   - en : the rampart: wood: holds back 3 monsters
   - de : der Wall: Holz: hält 3 Monster auf
 
-- le rempart, niveau 2 : pierre : retient 10 ombres
+- le rempart, niveau 2 : pierre : retient 10 monstres
   - en : the rampart: stone: holds back 10 monsters
   - de : der Wall: Stein: hält 10 Monster auf
 
-- le rempart, niveau 3 : pierre et fer : retient 16 ombres
+- le rempart, niveau 3 : pierre et fer : retient 16 monstres
   - en : the rampart: stone and iron: holds back 16 monsters
   - de : der Wall: Stein und Eisen: hält 16 Monster auf
 
@@ -284,17 +344,17 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
   - en : the inn: the quests lead to a hidden place
   - de : das Gasthaus: seine Quests führen an einen versteckten Ort
 
-- la forge, niveau 1 : les pièges ralentissent 10 % de plus
-  - en : the forge: traps slow monsters 10% more
-  - de : die Schmiede: Fallen bremsen 10 % stärker
+- la forge, niveau 1 : Thaïs vend des lanternes et des clochettes, 10 % plus fortes
+  - en : the forge: Thaïs sells lanterns and little bells, 10% stronger
+  - de : die Schmiede: Thaïs verkauft Laternen und Glöckchen, 10 % stärker
 
-- la forge, niveau 2 : 20 % de plus
-  - en : the forge: 20% more
-  - de : die Schmiede: 20 % stärker
+- la forge, niveau 2 : elle vend aussi des braises ; pièges 20 % plus forts
+  - en : the forge: she also sells embers; traps are 20% stronger
+  - de : die Schmiede: sie verkauft auch Glut; Fallen sind 20 % stärker
 
-- la forge, niveau 3 : 30 % de plus
-  - en : the forge: 30% more
-  - de : die Schmiede: 30 % stärker
+- la forge, niveau 3 : pièges 30 % plus forts
+  - en : the forge: traps are 30% stronger
+  - de : die Schmiede: Fallen sind 30 % stärker
 
 - l'écurie, niveau 1 : un habitant part en expédition
   - en : the stable: one villager leaves on an expedition
@@ -332,11 +392,11 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
   - en : the fox’s den: a trick with one of the villagers
   - de : der Fuchsbau: ein Kunststück zu zweit mit jemandem aus dem Dorf
 
-- le marché, niveau 1 : quatre styles, qui changent chaque semaine
+- le marché, niveau 1 : deux styles, qui changent chaque semaine
   - en : the market: two styles, new ones every week
   - de : der Markt: zwei Stile, jede Woche andere
 
-- le marché, niveau 2 : six styles
+- le marché, niveau 2 : quatre styles, qui changent chaque semaine
   - en : the market: four styles, new ones every week
   - de : der Markt: vier Stile, jede Woche andere
 
@@ -970,7 +1030,7 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
   - en : {a} and {b} are rehearsing a play. Nobody knows the lines.
   - de : {a} und {b} proben ein Stück. Niemand kann den Text.
 
-- Une grande ombre passe au-dessus du lac. Elle ne s’arrête pas.
+- Un grand monstre passe au-dessus du lac. Il ne s’arrête pas.
   - en : A big monster passes over the lake. It doesn’t stop.
   - de : Ein großes Monster zieht über den See. Es hält nicht an.
 
@@ -986,7 +1046,7 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
   - en : Large tracks by the lake. They lead away again.
   - de : Große Spuren am See. Sie führen wieder weg.
 
-- Une petite ombre regarde le village de loin, puis s’en va.
+- Un petit monstre regarde le village de loin, puis s’en va.
   - en : A small monster watches the village from afar, then leaves.
   - de : Ein kleines Monster schaut von Weitem zum Dorf, dann geht es.
 

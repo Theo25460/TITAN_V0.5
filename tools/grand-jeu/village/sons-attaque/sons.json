@@ -1,0 +1,429 @@
+{
+ "version": 1,
+ "familles": {
+  "cor": {
+   "gain": 0.522,
+   "ecart": 1,
+   "ensemble": 1,
+   "rang": 9,
+   "hauteur": 0,
+   "volume": 0.5,
+   "defaut": "A",
+   "propositions": {
+    "A": [
+     "cor_a1",
+     "cor_a2",
+     "cor_a3"
+    ],
+    "B": [
+     "cor_b1",
+     "cor_b2",
+     "cor_b3"
+    ]
+   },
+   "notes": {
+    "A": "cors et trombones, clair, un appel",
+    "B": "corne grave et rauque, une seule masse"
+   }
+  },
+  "souffle": {
+   "gain": 0.319,
+   "ecart": 0.35,
+   "ensemble": 2,
+   "rang": 1,
+   "hauteur": 1.2,
+   "volume": 2,
+   "defaut": "A",
+   "propositions": {
+    "A": [
+     "souffle_1",
+     "souffle_2",
+     "souffle_3",
+     "souffle_4"
+    ]
+   },
+   "notes": {
+    "A": "grondement bas, tout près du sol"
+   }
+  },
+  "course": {
+   "gain": 0.29,
+   "ecart": 0.2,
+   "ensemble": 2,
+   "rang": 1,
+   "hauteur": 1,
+   "volume": 2,
+   "defaut": "A",
+   "propositions": {
+    "A": [
+     "course_1",
+     "course_2",
+     "course_3",
+     "course_4"
+    ]
+   },
+   "notes": {
+    "A": "course sourde sur la terre"
+   }
+  },
+  "elan": {
+   "gain": 0.406,
+   "ecart": 0.15,
+   "ensemble": 2,
+   "rang": 3,
+   "hauteur": 1.2,
+   "volume": 1.5,
+   "defaut": "A",
+   "propositions": {
+    "A": [
+     "elan_1",
+     "elan_2",
+     "elan_3",
+     "elan_4",
+     "elan_5"
+    ]
+   },
+   "notes": {
+    "A": "cri d'élan, part tout de suite"
+   }
+  },
+  "touche": {
+   "gain": 0.348,
+   "ecart": 0.08,
+   "ensemble": 3,
+   "rang": 3,
+   "hauteur": 1.5,
+   "volume": 1.5,
+   "defaut": "A",
+   "propositions": {
+    "A": [
+     "touche_1",
+     "touche_2",
+     "touche_3",
+     "touche_4",
+     "touche_5"
+    ]
+   },
+   "notes": {
+    "A": "cri bref quand il est touché"
+   }
+  },
+  "tour": {
+   "gain": 0.522,
+   "ecart": 0.07,
+   "ensemble": 3,
+   "rang": 7,
+   "hauteur": 0.5,
+   "volume": 1,
+   "defaut": "A",
+   "propositions": {
+    "A": [
+     "tour_a1",
+     "tour_a2",
+     "tour_a3",
+     "tour_a4"
+    ],
+    "B": [
+     "tour_b1",
+     "tour_b2",
+     "tour_b3",
+     "tour_b4"
+    ]
+   },
+   "notes": {
+    "A": "lumière : claquement de verre, coup grave, cloche courte",
+    "B": "choc : pierre et bois, sec, sans note"
+   }
+  },
+  "evapore": {
+   "gain": 0.406,
+   "ecart": 0.07,
+   "ensemble": 4,
+   "rang": 5,
+   "hauteur": 1,
+   "volume": 1.5,
+   "defaut": "A",
+   "propositions": {
+    "A": [
+     "evapore_a1",
+     "evapore_a2",
+     "evapore_a3",
+     "evapore_a4"
+    ],
+    "B": [
+     "evapore_b1",
+     "evapore_b2",
+     "evapore_b3",
+     "evapore_b4"
+    ]
+   },
+   "notes": {
+    "A": "éclat de verre, puis fumée",
+    "B": "aspiré, un « pouf » mat, puis fumée"
+   }
+  },
+  "bois": {
+   "gain": 0.493,
+   "ecart": 0.08,
+   "ensemble": 3,
+   "rang": 6,
+   "hauteur": 1,
+   "volume": 1.5,
+   "defaut": "A",
+   "propositions": {
+    "A": [
+     "bois_a1",
+     "bois_a2",
+     "bois_a3",
+     "bois_a4"
+    ],
+    "B": [
+     "bois_b1",
+     "bois_b2",
+     "bois_b3",
+     "bois_b4"
+    ]
+   },
+   "notes": {
+    "A": "coup sec sur une planche",
+    "B": "coup lourd, le bâtiment répond"
+   }
+  },
+  "pierre": {
+   "gain": 0.493,
+   "ecart": 0.08,
+   "ensemble": 3,
+   "rang": 6,
+   "hauteur": 1,
+   "volume": 1.5,
+   "defaut": "A",
+   "propositions": {
+    "A": [
+     "pierre_a1",
+     "pierre_a2",
+     "pierre_a3",
+     "pierre_a4"
+    ],
+    "B": [
+     "pierre_b1",
+     "pierre_b2",
+     "pierre_b3",
+     "pierre_b4"
+    ]
+   },
+   "notes": {
+    "A": "coup sec sur la pierre",
+    "B": "coup lourd, gravats"
+   }
+  },
+  "casse": {
+   "gain": 0.522,
+   "ecart": 0.3,
+   "ensemble": 2,
+   "rang": 7,
+   "hauteur": 0.7,
+   "volume": 1,
+   "defaut": "A",
+   "propositions": {
+    "A": [
+     "casse_1",
+     "casse_2",
+     "casse_3"
+    ]
+   },
+   "notes": {
+    "A": "une poutre lâche, les éclats suivent"
+   }
+  },
+  "eboulis": {
+   "gain": 0.522,
+   "ecart": 0.3,
+   "ensemble": 2,
+   "rang": 7,
+   "hauteur": 0.7,
+   "volume": 1,
+   "defaut": "A",
+   "propositions": {
+    "A": [
+     "eboulis_1",
+     "eboulis_2",
+     "eboulis_3"
+    ]
+   },
+   "notes": {
+    "A": "les pierres tombent et roulent"
+   }
+  },
+  "lanternes": {
+   "gain": 0.406,
+   "ecart": 0.2,
+   "ensemble": 2,
+   "rang": 6,
+   "hauteur": 0.3,
+   "volume": 1,
+   "defaut": "A",
+   "propositions": {
+    "A": [
+     "lanternes_1",
+     "lanternes_2",
+     "lanternes_3"
+    ]
+   },
+   "notes": {
+    "A": "la mèche prend, trois lueurs"
+   }
+  },
+  "clochettes": {
+   "gain": 0.348,
+   "ecart": 0.2,
+   "ensemble": 2,
+   "rang": 6,
+   "hauteur": 0.5,
+   "volume": 1,
+   "defaut": "A",
+   "propositions": {
+    "A": [
+     "clochettes_1",
+     "clochettes_2",
+     "clochettes_3"
+    ]
+   },
+   "notes": {
+    "A": "grelots secoués"
+   }
+  },
+  "braises": {
+   "gain": 0.435,
+   "ecart": 0.2,
+   "ensemble": 2,
+   "rang": 6,
+   "hauteur": 0.7,
+   "volume": 1,
+   "defaut": "A",
+   "propositions": {
+    "A": [
+     "braises_1",
+     "braises_2",
+     "braises_3"
+    ]
+   },
+   "notes": {
+    "A": "les braises s'embrasent et crépitent"
+   }
+  },
+  "grand_arrive": {
+   "gain": 0.58,
+   "ecart": 2,
+   "ensemble": 1,
+   "rang": 9,
+   "hauteur": 0,
+   "volume": 0,
+   "defaut": "A",
+   "propositions": {
+    "A": [
+     "grand_arrive_1",
+     "grand_arrive_2",
+     "grand_arrive_3"
+    ]
+   },
+   "notes": {
+    "A": "timbale, cuivres graves, long cri"
+   }
+  },
+  "grand_fin": {
+   "gain": 0.58,
+   "ecart": 2,
+   "ensemble": 1,
+   "rang": 9,
+   "hauteur": 0,
+   "volume": 0,
+   "defaut": "A",
+   "propositions": {
+    "A": [
+     "grand_fin_1",
+     "grand_fin_2",
+     "grand_fin_3"
+    ]
+   },
+   "notes": {
+    "A": "il cède, se défait en brume"
+   }
+  },
+  "fuite": {
+   "gain": 0.319,
+   "ecart": 0.25,
+   "ensemble": 2,
+   "rang": 2,
+   "hauteur": 1,
+   "volume": 2,
+   "defaut": "A",
+   "propositions": {
+    "A": [
+     "fuite_1",
+     "fuite_2",
+     "fuite_3"
+    ]
+   },
+   "notes": {
+    "A": "il détale dans les feuilles et s'éloigne"
+   }
+  },
+  "gagne": {
+   "gain": 0.522,
+   "ecart": 2,
+   "ensemble": 1,
+   "rang": 9,
+   "hauteur": 0,
+   "volume": 0,
+   "defaut": "A",
+   "propositions": {
+    "A": [
+     "gagne_1",
+     "gagne_2",
+     "gagne_3"
+    ]
+   },
+   "notes": {
+    "A": "le village a tenu : cors, cordes, timbale"
+   }
+  },
+  "abime": {
+   "gain": 0.522,
+   "ecart": 2,
+   "ensemble": 1,
+   "rang": 9,
+   "hauteur": 0,
+   "volume": 0,
+   "defaut": "A",
+   "propositions": {
+    "A": [
+     "abime_1",
+     "abime_2",
+     "abime_3"
+    ]
+   },
+   "notes": {
+    "A": "tenu, mais abîmé : violoncelles, une note qui descend"
+   }
+  },
+  "ambiance": {
+   "gain": 0.319,
+   "ecart": 0,
+   "ensemble": 1,
+   "rang": 9,
+   "hauteur": 0,
+   "volume": 0,
+   "defaut": "A",
+   "propositions": {
+    "A": [
+     "ambiance_1"
+    ]
+   },
+   "notes": {
+    "A": "cordes graves, vent, battement sourd ; 43 secondes"
+   },
+   "debut": 0.2,
+   "fin": 43.399969
+  }
+ }
+}

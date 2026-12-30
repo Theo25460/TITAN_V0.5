@@ -1,15 +1,20 @@
 // Le jeu du village, emballé pour le site et l'application : à jour, sans adresse, sans texte exécuté, dans une règle qui n'ouvre aucun réseau.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
+import { createRequire } from "node:module";
 import { test } from "node:test";
 import * as Textes from "../tools/grand-jeu/village/jeu/textes.mjs";
+import { catalogue } from "../tools/build-atlas-textes.mjs";
 import { tout } from "../tools/build-village-jeu.mjs";
 import { enTetes } from "../tools/lib/en-tetes.mjs";
-import { LANGUES } from "../tools/village/langues-jeu.mjs";
+import { FICHES } from "../tools/grand-jeu/village/jeu/batiments.mjs";
+import { CLOTURE, LANGUES, PIEGE } from "../tools/village/langues-jeu.mjs";
 
+const Messages = createRequire(import.meta.url)("../js/core/village-messages.js");
 const lire = (f) => readFileSync(new URL(`../${f}`, import.meta.url)), fichiers = await tout(), html = fichiers["mobile/assets/village/jeu.html"], jeu = fichiers["village/jeu.js"], donnees = fichiers["village/donnees.bin"];
-const sommaire = JSON.parse(donnees.subarray(4, 4 + donnees.readUInt32LE(0)));
+const contenu = (b) => Object.keys(JSON.parse(b.subarray(4, 4 + b.readUInt32LE(0)))), base = contenu(donnees), places = JSON.parse(fichiers["mobile/assets/village/lots.json"]), entier = fichiers["mobile/assets/village/donnees.bin"];
+const lots = Object.fromEntries(Object.entries(fichiers).filter(([f]) => f.startsWith("village/lots/")).map(([f, b]) => [f.slice(13, -4), b])), la = [...base, ...Object.values(lots).flatMap(contenu)];
 
 test("les fichiers livrés sont à jour (node tools/build-village-jeu.mjs)", () => {
   for (const [f, corps] of Object.entries(fichiers)) assert.ok(lire(f).equals(Buffer.from(corps)), `${f} : relancer node tools/build-village-jeu.mjs`);
@@ -21,13 +26,24 @@ test("aucun fichier à part, aucune adresse, aucune porte vers le réseau ou le 
   assert.doesNotMatch(fichiers["village/jeu.css"], /url\((?!data:)/);
   // three.js sait télécharger et l'essai du jeu gardait des séances inventées ; ici, « fetch » et « localStorage » sont les nôtres.
   assert.match(jeu, /const localStorage = \{ getItem: \(\) => null, setItem\(\) \{\} \};/);
-  assert.match(jeu, /const fetch = async \(q\) => \{ const b = PAQUET\.get\(/);
+  assert.match(jeu, /const fetch = async \(q\) => \{ const f = String\(q\.url \|\| q\)\.replace\("titan:\/\/jeu\/", ""\); if \(!PAQUET\.has\(f\)\) await reserve\.chercher\?\.\(f\); const b = PAQUET\.get\(f\); return b \?/);
   assert.doesNotMatch(jeu, /(?:window|self|globalThis)\.(?:fetch|localStorage)/);
 });
-test("l'ancienne attaque est coupée, et ses formes ne sont pas livrées", () => {
-  assert.match(jeu, /OUVERTE = false/);
-  assert.doesNotMatch(jeu, /OUVERTE = true/);
-  assert.deepEqual(Object.keys(sommaire).filter((f) => f.includes("heron")), []);
+test("tout ce que le jeu va lire est livré, et rien de l'essai : ni héron, ni sons écartés, ni planche d'images", () => {
+  const sons = readdirSync(new URL("../tools/grand-jeu/village/sons-attaque/", import.meta.url)).filter((f) => f.endsWith(".mp3"));
+  assert.deepEqual(la.filter((f) => /heron|atelier|apercu|IMAGE/.test(f)), []);
+  for (const n of [...Object.keys(Textes.NOMS), "renard"]) for (const fin of [".glb", ".ktx2", ...(n === "renard" ? [] : ["-r.ktx2"])]) assert.ok(la.includes(`village/donnees/gens/${n}${fin}`), `${n}${fin}`); // sans le relief d'un seul habitant, le jeu ne s'ouvre pas
+  const livres = la.filter((f) => f.startsWith("village/sons-attaque/") && f.endsWith(".mp3"));
+  assert.ok(livres.length > 0 && livres.length < sons.length, `${livres.length}`);
+  assert.match(jeu, /window\.TitanVignette/);
+});
+test("les licences des sons suivent le jeu", () => {
+  const texte = lire("licenses/village.txt").toString(), dues = lire("tools/grand-jeu/village/sons-attaque/LICENCES.txt").toString().trim();
+  assert.ok(texte.includes(dues), "licenses/village.txt : recopier tools/grand-jeu/village/sons-attaque/LICENCES.txt");
+  // La page que voient les gens nomme chaque auteur et mène aux textes entiers ; elle reste hors des moteurs tant que le village est fermé.
+  const page = lire("credits.html").toString();
+  for (const mot of ["Freedoom", "MuseScore General", "Kenney", "MakeHuman", "three.js", "basis_universal", 'href="/licenses/village.txt"', 'content="noindex']) assert.ok(page.includes(mot), `credits.html : ${mot}`);
+  assert.ok(contenu(lots.attaque).includes("village/sons-attaque/LICENCES.txt"));
 });
 test("la règle de l'application n'accepte que ces scripts et ces styles, par leur empreinte, et aucun réseau", () => {
   const regle = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
@@ -43,15 +59,31 @@ test("le site donne au cadre la même règle", () => {
   const regle = enTetes(lire("netlify.toml").toString("utf8"), "/village/")["content-security-policy"] ?? enTetes(lire("netlify.toml").toString("utf8"), "/village/")["Content-Security-Policy"];
   assert.equal(regle, "sandbox allow-scripts; default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src data:; font-src data:; worker-src blob:; connect-src 'none'");
 });
-test("le poids reste celui d'une page de jeu : sept mégaoctets et demi de données au plus", () => {
+test("le poids reste celui d'une page de jeu : sept mégaoctets et demi pour un village neuf, dix-sept en tout, un peu plus de deux de programme, au plus", () => {
   assert.ok(donnees.length < 7.5e6, `${donnees.length}`);
-  assert.ok(html.length < 1.8e6, `${html.length}`);
+  assert.ok(entier.length < 17e6, `${entier.length}`);
+  assert.ok(html.length < 2.25e6, `${html.length}`);
+});
+test("un village neuf ne reçoit ni niveau plus haut, ni dégât, ni monstre, ni son d'attaque, ni habitant à venir ; chaque lot porte un nom permis et se retrouve à sa place", () => {
+  assert.deepEqual(base.filter((f) => /-[23]\.(?:glb|webp)|degats|abime|bord\.webp|monstres|sons-attaque|arbre-[2-4]|-[23]-/.test(f)), []);
+  assert.deepEqual([...new Set(base.map((f) => f.match(/gens\/([a-z]+)/)?.[1]).filter(Boolean))].sort(), ["isaure", "joren"]);
+  assert.equal(new Set(la).size, la.length, "un fichier dans deux lots");
+  for (const [nom, b] of Object.entries({ base: donnees, ...lots })) { const [de, l] = places[nom]; assert.ok(entier.subarray(de, de + l).equals(b), nom); }
+  assert.deepEqual(Object.keys(places).sort(), ["base", ...Object.keys(lots)].sort());
+  for (const nom of Object.keys(lots)) assert.deepEqual(Messages.lire(Messages.ecrire("besoin", { lots: [nom] })), { type: "besoin", lots: [nom] }, nom);
 });
 test("chaque phrase que le jeu montre seul existe en anglais et en allemand", () => {
   for (const [langue, l] of Object.entries(LANGUES)) {
-    assert.deepEqual(Object.keys(l.VIE).sort(), Object.keys(Textes.VIE).sort(), langue);
-    assert.deepEqual(Object.keys(l.label).sort(), Object.keys(Textes.ATTAQUE.label).sort(), langue);
-    for (const [k, v] of Object.entries(l.T)) assert.equal(Array.isArray(v), Array.isArray(Textes.T[k]), `${langue} ${k}`);
-    assert.match(l.VIE.parle, /\{nom\}/);
+    for (const k of ["VIE", "T", "VAGUE", "ABIME"]) {
+      assert.deepEqual(Object.keys(l[k]).sort(), Object.keys(Textes[k]).sort(), `${langue} ${k}`);
+      for (const [q, v] of Object.entries(l[k])) assert.equal(typeof v, typeof Textes[k][q], `${langue} ${k}.${q}`);
+    }
+    assert.deepEqual(Object.keys(l.FICHES).sort(), Object.keys(FICHES).sort(), langue);
+    assert.equal(l.voile.length, 2);
   }
+  assert.deepEqual(Object.keys(CLOTURE).sort(), ["de", "en", "fr"]);
+  for (const c of Object.values(CLOTURE)) assert.deepEqual(Object.keys(c).sort(), Object.keys(CLOTURE.fr).sort());
+  // Sous un piège, le jeu dit la même chose que les deux listes.
+  const mots = catalogue("village");
+  for (const [l, p] of Object.entries(PIEGE)) assert.deepEqual([p.sauve(1), p.sauve(3), p.avec, p.peu], [mots[l]["village.vague.sauve"].one.replace("{count}", 1), mots[l]["village.vague.sauve"].other.replace("{count}", 3), mots[l]["village.vague.avec"], mots[l]["village.vague.peu"]], l);
 });

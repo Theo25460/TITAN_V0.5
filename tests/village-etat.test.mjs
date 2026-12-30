@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
-const FICHIERS = ["js/core/atlas-moteur.js", "js/core/village-moteur.js", "js/core/village-vie.js", "js/core/village-partie.js", "js/app/village-etat.js"].map((f) => new vm.Script(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), { filename: f }));
+const FICHIERS = ["js/core/atlas-moteur.js", "js/core/village-moteur.js", "js/core/village-vie.js", "js/core/village-phrases.js", "js/core/village-souvenirs.js", "js/core/village-arbre.js", "js/core/village-lettres.js", "js/core/village-courrier.js", "js/core/annonces.js", "js/app/annonces.js", "js/core/village-partie.js", "js/app/village-etat.js"].map((f) => new vm.Script(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), { filename: f }));
 const pur = (x) => JSON.parse(JSON.stringify(x)); // les objets viennent d'un autre contexte
 const COMPTE = "11111111-1111-4111-8111-111111111111", VISITEUR = "guest_1700000000000", LUNDI = "2027-01-04";
 const jourN = (n) => new Date(Date.parse(`${LUNDI}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
@@ -19,12 +19,12 @@ function page({ id = COMPTE, disque = new Map(), history = [], drapeau = true, s
   const evenements = new EventTarget(), appels = [], vus = [], horloge = { n: srv.jour }, etat = { plein: false };
   const w = {
     console, JSON, Math, Uint32Array, setTimeout: (f, n) => setTimeout(f, n).unref(), clearTimeout, CustomEvent, Event,
-    Date: class extends Date { constructor(...a) { super(...(a.length ? a : [`${jourN(horloge.n)}T12:00:00Z`])); } },
+    Date: class extends Date { constructor(...a) { super(...(a.length ? a : [`${jourN(horloge.n)}T12:00:00Z`])); } static now() { return Date.parse(`${jourN(horloge.n)}T12:00:00Z`); } },
     crypto: { randomUUID: () => crypto.randomUUID(), getRandomValues: (t) => crypto.getRandomValues(t) },
     addEventListener: evenements.addEventListener.bind(evenements), dispatchEvent: (e) => { if (e.type === "titan:village-updated") vus.push(pur(e.detail)); return evenements.dispatchEvent(e); },
     localStorage: { getItem: (k) => disque.get(k) ?? null, setItem: (k, v) => { if (etat.plein) throw new Error("QuotaExceededError"); disque.set(k, String(v)); } },
-    state: { user: { id, credits: 200 }, history }, saveState() {}, TitanQueue: { list: () => attente }, titanAccountTransition: { epoch: 1, active: false }, titanFlags: { enabled: (k, d) => (k === "screens.village" ? drapeau : d) },
-    TitanFormat: { dateKey: (d) => new Date(d).toISOString().slice(0, 10) }, TitanTraining: { counted: (l) => !l.archived_at, dayOf: (l) => l.date.slice(0, 10) }, TitanProgress: { minutesOf: (l) => ({ minutes: l.minutes }) },
+    state: { user: { id, credits: 200 }, history }, saveState() {}, TitanQueue: { list: () => attente }, titanAccountTransition: { epoch: 1, active: false }, navigator: { onLine: true }, titanAnnonces: () => w.TitanAnnoncesPage.rafraichir(), titanFlags: { enabled: (k, d) => (k === "screens.village" ? drapeau : d) },
+    TitanFormat: { dateKey: (d) => new Date(d).toISOString().slice(0, 10) }, TitanTraining: { counted: (l) => !l.archived_at, dayOf: (l) => l.date.slice(0, 10) }, TitanProgress: { minutesOf: (l) => ({ minutes: l.minutes }) }, TitanSports: { label: (s) => s }, TitanData: { logs: () => w.state.history },
   };
   w.window = w; w.globalThis = w;
   const ctx = vm.createContext(w);
@@ -43,8 +43,18 @@ function page({ id = COMPTE, disque = new Map(), history = [], drapeau = true, s
       const p = pur(brut);
       assert.equal(v, "Bearer jeton");
       if (etat.panne) throw new TypeError("Failed to fetch");
-      appels.push(nom === "titan_village_v1" ? "lire" : nom === "titan_village_seen_v1" ? "vu" : `${p.p_action.v} ${p.p_day}`);
+      appels.push(nom === "titan_village_v1" ? "lire" : nom === "titan_village_seen_v1" ? "vu" : nom === "titan_village_memory_v1" ? "arbre" : nom === "titan_village_journal_v1" ? `journal ${p.p_after}` : `${p.p_action.v} ${p.p_day}`);
       if (srv.absente) return non("Could not find the function", "PGRST202");
+      if (nom === "titan_village_memory_v1") {
+        if (srv.refus.arbre && p.p_add) return non(srv.refus.arbre);
+        const plus = srv.plus === true, m = (srv.memoire ||= { lettres: [], longs: [], pages: [], bilans: [] }), poser = (s, la) => { for (const x of p.p_add?.[s] || []) if (!m[s].some((y) => (y.id || y) === (x.id || x) || (s === "lettres" && y.jour === x.jour))) m[s].push(la(x)); };
+        if (plus) for (const s of ["lettres", "pages", "bilans"]) poser(s, (x) => x);
+        poser("longs", (x) => x);
+        for (const x of p.p_add?.lettres || []) { const la = m.lettres.find((y) => y.id === x.id); if (la && x.choix) la.choix ||= x.choix; }
+        srv.masques = [...new Set([...(srv.masques || []).filter((x) => !p.p_add?.remettre?.includes(x)), ...(p.p_add?.masquer || [])])];
+        return { data: pur({ ...m, masques: srv.masques, plus }), error: null };
+      }
+      if (nom === "titan_village_journal_v1") { const l = srv.lignes || []; return { data: { after: p.p_after, total: l.length, lines: l.slice(p.p_after, p.p_after + p.p_limit) }, error: null }; }
       if (nom === "titan_village_v1") { if (srv.etat) tourner(null); else tourner(p.p_opened, p); return reponse(); }
       if (nom === "titan_village_seen_v1") {
         if (srv.refus.vu) return non(srv.refus.vu);
@@ -234,4 +244,194 @@ test("un changement de compte pendant un envoi : rien ne s'écrit chez l'autre",
   await p; await calme();
   assert.deepEqual([...f.disque.keys()], [`titan_village_v1:${COMPTE}`]);
   assert.equal(f.E.vue(), null);
+});
+test("ce que deux appareils ont vu : le jour le plus ancien d'un changement reste", () => {
+  const P = page().w.TitanVillagePartie, vu = (changes) => ({ ...P.VU(), changes }), ici = vu({ fumee: "2027-01-09", porte: "2027-01-04" }), la = vu({ fumee: "2027-01-06", porte: "2027-01-08" });
+  assert.deepEqual(pur(P.joindre(ici, la).changes), { fumee: "2027-01-06", porte: "2027-01-04" });
+  assert.deepEqual(pur(P.joindre(la, ici).changes), { fumee: "2027-01-06", porte: "2027-01-04" });
+});
+
+test("l'arbre : lire ce qui est caché et le journal, puis seulement la suite ; hors ligne, ce que l'on a déjà lu suffit", async () => {
+  const f = page({ srv: compteNeuf({ masques: ["village ouverture"], lignes: Array.from({ length: 250 }, () => ({ day: LUNDI, told: [] })) }) });
+  f.bouger(0);
+  await f.E.relire();
+  f.appels.length = 0;
+  await f.E.lireMemoire();
+  assert.deepEqual(f.appels, ["arbre", "journal 0", "journal 200"]);
+  assert.deepEqual(pur(f.E.entreeArbre().masques), ["village ouverture"]);
+  f.srv.lignes.push({ day: LUNDI, told: [] });
+  await f.E.lireMemoire();
+  assert.equal(f.appels.at(-1), "journal 250");
+  f.etat.panne = true;
+  await f.E.lireMemoire();
+  // Une page neuve, hors ligne : le journal n'est nulle part, l'arbre ne s'ouvre pas à moitié.
+  const g = page({ srv: f.srv, disque: f.disque });
+  g.etat.panne = true;
+  await assert.rejects(g.E.lireMemoire());
+});
+
+test("l'arbre : caché hors ligne, le choix attend, part au retour du réseau, et vaut sur un autre appareil", async () => {
+  const f = page();
+  f.bouger(0);
+  await f.E.relire(); await f.E.lireMemoire();
+  f.etat.panne = true;
+  f.E.cacher(["village ouverture"], true);
+  await calme();
+  assert.deepEqual(pur(f.E.entreeArbre().masques), ["village ouverture"]);
+  assert.deepEqual(f.srv.masques, []);
+  f.etat.panne = false;
+  await f.E.relire();
+  assert.deepEqual(f.srv.masques, ["village ouverture"]);
+  const g = page({ srv: f.srv });
+  await g.E.relire(); await g.E.lireMemoire();
+  assert.deepEqual(pur(g.E.entreeArbre().masques), ["village ouverture"]);
+  g.E.cacher(["village ouverture"], false);
+  await calme();
+  assert.deepEqual(f.srv.masques, []);
+});
+
+test("l'arbre : un refus du compte ne bloque pas la suite des gestes", async () => {
+  const f = page({ srv: compteNeuf({ refus: { arbre: "VILLAGE_MEMORY_INVALID" } }) });
+  f.bouger(0);
+  await f.E.relire();
+  f.E.cacher(["seance s0"], true);
+  await calme();
+  f.E.agir({ v: "batir", id: "tour" });
+  await calme();
+  assert.equal(f.E.vue().attend, 0);
+  assert.deepEqual(f.partie().arbre.masques, ["seance s0"]);
+});
+
+test("l'arbre : caché sans compte, puis le compte est créé : cela le reste", async () => {
+  const disque = new Map(), f = page({ id: VISITEUR, disque, history: [{ ...seance(0), sport: "running" }] });
+  await f.E.relire(); await f.E.lireMemoire();
+  assert.deepEqual(pur(f.E.entreeArbre().souvenirs.map((x) => x.id)), ["seance s0"], "sans compte, seulement le sport");
+  f.E.cacher(["seance s0"], true);
+  assert.deepEqual(pur(f.E.entreeArbre().masques), ["seance s0"]);
+  disque.set("titan_guest_device_id_v1", VISITEUR); disque.set("titan_guest_imported_v1", JSON.stringify({ account: COMPTE, ids: [] }));
+  const g = page({ disque, history: [{ ...seance(0), sport: "running" }], srv: compteNeuf({ seances: [{ ...seance(0), sport: "running" }] }) });
+  await g.E.relire();
+  assert.deepEqual(g.srv.masques, ["seance s0"]);
+});
+
+/* ---------- Le courrier et l'album ---------- */
+/** Un village de quarante jours, avec son journal et une séance tous les deux jours. */
+async function vieux(o = {}) {
+  const srv = compteNeuf({ plus: true, annonces: [], ...o }), disque = new Map(), f = { ...page({ srv, disque }), disque };
+  let lues = 0;
+  const avant = f.w.titanClient;
+  f.w.titanClient = { ...avant, from: (t) => { assert.equal(t, "announcements"); lues++; const q = { select: () => q, eq: () => q, order: () => q, limit: async () => (f.etat.panne ? { data: null, error: {} } : { data: pur(srv.annonces), error: null }) }; return q; } };
+  f.w.TitanData = { logs: () => f.w.state.history.map((l) => ({ ...l, sport: "running", unit: "km", val: 6, details: { duration: l.minutes, distance_km: 6 } })) };
+  f.w.titanHistoryCoverageOf = () => ({ complete: true });
+  await f.E.relire();
+  const lignes = [], etats = [];
+  for (let n = 0; n <= 40; n++) {
+    srv.jour = f.horloge.n = n;
+    if (n % 2 === 0) f.bouger(n, seance(n, 40));
+    const r = f.V.avancer(f.V.ranger({ ...srv.etat, pieces: srv.pieces }), srv.seances.map((l) => ({ jour: l.date.slice(0, 10), minutes: l.minutes, cree: l.created_at.slice(0, 10) })), jourN(n));
+    srv.etat = pur(r.etat); srv.pieces = r.etat.pieces;
+    if (r.evenements.length) lignes.push({ day: jourN(n), told: pur(r.evenements) });
+    etats.push(n);
+  }
+  srv.lignes = lignes;
+  f.w.dispatchEvent(new Event("titan:history-updated"));
+  await calme(); await f.E.relire();
+  return { ...f, lues: () => lues };
+}
+const textes = async () => {};
+
+test("le courrier du jour arrive une fois, avec TITAN+, et suit le compte", async () => {
+  const f = await vieux();
+  await f.E.relever(textes); await calme();
+  const c = pur(f.E.courrier());
+  assert.ok(c.some((x) => x.genre === "mot") && c.some((x) => x.genre === "bilan" && x.mois === "2027-01"), JSON.stringify(c.map((x) => x.id)));
+  const neufs = c.filter((x) => x.neuf).length;
+  assert.ok(neufs > 0 && neufs < c.length, "un appareil neuf n'annonce pas les vieux mots : ils sont dans la boîte");
+  assert.equal(f.E.courriersNeufs(), neufs);
+  assert.deepEqual(f.srv.memoire.bilans, ["2027-01"]);
+  const n = f.appels.length;
+  await f.E.relever(textes); await calme();
+  assert.equal(f.appels.length, n, "la même journée : aucune lecture de plus");
+  f.E.courrierVu("bilan/2027-01"); f.E.courrierVu("bilan/2027-01");
+  assert.equal(f.E.courriersNeufs(), neufs - 1);
+  f.E.courrierVu(c.findLast((x) => !x.neuf).id);
+  assert.equal(f.E.courriersNeufs(), neufs - 1, "un vieux mot ouvert ne compte pas deux fois");
+  // La page rechargée le même jour relit le village une fois : les fiches en ont besoin.
+  const neuve = page({ srv: f.srv, disque: f.disque }); neuve.w.TitanData = f.w.TitanData; neuve.w.titanHistoryCoverageOf = f.w.titanHistoryCoverageOf; neuve.w.state.history = f.w.state.history;
+  await neuve.E.relire(); await neuve.E.relever(textes);
+  assert.equal(neuve.E.dossier().complet, true);
+  const g = await (async () => { const y = page({ srv: f.srv }); y.w.TitanData = f.w.TitanData; y.w.titanHistoryCoverageOf = f.w.titanHistoryCoverageOf; y.w.state.history = f.w.state.history; await y.E.relire(); await y.E.relever(textes); return y; })();
+  assert.deepEqual(pur(g.E.courrier()).map((x) => x.id), c.map((x) => x.id), "un autre appareil lit le même courrier");
+});
+test("sans TITAN+ : le mot de chaque habitant, et rien d'autre ; TITAN+ fini, ce qui est reçu reste", async () => {
+  const f = await vieux({ plus: false });
+  await f.E.relever(textes); await calme();
+  assert.deepEqual([...new Set(f.E.courrier().map((x) => x.genre))], ["mot"]);
+  f.srv.memoire.bilans.push("2027-01");
+  await f.E.relever(textes, { tout: true }); // la journée est déjà relevée : on relit le compte seulement si la page l'a perdu
+  f.w.dispatchEvent(new Event("titan:account-changing")); await f.E.relire(); await f.E.relever(textes, { tout: true });
+  assert.ok(f.E.courrier().some((x) => x.genre === "bilan"));
+});
+test("carnet incomplet, ou journal du village illisible : une lettre reçue attend, elle ne disparaît pas", async () => {
+  const f = await vieux();
+  await f.E.relever(textes); await calme();
+  f.w.titanHistoryCoverageOf = () => ({ complete: false });
+  assert.equal(f.E.courrier().some((x) => x.genre === "bilan"), false);
+  f.w.titanHistoryCoverageOf = () => ({ complete: true });
+  f.w.dispatchEvent(new Event("titan:account-changing")); // la page n'a plus le journal, l'appareil garde ce qui est reçu
+  f.etat.panne = true;
+  await assert.rejects(f.E.relever(textes, { tout: true }));
+  assert.equal(f.E.courrier().some((x) => x.genre === "bilan"), false);
+  assert.deepEqual(f.partie().memoire.bilans, ["2027-01"]);
+  f.etat.panne = false;
+  await f.E.relever(textes, { tout: true });
+  assert.ok(f.E.courrier().some((x) => x.genre === "bilan"));
+});
+test("les annonces : relues une fois par heure au plus, gardées pendant une panne, comptées quand elles sont neuves", async () => {
+  const f = await vieux({ plus: false, annonces: [{ id: "a", title: "Bonjour", message: "Le village est ouvert.", type: "info", placement: "mailbox", starts_at: `${jourN(38)}T08:00:00Z`, is_active: true }] });
+  await f.E.relever(textes); await calme();
+  const mots = f.E.courrier().filter((x) => x.genre === "mot" && x.neuf).length;
+  assert.equal(f.E.courriersNeufs(), mots + 1);
+  await f.E.relever(textes); await f.E.relever(textes);
+  assert.equal(f.lues(), 1);
+  f.E.courrierVu("annonce/a");
+  assert.equal(f.E.courriersNeufs(), mots);
+  f.horloge.n = 41; f.etat.panne = true;
+  await f.E.relever(textes);
+  assert.equal(f.w.TitanAnnoncesPage.toutes().length, 1);
+  assert.ok(f.E.courrier().some((x) => x.id === "annonce/a"));
+});
+test("une réponse à une lettre, une page ouverte : gardées ici tout de suite, au compte ensuite, même après une panne", async () => {
+  const f = await vieux();
+  await f.E.relever(textes); await calme();
+  const pages = f.E.album();
+  assert.ok(pages.length >= 1 && pages.every((p) => p.ouverte));
+  f.etat.panne = true;
+  f.E.retenir({ pages: [pages[0].jour] }); await calme();
+  assert.deepEqual(pur(f.partie().memoire.attend), { pages: [pages[0].jour] });
+  f.etat.panne = false;
+  await f.E.relire(); await calme();
+  assert.deepEqual([f.srv.memoire.pages, pur(f.partie().memoire.attend)], [[pages[0].jour], {}]);
+  assert.ok(f.E.entreeArbre().souvenirs.some((x) => x.page), "l'arbre mène aux pages qui s'ouvrent");
+});
+test("sans compte : le mot des habitants arrivés, sans rien demander au serveur", async () => {
+  const f = page({ id: VISITEUR });
+  f.bouger(0); f.w.TitanData = { logs: () => [] };
+  f.w.titanClient = { from: () => { const q = { select: () => q, eq: () => q, order: () => q, limit: async () => ({ data: [], error: null }) }; return q; } };
+  await f.E.relire(); await f.E.relever(textes);
+  assert.ok(f.E.courrier().length >= 1 && f.E.courrier().every((x) => x.genre === "mot"));
+  assert.deepEqual(pur(f.E.album()), []);
+});
+
+test("une seule monnaie : ce que lit le Profil suit chaque geste du village, et rien ne bouge sans compte", async () => {
+  const p = page({ srv: compteNeuf({ pieces: 500 }) }), dits = [];
+  p.w.TitanAdventure = { balance: (n) => dits.push(n) };
+  p.bouger(0);
+  await p.E.relire();
+  p.E.agir({ v: "batir", id: "tour" });
+  assert.equal(dits.at(-1), p.w.state.user.credits, "avant même la réponse");
+  assert.ok(dits.at(-1) < 500);
+  const sans = page({ id: "guest_essai" });
+  sans.w.TitanAdventure = { balance: () => assert.fail("sans compte, l'Aventure n'a pas de solde") };
+  await sans.E.relire();
 });

@@ -131,7 +131,7 @@
       else if (f.min > 1440) erreurs.push([texte("saisie.erreurs.jour"), champ("durH")]);
       for (const x of (f.m > 0 && root.TitanTraining?.measureIssues?.({ meters: f.m })) || []) erreurs.push([x.message, champ("meters")]);
       if (f.km > maxKm) erreurs.push([texte("saisie.erreurs.distanceMax", { n: F().number(maxKm) }), champ("distance")]);
-      else if (f.km && f.min && f.km / (f.min / 60) > maxKmh) erreurs.push([texte("saisie.erreurs.vitesse"), champ("distance")]);
+      else if (f.km && f.min && f.km / (f.min / 60) > (root.TitanTraining?.maxKmhOf?.(p.sport) ?? maxKmh)) erreurs.push([texte("saisie.erreurs.vitesse"), champ("distance")]);
     });
     const c = St().composer(parts, S.epreuve || "");
     if (c.minutes > 1440 && !erreurs.length) erreurs.push([texte("saisie.erreurs.jour"), "parties.0.durH"]);

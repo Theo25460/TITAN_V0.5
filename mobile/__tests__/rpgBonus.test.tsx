@@ -21,7 +21,7 @@ jest.mock("../src/data/village", () => ({ useVillageOuvert: () => mockVillage, r
 jest.mock("../src/ui/Message", () => ({ useMessage: () => mockDire }));
 jest.mock("../src/data/api", () => ({ ownerRpc: (_o: string, name: string) => mockRpc(name) }));
 jest.mock("../src/ads/sdk", () => ({
-  adsManager: { get: () => ({ phase: "ready" }) },
+  adsManager: { get: () => ({ phase: "ready", teen: false }) },
   createRewarded: (unitId: string, userId: string) => {
     const ad: Fake = { listeners: { loaded: [], earned: [], closed: [], error: [] }, load: jest.fn(), show: jest.fn(async () => undefined), unitId, userId };
     mockAds.push(ad);

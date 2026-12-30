@@ -71,9 +71,15 @@
     };
   }
 
+  /** Le renard du village : adulte et seul, il connaît tous ses gestes. Il ne compte rien et n'annonce personne ; sa tanière et son nom sont au village. */
+  const auVillage = (geste = "assis") => {
+    const gestes = GESTES.map((g) => g.id);
+    return { jours: null, rang: AGES.findIndex((a) => a.id === "adulte") + 1, age: "adulte", qui: "renard", geste, poses: gestes, gestes, venus: [], suivant: null, prochain: null };
+  };
+
   /** Le nom de son image : le renard en a une par âge, les autres sont déjà grands. */
   const image = (e, geste = e.geste) => `${e.qui === "renard" ? `renard-${e.age || AGES[0].id}` : e.qui}-${geste}`;
 
-  root.TitanCompagnon = { AGES, GESTES, CALMES, AUTRES, image, etat, nouveau, retenir };
+  root.TitanCompagnon = { AGES, GESTES, CALMES, AUTRES, image, etat, nouveau, retenir, auVillage };
   if (typeof module !== "undefined") module.exports = root.TitanCompagnon;
 })(typeof window === "undefined" ? globalThis : window);

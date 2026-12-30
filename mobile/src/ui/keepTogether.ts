@@ -3,6 +3,7 @@ import { Children, type ReactNode } from "react";
 /** A number and its unit, a word and its « : » never part at the end of a line. Same rule as insecables() in js/ui/base.js; both are
     checked against tests/fixtures/formats.json. */
 export const keepTogether = (text: string) => text
+  .replace(/(\d) (?=\d{3}(?!\d))/g, "$1\u00a0")
   .replace(/(\d) (?=(?:km|m|kg|t|h|min|s|XP|bpm|W|%|\/km|\/h)(?![\p{L}\d]))/gu, "$1\u00a0").replace(/(\d\u00a0h) (?=\d)/g, "$1\u00a0")
   .replace(/ (?=[:;?!»](?:\s|$|[.,)]))/g, "\u00a0").replace(/« /g, "«\u00a0")
   .replace(/(\d|\b1er) (?=(?:janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)(?!\p{L}))/gu, "$1\u00a0");

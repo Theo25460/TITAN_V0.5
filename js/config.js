@@ -95,7 +95,10 @@ window.titanClient = null;
 // F14: a calm outage (js/core/serveur-calme.js). Every request to the database goes through here; after three server errors in a row the
 // secondary readings wait for a random time. Sending a session, signing in and every write always pass. A page without the module asks directly.
 const TITAN_SERVEUR_CALME_KEY = 'titan_serveur_calme_v1';
+// js/avance.js may already have asked for the account: the same request takes that answer, once.
+const titanDemander = (input, init) => window.titanAvance?.prendre(input, init) || fetch(input, init);
 const titanServeurCalme = window.TitanServeurCalme?.creer({
+    fetch: titanDemander,
     enLigne: () => navigator.onLine !== false,
     memoire: {
         lire: () => localStorage.getItem(TITAN_SERVEUR_CALME_KEY),
@@ -106,7 +109,7 @@ const titanServeurCalme = window.TitanServeurCalme?.creer({
     // Every screen already knows how to read again when the network returns: a server that answers again is the same thing for them.
     surRetour: () => { window.dispatchEvent(new CustomEvent('titan:serveur-revenu')); window.dispatchEvent(new Event('online')); }
 });
-window.titanFetch = (input, init) => (titanServeurCalme ? titanServeurCalme.fetch(input, init) : fetch(input, init));
+window.titanFetch = (input, init) => (titanServeurCalme ? titanServeurCalme.fetch(input, init) : titanDemander(input, init));
 if (titanServeurCalme) {
     // The person acts, comes back or finds the network again: the next reading may try at once.
     for (const name of ['click', 'online', 'pageshow']) window.addEventListener(name, titanServeurCalme.geste, { capture: true, passive: true });

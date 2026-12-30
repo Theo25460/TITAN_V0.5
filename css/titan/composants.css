@@ -312,7 +312,8 @@
 .a-venir .c { flex: 1; display: grid; gap: 9px; }
 .a-venir .lig > .d { width: 26%; }
 .a-venir .sp, .a-venir .i { color: var(--massif); }
-.a-venir .t-ligne { color: var(--encre-2); }
+.a-venir :is(.t-ligne, .d, .d *) { color: var(--encre-2); }
+.tiret { flex: none; width: 12px; height: 2px; background: var(--encre-2); }
 .tr { display: block; height: 10px; border-radius: var(--r-petit); background: var(--creux-2); }
 .tr + .tr { height: 8px; background: var(--creux); }
 .tr.h { height: 16px; background: var(--creux-2); }

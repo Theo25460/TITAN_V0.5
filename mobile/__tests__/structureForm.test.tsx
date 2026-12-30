@@ -266,7 +266,8 @@ describe("une séance de plusieurs sports", () => {
     healthAgreed("owner-a");
     vue = show({ sport: "cycling" });
     await ajouter("running");
-    expect(screen.getByTestId("metric-avg_hr").props).toMatchObject({ value: "", placeholder: "148" });
+    // Changed on purpose: the field opens again, and empty. A grey 148 read as already written.
+    expect(screen.getByTestId("metric-avg_hr").props).toMatchObject({ value: "", placeholder: "0" });
     vue.unmount();
   });
 

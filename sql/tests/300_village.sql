@@ -43,7 +43,7 @@ insert into private.titan_feature_flags(key, enabled, rollout, description) valu
 do $$
 declare t text;
 begin
-  foreach t in array array['village_rules', 'village_settings', 'village_state', 'village_events', 'convalescence'] loop
+  foreach t in array array['village_rules', 'village_settings', 'village_state', 'village_events', 'village_memory', 'convalescence'] loop
     assert (select relrowsecurity from pg_class where oid = ('private.' || t)::regclass), 'row security on ' || t;
     assert not has_table_privilege('authenticated', 'private.' || t, 'SELECT, INSERT, UPDATE, DELETE') and not has_table_privilege('anon', 'private.' || t, 'SELECT'), t || ' is closed';
   end loop;
@@ -151,12 +151,52 @@ begin
   perform public.titan_village_v1();
   perform public.titan_village_seen_v1('{"vues":{"mouettes":"2027-01-04","neige":"2027-01-02"},"inedit":"2027-01-04","dites":["joren/calme/1pgjdyu"]}');
   v := public.titan_village_seen_v1('{"vues":{"mouettes":"2027-01-03","chat":"2027-01-05"},"changes":{"fete-des-neiges":"2027-01-05"}}');
+  assert public.titan_village_seen_v1('{"changes":{"fete-des-neiges":"2027-01-09"}}') = v, 'a change keeps the first day it was seen';
   assert v = '{"vues":{"mouettes":"2027-01-04","neige":"2027-01-02","chat":"2027-01-05"},"changes":{"fete-des-neiges":"2027-01-05"},"inedit":"2027-01-04","dites":["joren/calme/1pgjdyu"]}', 'joined: ' || v::text;
   assert public.titan_village_v1() -> 'seen' = v, 'and read with the village';
   v := public.titan_village_seen_v1(jsonb_build_object('dites', (select jsonb_agg('lison/repos/a' || k) from generate_series(1, 60) k)));
   assert jsonb_array_length(v -> 'dites') = 40 and v #>> '{dites,39}' = 'lison/repos/a60', 'the last forty';
   assert (select bool_and(pg_temp.err(format('select public.titan_village_seen_v1(%L)', x)) = 'VILLAGE_INCONNU') from unnest(array['[]', '{"note":"moi"}', '{"vues":{"a b":"2027-01-01"}}', '{"vues":{"a":"hier"}}', '{"vues":{"a":{}}}',
     '{"vues":[]}', '{"dites":["Bonjour tout le monde"]}', '{"dites":[3]}', '{"inedit":"demain"}', '{"changes":3}']) x), 'no free words';
+end $$;
+
+-- 6 ter. The memory: names and days, received with TITAN+, kept when it ends; one letter a day, one answer for ever; a memory can be hidden and shown again.
+do $$
+declare u uuid := pg_temp.player(); w uuid := pg_temp.player(); v jsonb; d date := pg_temp.today();
+begin
+  perform pg_temp.as_user(u);
+  assert not has_function_privilege('anon', 'public.titan_village_memory_v1(jsonb)', 'execute') and has_function_privilege('authenticated', 'public.titan_village_memory_v1(jsonb)', 'execute'), 'signed in only';
+  v := public.titan_village_memory_v1();
+  assert v = '{"lettres":[],"longs":[],"pages":[],"bilans":[],"masques":[],"plus":false}' and not exists (select 1 from private.village_state where user_id = u), 'reading opens nothing: ' || v::text;
+  assert pg_temp.err('select public.titan_village_memory_v1(''{}'')') = 'VILLAGE_INCONNU', 'no village, nothing kept';
+  perform public.titan_village_v1();
+  v := public.titan_village_memory_v1(jsonb_build_object('lettres', jsonb_build_array(jsonb_build_object('id', 'marthe/pluie', 'jour', d)), 'pages', jsonb_build_array(d), 'bilans', '["2026-12"]'::jsonb,
+    'longs', jsonb_build_array(jsonb_build_object('id', 'joren/vague-3', 'jour', d)), 'masquer', '["seance 1f0c","village batir","seance 1f0c"]'::jsonb));
+  assert v -> 'lettres' = '[]' and v -> 'pages' = '[]' and v -> 'bilans' = '[]' and jsonb_array_length(v -> 'longs') = 1 and v -> 'masques' = '["seance 1f0c", "village batir"]', 'without TITAN+: ' || v::text;
+  assert public.titan_village_memory_v1('{"remettre":["village batir","seance absente"]}') -> 'masques' = '["seance 1f0c"]', 'shown again';
+  perform set_config('request.jwt.claims', '', true);
+  update public.profiles set is_elite = true where id = u;
+  perform pg_temp.as_user(u);
+  v := public.titan_village_memory_v1(jsonb_build_object('lettres', jsonb_build_array(jsonb_build_object('id', 'marthe/pluie', 'jour', d - 20), jsonb_build_object('id', 'marthe/pluie', 'jour', d), jsonb_build_object('id', 'tomaz/roue', 'jour', d),
+    jsonb_build_object('id', 'nine/quille', 'jour', d)), 'pages', jsonb_build_array(d, d - 1, d), 'bilans', '["2026-12"]'::jsonb));
+  assert v -> 'lettres' = jsonb_build_array(jsonb_build_object('id', 'marthe/pluie', 'jour', d - 20), jsonb_build_object('id', 'tomaz/roue', 'jour', d)), 'one letter a day, the first one: ' || v::text;
+  assert v -> 'pages' = jsonb_build_array(d - 1, d) and v -> 'bilans' = '["2026-12"]' and (v ->> 'plus')::boolean, 'pages and reports';
+  -- Refunded: the flag alone is not enough.
+  perform set_config('request.jwt.claims', '', true);
+  update public.profiles set elite_refunded_at = now() where id = u;
+  perform pg_temp.as_user(u);
+  v := public.titan_village_memory_v1(jsonb_build_object('lettres', jsonb_build_array(jsonb_build_object('id', 'tomaz/roue', 'jour', d, 'choix', 'oui'), jsonb_build_object('id', 'lison/mer', 'jour', d - 3))));
+  assert jsonb_array_length(v -> 'lettres') = 2 and v #>> '{lettres,1,choix}' = 'oui' and jsonb_array_length(v -> 'pages') = 2, 'what was received stays, nothing new comes: ' || v::text;
+  assert public.titan_village_memory_v1(jsonb_build_object('lettres', jsonb_build_array(jsonb_build_object('id', 'tomaz/roue', 'jour', d, 'choix', 'non')))) #>> '{lettres,1,choix}' = 'oui', 'an answer is given once';
+  assert (select bool_and(pg_temp.err(format('select public.titan_village_memory_v1(%L)', x)) = 'VILLAGE_INCONNU') from unnest(array['[]', '3', '{"note":[]}', '{"pages":"2027-01-01"}', '{"pages":["2027-02-30"]}', '{"pages":["hier"]}', '{"pages":[3]}',
+    '{"bilans":["2027-13"]}', '{"longs":[{"id":"a","jour":"2027-01-01","choix":"oui"}]}', '{"lettres":["a"]}', '{"lettres":[{"id":"Bonjour à toi","jour":"2027-01-01"}]}', '{"lettres":[{"id":"a"}]}',
+    '{"lettres":[{"id":"a","jour":"2027-01-01","texte":"cher"}]}', '{"lettres":[{"id":"a","jour":"2027-01-01","choix":3}]}', '{"lettres":[{"id":"a","jour":"2027-01-01","choix":"mal au genou"}]}', '{"masquer":["mon genou"]}', '{"masquer":[{}]}']) x), 'no free words';
+  assert pg_temp.err(format('select public.titan_village_memory_v1(%L)', jsonb_build_object('masquer', (select jsonb_agg('seance ' || k) from generate_series(1, 201) k)))) = 'VILLAGE_INCONNU', 'two hundred at a time';
+  assert jsonb_array_length(private.titan_export_extras_v1(u) #> '{village,memory,lettres}') = 2 and private.titan_export_extras_v1(u) #> '{village,memory,masques}' = '["seance 1f0c"]', 'exported';
+  perform pg_temp.as_user(w), public.titan_village_v1();
+  assert public.titan_village_memory_v1() -> 'masques' = '[]', 'nobody else''s';
+  delete from auth.users where id = u;
+  assert not exists (select 1 from private.village_memory where user_id = u), 'erased with the account';
 end $$;
 
 -- 6 bis. Any past day can be drawn again from the journal alone: what stood, who lived there, with which numbers. Neither a session removed afterwards nor
@@ -232,6 +272,32 @@ begin
   delete from auth.users where id = u;
   assert not exists (select 1 from private.village_state where user_id = u) and not exists (select 1 from private.village_events where user_id = u), 'nothing stays after the account';
 end $$;
+-- A trap that changes nothing is not for sale, alone or with one more that the coins still allow. The great shadow damages one thing here: the lanterns alone, or
+-- the bells alone, change nothing; both together stop it, for 135 coins.
+do $$
+declare r jsonb := (select rules from private.village_rules order by version desc limit 1); s jsonb; one jsonb; two jsonb;
+begin
+  s := (r -> 'neuve') || '{"graine":1,"pieces":140,"ouvert":"2027-01-04","jour":"2027-06-01","batiments":{"tour":3,"remparts":3,"ecurie":3,"infirmerie":3,"renard":3,"marche":2}}';
+  s := jsonb_set(s, '{attaque}', (s -> 'attaque') || '{"faites":3,"arrive":"2027-06-01"}');
+  s := jsonb_set(s, '{progres}', (s -> 'progres') || '{"dit":"2027-05-30","abime":true}');
+  assert (select array_agg(jsonb_array_length(private.titan_village_wave(r, s, t.traps::jsonb) -> 'choses') order by t.n)
+    from (values (1, '[]'), (2, '["lanternes"]'), (3, '["clochettes"]'), (4, '["lanternes","clochettes"]')) t(n, traps)) = '{1,1,1,0}', 'only the two together';
+  one := private.titan_village_apply(r, s, '{"v":"poser","piege":"lanternes"}') -> 'etat';
+  assert one ->> 'pieces' = '90', 'weak alone, useful with the bells: still for sale';
+  begin
+    perform private.titan_village_apply(r, one, '{"v":"poser","piege":"lanternes"}');
+    raise exception 'more lanterns were sold';
+  exception when invalid_parameter_value then assert sqlerrm = 'VILLAGE_INUTILE', sqlerrm; end;
+  two := private.titan_village_apply(r, one, '{"v":"poser","piege":"clochettes"}') -> 'etat';
+  assert two ->> 'pieces' = '5' and jsonb_array_length(private.titan_village_wave(r, two, two #> '{progres,pieges}') -> 'choses') = 0, 'the bells finish the work';
+  -- One coin less than both: neither can change anything any more. A trap already laid is still taken back at its price.
+  begin
+    perform private.titan_village_apply(r, s || '{"pieces":134}', '{"v":"poser","piege":"clochettes"}');
+    raise exception 'a useless trap was sold';
+  exception when invalid_parameter_value then assert sqlerrm = 'VILLAGE_INUTILE', sqlerrm; end;
+  assert private.titan_village_apply(r, one || '{"pieces":0}', '{"v":"retirer","piege":"lanternes"}') #>> '{etat,pieces}' = '50', 'taken back';
+end $$;
+
 -- Convalescence: one date, for the person alone, erased when they come back. The village rests by its ordinary rule, and its journal does not say why.
 do $$
 declare u uuid := pg_temp.player(); w uuid := pg_temp.player(); v jsonb; n integer;
@@ -271,5 +337,23 @@ begin
   perform public.titan_convalescence_v1(true);
   delete from auth.users where id = w;
   assert not exists (select 1 from private.convalescence where user_id = w), 'erased with the account';
+end $$;
+
+-- An announcement in three languages: written by the administration, read by everybody, and only in its own shape.
+do $$
+declare a uuid := pg_temp.player(); bad jsonb;
+begin
+  insert into public.announcements (title, message, placement, starts_at) values ('Avant', 'Une annonce déjà là.', 'all', now());
+  assert (select translations from public.announcements where title = 'Avant') = '{}', 'nothing to fill in';
+  update public.profiles set role = 'admin' where id = a;
+  perform pg_temp.as_user(a);
+  perform public.titan_admin_upsert_row_v1('announcements', 'id', '{"title":"Le village ouvre","message":"Bonne visite.","placement":"mailbox","is_active":true,"translations":{"en":{"title":"The village opens","message":"Enjoy."}}}', 'essai');
+  assert (select translations #>> '{en,title}' from public.announcements where title = 'Le village ouvre') = 'The village opens', 'kept';
+  foreach bad in array array['[]', '"x"', '{"es":{}}', '{"en":"texte"}', '{"de":[]}']::jsonb[] loop
+    begin
+      update public.announcements set translations = bad where title = 'Avant';
+      raise exception 'accepted: %', bad;
+    exception when check_violation then null; end;
+  end loop;
 end $$;
 rollback;

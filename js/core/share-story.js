@@ -17,10 +17,9 @@
   /** Story apps lay their own interface over the picture (progress bar and account on top, reply field at the bottom). */
   const SAFE = { top: 250, bottom: 340, side: 96 };
   const SITE = "titan-app.fr";
-  const TAGLINE = "Tous tes sports. Une seule progression.";
 
   const STYLES = ["champ", "feuille", "carnet"];
-  const STYLE_LABELS = Object.freeze({ champ: "Champ", feuille: "Feuille", carnet: "Carnet" });
+  const STYLE_LABELS = Object.freeze({ champ: "Cyan", feuille: "Sobre", carnet: "Cahier" });
   /** The athlete's choices, and their defaults. The route is shown when there is one (the owner's decision of 26 November 2026). */
   const DEFAULTS = Object.freeze({ style: "champ", name: false, date: true, route: true, start: true, week: true });
   const OPTION_LABELS = Object.freeze({ route: "Afficher le tracé", start: "Cacher le point de départ", week: "Afficher ma semaine", date: "Afficher la date", name: "Afficher mon nom" });
@@ -199,7 +198,6 @@
     dateShort: opt.date ? dateText(o.date, "short") : null,
     name: opt.name ? clip(o.name, LIMITS.name) || null : null,
     url: SITE,
-    tagline: TAGLINE,
   });
 
   /** The card of one session.
@@ -398,7 +396,7 @@
       ops.push({ t: "relief", x: -60, y: 1410, w: 1200, h: 900, color, opacity: 0.8, clip: { x: 0, y: 1600, w: SIZE.width, h: SIZE.height - 1600 } });
       ops.push({ t: "line", x1: 0, y1: 1600, x2: SIZE.width, y2: 1600, color: edge, width: 2 });
     };
-    const footerLeft = model.name || model.tagline;
+    const footerLeft = model.name || "";
     /** « Ma semaine »: the week of the session as TITAN's programme draws it, the session's day framed in `accent`. */
     const WEEK_ROW = 52, WEEK_GAP = 10;
     const weekHeight = (/** @type {any} */ wk) => 42 + 12 + wk.rows.length * (WEEK_ROW + WEEK_GAP) - WEEK_GAP;
@@ -437,7 +435,7 @@
         }) });
       }
       // The amber line comes first, right under the figure it explains.
-      const under = won ? (won.previous ? `${won.previous} avant` : "") : record ? model.progress || (model.kind === "session" ? model.eyebrow : "Record personnel") : "";
+      const under = won ? (won.previous ? `Ancien record : ${won.previous}` : "") : record ? model.progress || (model.kind === "session" ? model.eyebrow : "Record personnel") : "";
       if (under) ground.unshift({ h: 74, draw: (y) => { text({ x: L, y, w: W, text: under, font: "figureBold", size: 64, lh: 74, color: C.amber, min: 40 }); } });
       if (model.kind === "achievement" && model.progress && !record) {
         const p = wrap(model.progress, "semi", 40, W, 2);
@@ -502,14 +500,14 @@
       }
       let gy = fieldBottom + gap;
       for (const g of ground) { g.draw(gy); gy += g.h + gap; }
-      text({ x: L, y: BOTTOM - 44, w: W * 0.7, text: footerLeft, font: model.name ? "bold" : "semi", size: 34, lh: 42, color: C.tx2, min: 28 });
+      text({ x: L, y: BOTTOM - 44, w: W * 0.7, text: footerLeft, font: "bold", size: 34, lh: 42, color: C.tx2, min: 28 });
       text({ x: L + W * 0.72, y: BOTTOM - 44, w: W * 0.28, text: model.url, font: "semi", size: 36, lh: 42, color: C.cyan, align: "right", fit: false });
     } else if (s === "feuille") {
       const accent = model.tone === "amber" ? C.amber : model.tone === "cyan" ? C.cyan : C.lime;
       ops.push({ t: "fill", color: C.ground });
       floor(accent, C.line);
       brand(L, TOP, C.tx, "#05070A", "#3DD9E8"); // le logo garde ses couleurs partout
-      text({ x: L + 380, y: TOP + 11, w: W - 380, text: [model.kind === "achievement" ? (model.tone === "amber" ? "Feuille de record" : "Jalon") : "Feuille de séance", model.dateShort].filter(Boolean).join(", "), font: "semi", size: 36, lh: 42, color: C.tx2, align: "right", min: 26 });
+      text({ x: L + 380, y: TOP + 11, w: W - 380, text: [model.kind === "achievement" ? (model.tone === "amber" ? "Record" : "Jalon") : "Séance", model.dateShort].filter(Boolean).join(", "), font: "semi", size: 36, lh: 42, color: C.tx2, align: "right", min: 26 });
       ops.push({ t: "rect", x: L, y: TOP + 92, w: W, h: 3, color: C.tx });
       let y = TOP + 128;
       if (model.kind === "achievement" || (model.tone === "amber" && !model.record)) { text({ x: L, y, w: W, text: model.eyebrow, font: "bold", size: 38, lh: 46, color: accent, min: 28 }); y += 60; }
@@ -550,7 +548,7 @@
         y += 32 + p.length * 52;
       }
       if (model.week && footer - 48 - y >= weekHeight(model.week) + 40) drawWeek(model.week, y + 56, accent);
-      text({ x: L, y: footer, w: W * 0.7, text: footerLeft, font: model.name ? "bold" : "semi", size: 34, lh: 42, color: C.tx2, min: 28 });
+      text({ x: L, y: footer, w: W * 0.7, text: footerLeft, font: "bold", size: 34, lh: 42, color: C.tx2, min: 28 });
       text({ x: L + W * 0.72, y: footer, w: W * 0.28, text: model.url, font: "semi", size: 36, lh: 42, color: accent, align: "right", fit: false });
     } else {
       // Carnet: a dark page ruled every 80 px with a margin; text sits on the rules.
@@ -613,7 +611,7 @@
     return { width: SIZE.width, height: SIZE.height, style: s, ops };
   }
 
-  const api = { SIZE, SAFE, SITE, TAGLINE, STYLES, STYLE_LABELS, DEFAULTS, OPTION_LABELS, OPTION_HINTS, hintOf, EVENTS, FACTS, LIMITS, clip, measured, options, dateText, splitUnit, extraFacts, routeShape, weekGrid, session, achievement, availableOptions, fileName, layout, measure, wrap };
+  const api = { SIZE, SAFE, SITE, STYLES, STYLE_LABELS, DEFAULTS, OPTION_LABELS, OPTION_HINTS, hintOf, EVENTS, FACTS, LIMITS, clip, measured, options, dateText, splitUnit, extraFacts, routeShape, weekGrid, session, achievement, availableOptions, fileName, layout, measure, wrap };
   /** @type {any} */ (root).TitanShareStory = api;
   if (typeof module === "object" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

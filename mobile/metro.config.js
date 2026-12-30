@@ -18,12 +18,14 @@ if (process.env.TITAN_PREVIEW === "1") {
     "src/lib/supabase": "preview/mocks/supabase.ts",
     "src/lib/exportFile": "preview/mocks/exportFile.ts",
     "src/lib/gpsNative": "preview/mocks/gpsNative.ts",
+    "src/screens/village/fichiers": "preview/mocks/village-fichiers.ts",
   };
   // Native-only SDKs cannot be bundled for the browser: the preview gets an inert stub instead.
   const nativeOnly = new Set(["react-native-google-mobile-ads", "expo-iap", "react-native-health-connect", "@maplibre/maplibre-react-native"]);
   config.resolver.resolveRequest = (context, moduleName, platform) => {
     // The phone's files (F21): « Importer » reads the invented carnet of preview/carnet.ts.
     if (["expo-file-system/legacy", "expo-document-picker"].includes(moduleName) && context.originModulePath.endsWith("HistoryImportScreen.tsx")) return { type: "sourceFile", filePath: path.join(__dirname, "preview/mocks/fichiers.ts") };
+    if (moduleName === "react-native-webview") return { type: "sourceFile", filePath: path.join(__dirname, "preview/mocks/webview.tsx") };
     if (nativeOnly.has(moduleName)) return { type: "sourceFile", filePath: path.join(__dirname, "preview/mocks/native-stub.js") };
     const resolved = context.resolveRequest(context, moduleName, platform);
     if (resolved.type !== "sourceFile") return resolved;

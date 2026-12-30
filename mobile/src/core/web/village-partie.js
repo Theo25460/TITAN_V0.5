@@ -66,10 +66,12 @@
   const suivre = (base, visiteur) => (visiteur && base.etat.graine === visiteur.base.etat.graine ? { file: visiteur.actes, vu: visiteur.vu, montre: visiteur.montre } : null);
 
   const tard = (a = {}, b = {}) => { const out = { ...a }; for (const [k, j] of Object.entries(b)) if (!(out[k] >= j)) out[k] = j; return out; };
+  /** Un changement du village garde le premier jour où il a été vu : la mémoire du village en parle. */
+  const tot = (a = {}, b = {}) => { const out = { ...a }; for (const [k, j] of Object.entries(b)) if (!(out[k] <= j)) out[k] = j; return out; };
   /** Ce que deux appareils ont vu, ensemble. Les tirages du jour (jour, prises) restent à l'appareil. */
   function joindre(ici, la) {
     const inedit = [ici.memoire.inedit, la.memoire.inedit].filter(Boolean).sort().at(-1), dites = [...la.dites, ...ici.dites];
-    return { memoire: { ...ici.memoire, vues: tard(ici.memoire.vues, la.memoire.vues), ...(inedit && { inedit }) }, changes: tard(ici.changes, la.changes), dites: dites.filter((d, i) => dites.lastIndexOf(d) === i).slice(-DITES_MAX) };
+    return { memoire: { ...ici.memoire, vues: tard(ici.memoire.vues, la.memoire.vues), ...(inedit && { inedit }) }, changes: tot(ici.changes, la.changes), dites: dites.filter((d, i) => dites.lastIndexOf(d) === i).slice(-DITES_MAX) };
   }
   /** Ce qui part au compte. */
   const envoi = (vu) => ({ vues: vu.memoire.vues || {}, changes: vu.changes, dites: vu.dites.slice(-DITES_MAX), ...(vu.memoire.inedit && { inedit: vu.memoire.inedit }) });

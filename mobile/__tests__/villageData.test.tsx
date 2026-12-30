@@ -3,9 +3,10 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, renderHook } from "@testing-library/react-native";
 import { journal, partieVillage, serveurVillage } from "../test-fixtures/village";
-import type { VillageAction } from "../src/core/village";
+import { VillageMoteur, type VillageAction } from "../src/core/village";
 import type { TrainingLog } from "../src/core/types";
 import { flagsKey } from "../src/data/flags";
+import { setCoverage } from "../src/data/historyCoverage";
 import { queryClient } from "../src/data/queryClient";
 import { forgetAccountCache } from "../src/lib/storage";
 
@@ -52,6 +53,18 @@ test("an action shows at once, leaves with its day, and the balance is the accou
   expect(mockServer.gestes()).toEqual([TOUR]);
   expect(mockServer.etat.pieces).toBe(430);
   expect(await stored(data.villageFileKey("owner-a"))).toEqual([]);
+});
+test("one currency: the Profile and the Atelier show the balance of the village at once, then read it again", async () => {
+  await relire();
+  for (const k of ["profile", "atelier", "adventure"]) queryClient.setQueryData([k, "owner-a"], { credits: 500, level: 7 });
+  mockOnline = false;
+  await jouer(TOUR);
+  const { pieces } = vue().vue!.ecran, lus = () => ["profile", "atelier", "adventure"].map((k) => queryClient.getQueryData([k, "owner-a"]));
+  expect(pieces).toBe(430);
+  expect(lus()).toEqual(Array(3).fill({ credits: pieces, level: 7 }));
+  mockOnline = true;
+  await relire();
+  expect(["profile", "atelier", "adventure"].map((k) => queryClient.getQueryState([k, "owner-a"])?.isInvalidated)).toEqual([true, true, true]);
 });
 test("a refusal of the rules says why and keeps nothing", async () => {
   mockServer = serveurVillage(partieVillage({ pieces: 5 }));
@@ -129,4 +142,69 @@ test("signed out: the copy goes, the waiting actions stay; another account sees 
   expect(await stored(data.villageFileKey("owner-a"))).toHaveLength(1);
   mockOwner = "owner-b";
   expect(vue().vue).toBeNull();
+});
+
+const CACHE = "village ouverture", caches = () => vue().entreeArbre()!.masques;
+const lireArbre = () => { const v = vue(); return act(async () => { await v.lireArbre(); }); };
+const cacher = (ids: string[], oui: boolean) => { const v = vue(); return act(async () => { v.cacher(ids, oui); }); };
+test("the memory tree: what another device hid stays hidden, and what was read once is enough without a network", async () => {
+  mockServer.masques = [CACHE];
+  await relire();
+  expect(vue().entreeArbre()).toBeNull();
+  await lireArbre();
+  expect(caches()).toEqual([CACHE]);
+  data.oublierVillagePourLesEssais();
+  mockOnline = false;
+  await relire(); await lireArbre();
+  expect(caches()).toEqual([CACHE]);
+  await cacher([CACHE], false);
+  expect(caches()).toEqual([]);
+  mockOnline = true;
+  await relire();
+  expect(mockServer.masques).toEqual([]);
+});
+test("the memory tree never read on this phone, no network: it does not open", async () => {
+  await relire();
+  mockOnline = false;
+  const v = vue();
+  await expect(v.lireArbre()).rejects.toThrow("OFFLINE");
+});
+test("hidden without a network, then signed out: the diary goes, the choice waits and reaches the account", async () => {
+  await relire(); await lireArbre();
+  expect(await stored(data.villageJournalKey("owner-a"))).not.toBeNull();
+  mockOnline = false;
+  await cacher([CACHE], true);
+  await act(async () => { await forgetAccountCache("owner-a"); });
+  expect(await stored(data.villageJournalKey("owner-a"))).toBeNull();
+  expect(await stored(data.villageCachesKey("owner-a"))).toEqual([{ id: CACHE, cache: true }]);
+  data.oublierVillagePourLesEssais();
+  mockOnline = true;
+  await relire();
+  expect(mockServer.masques).toEqual([CACHE]);
+  expect(await stored(data.villageCachesKey("owner-a"))).toEqual([]);
+  await act(async () => { await forgetAccountCache("owner-a", { keepQueue: false }); });
+  expect((await AsyncStorage.getAllKeys()).filter((k) => k.endsWith(":owner-a"))).toEqual([]);
+});
+
+test("mail: an answer given without a network is kept at sign-out, then reaches the account once; what TITAN+ alone gives never comes without it", async () => {
+  const depart = partieVillage({ il_y_a: 60, actifs: Array.from({ length: 30 }, (_, i) => i * 2) }), jour = VillageMoteur.plus(depart.etat.ouvert, 12), id = "joren/matin-ou-soir";
+  mockServer = serveurVillage(depart); mockServer.memoire.lettres = [{ id, jour }];
+  setCoverage("owner-a", { complete: true } as NonNullable<Parameters<typeof setCoverage>[1]>);
+  const relever = (tout = false) => { const v = vue(); return act(async () => { await v.relever(tout); }); };
+  await relire(); await relever();
+  expect(mockServer.memoire.bilans).toEqual([]); // no TITAN+: nothing new, and what was received can still be read
+  expect(vue().courrier().some((c) => c.lettre === id)).toBe(true);
+  const n = mockServer.appels.length;
+  await relever();
+  expect(mockServer.appels).toHaveLength(n); // once a day
+  mockOnline = false;
+  const v = vue();
+  await act(async () => { v.retenir({ lettres: [{ id, jour, choix: "soir" }] }); });
+  await act(async () => { await forgetAccountCache("owner-a"); });
+  expect(await stored(data.villageKey("owner-a"))).toBeNull();
+  data.oublierVillagePourLesEssais();
+  mockOnline = true;
+  await relire();
+  expect(mockServer.memoire.lettres).toEqual([{ id, jour, choix: "soir" }]);
+  expect(await stored(data.villageMemoireKey("owner-a"))).toEqual({});
 });

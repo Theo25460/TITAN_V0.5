@@ -9,7 +9,7 @@
 /* La valeur se range à droite : le nom du réglage reste entier. */
 .titan .rg-groupes .lig:has(> .d) > .c { flex: 0 1 auto; min-inline-size: 0; max-width: calc((100% + 34px) * .62); }
 .rg-groupes .lig .d { flex: 1 1 0; text-align: end; }
-.rg-groupes .lig .d > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rg-groupes .lig .d > * { max-width: 100%; overflow-wrap: break-word; }
 /* Sur le plus petit téléphone, ou avec un texte agrandi, la valeur se lit entière sous le nom du réglage. */
 .rg-groupes { container-type: inline-size; }
 @container (max-width: 19.95rem) {
@@ -17,15 +17,15 @@
   .rg-groupes .lig:has(.d) > * { grid-row: 1 / 3; }
   .titan .rg-groupes .lig:has(> .d) > .c { grid-area: 1 / 2; min-inline-size: auto; max-width: none; }
   .titan .rg-groupes .lig > .d { grid-area: 2 / 2; align-items: flex-start; margin-inline-start: 0; text-align: start; }
-  .rg-groupes .lig .d > * { white-space: normal; }
 }
 .titan .rg-groupes .lig[data-danger], .titan .rg-groupes .lig[data-danger] > .i { color: var(--erreur); }
-/* Un ordinateur : les quatre groupes ensemble, deux par deux. Rien ne se cache derrière une rubrique. */
+/* Un ordinateur : tout se voit ensemble, à plat, sur deux colonnes de même hauteur. Le compte, le plus long, a la sienne. */
 @media (min-width: 1000px) {
-  .rg-groupes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 20px; align-items: stretch; }
-  .rg-groupe { padding: 20px 24px 12px; border-radius: var(--r-grand); background: var(--creux); }
-  .rg-groupe + .rg-groupe { margin-top: 0; }
+  .rg-groupes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 0 64px; align-items: start; grid-template-rows: auto auto 1fr; }
+  .rg-groupes > [data-groupe="compte"] { grid-area: 1 / 2 / span 3; margin-top: 0; }
+  .rg-groupes .lig { min-height: 64px; }
 }
+@media (min-width: 1000px) and (max-width: 1099.98px) { .rg-groupes > [data-groupe="compte"] { grid-area: auto; margin-top: var(--m-section); } }
 @media (hover: hover) {
   .titan .rg-groupes .lig:hover .t-ligne { text-decoration: underline; text-underline-offset: 3px; }
 }

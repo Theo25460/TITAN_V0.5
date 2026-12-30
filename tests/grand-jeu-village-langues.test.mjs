@@ -66,7 +66,7 @@ test("de vraies parties, jour après jour : mêmes cas et mêmes nombres dans le
       const dire = () => {
         comparer("enMain", [s]); comparer("malus", [s]); comparer("fragile", [s]); comparer("rempart", [s], ECO);
         for (const b of BATIMENTS) { comparer("etape", [s, b]); comparer("attend", [s, b, jour]); comparer("fragile", [s, b]); if (E.BATIMENTS[b]) { comparer("rempart", [s, b], ECO); if (E.prochain(s.batiments, b)) comparer("batir", [s, b], ECO); } }
-        if (s.attaque.arrive) for (const quoi of ["approche", "prevue", "conseiller"]) comparer(quoi, [s]);
+        if (s.attaque.arrive) { for (const quoi of ["approche", "prevue", "conseiller", "parer"]) comparer(quoi, [s]); for (const id of ["lanternes", "clochettes", "braises"]) comparer("pasEnVente", [s, id]); }
         if (s.degats) { comparer("laisserFaire", [s]); if (FR.onGarde) comparer("onGarde", [s, jour]); comparer("reparerTout", [s], ECO); comparer("reparerTout", [{ ...s, caravane: { ...s.caravane, planches: true } }], ECO); comparer("reparerUne", [s, s.degats.choses[0]], ECO); }
       };
       dire();
@@ -99,7 +99,7 @@ test("de vraies parties, jour après jour : mêmes cas et mêmes nombres dans le
   for (const L of AUTRES) { const [avec, sans] = [1, 0].map((fuient) => L.progression.apres({ passent: 9, crans: 2, fuient })); assert.ok(avec.endsWith(sans) && avec.length > sans.length, L.code); }
   for (const e of [{}, { vague: "2027-01-05", pieces: "2027-01-03" }, { vague: "2027-01-01", pieces: "2027-01-01" }, { vague: "2026-12-29", pieces: "2026-12-29" }]) comparer("rouvert", [e, "2026-12-30"]);
   for (const L of AUTRES) for (const t of [L.progression.RENSEIGNEMENT, ...Object.values(L.progression.CARAVANE)]) propre(L, t, L.code);
-  for (const quoi of ["enMain", "etape", "attend", "approche", "prevue", "conseiller", "laisserFaire", "reparerTout", "reparerUne", "apres", "rouvert", "fragile", "malus", "rempart", "batir"]) assert.ok(vus.has(quoi), `jamais dit : ${quoi}`);
+  for (const quoi of ["enMain", "etape", "attend", "approche", "prevue", "conseiller", "parer", "pasEnVente", "laisserFaire", "reparerTout", "reparerUne", "apres", "rouvert", "fragile", "malus", "rempart", "batir"]) assert.ok(vus.has(quoi), `jamais dit : ${quoi}`);
 });
 
 test("le repos ne dit jamais pourquoi", () => {

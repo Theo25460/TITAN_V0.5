@@ -13,11 +13,13 @@ const RACINE = new URL("..", import.meta.url).pathname, lire = (f) => readFileSy
 /* page : [fichiers demandés par le HTML, scripts en Ko, styles en Ko], compressés comme sur le site. Environ 5 % au-dessus de la mesure. */
 // F39 : un à quatre Ko de styles de plus sur cinq pages (la séance racontée, sa carte), et un fichier de plus à la Communauté (le Fil qui
 // continue). En échange, l'image peinte de l'Accueil, 75 à 300 Ko, n'est plus demandée.
+// Préparation de la sortie : un fichier de plus à l'Accueil, js/avance.js (1,5 Ko). Il doit passer avant tous les autres pour envoyer les lectures du
+// compte : sur un nouvel appareil, le compte se montre environ 1,5 seconde plus tôt. Les plafonds de poids ne bougent pas.
 const PLAFONDS = {
   "index.html": [8, 6, 8],
   "login.html": [15, 91, 11],
   "suivi-velo.html": [10, 6, 8],
-  "aujourdhui.html": [66, 428, 38],
+  "aujourdhui.html": [67, 428, 38],
   "training.html": [65, 457, 32],
   "adventure.html": [79, 451, 36],
   "journal.html": [83, 543, 38],

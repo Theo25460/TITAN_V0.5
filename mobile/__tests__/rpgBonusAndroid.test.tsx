@@ -2,14 +2,14 @@
    Google's form, is never personalised, and exists only from the Monday of the village. No network, no real unit. */
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { declaredAdult, undeclared } from "../test-fixtures/accords";
+import { declaredAdult, declaredTeen, undeclared } from "../test-fixtures/accords";
 
 process.env.EXPO_PUBLIC_TITAN_ADS = "1";
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 require("react-native").Platform.OS = "android";
 const mockFlags: Record<string, boolean> = {};
 const mockProfile = { data: { is_elite: false } };
-const mockState = { phase: "idle", canRequestAds: false, privacyOptions: false };
+const mockState = { phase: "idle", canRequestAds: false, privacyOptions: false, teen: false };
 let mockAnswer = { phase: "ready", canRequestAds: true };
 const mockStart = jest.fn(), mockHeard = new Set<() => void>(), mockCreated: { unitId: string; userId: string; on: Record<string, () => void> }[] = [];
 let mockStatus: Record<string, unknown>;
@@ -26,7 +26,7 @@ jest.mock("../src/ads/sdk", () => ({
   adsManager: {
     get: () => mockState,
     subscribe: (l: () => void) => { mockHeard.add(l); return () => mockHeard.delete(l); },
-    start: async () => { mockStart(); Object.assign(mockState, mockAnswer); mockHeard.forEach((l) => l()); return mockState; },
+    start: async (teen = false) => { mockStart(teen); Object.assign(mockState, mockAnswer, { teen }); mockHeard.forEach((l) => l()); return mockState; },
   },
   createRewarded: (unitId: string, userId: string) => {
     const on: Record<string, () => void> = {}, hear = (k: string) => (l: () => void) => { on[k] = l; return () => undefined; };
@@ -50,7 +50,7 @@ const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 20
 beforeEach(async () => {
   for (const k of Object.keys(mockFlags)) delete mockFlags[k];
   mockFlags["ads.android.rewarded"] = true;
-  Object.assign(mockState, { phase: "idle", canRequestAds: false });
+  Object.assign(mockState, { phase: "idle", canRequestAds: false, teen: false });
   mockAnswer = { phase: "ready", canRequestAds: true };
   mockProfile.data = { is_elite: false };
   mockStatus = status();
@@ -108,4 +108,20 @@ test("the request is never personalised, on either phone", () => {
   const code = jest.requireActual("fs").readFileSync(require.resolve("../src/ads/sdk"), "utf8") as string;
   expect(code).toMatch(/RewardedAd\.createForAdRequest\(unitId, \{ \.\.\.IOS_REQUEST,/);
   expect(code).toMatch(/IOS_REQUEST = \{ requestNonPersonalizedAdsOnly: true \}/);
+});
+
+test("13 and 14: no card while « ads.teens » is closed, an ad or nothing once it is open, and Google is set for this age", async () => {
+  await declaredTeen("owner-a");
+  const closed = show();
+  await settle();
+  expect(screen.queryByTestId("rpg-bonus-card")).toBeNull();
+  closed.unmount();
+  mockFlags["ads.teens"] = true;
+  Object.assign(mockState, { phase: "ready", canRequestAds: true, teen: false }); // set for the account before
+  mockAnswer = { phase: "denied", canRequestAds: false };
+  show();
+  await act(async () => { fireEvent.press(await screen.findByTestId("rpg-bonus-watch")); });
+  await settle();
+  expect(mockStart).toHaveBeenCalledWith(true);
+  expect(mockCreated).toHaveLength(0);
 });

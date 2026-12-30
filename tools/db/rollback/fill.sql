@@ -250,6 +250,7 @@ begin
     r := public.titan_village_act_v1(rollback_test.who('f'), '{"v": "visite"}');
     perform public.titan_village_seen_v1('{"vues": {"mouettes": "2027-01-04"}}');
     assert r #> '{state,progres,habitants}' ? 'isaure', 'v2-43: the village is open: ' || r::text;
+    assert public.titan_village_memory_v1('{"masquer": ["seance rollback"]}') -> 'masques' = '["seance rollback"]', 'v2-43: a memory is hidden';
     assert public.titan_convalescence_v1(true) ->> 'convalescence' is not null, 'v2-43: the village rests';
     delete from private.titan_feature_flags where key = 'screens.village';
   elsif p = 'v2-44' then
@@ -269,7 +270,7 @@ declare l record; r jsonb; n integer; t text; u text;
     "v2-28": ["titan_coach_series", "titan_coach_series_items", "titan_coach_replies", "titan_coach_board_seen"],
     "v2-31": ["atlas_state", "atlas_events", "atlas_elan"], "v2-34": ["titan_week_cheers"], "v2-35": ["atlas_state", "atlas_events", "atlas_elan"],
     "v2-38": ["titan_cairns", "titan_cairn_members", "titan_cairn_stones", "titan_cairn_shares"], "v2-39": ["titan_carnet_accounts"],
-    "v2-42": ["titan_moment_traces", "titan_place_keys"], "v2-43": ["village_state", "village_events"]}';
+    "v2-42": ["titan_moment_traces", "titan_place_keys"], "v2-43": ["village_state", "village_events", "village_memory"]}';
 begin
   for t in select jsonb_array_elements_text(kept -> p) loop
     execute format('select count(*) from private.%I', t) into n;

@@ -2272,11 +2272,11 @@
         "version": "20270105370100",
         "package": "supabase/release-v2-43",
         "present": true,
-        "sha256": "20a656ca14db4d5a9a167ba0360e4926e0c53d7b8f9e1516b9d020fc49753c30"
+        "sha256": "63bfd99cb1d0721f54ef191d53e336ea0c8831d0fabea36716dd4f46a0155b86"
       },
       "identical": null,
       "written_by_a2": true,
-      "note": "Five private tables and five functions called by the applications. The state of a village, one date of convalescence erased when the person comes back, a journal written once, the published numbers, and the Monday from which active days give coins, empty here. The rules are those of js/core/village-moteur.js, played on both sides by the same games. One balance: profiles.credits, read under its lock and written back. A gesture sent twice counts once; its day is never before the last one seen nor after today. The base refuses that Monday until a later migration takes the credits of the sessions away. What has been seen is kept as names and dates. Nothing is sold, TITAN+ changes nothing. No existing row changes.",
+      "note": "Six private tables, one column on public.announcements (its English and German) and six functions called by the applications. The state of a village, the names of the letters and pages received and of the memories hidden, one date of convalescence erased when the person comes back, a journal written once, the published numbers, and the Monday from which active days give coins, empty here. The rules are those of js/core/village-moteur.js, played on both sides by the same games. One balance: profiles.credits, read under its lock and written back. A gesture sent twice counts once; its day is never before the last one seen nor after today. The base refuses that Monday until a later migration takes the credits of the sessions away. What has been seen is kept as names and dates. Nothing is sold, TITAN+ changes nothing. No existing row changes.",
       "edit": null
     },
     {
@@ -2295,7 +2295,7 @@
         "version": "20270105380100",
         "package": "supabase/release-v2-44",
         "present": true,
-        "sha256": "69bbbda4fdc34a3fa327d408d07eb6b8a1813f2c94e310c124baa13ee2205788"
+        "sha256": "fe33891277760524786aa09350d54de298071072c9b936eb0fbf479351c37731"
       },
       "identical": null,
       "written_by_a2": true,

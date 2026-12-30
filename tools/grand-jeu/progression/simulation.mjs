@@ -9,8 +9,8 @@ import { fileURLToPath } from "node:url";
 import * as R from "../economie/regles.mjs";
 import * as C from "../economie/caravane.mjs";
 import { agir, avancer, chantierDabord, choix, complet, empeche, nouvelle, prochain, sansPieces } from "./partie.mjs";
-import { BATIMENTS, NIVEAUX_TOTAL, PIEGES, niveaux } from "./regles.mjs";
-import { conseil, debord, prevision } from "./vagues.mjs";
+import { BATIMENTS, NIVEAUX_TOTAL, PIEGES, PREAVIS, niveaux } from "./regles.mjs";
+import { conseil, debord, parade, prevision } from "./vagues.mjs";
 import { aVoir, vu } from "./visite.mjs";
 const Effort = createRequire(import.meta.url)("../../../js/core/effort.js");
 
@@ -56,6 +56,7 @@ export function titan({ but = 3, pub = false } = {}) {
 function voulu(s, profil) {
   let c = choix(s);
   if (profil.style === 1) c = c.filter((id) => (s.batiments[id] || 0) < (ASSEZ[id] || 0));
+  if (profil.defend && !s.batiments.forge && c.includes("forge")) return "forge";
   const prix = (id) => BATIMENTS[id].prix[s.batiments[id] || 0], simple = c.find((id) => s.progres.poses[id]) || c.sort((a, b) => prix(a) - prix(b))[0] || null;
   return simple && debord(s, simple) && !s.progres.poses[simple] ? ["tour", "remparts"].filter((id) => c.includes(id)).sort((a, b) => debord(s, a) - debord(s, b) || prix(a) - prix(b))[0] || simple : simple;
 }
@@ -80,7 +81,7 @@ export function partie(profil, { graine = GRAINE, jours = JOURS, quotidien = tru
     if (!visite) { argent.push({ gains, reparations, pieges, solde: s.pieces }); continue; }
     visites.push(d);
     const note = (quoi, id) => { if (!vus.has(`${quoi} ${id}`)) { vus.add(`${quoi} ${id}`); faits.push({ d, quoi, id }); } }, avant = faits.length, bourse = gains - don;
-    const faire = (a) => { const r = agir(s, a, { jour }); s = r.etat; gestes.push([i, a]); return r.evenements[0]; }, tente = (a) => { try { return faire(a); } catch (e) { if (!["PIECES", "PAUSE"].includes(e.code)) throw e; return null; } };
+    const faire = (a) => { const r = agir(s, a, { jour }); s = r.etat; gestes.push([i, a]); return r.evenements[0]; }, tente = (a) => { try { return faire(a); } catch (e) { if (!["PIECES", "PAUSE", "RESERVE"].includes(e.code)) throw e; return null; } };
     const relire = () => { const x = avancer(s, seances.filter((x) => R.nombre(x.jour) > R.nombre(jour) - 130), jour, pas.slice(-C.RELECTURE - 7)); s = x.etat; gestes.push([i, null]); return x; }, bouton = (quand) => { if (!profil.arret?.({ quand, i, s, jour, bouge })) return false; faire({ v: s.pause ? "reprendre" : "pause" }); return true; };
     const r = relire();
     if (bouton("debut")) r.evenements.push(...relire().evenements);
@@ -94,18 +95,21 @@ export function partie(profil, { graine = GRAINE, jours = JOURS, quotidien = tru
       const e = faire({ v: "choisir", quoi: o[Math.floor(R.tirage(graine ^ 0x3b1, s.caravane.choisies) * o.length)] });
       if (e.quoi === "voyageur") note("voyageur", s.caravane.voyageurs);
     }
+    // defend : elle veut que rien ne passe. Elle achète dès l'annonce si elle le peut ; sinon elle ne bâtit pas avant la vague.
+    const pare = (m) => profil.defend && m && m.prix <= s.pieces, dite = () => profil.defend && !s.pause && s.attaque.arrive && s.attaque.arrive <= R.plus(jour, PREAVIS);
+    if (dite() && s.attaque.arrive > jour) { const m = parade(s); if (pare(m)) for (const piege of m.pieges) pieges += faire({ v: "poser", piege }).prix; }
     if (!s.pause && s.attaque.arrive && s.attaque.arrive <= jour) {
       // Trois fois sur quatre, la personne lit la prévision et pose les pièges conseillés. Les autres fois, elle laisse venir.
-      const c = conseil(s), vue = prevision(s);
-      if (R.tirage(graine ^ 0x99, i) < (profil.soin ?? 0.75) && c.prix <= s.pieces) for (const piege of c.pieges) pieges += faire({ v: "poser", piege }).prix;
+      const vue = prevision(s), mieux = parade(s), c = pare(mieux) ? mieux : conseil(s), finis = niveaux(s.batiments);
+      if ((profil.defend || R.tirage(graine ^ 0x99, i) < (profil.soin ?? 0.75)) && c.prix <= s.pieces) for (const piege of c.pieges) pieges += faire({ v: "poser", piege }).prix;
       const e = faire({ v: "regarder" });
-      attaques.push(d); vagues.push({ d, ...e, prevue: vue }); note("ombre", e.id);
+      attaques.push(d); vagues.push({ d, ...e, prevue: vue, finis, parade: mieux?.prix ?? null }); note("ombre", e.id);
       if (e.crans) abimees++;
       gains += e.n;
     }
-    // Elle répare tout de suite, sauf quand le jeu lui propose de poser d'abord une étape.
+    // Elle répare tout de suite, sauf quand le jeu lui propose de poser d'abord une étape. repare : « toujours », même alors ; « jamais ».
     const suivant = voulu(s, profil);
-    if (s.degats && !(suivant && chantierDabord(s, suivant, jour))) reparations += tente({ v: "reparer", planches: Boolean(s.caravane.planches) })?.prix || 0;
+    if (s.degats && profil.repare !== "jamais" && (profil.repare === "toujours" || !(suivant && chantierDabord(s, suivant, jour)))) reparations += tente({ v: "reparer", planches: Boolean(s.caravane.planches) })?.prix || 0;
     if (!s.pause && s.quete?.etat === "offerte") faire({ v: "accepter" });
     while (!s.pause && s.expeditions.length < R.PARTIS[s.batiments.ecurie || 0]) faire({ v: "partir" });
     if (niveaux(s.batiments) >= NIVEAUX_TOTAL) for (const id of Object.keys(s.rafistoles)) reparations += tente({ v: "finir", id })?.prix || 0;
@@ -117,7 +121,7 @@ export function partie(profil, { graine = GRAINE, jours = JOURS, quotidien = tru
     for (;;) {
       if (niveaux(s.batiments) < NIVEAUX_TOTAL - 1) moinsDeChoix = Math.min(moinsDeChoix, choix(s).length);
       const id = voulu(s, profil);
-      if (!id || empeche(s, id, jour)) break;
+      if (!id || empeche(s, id, jour) || (dite() && parade(s)?.prix > s.pieces)) break;
       const e = faire({ v: "batir", id });
       note("etape", `${id} ${e.niveau}.${e.etape}`);
       if (e.fini) note(e.niveau === 1 ? "batiment" : "niveau", `${id} ${e.niveau}`);
@@ -192,7 +196,7 @@ export const rapport = (parties) => `# Le grand jeu, la progression : deux ans, 
 Fichier produit par \`node tools/grand-jeu/progression/simulation.mjs --ecrire\`, graine ${GRAINE}. Ne pas le modifier à la main : un essai compare. Les règles et la lecture sont dans
 \`docs/human-design-iii/grand-jeu/progression.md\`.
 
-« Grande nouveauté » : un habitant, un bâtiment, un niveau, la première vague d'ombres, la première grande ombre, un moment de vie, une fête ou un changement du village. Les étapes, les styles et les petites surprises n'y sont pas.
+« Grande nouveauté » : un habitant, un bâtiment, un niveau, la première vague de monstres, le premier grand monstre, un moment de vie, une fête ou un changement du village. Les étapes, les styles et les petites surprises n'y sont pas.
 « Rien de neuf » compte tout, même une petite surprise jamais vue. Une absence ne compte pas comme un moment sans rien : la personne n'était pas là.
 Les gains comptent ceux que TITAN donne hors du village (niveaux, semaine tenue), sans la pub.
 Cette simulation compte des nouveautés. **Elle ne mesure pas le plaisir.**

@@ -40,6 +40,7 @@ import { noter } from "../../lib/premiereSemaine";
 import { recordLabel } from "../../lib/recordBook";
 import { beaconNear, firstSentence, isOld, measuresFor, resultBeacon, resultSentence, resultSuccess, resultXp, successRange, type BeaconStep } from "../../lib/result";
 import { maybeAskForReview } from "../../lib/review";
+import { TuReprends } from "../../components/Convalescence";
 import { CarteApercu, useSuite, type Trace } from "../../components/CarteApercu";
 import { useCarte } from "../../data/carte";
 import { sessionRoute } from "../../lib/storyRoute";
@@ -290,6 +291,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
   return (
     <SpaceProvider space="seance">
       <View style={styles.root} testID="result">
+        {status === "confirmed" ? <TuReprends eventId={eventId} libre={!scene} /> : null}
         <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: 16 }}>
           <InkContext.Provider value={ink ?? null}>
             <FillContext.Provider value={colors.bg}>

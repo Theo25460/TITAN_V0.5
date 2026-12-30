@@ -15,7 +15,7 @@ type View = {
   age: AgeBand | null;
   /** A regular account that never said its age: asked at once for a new one, whenever they like for an older one. */
   ageMissing: boolean; ageRequired: boolean;
-  /** No advertising without a declared age of 15 or more. */
+  /** 15 or more: may be asked about advertising that follows them. Which accounts see an ad: ads/useAds.ts. */
   adsAge: boolean;
   health: HealthAnswer | null; healthAgreed: boolean;
 };
@@ -29,7 +29,7 @@ function draw() {
   const meta = account?.user_metadata ?? {}, last = Accords.plusRecente(meta, here);
   view = !account ? NOBODY : {
     owner: account.id, age: Accords.ageDe(meta), ageMissing: Accords.ageManque(account), ageRequired: Accords.ageObligatoire(account),
-    adsAge: Accords.publicitePermise(meta), health: Accords.santeDe(last), healthAgreed: Accords.santeAccordee(last),
+    adsAge: Accords.suiviPermis(meta), health: Accords.santeDe(last), healthAgreed: Accords.santeAccordee(last),
   };
   listeners.forEach((l) => l());
 }

@@ -16,6 +16,9 @@ export const MODULES = [
   { fichier: "js/core/village-phrases.js", nom: "TitanVillagePhrases", quoi: "ce que disent les habitants quand on les touche", entrees: ["phrases/choisir.mjs", "phrases/depuis-titan.mjs"] },
   { fichier: "js/core/village-souvenirs.js", nom: "TitanVillageSouvenirs", quoi: "les souvenirs que montre l'arbre, et leurs mots français", avec: "TitanVillageVie", entrees: ["memoire/bulles.mjs", "memoire/mesures.mjs", "memoire/acces.mjs", "memoire/langues/arbre/fr.mjs"] },
   { fichier: "js/core/village-souvenirs-langues.js", nom: "TitanVillageSouvenirsLangues", quoi: "les mots de l'arbre à souvenirs en anglais et en allemand", avec: "TitanVillageSouvenirs", entrees: ["memoire/langues/arbre/en.mjs", "memoire/langues/arbre/de.mjs"] },
+  { fichier: "js/core/village-lettres.js", nom: "TitanVillageLettres", quoi: "les lettres, le bilan du mois, l'album, le registre et le temps d'un chantier, en français", avec: "TitanVillageSouvenirs", entrees: ["choisir", "bilan", "longs", "souvenirs", "registre", "temps", "acces", "journal"].map((x) => `memoire/${x}.mjs`) },
+  // L'application seule : le site est en français.
+  { fichier: "mobile/src/core/village-langues.generated.js", nom: "TitanVillageLangues", quoi: "tout ce que disent les habitants et le village en anglais et en allemand", avec: "TitanVillageSouvenirsLangues", entrees: ["phrases/langues/index.mjs", "memoire/langues/en/index.mjs", "memoire/langues/de/index.mjs", "phrases/langues/village/en/surprises.mjs", "phrases/langues/village/de/surprises.mjs", "phrases/langues/village/dire.mjs"] },
 ];
 /** Ce que la source dit en une phrase trop longue pour l'application : progression/phrases.mjs le dit en phrases courtes. */
 export const AILLEURS = { "economie/phrases.mjs": ["laisserFaire", "signerPacte", "malus"] };
@@ -39,10 +42,18 @@ function noms(ligne) {
   }
   return out;
 }
+/** Le site ne parle que français : les deux autres langues ne sont pas emballées ici. L'application les charge à part, dans le même « M », et on les y trouve au moment de s'en servir. */
+export const LANGUES = "memoire/langues/index.mjs";
+function sansLesLangues(texte) {
+  const t = texte.replace(/^import (en|de) from "[^"]+";\n/gm, "").replace("Object.freeze({ fr, en, de })", '{ fr, get en() { return M["memoire/langues/en/index.mjs"].default; }, get de() { return M["memoire/langues/de/index.mjs"].default; } }');
+  if (/^import (en|de)/m.test(t) || !t.includes("get de()")) throw new Error(`${LANGUES} : les langues ne se séparent pas`);
+  return t;
+}
 /** Transforme une source en fonction qui rend ses exports. */
 function traduire(texte, chemin, voir) {
   const sorties = [], ref = (de) => { const la = cle(join(dirname(chemin), de)); voir(la); return `M["${la}"]`; };
-  let t = texte
+  let t = (cle(chemin) === LANGUES ? sansLesLangues(texte) : texte)
+    .replace(/^export \{ (\w+) \} from "([^"]+)";$/gm, (_, n, de) => { sorties.push(n); return `const { ${n} } = ${ref(de)};`; })
     .replace(/^import \{ createRequire \} from "node:module";\n/m, "")
     .replace(/^export const Atlas = createRequire\(import\.meta\.url\)\("[^"]*atlas-moteur\.js"\);$/m, "export const Atlas = root.TitanAtlas;")
     .replace(/^import \* as (\w+) from "([^"]+)";$/gm, (_, n, de) => `const ${n} = ${ref(de)};`)
@@ -100,13 +111,12 @@ export function regles() {
     elan: [0, 1, 2, 3, 4, 5].map((n) => A.elanDe(n)), parElan: E.PIECES_PAR_ELAN, accueil: A.ACCUEIL, retard: A.RETARD_JOURS, relecture: A.RELECTURE_JOURS, actif: A.ACTIF_MINUTES, joursMax: E.JOURS_MAX,
     primes: { vague: P.GAGNEE, quete: E.PRIME_QUETE, page: E.PRIME_PAGE },
     expedition: { jours: E.EXPEDITION_JOURS, partis: E.PARTIS, parPage: E.TROUVAILLES_PAR_PAGE, max: E.TROUVAILLES_MAX },
-    grands: Object.keys(E.BATIMENTS),
     batiments: Object.entries(P.BATIMENTS).map(([id, b]) => ({ id, ouvre: P.OUVRE[id], etapes: b.prix.map((_, i) => Array.from({ length: P.etapesDe(id, i + 1) }, (_x, k) => P.prixEtape(id, i + 1, k + 1))) })),
     niveauxAvant: P.NIVEAUX_AVANT,
-    premiere: E.PREMIERE_ATTAQUE, preavis: P.PREAVIS, souffle: P.SOUFFLE, absence: P.ABSENCE, repit: P.REPIT, sansPieces: P.SANS_PIECES, parJour: P.PAR_JOUR, suite: P.SUITE, report: P.REPORT, long: P.LONG, reportLong: P.REPORT_LONG,
+    premiere: E.PREMIERE_ATTAQUE, preavis: P.PREAVIS, chantierDabord: P.CHANTIER_DABORD, souffle: P.SOUFFLE, absence: P.ABSENCE, repit: P.REPIT, sansPieces: P.SANS_PIECES, parJour: P.PAR_JOUR, suite: P.SUITE, report: P.REPORT, long: P.LONG, reportLong: P.REPORT_LONG,
     // La taille d'une vague pour 0, 1, 2… niveaux finis : le serveur la lit, sans refaire la puissance.
     tailles: Array.from({ length: P.NIVEAUX_TOTAL + 1 }, (_, n) => W.taille({ tour: n })), ombres: [P.OMBRES.debut, P.OMBRES.fin], varie: P.VARIE, grande: { toutes: P.GRANDE_TOUTES, force: P.GRANDE_FORCE },
-    feu: P.FEU, tour: P.TOUR, rempart: P.REMPART, forge: P.FORGE, pieges: P.PIEGES, piegesMax: P.PIEGES_MAX, deux: P.DEUX, trois: P.TROIS, aReparerMax: P.A_REPARER_MAX,
+    feu: P.FEU, tour: P.TOUR, rempart: P.REMPART, forge: P.FORGE, pieges: P.PIEGES, piegesMax: P.PIEGES_MAX,
     reparer: P.REPARER, reparerPremiere: P.PREMIERE, remise: E.REMISE, plusTard: E.PLUS_TARD, dette: P.DETTE,
     queteEcart: E.QUETE_ECART, queteMax: E.QUETE_MAX, habitude: E.HABITUDE_SEMAINES,
     malus: Object.fromEntries(V.PERMIS.map((x) => [x, K.MALUS[x]])), semainesSans: K.SEMAINES_SANS,

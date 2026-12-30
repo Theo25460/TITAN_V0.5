@@ -13,6 +13,11 @@
 .vi-geste > h2:focus { outline: none; }
 .vi-geste > .bt { margin-top: 8px; }
 .vi-gestes { display: grid; gap: 8px; margin-top: 16px; }
+.vi-pages { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; }
+[data-feuille="village-courrier"] .feuille-corps > .t-texte { margin-top: 12px; }
+[data-feuille^="village-"] .feuille-corps > :is(.t-secondaire + .t-titre, .t-titre + .t-secondaire) { margin-top: 8px; }
+/* Ce qui attend la personne se lit en blanc : l'ambre est pour les records. */
+:is([data-village], [data-feuille^="village-"]) .alerte { color: var(--encre); }
 /* Un message se pose au bas de l'écran : il n'y a pas de mission sous la carte. */
 body:has(> .cr-main[data-vue="carte"][data-village-ouvert]) > .messages { bottom: calc(var(--tabbar) + var(--safe-b)); height: auto; align-items: end; }
 @media (min-width: 700px) { body:has(> .cr-main[data-vue="carte"][data-village-ouvert]) > .messages { inset-inline: calc(var(--rail) + 24px) auto; bottom: 24px; } }

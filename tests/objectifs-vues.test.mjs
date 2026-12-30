@@ -117,7 +117,7 @@ test("une valeur refusée nomme son champ et dit quoi écrire", () => {
 
 test("la liste : en cours, terminés, archivés d'un toucher ; vide, quatre propositions", () => {
   const h = V.listeHtml([goal(), goal({ id: "g2", title: "Fini", end_date: "2026-12-20" }), goal({ id: "g3", title: "Rangé", archived_at: "2026-12-01T00:00:00Z" })], LOGS, { now: NOW });
-  assert.match(plat(h), /100 km en décembre 72 km sur 100 Encore 28 km en 8 jours Terminés Fini 60,8 km sur 100 Archivés 1 objectif/);
+  assert.match(plat(h), /100 km en décembre 72 km sur 100 Encore 28 km en 8 jours Terminés Fini Pas atteint : 60,8 km sur 100 Archivés 1 objectif/);
   assert.match(h, /href="\/objectifs\?archives"/);
   assert.doesNotMatch(plat(h), /Rangé/);
   const vide = V.listeHtml([], LOGS, { now: NOW });

@@ -81,7 +81,7 @@ export function localizeFormat<F extends AnyFormat>(core: F): F {
       if (diff === 0) return w().today;
       if (diff === 1) return w().yesterday;
       if (diff > 1 && diff < 7) return formatDate(d, { weekday: "long" }, getLocaleTag());
-      const sameYear = d.getFullYear() === new Date(now).getFullYear();
+      const sameYear = d.getFullYear() === new Date(now).getFullYear() || Math.abs(diff) < 183; // js/core/format.js
       return formatDate(d, sameYear ? { day: "numeric", month: "short" } : { day: "numeric", month: "short", year: "numeric" }, getLocaleTag());
     },
     longDate: (date: unknown) => (fr() ? core.longDate(date) : formatDate(date as string, { weekday: "long", day: "numeric", month: "long" }, getLocaleTag())),

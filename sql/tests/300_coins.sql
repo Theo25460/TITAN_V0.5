@@ -5,7 +5,7 @@ create or replace function pg_temp.player(p_credits integer default 200, p_plus 
 declare u uuid := gen_random_uuid();
 begin
   perform set_config('request.jwt.claims', '', true);
-  insert into auth.users(id, raw_user_meta_data) values (u, '{}');
+  insert into auth.users(id, raw_user_meta_data) values (u, '{"age_band": "15+"}');
   update public.profiles set credits = p_credits, is_elite = p_plus where id = u;
   return u;
 end $f$;
@@ -136,6 +136,17 @@ begin
   perform pg_temp.as_user(u);
   r := public.titan_day_coins_claim_v1();
   assert r ->> 'coins' = '0' and r ->> 'balance' = '12' and pg_temp.coins(u) = 12, 'the ad was the gain of the day: ' || r::text;
+  -- TITAN+ refunded, or past its last day: no gain without an ad, whatever the flag says.
+  perform set_config('request.jwt.claims', '', true);
+  update public.profiles set elite_refunded_at = now() where id = p;
+  perform pg_temp.as_user(p);
+  assert pg_temp.err('select public.titan_day_coins_claim_v1()') = 'PLUS_REQUIRED' and public.titan_ad_reward_status_v1() @> '{"direct":false}', 'refunded';
+  perform set_config('request.jwt.claims', '', true);
+  update public.profiles set elite_refunded_at = null, elite_ends_at = now() - interval '1 second' where id = p;
+  perform pg_temp.as_user(p);
+  assert pg_temp.err('select public.titan_day_coins_claim_v1()') = 'PLUS_REQUIRED', 'ended';
+  perform set_config('request.jwt.claims', '', true);
+  update public.profiles set elite_ends_at = null where id = p;
   -- TITAN+: the same twelve, one tap, once.
   perform pg_temp.as_user(p);
   assert public.titan_ad_reward_status_v1() @> '{"coins":true,"direct":true,"ready":true,"bonusCredits":12}', 'without an ad';
@@ -172,6 +183,8 @@ begin
   assert r.unlocked and r.reward_credits = 0 and pg_temp.coins(u) = 30 and exists (select 1 from public.user_achievements where user_id = u and achievement_id = 'sess_1_qa'), 'unlocked, nothing given';
   assert not (select unlocked from public.titan_claim_achievement('sess_1_qa')), 'once only';
 end $$;
+create function pg_temp.rested(u uuid, n integer) returns void language sql as $$
+  update private.village_state set state = jsonb_set(jsonb_set(state, '{progres,repos,-1,le}', to_jsonb(pg_temp.today() - n)), '{progres,repos,-1,du}', to_jsonb(pg_temp.today() - n)) || jsonb_build_object('pause', pg_temp.today() - n) where user_id = u $$;
 -- 8. While the village rests, nothing gives a coin; the XP, the level and the held week go on. What was held before the rest stays paid.
 do $$
 declare u uuid := pg_temp.player(0); p uuid := pg_temp.player(0, true); r jsonb; d date := pg_temp.monday(1);
@@ -192,6 +205,7 @@ begin
   assert public.titan_day_coins_claim_v1() ->> 'coins' = '0' and pg_temp.coins(p) = 0 and not exists (select 1 from private.titan_ad_rewards where user_id = p), 'TITAN+ the same, and the day is not spent';
   perform public.titan_convalescence_v1(false);
   assert public.titan_ad_reward_status_v1() @> '{"ready":true}' and public.titan_day_coins_claim_v1() ->> 'coins' = '12', 'back the same day: as if nothing had been';
+  assert not has_table_privilege('authenticated', 'private.coins_held', 'select') and (select h.day = pg_temp.today() and h.coins > 0 from private.coins_held h where user_id = u), 'the level waits for today';
   -- Last week: two days, the rest began on the third day. Held and paid. With the rest from the second day: held for the sport, no coin.
   perform pg_temp.saved(u, d), pg_temp.saved(u, d + 1);
   update private.village_state set state = jsonb_set(state, '{progres,repos}', jsonb_build_array(jsonb_build_object('le', d + 2, 'du', d + 2, 'au', null))) where user_id = u;
@@ -199,5 +213,43 @@ begin
   assert public.titan_cadence_week_status_v1() -> 'previous' @> '{"held":true,"reward":25}', 'held before the rest: ' || (public.titan_cadence_week_status_v1() ->> 'previous');
   update private.village_state set state = jsonb_set(state, '{progres,repos,0,du}', to_jsonb(d + 1)) where user_id = u;
   assert public.titan_cadence_week_status_v1() -> 'previous' @> '{"held":true,"reward":0}', 'held during the rest';
+end $$;
+-- 9. « Oui, je reprends » right after the session that gave a level: with five days of rest behind, that day pays, the level too. Sooner, or the day after, it does not.
+do $$
+declare u uuid; h integer; x record;
+begin
+  for x in select * from (values (9, 0, true), (5, 0, true), (4, 0, false), (9, 1, false), (0, 0, true)) v(rest, late, paid) loop
+    perform set_config('request.jwt.claims', '', true);
+    u := pg_temp.player(0);
+    perform pg_temp.as_user(u);
+    perform public.titan_village_v1(), public.titan_convalescence_v1(true);
+    if x.rest > 0 then perform pg_temp.rested(u, x.rest); end if;
+    perform public.titan_apply_progression_reward(u, 2000, 0), public.titan_apply_progression_reward(u, 2000, 0);
+    h := (select coins from private.coins_held where user_id = u);
+    assert h > 0 and pg_temp.coins(u) = 0, 'the levels of the day wait together';
+    update private.coins_held set day = day - x.late where user_id = u;
+    perform public.titan_convalescence_v1(false);
+    assert pg_temp.coins(u) = case when x.paid then h else 0 end, format('%s days of rest, %s late: %s for %s', x.rest, x.late, pg_temp.coins(u), h);
+    assert not exists (select 1 from private.coins_held where user_id = u) and (public.titan_village_v1() #>> '{state,pieces}')::integer = pg_temp.coins(u), 'nothing waits any more, and the village sees the same balance';
+  end loop;
+  -- Never more than without the rest: the same two calls give the same levels to someone who plays.
+  perform set_config('request.jwt.claims', '', true);
+  u := pg_temp.player(0);
+  perform pg_temp.as_user(u);
+  perform public.titan_village_v1(), public.titan_apply_progression_reward(u, 2000, 0), public.titan_apply_progression_reward(u, 2000, 0);
+  assert pg_temp.coins(u) = h, 'the same amount';
+end $$;
+-- 10. The age, as the applications show the ads: declared, and at 13 and 14 only once « ads.teens » is open. TITAN+ takes its coins without an ad, at any age.
+do $$
+declare u uuid; x record;
+begin
+  for x in select * from (values ('15+', false, 'granted'), ('13-14', false, 'not_eligible'), ('13-14', true, 'granted'), (null, true, 'not_eligible'), ('10-12', true, 'not_eligible'), ('15+', true, 'granted')) v(age, teens, said) loop
+    perform set_config('request.jwt.claims', '', true);
+    insert into private.titan_feature_flags(key, enabled, rollout, description) values ('ads.teens', x.teens, 1, 'QA') on conflict (key) do update set enabled = excluded.enabled, rollout = 1;
+    u := pg_temp.player(0);
+    update auth.users set raw_user_meta_data = case when x.age is null then '{}' else jsonb_build_object('age_band', x.age) end where id = u;
+    assert public.titan_ad_reward_grant_v1(u, 'txn-age-' || u::text, '1712485313', 'Bonus RPG', 1) = x.said, format('%s, switch %s', x.age, x.teens);
+    assert pg_temp.coins(u) = case x.said when 'granted' then 12 else 0 end, 'an ad or nothing';
+  end loop;
 end $$;
 rollback;

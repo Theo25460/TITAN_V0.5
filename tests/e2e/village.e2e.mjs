@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { axe, demarrer, feuille, ouvrir, partie, plat, refermee } from "./_village.mjs";
+import { NOMS } from "../../tools/grand-jeu/village/jeu/textes.mjs";
 demarrer();
 
 async function village(t, options) {
@@ -16,8 +17,10 @@ async function debout(page) {
   await page.locator(".vi-cadre[data-pret]").waitFor({ timeout: 60000 });
   return page.frames().find((x) => x.url().endsWith("/village/"));
 }
-/** Sans carte graphique, le jeu dessine quelques images par seconde et son temps ralentit : on avance le sien, image par image, jusqu'au bout du chantier. */
-const finirChantier = (cadre) => cadre.waitForFunction(() => { const { m, p } = window.J; for (let i = 0; i < 40 && p.occupe; i++) m.avance(0.05); return !p.occupe; }, null, { timeout: 60000 });
+/** Sans carte graphique, le jeu dessine quelques images par seconde et son temps ralentit : on avance le sien jusqu'au bout de ce qu'il montre. Les ombres,
+    elles, ne se refont qu'en dessinant. */
+const finirChantier = (cadre) => cadre.waitForFunction(() => { const { m, p } = window.J; for (let i = 0; i < 40 && p.occupe; i++) if (m.travail) m.image(0.05); else m.avance(0.05); return !p.occupe; }, null, { timeout: 90000 });
+const lieux = (cadre) => cadre.evaluate(() => Object.fromEntries(Object.entries(window.J.l.sites).map(([n, s]) => [n, `${s.niveau}${s.etape ? `+${s.etape}` : ""}${s.abime ? " abîmé" : ""}${s.bord ? " rafistolé" : ""}`])));
 const bourse = (f) => f.jeu().locator(".bourse b").innerText().then(plat);
 const gestes = async (f, n) => { await f.page.waitForFunction((n) => window.villageSrv.tout.gestes.filter((g) => g.v !== "visite").length >= n, n); return (await f.serveur()).gestes.filter((g) => g.v !== "visite"); };
 
@@ -51,27 +54,28 @@ test("bâtir depuis le jeu : la fiche du bâtiment, le geste, le chantier, puis 
   // Les pièces ne sont comptées qu'une fois à l'écran : dans le jeu.
   assert.equal(await bourse(f), "500");
   assert.equal(await page.locator(".cr-nom").getByText("pièces").count(), 0);
-  await f.jeu().getByRole("button", { name: "Choisir" }).click();
+  await f.jeu().getByRole("button", { name: /^Construire\s\d étapes? prêtes?/ }).click();
   await feuille(page).locator('[data-vi="fiche"][data-id="auberge"]').waitFor();
   await page.keyboard.press("Escape");
   await refermee(page);
   // Toucher le nom du bâtiment ouvre sa fiche ; seul le bouton dépense.
-  const nom = f.jeu().locator(".etiquette", { hasText: "Auberge" });
+  const nom = f.jeu().locator(".etiquette", { hasText: "L’auberge" });
   await nom.dispatchEvent("click");
-  await f.jeu().getByRole("button", { name: "Construire l’auberge : 130 pièces" }).waitFor();
+  await f.jeu().getByText("Il t’en restera 370.").waitFor();
   assert.deepEqual(await gestes(f, 0), []);
-  await f.jeu().getByRole("button", { name: "Construire l’auberge : 130 pièces" }).click();
+  await f.jeu().getByRole("button", { name: "Construire" }).click();
   await page.getByText("Les habitants construisent l’auberge.").waitFor();
   assert.deepEqual(await gestes(f, 1), [{ v: "batir", id: "auberge" }]);
   assert.equal(await bourse(f), "370");
   await finirChantier(cadre);
-  await f.jeu().getByText("Auberge : niveau 1 terminé.").waitFor();
+  await f.jeu().getByText("L’auberge est ouverte. Un voyageur viendra bientôt.").waitFor();
+  assert.equal((await lieux(cadre)).auberge, "1");
   await f.jeu().getByRole("button", { name: "Faire une séance" }).waitFor();
 });
 
 test("annuler pendant le chantier : les pièces reviennent, et la ruine aussi", async (t) => {
   const f = await village(t, { depart: await partie({ actifs: [0], pieces: 500 }) }), { page } = f, cadre = await debout(page);
-  await f.jeu().getByRole("button", { name: "Choisir" }).click();
+  await f.jeu().getByRole("button", { name: /^Construire\s\d étapes? prêtes?/ }).click();
   await feuille(page).locator('[data-vi="fiche"][data-id="tour"]').click();
   await feuille(page).getByRole("button", { name: "Construire la tour : 70 pièces" }).click();
   await refermee(page);
@@ -80,8 +84,107 @@ test("annuler pendant le chantier : les pièces reviennent, et la ruine aussi", 
   assert.deepEqual((await gestes(f, 2)).map((g) => g.v), ["batir", "annuler"]);
   // Le chantier commencé finit son mouvement, puis le jeu montre ce que dit TITAN.
   await finirChantier(cadre);
-  assert.equal(await cadre.evaluate(() => window.J.l.sites.tour.bati), false);
-  await f.jeu().getByRole("button", { name: "Choisir" }).waitFor();
+  await cadre.waitForFunction(() => window.J.l.sites.tour.bati === false && window.J.l.sites.tour.niveau === 0 && !window.J.p.occupe);
+  await f.jeu().getByRole("button", { name: /^Construire\s\d étapes? prêtes?/ }).waitFor();
+});
+
+test("une seule monnaie : le Profil et Personnaliser montrent le solde du village, même quand la relecture échoue", async (t) => {
+  const f = await village(t, { liste: true, depart: await partie({ actifs: [0], pieces: 500 }) }), { page } = f;
+  await page.locator('[data-vi="ouvrir"][data-id="batir"]').first().click();
+  await feuille(page).locator('[data-vi="fiche"][data-id="tour"]').click();
+  await feuille(page).locator('[data-vi="batir"][data-id="tour"]').click();
+  await gestes(f, 1);
+  const { etat } = await f.serveur(), solde = `${etat.pieces} pièces`;
+  assert.ok(etat.pieces < 500);
+  await page.waitForFunction((n) => window.TitanAdventure.snapshot?.credits === n, etat.pieces);
+  assert.equal(await compte(page), solde);
+  await page.evaluate(() => window.srv.mode("snapshot", "echec"));
+  await f.aller("/profile");
+  await page.locator('[data-rangee="personnaliser"]').getByText(solde).waitFor();
+  await page.evaluate(() => window.srv.mode("snapshot", ""));
+  await f.aller("/boutique");
+  await page.getByRole("button", { name: new RegExp(`^${solde}`) }).waitFor();
+});
+
+/** Un village avancé : ses seize habitants, un chantier entamé, 465 pièces. */
+const avance = (plus) => partie({ il_y_a: 20, actifs: [0, 2, 4, 7, 9, 11, 18], fin: (s, { jour }) => ({ ...s, pieces: 465, malus: null, degats: null, rafistoles: {}, batiments: { tour: 2, remparts: 1, auberge: 3, forge: 1, marche: 1, ecurie: 1, renard: 1, infirmerie: 1 },
+  progres: { ...s.progres, poses: { forge: 1 }, habitants: Object.fromEntries(Object.keys(NOMS).map((h) => [h, jour])) }, ...plus(s, jour) }) });
+
+test("à l'ouverture, le village est déjà comme TITAN le dit : dégâts, planches, chantier entamé, tous les habitants ; puis on répare", async (t) => {
+  const f = await village(t, { depart: await avance((s, jour) => ({ rafistoles: { ecurie: 1 }, degats: { choses: ["auberge", "marche", "tour", "forge", "cloture"], semaine: jour, reste: 1, ferme: false } })) }), cadre = await debout(f.page), jeu = f.jeu();
+  assert.deepEqual(await lieux(cadre), { puits: "1", auberge: "3 abîmé", tour: "2 abîmé", remparts: "1", forge: "1+1 abîmé", ecurie: "1 rafistolé", renard: "1", infirmerie: "1", marche: "1 abîmé", four: "0", moulin: "0", scene: "0" });
+  assert.equal(await cadre.evaluate(() => window.J.h.tous.length), 16);
+  await jeu.locator(".etiquette", { hasText: "Le marché" }).dispatchEvent("click");
+  await jeu.getByRole("button", { name: "Laisser faire les habitants" }).waitFor();
+  await jeu.locator(".payer").click();
+  assert.deepEqual(await gestes(f, 1), [{ v: "reparer", id: "marche" }]);
+  await finirChantier(cadre);
+  // Une réparation finie propose la suite, en un seul appui : autant que les pièces le permettent.
+  const reste = await jeu.locator(".payer").innerText().then(plat), prix = Number(reste.match(/\d+$/)[0]), avant = Number(await bourse(f));
+  await jeu.locator(".payer").click();
+  assert.deepEqual((await gestes(f, 2)).at(-1), { v: "reparer" });
+  assert.equal(Number(await bourse(f)), avant - prix, reste);
+  await finirChantier(cadre);
+  const apres = await lieux(cadre), { etat } = await f.serveur();
+  assert.deepEqual(Object.keys(apres).filter((n) => apres[n].includes("abîmé")).sort(), (etat.degats?.choses || []).filter((n) => n !== "cloture").sort());
+});
+
+test("chaque chose arrive quand elle sert : un village neuf ne demande que la base, et qui n'ouvre pas l'Aventure ne demande rien", async (t) => {
+  const f = await village(t, { chemin: "/aujourdhui", depart: await partie({ actifs: [0], pieces: 500 }) }), { page } = f, lus = [];
+  page.on("request", (r) => { const { pathname } = new URL(r.url()); if (pathname.startsWith("/village/")) lus.push(pathname.slice(9)); });
+  await page.locator('#qg [data-aventure="village"]').waitFor();
+  await page.waitForLoadState("networkidle");
+  assert.deepEqual(lus, []);
+  assert.doesNotMatch(await page.evaluate(() => fetch("/sw.js").then((r) => r.text())), /["']\/village\//, "rien du village n'est mis en réserve d'avance");
+  await f.aller("/adventure");
+  const cadre = await debout(page);
+  assert.deepEqual(lus.filter((x) => x.endsWith(".bin")), ["donnees.bin"]);
+  // Un habitant de plus, un niveau plus haut : leur lot, et lui seul.
+  assert.equal(await cadre.evaluate(() => window.J.h.lire("lison").then(() => "là")), "là");
+  assert.deepEqual(lus.filter((x) => x.endsWith(".bin")), ["donnees.bin", "lots/gens-lison.bin"]);
+});
+
+test("une attaque dans le jeu : la fiche, un piège posé puis repris, le combat du serveur, et son bilan", async (t) => {
+  const f = await village(t, { depart: await avance((s, jour) => ({ attaque: { ...s.attaque, faites: 3, arrive: jour } })) }), cadre = await debout(f.page), jeu = f.jeu();
+  await jeu.locator(".seance").click();
+  const pieges = jeu.locator(".piege");
+  await pieges.first().waitFor({ timeout: 60000 });
+  // Contre le géant, chaque piège dit ce qu'il épargne : jamais trois fois la même phrase pour trois prix, sauf s'il ne suffit pas.
+  const { sert } = await cadre.evaluate(() => window.J.p.vague.poses && Object.fromEntries([["sert", Object.fromEntries(["clochettes", "lanternes", "braises"].map((n) => [n, window.J.p.vague.sert(n)]))]]));
+  for (const [i, n] of ["clochettes", "lanternes", "braises"].entries()) {
+    const { cle, n: k } = sert[n].effet, dit = plat(await pieges.nth(i).innerText());
+    assert.ok(dit.includes({ sauve: k > 1 ? `${k} réparations de moins` : "1 réparation de moins", plus: k > 1 ? `Arrête ${k} monstres` : "Arrête 1 monstre", avec: "Utile avec un autre piège", peu: "Ne suffit pas" }[cle]), `${n} : ${dit}`);
+  }
+  await pieges.first().click();
+  await jeu.locator(".piege[aria-pressed='true']").first().waitFor();
+  await pieges.first().click();
+  await jeu.locator(".piege[aria-pressed='true']").waitFor({ state: "detached" });
+  assert.equal(await bourse(f), "465");
+  await jeu.getByRole("button", { name: "Défendre le village" }).click();
+  assert.deepEqual((await gestes(f, 3)).map((g) => g.v), ["poser", "retirer", "regarder"]);
+  await cadre.waitForFunction(() => window.J.p.occupe);
+  await finirChantier(cadre);
+  const { etat } = await f.serveur(), casse = (etat.degats?.choses || []).filter((n) => n !== "cloture").sort();
+  assert.ok(casse.length > 0);
+  await jeu.locator(".payer").waitFor();
+  const la = await lieux(cadre);
+  assert.deepEqual(Object.keys(la).filter((n) => la[n].includes("abîmé")).sort(), casse);
+  // Laisser faire les habitants : gratuit, et le jeu le dit une fois.
+  await jeu.getByRole("button", { name: "Laisser faire les habitants" }).click();
+  assert.deepEqual((await gestes(f, 4)).at(-1), { v: "laisser" });
+  assert.equal(await bourse(f), "465");
+});
+
+test("la boîte aux lettres et la tanière se touchent dans le jeu ; ce qu'elles ouvrent est à TITAN", async (t) => {
+  const f = await village(t, { depart: await avance((s) => ({ batiments: { tour: 1, remparts: 1, renard: 3 }, progres: { ...s.progres, poses: {} } })) }), { page } = f, cadre = await debout(page);
+  await cadre.evaluate(() => window.J.p.courrier());
+  await feuille(page).getByRole("heading", { name: "Boîte aux lettres" }).waitFor();
+  await page.keyboard.press("Escape");
+  await refermee(page);
+  // Finie, la tanière s'ouvre d'un seul toucher.
+  await f.jeu().locator(".etiquette", { hasText: "La tanière" }).dispatchEvent("click");
+  await page.locator(".tr-compagnon").waitFor();
+  assert.equal(await page.locator(".cr-nom h1").innerText().then(plat), "Tanière du renard");
 });
 
 test("toucher un habitant : la page choisit sa phrase, le jeu ne reçoit qu'elle", async (t) => {
@@ -166,7 +269,7 @@ test("la liste au clavier : choisir, bâtir, puis annuler rend les pièces", asy
   await page.keyboard.press("Enter");
   await feuille(page).locator('[data-vi="fiche"][data-id="tour"]').focus();
   await page.keyboard.press("Enter");
-  await feuille(page).getByText("Sa lumière arrête 4 ombres.").waitFor();
+  await feuille(page).getByText("Sa lumière arrête 4 monstres.").waitFor();
   assert.equal(await compte(page), "500 pièces");
   await feuille(page).locator('[data-vi="batir"]').focus();
   await page.keyboard.press("Enter");
@@ -194,6 +297,33 @@ test("réparer : la ligne montre ce qu'il restera, seul le bouton paie", async (
   assert.equal(await compte(page), `${300 - prix} pièces`);
 });
 
+test("tout le village est abîmé et les pièces manquent : on paie la tour et le rempart d'abord, les habitants font le reste", async (t) => {
+  const choses = ["auberge", "forge", "remparts", "tour"];
+  const depart = await partie({ il_y_a: 20, actifs: [0, 2, 4, 7, 9, 11, 18], pieces: 200, fin: (s, { jour, V }) => ({ ...s, pieces: 200, batiments: { tour: 1, remparts: 1, auberge: 1, forge: 1 }, progres: { ...s.progres, pose: jour }, attaque: { ...s.attaque, faites: 5, arrive: null }, degats: { choses, semaine: V.lundi(jour), reste: 1, ferme: false } }) });
+  const f = await village(t, { liste: true, depart }), { page } = f, prix = 2 * depart.V.prixReparation("tour", depart.etat.batiments, depart.etat.tarif);
+  // Au-delà de trois choses, un nombre dit mieux qu'une liste.
+  assert.match(await page.locator('[data-rang="reparer"]').innerText(), /4 choses à réparer/);
+  await page.locator('[data-rang="reparer"]').click();
+  await feuille(page).getByText("C’est gratuit. 2 réparations la prochaine semaine où tu bouges.").waitFor();
+  await feuille(page).getByText("2 sur 4, le plus utile d’abord").waitFor();
+  assert.deepEqual(await feuille(page).locator('[data-id^="reparer."]').evaluateAll((r) => r.map((x) => x.dataset.id)), ["reparer.", "reparer.tour", "reparer.remparts", "reparer.auberge", "reparer.forge"]);
+  await feuille(page).getByRole("button", { name: /Réparer ce que je peux/ }).click();
+  await feuille(page).getByRole("button", { name: `Payer ${prix} pièces` }).click();
+  await refermee(page);
+  assert.deepEqual(await gestes(f, 1), [{ v: "reparer" }]);
+  assert.equal(await compte(page), `${200 - prix} pièces`);
+  assert.deepEqual((await f.serveur()).etat.degats.choses, ["auberge", "forge"]);
+});
+
+test("huit jours sans une étape : réparer garde le prix de la prochaine, et le dit", async (t) => {
+  const depart = await partie({ il_y_a: 20, actifs: [0, 2, 4, 7, 9, 11, 18], pieces: 400, fin: (s, { jour, V }) => ({ ...s, pieces: 400, batiments: { tour: 1, remparts: 1, auberge: 1, forge: 1 }, progres: { ...s.progres, pose: V.plus(jour, -8) }, attaque: { ...s.attaque, faites: 5, arrive: null }, degats: { choses: ["auberge", "forge", "remparts", "tour"], semaine: V.lundi(jour), reste: 1, ferme: false } }) });
+  const { page } = await village(t, { liste: true, reglesDuSite: false, depart }), garde = depart.V.aGarder(depart.etat, depart.etat.jour);
+  assert.ok(garde > 0);
+  await page.locator('[data-rang="reparer"]').click();
+  await feuille(page).getByText(`On garde ${garde} pièces pour ton prochain chantier.`).waitFor();
+  await axe(page, "village, des pièces gardées pour le chantier");
+});
+
 test("hors ligne dès l'arrivée : la liste tout de suite, le jeu au retour du réseau", async (t) => {
   const f = await village(t, { chemin: "/training" }), { page, context } = f;
   await f.aller("/adventure");
@@ -211,13 +341,25 @@ test("hors ligne dès l'arrivée : la liste tout de suite, le jeu au retour du r
 /** Une vague trop forte pour ce village, dans tant de jours. */
 const vagueDans = (n) => partie({ il_y_a: 20, actifs: [0, 2, 4, 7, 9, 11, 18], fin: (s, { jour, V }) => ({ ...s, pieces: 300, degats: null, malus: null, batiments: { auberge: 2, forge: 1, marche: 1 }, attaque: { ...s.attaque, faites: 5, finie: V.plus(jour, -6), arrive: V.plus(jour, n) }, progres: { ...s.progres, dit: jour, pieges: [], poses: {} } }) });
 
-test("une vague trop forte est annoncée : un piège se paie en deux touches, et se rend à son prix", async (t) => {
-  const depart = await vagueDans(2), f = await village(t, { liste: true, reglesDuSite: false, depart }), { page } = f, a = depart.V.prevision(depart.etat);
+test("dès l'annonce, avant le jour de la vague : son nombre, un conseil, et les pièges à poser", async (t) => {
+  const depart = await vagueDans(2), f = await village(t, { liste: true, reglesDuSite: false, depart }), { page } = f;
+  await page.locator('[data-rang="vague"]').click();
+  await feuille(page).getByText(/^Trop forte\s: /).waitFor();
+  await axe(page, "village, la vague annoncée");
+  await feuille(page).locator('[data-id="poser.lanternes"]').click();
+  await feuille(page).getByRole("button", { name: "Payer 50 pièces" }).click();
+  await refermee(page);
+  assert.equal(await compte(page), "250 pièces");
+  assert.deepEqual(await gestes(f, 1), [{ v: "poser", piege: "lanternes" }]);
+});
+
+test("le jour de la vague : un piège se paie en deux touches, et se rend à son prix", async (t) => {
+  const depart = await vagueDans(0), f = await village(t, { liste: true, reglesDuSite: false, depart }), { page } = f, a = depart.V.prevision(depart.etat);
   assert.ok(a.passent > 0 && a.choses.length > 0);
   await page.locator('[data-rang="vague"]').click();
   await feuille(page).getByText(`Trop forte : ${a.choses.length} chose`).waitFor();
   assert.ok(plat(await feuille(page).innerText()).includes(`Réparer coûtera ${a.cout} pièces.`));
-  await axe(page, "village, la vague annoncée");
+  await axe(page, "village, la vague est là");
   await feuille(page).locator('[data-id="poser.lanternes"]').click();
   await feuille(page).getByText("Il te restera 250 pièces.").waitFor();
   assert.deepEqual(await gestes(f, 0), []);
@@ -232,10 +374,30 @@ test("une vague trop forte est annoncée : un piège se paie en deux touches, et
   assert.deepEqual(await gestes(f, 2), [{ v: "poser", piege: "lanternes" }, { v: "retirer", piege: "lanternes" }]);
 });
 
-test("les ombres sont là : un seul bouton, et ce qu'elles font est ce qui était prévu", async (t) => {
+test("un piège qui ne change rien se voit mais ne s'achète pas ; utile avec un autre, il le dit, et tout se recalcule", async (t) => {
+  // Le géant casse une chose : les lanternes seules n'y changent rien, les clochettes non plus, les deux ensemble l'arrêtent.
+  const depart = await partie({ il_y_a: 60, actifs: [0, 2, 4, 58], fin: (s, { jour, V }) => ({ ...s, graine: 1, pieces: 140, degats: null, malus: null, batiments: { tour: 3, remparts: 3, ecurie: 3, infirmerie: 3, renard: 3, marche: 2 }, attaque: { ...s.attaque, faites: 3, finie: V.plus(jour, -6), arrive: jour }, progres: { ...s.progres, dit: jour, pieges: [], poses: {}, abime: true } }) });
+  const f = await village(t, { liste: true, reglesDuSite: false, depart }), { page } = f, offre = (nom) => feuille(page).locator(".lig", { hasText: nom }).first(), achat = (id) => feuille(page).locator(`[data-id="poser.${id}"]`);
+  await page.locator('[data-rang="vague"]').click();
+  assert.match(plat(await achat("lanternes").innerText()), /Utile avec un autre piège/);
+  assert.match(plat(await achat("clochettes").innerText()), /Utile avec un autre piège/);
+  assert.match(plat(await achat("braises").innerText()), /1 réparation de moins/);
+  await achat("lanternes").click();
+  await feuille(page).getByText("Utile avec un autre piège").waitFor();
+  await feuille(page).getByRole("button", { name: "Payer 50 pièces" }).click();
+  await refermee(page);
+  await page.locator('[data-rang="vague"]').click();
+  assert.match(plat(await achat("clochettes").innerText()), /1 réparation de moins/);
+  assert.match(plat(await offre("Des lanternes").innerText()), /Ne suffit pas/);
+  assert.equal(await achat("lanternes").count(), 0, "visible, mais rien à toucher");
+  await axe(page, "village, un piège inutile");
+  assert.deepEqual(await gestes(f, 1), [{ v: "poser", piege: "lanternes" }]);
+});
+
+test("les monstres sont là : un seul bouton, et ce qu'ils font est ce qui était prévu", async (t) => {
   const depart = await vagueDans(0), f = await village(t, { liste: true, depart }), { page } = f, a = depart.V.prevision(depart.etat);
   await page.locator('.vi-geste[data-geste="defendre"]').getByRole("button").click();
-  await page.locator(".toast").getByText(/^Les ombres sont reparties\.\sÀ réparer\s: /).waitFor();
+  await page.locator(".toast").getByText(/^Les monstres sont repartis\.\sÀ réparer\s: /).waitFor();
   assert.deepEqual(await gestes(f, 1), [{ v: "regarder" }]);
   assert.deepEqual((await f.serveur()).etat.degats.choses, a.choses);
 });
@@ -243,7 +405,7 @@ test("les ombres sont là : un seul bouton, et ce qu'elles font est ce qui étai
 test("le village se repose : aucune vague montrée, on bâtit quand même, et revenir le jour même ne change rien", async (t) => {
   const f = await village(t, { liste: true, depart: await vagueDans(2) }), { page } = f;
   await page.locator('[data-rang="autres"]').click();
-  await feuille(page).getByText("Ni ombre ni pièce, pendant cinq jours au moins.").waitFor();
+  await feuille(page).getByText("Ni monstre ni pièce, pendant cinq jours au moins.").waitFor();
   await feuille(page).locator('[data-vi="pause"]').click();
   await refermee(page);
   await page.locator('.vi-geste[data-geste="reprendre"]').waitFor();
@@ -312,7 +474,7 @@ test("village ouvert : l'Accueil y mène, sans l'ancienne mission ni le personna
   } });
   const rangee = page.locator('#qg [data-aventure="village"]');
   await rangee.waitFor();
-  assert.equal(plat(await rangee.innerText()), "Ton village Voir où il en est");
+  assert.equal(plat(await rangee.innerText()), "Ton village Chaque séance rapporte des pièces pour construire");
   assert.equal(await page.locator("[data-aventure]").count(), 1);
   assert.deepEqual(await page.evaluate(() => ["screens.atlas", "screens.hameau", "screens.trouvailles", "screens.personnage", "screens.village"].map((nom) => window.titanFlags.enabled(nom))), [false, false, false, true, true]);
   // Le personnage garde sa place dans le Profil : l'Accueil ne lui demande rien.

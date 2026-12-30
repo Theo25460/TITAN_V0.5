@@ -198,9 +198,9 @@
   "longues": 9
  },
  "mobile/src/i18n/messages/session.ts": {
-  "longues": 10
+  "longues": 6
  },
  "mobile/src/i18n/messages/settings.ts": {
-  "longues": 83
+  "longues": 79
  }
 }

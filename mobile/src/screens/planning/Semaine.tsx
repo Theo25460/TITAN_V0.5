@@ -29,11 +29,10 @@ export function nomSemaine(lundi: string): { vu: string; dit: string } {
 }
 /** « Décembre » ; l'année seulement quand ce n'est pas celle d'aujourd'hui. */
 export const nomMois = (cle: string, today: string) => majuscule(formatDate(dateDe(`${cle}-01`), { month: "long", ...(cle.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" }) }));
-/** On voit « 2 sur 4 », sous la semaine ; on entend « 2 sur 4 faites ». Jamais un zéro : une semaine sans séance dit ce qui est prévu. */
+/** « 2 sur 4 faites », sous la semaine. Jamais un zéro : une semaine sans séance dit ce qui est prévu. */
 export function compte(s: SemaineLue): { vu: string; dit: string } {
   const de = s.prevues + s.enPlus;
-  if (s.faites && de > s.faites) return { vu: t("planning.sur", { n: s.faites, de }), dit: t("planning.faitesSur", { n: s.faites, de }) };
-  const phrase = s.faites ? t("planning.faites", { count: s.faites }) : s.prevues ? t("planning.prevues", { count: s.prevues }) : "";
+  const phrase = s.faites && de > s.faites ? t("planning.faitesSur", { n: s.faites, de }) : s.faites ? t("planning.faites", { count: s.faites }) : s.prevues ? t("planning.prevues", { count: s.prevues }) : "";
   return { vu: phrase, dit: phrase };
 }
 export const compteMois = (m: MoisLu) => [m.faites ? t("planning.faites", { count: m.faites }) : "", m.prevues ? t("planning.prevues", { count: m.prevues }) : ""].filter(Boolean).join(", ");

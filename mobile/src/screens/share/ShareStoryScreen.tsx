@@ -1,5 +1,5 @@
-/* « Partager » (before V2): the preview of a story card before anything leaves the phone. The person picks a style (Champ, Feuille,
-   Carnet), sees the exact picture, chooses what it shows (route, week, date; the name is off by default), then shares it through
+/* « Partager » (before V2): the preview of a story card before anything leaves the phone. The person picks a style (Cyan, Sobre,
+   Cahier), sees the exact picture, chooses what it shows (route, week, date; the name is off by default), then shares it through
    the system share sheet or saves it in a folder. The route is a shape: no map, no coordinates, its ends hidden unless the person
    shows them; the picture then tells the figures of the part it draws. Never
    on the picture: a place, a note, a body signal. Nothing is published by TITAN, no session, reward, visibility or profile setting
@@ -138,14 +138,8 @@ export function ShareStoryScreen({ navigation, route }: NativeStackScreenProps<R
           {t("session.share.privacy")}
         </T>
       </View>
-      <T variant="small" tone="faint">
-        {Platform.OS === "ios" ? t("session.share.pickerIos") : t("session.share.pickerAndroid")}
-      </T>
 
       <Section title={t("session.share.discover")}>
-        <T variant="small" tone="muted">
-          {t("session.share.linkNote")}
-        </T>
         <View style={{ gap: space.s3 }}>
           <Button
             small

@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRoute } from "@react-navigation/native";
 import { SpaceProvider, spaceOfRoute } from "../theme/space";
 import { colors, space, type SpaceId } from "../theme/tokens";
+import { AnnonceBanner } from "./AnnonceBanner";
 import { OfflineBanner } from "./OfflineBanner";
 
 /* C2 (P1-4): Android already resizes the window for the keyboard, so "height" only adjusts; iOS does not, and "padding"
@@ -80,6 +81,7 @@ export const Screen = forwardRef<ScrollView, Props>(function Screen({ children, 
   const body = (
     <View style={styles.root}>
       <OfflineBanner />
+      <AnnonceBanner />
       {longue ? (
         <FlatList
           ref={ref as unknown as Ref<FlatList>}

@@ -113,7 +113,7 @@
         target.innerHTML = `
             <div class="dynamic-state dynamic-missing">
                 <strong>404</strong>
-                <h1>Ce chemin ne mène nulle part.</h1>
+                <h1>Page introuvable</h1>
                 <span>Cette page n’est pas publiée ou n’existe plus.</span>
                 <div class="dynamic-recovery"><a class="dynamic-back" href="/">Retour à l’accueil</a><a class="dynamic-back" href="/service">Assistance</a></div>
             </div>

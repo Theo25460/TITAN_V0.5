@@ -33,7 +33,7 @@ test("PLA-01, PLA-03 : sept jours sur le premier écran, prévu et fait sur la m
     assert.ok(dernier.y + dernier.height <= barre.y, "dimanche tient au-dessus de la barre");
     assert.deepEqual(await titres(page), ["16–22 novembre", "du 16 au 22 novembre"]);
     assert.equal(await page.getByRole("heading", { name: "du 16 au 22 novembre", exact: true }).count(), 1);
-    assert.match(await texte(page.locator(".pl-barre")), /1 sur 3 1 sur 3 faites/);
+    assert.match(await texte(page.locator(".pl-barre")), /1 sur 3 faites$/);
     // Mardi : prévu, pas fait. Il est gris et ne dit aucun reproche ; jeudi : fait, avec ses mesures ; samedi : aujourd'hui, avec « Démarrer ».
     assert.equal(await texte(jour(page, "2026-11-17").locator("[data-manquee] .t-ligne")), "Footing");
     assert.doesNotMatch(await texte(page.locator("#prevoir")), /écart|manqué|raté|retard|0 séance/i);

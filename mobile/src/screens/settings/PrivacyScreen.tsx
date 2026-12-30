@@ -4,10 +4,11 @@ import { Linking, Platform } from "react-native";
 import { ADS_BUILD } from "../../ads/adIds";
 import { IOS_ADS_BUILD } from "../../ads/iosAdIds";
 import { adsManager } from "../../ads/sdk";
-import { useAdsRemote, useRewardedRemote } from "../../ads/useAds";
+import { useAdsRemote, useRewardedRemote, useTeenAds } from "../../ads/useAds";
 import { ageName } from "../../components/AgeChoice";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
+import { FeuilleBlessure } from "../../components/Convalescence";
 import { Group, ListRow } from "../../components/ListRow";
 import { Screen } from "../../components/Screen";
 import { Alert, ask } from "../../components/Dialog";
@@ -18,6 +19,7 @@ import { useToast } from "../../components/Toast";
 import { Accords, Format, type AgeBand } from "../../core";
 import { useOwner } from "../../data/auth";
 import { accords, answerHealth, declareAge, useAccords } from "../../data/accords";
+import { useConvalescence } from "../../data/convalescence";
 import { useCoachMemory } from "../../data/coachMemory";
 import { routesHealth } from "../../data/api";
 import { useCarte } from "../../data/carte";
@@ -48,7 +50,7 @@ function AccordsGroup({ online }: { online: boolean }) {
   all.current = logs;
   const held = () => [...all.current.active, ...all.current.archived].filter((l) => l.syncStatus === "confirmed" && Accords.effacerSante(l.details));
   const same = () => accords.get().owner === owner;
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false), { depuis } = useConvalescence(), [blessure, setBlessure] = useState(false);
   function changeAge() {
     const say = (band: AgeBand) => () => declareAge(band).catch(() => { if (same()) toast({ kind: "err", title: t("accords.age.failed") }); });
     Alert.alert(t("accords.age.title"), t("accords.age.help"), [...Accords.TRANCHES.map((band) => ({ text: ageName(band), onPress: say(band) })), { text: t("common.cancel"), style: "cancel" as const }]);
@@ -74,6 +76,8 @@ function AccordsGroup({ online }: { online: boolean }) {
   return (
     <Group>
       <ListRow icon="user" title={t("accords.age.title")} subtitle={age ? ageName(age) : t("accords.age.unknown")} onPress={changeAge} testID="privacy-age" />
+      {depuis ? <ListRow icon="pansement" title={t("convalescence.reglage.titre")} subtitle={t("convalescence.reglage.depuis", { jour: Format.longDate(new Date(`${depuis}T12:00:00`)) })} onPress={() => setBlessure(true)} testID="privacy-convalescence" /> : null}
+      <FeuilleBlessure visible={blessure} onClose={() => setBlessure(false)} />
       <ToggleRow testID="privacy-health" label={t("accords.health.setting")} hint={`${t("accords.health.settingHint")}${said}`} value={healthAgreed} disabled={busy} onChange={(v) => { void changeHealth(v); }} last />
     </Group>
   );
@@ -89,7 +93,7 @@ export function PrivacyScreen() {
   const navigation = useNavigation<{ navigate: (name: "MyCoach" | "PrivateZones", params?: RootParams["MyCoach"]) => void }>(), mapped = useCarte(), coaching = useCoachMemory(useOwner());
   const p = profile.data;
   const ads = useSyncExternalStore(adsManager.subscribe, adsManager.get);
-  const adsRemote = useAdsRemote(), rewarded = useRewardedRemote(), { adsAge } = useAccords();
+  const adsRemote = useAdsRemote(), rewarded = useRewardedRemote(), { adsAge } = useAccords(), teen = useTeenAds();
   if (profile.isLoading && !p) return <Screen><LoadingCards count={1} /></Screen>;
   if (!p) return <Screen><ErrorState error={profile.error} onRetry={() => profile.refetch()} /></Screen>;
   const ITEMS = items();
@@ -131,7 +135,7 @@ export function PrivacyScreen() {
         <ListRow icon="shield" title={t("coach.mien")} onPress={() => navigation.navigate("MyCoach")} last testID="privacy-coaching" />
       </Group>
       <T variant="small" tone="faint">
-        {Platform.OS === "ios" && IOS_ADS_BUILD ? t("settings.privacy.adsNoteIos") : ADS_BUILD ? t("settings.privacy.adsNote") : Platform.OS === "ios" ? t("settings.privacy.noAdsIos") : t("settings.privacy.noAdsAndroid")}
+        {teen ? t("settings.privacy.adsNoteTeen") : Platform.OS === "ios" && IOS_ADS_BUILD ? t("settings.privacy.adsNoteIos") : ADS_BUILD ? t("settings.privacy.adsNote") : Platform.OS === "ios" ? t("settings.privacy.noAdsIos") : t("settings.privacy.noAdsAndroid")}
       </T>
       {(adsRemote.banners || rewarded) && !p.is_elite && adsAge ? (
         <Card style={{ gap: space.s3 }}>

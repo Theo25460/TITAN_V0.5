@@ -83,7 +83,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(receiveShared(event.request));
     return;
   }
-  // Le jeu du village (sept mégaoctets) : le programme et ses données doivent être de la même version, donc toujours demandés au serveur.
+  // Le jeu du village (sept mégaoctets pour un village neuf, seize en tout) : le programme et ses données doivent être de la même version, donc toujours demandés au serveur.
   if (/^\/(?:\.netlify\/functions|village)\//.test(new URL(event.request.url).pathname) || event.request.method !== 'GET' || !event.request.url.startsWith(self.location.origin)) {
     return;
   }

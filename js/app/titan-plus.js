@@ -234,7 +234,7 @@
   const versComparaison = (e) => (e ? `/stats?comparer=${e.semaines}${e.sport ? `&avec=${encodeURIComponent(e.sport)}` : ""}#analyses` : "/stats#analyses");
 
   const ouvert = (drapeau) => root.titanFlags?.enabled?.(drapeau, false) === true;
-  const AVANTAGES = [["comparer", "chart"], ["bilans", "journal"], ["routines", "weight"], ["laboratoire", "search"], ["piecesDuJour", "sparkle"], ["pub", "close"]];
+  const AVANTAGES = [["comparer", "chart"], ["bilans", "journal"], ["routines", "weight"], ["laboratoire", "search"], ["piecesDuJour", "sparkle"], ["pub", "check"]];
   /** Ce qui se compare : 4 semaines en gratuit, 12 ou 26 avec TITAN+ (F38). */
   const durees = () => { const libre = O().nombre("semaines", "gratuit"), long = Math.max(...O().SEMAINES); return { libre, long }; };
   const valeurs = () => ({ comparer: durees(), routines: { n: O().nombre("routines", "titan_plus"), vues: O().nombre("vues", "titan_plus"), gratuit: O().nombre("routines", "gratuit") } });
