@@ -5,7 +5,7 @@
 //   reserve : ce qui attend devant (reserve.mjs) ; chantier : d (sa durée en secondes), base (la pose après le déblai), vue, tour (son rayon), haut (sa hauteur, par niveau), mur, fete (x, z, largeur)
 //   balai (où il s'appuie), clos (ce qu'il faut contourner), sans (une pièce à ne pas poser)
 //   photo : la vue de sa vignette, si le cadrage automatique ne va pas
-//   voile : { niveau : [x0, z0, x1, z1, zoom] }, l'endroit de derrière qu'il cache ; quand on le regarde de près (zoom : jusqu'où, 0,56 sinon), son haut s'efface (lieu.mjs, voiler)
+//   voile : { niveau : [x0, z0, x1, z1, zoom] }, l'endroit de derrière qu'il cache ; quand on le regarde de près (zoom : jusqu'où, 0,56 sinon), son haut s'efface (lieu.mjs, voiler) ; voileBas : à partir de quelle hauteur, 1,10 m sinon
 //   trou : le toit abîmé et sa réparation (toits.mjs) ; fumees ({ x, z, y absolu ou h au-dessus du sol, force }), lampes ([x, y, z, force] ou { x, z, h, f }) : par niveau ; gestes : { nom : { qui, lieu, des (à partir de quel niveau), f(o) } } (ouvrages.mjs). etage : le nom, dans etages, de l'endroit où l'on monte pour ce geste : { bas : [x, z], haut : [x, z, y], d } (vie.mjs, monter)
 //   faisceau (la tour) : d'où part chaque lumière, par niveau
 import forge from "./fiche-forge.mjs"; import ecurie from "./fiche-ecurie.mjs"; import remparts from "./fiche-remparts.mjs"; import renard from "./fiche-renard.mjs"; import infirmerie from "./fiche-infirmerie.mjs"; import marche from "./fiche-marche.mjs"; import auberge from "./fiche-auberge.mjs"; import tour from "./fiche-tour.mjs"; import four from "./fiche-four.mjs"; import moulin from "./fiche-moulin.mjs"; import scene from "./fiche-scene.mjs";

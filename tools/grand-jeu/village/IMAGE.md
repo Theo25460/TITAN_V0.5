@@ -39,6 +39,20 @@ lecture de matière dans une branche se fait avec `lire()`, dont la finesse est 
 
 `IMAGE-temoin.jpg` : le coin témoin avant et après, mêmes caméras, même heure (puits, rive, vue moyenne, arbre jeune).
 
+## Le tour des défauts, depuis le 30 décembre
+
+Une liste de 17 défauts vus dans les dix premières secondes, corrigés par petits lots (branche `claude/village-graphisme`).
+
+| Quoi | Où | L'idée |
+|---|---|---|
+| Vagues et reflets du lac | `jeu/ondes.mjs`, `eau` | une image de vagues calculée au chargement, lue à trois tailles ; la Cime se reflète par le calcul, la scène n'est pas dessinée deux fois |
+| Barques sèches | `BARQUES`, dans `jeu/lumiere.mjs` | l'eau ne se dessine pas dans leur coque : leur place y est recopiée de `atelier/village.py`, à changer aux deux endroits |
+| Herbe | `SOL_F` : `bosse` | des mottes avec un côté au soleil ; elles restent visibles quand le brin ne l'est plus |
+| Arbre à souvenirs | `effacer`, dans `jeu/souvenirs.mjs` ; `TROUEE`, dans `FEUILLE_F` | les feuilles s'ouvrent devant ceux qui passent derrière, trois trouées au plus ; il ne se vide que pendant une attaque |
+| Remparts de près | `voileBas`, dans leur fiche | la hauteur où commence l'effacement : ici tout s'efface, sinon des morceaux restaient en l'air |
+
+Avec `PAGES=1`, `atelier/vues.mjs` ne dessine qu'un village à la fois : plus long (sept minutes pour le décor), mais une petite machine le supporte.
+
 ## Ce que cela coûte
 
 | 390 x 844, densité 2 | Avant | Après | Limite |

@@ -168,6 +168,8 @@ def barque(m, x, z, a, g, te, y=None, incline=0.):
     for i in range(n - 1):
         for j in range(k): j2 = (j + 1) % k; F.append([i * k + j, i * k + j2, (i + 1) * k + j2, (i + 1) * k + j]); U.append([(i * .4, j * .17), (i * .4, j * .17 + .17), (i * .4 + .4, j * .17 + .17), (i * .4 + .4, j * .17)])
     R = rot([0, 1, 0], -a) @ rot([1, 0, 0], incline); V = np.array(V) @ R.T + [x, y, z]; m.t = te; m.ajoute(V, F, U, 'bois', False); m.t = (.9, .76, .58)
+    for t in (-1, 1):                                                              # l'étrave et l'étambot ferment la coque aux deux bouts
+        A, B = (np.array([t * (L / 2 + e), v, 0]) @ R.T + [x, y, z] for v, e in ((.02, -.03), (.74, .05))); planche(m, A, B, .085, .10, np.random.default_rng(5), haut=R @ np.array([0, 0, 1.]))
     for t in (-.42, .30): A, B = (np.array([t * L / 2, .34, q * .56]) @ R.T + [x, y, z] for q in (-1, 1)); planche(m, A, B, .24, .04, g)
     m.t = (1, 1, 1)
 
@@ -362,7 +364,7 @@ def decor(m, g):
     for i in range(7): a = i * .9; r = np.array([math.cos(a), 0, math.sin(a)]); planche_ronde(m, r * .46 + [0, y0 + .06, 0], r * -.05 + [0, y0 + .20 + .02 * i, 0], .055, g)
     m.t = (1, 1, 1)
     for x, z, a, L, R in ((-1.55, -1.35, 2.36, 1.7, .25), (1.95, -.2, 1.65, 1.6, .24), (-.3, 2.0, .15, 1.8, .24)):
-        d = np.array([math.cos(a), 0, math.sin(a)]); tube(m, [np.array([x, Y(x, z) + R * .85, z]) + d * t for t in np.linspace(-L / 2, L / 2, 5)], [R * (1 + .05 * math.sin(k * 2.3)) for k in range(5)], 10, 'ecorce', g)
+        d = np.array([math.cos(a), 0, math.sin(a)]); tube(m, [np.array([x, Y(x, z) + R * .85, z]) + d * t for t in np.linspace(-L / 2, L / 2, 5)], [R * (1 + .05 * math.sin(k * 2.3)) for k in range(5)], 16, 'ecorce', g)
     # l'ancien rempart, tombé, de part et d'autre de l'entrée
     for a, b, f in (((-2.0, -29.5), (-9.5, -27.0), lambda t: 1.5 - .7 * r_(t, 1.0, 3.5) + .5 * r_(t, 4.2, 6) - .9 * r_(t, 6.4, 7.8)), ((-13.0, -25.2), (-19.5, -20.5), lambda t: .4 + .9 * r_(t, 1, 4) - .6 * r_(t, 6, 8)), ((6.4, -29.6), (13.5, -27.0), lambda t: 1.7 - .9 * r_(t, .8, 3) + .4 * r_(t, 4, 5.6) - .9 * r_(t, 6.2, 7.4)), ((16.0, -25.8), (21.0, -21.5), lambda t: .5 + .8 * r_(t, 1, 3) - .7 * r_(t, 4.5, 6.4))):
         i0 = len(rien.V); mur(rien, a, b, .95, lambda t: f(t) + .1 * math.sin(t * 4), g, cel=(.40, .27), pierres=.4, pied=-1.0)
@@ -416,7 +418,14 @@ def decor(m, g):
     # l'escalier de la grande auberge descend là : la clôture n'est plus gardée, mais son tirage au sort reste
     cloture(P(), [(-15.0, 2.2), (-16.4, 3.8), (-17.4, 5.6), (-18.0, 7.6), (-18.2, 9.8)], g); cloture(m, [(9.6, 9.6), (11.6, 9.9), (13.6, 9.7), (15.6, 9.0), (17.4, 7.8)], g)
     # un îlot sur le lac
-    for x, z, a, h, b in ((11.0, 88.0, 7.0, 2.2, 4.6), (5.8, 90.0, 3.8, 1.5, 3.0), (17.2, 86.5, 3.4, 1.3, 2.4), (3.0, 86.0, 1.4, .9, 1.1)): pierre(m, (x, EAU + .1, z), (a, h, b), g, 8, .55, .16, 'roche', rot([0, 1, 0], g.uniform(-.3, .3)))
+    m.t = (.56, .55, .50)                                                          # une roche sombre et mouillée, pas un nuage
+    for x, z, a, h, b in ((11.0, 88.0, 7.0, 2.2, 4.6), (5.8, 90.0, 3.8, 1.5, 3.0), (17.2, 86.5, 3.4, 1.3, 2.4), (3.0, 86.0, 1.4, .9, 1.1)): pierre(m, (x, EAU + .1, z), (a, h, b), g, 4, .55, .16, 'roche', rot([0, 1, 0], g.uniform(-.3, .3)))
+    I_ = np.random.default_rng(202)
+    m.t = (.97, .97, .97)                                                          # dessus, de la mousse et de l'herbe ; autour, des pierres basses
+    for x, z, a, h, b in ((11.0, 88.2, 5.9, 2.75, 3.7), (6.0, 90.0, 3.0, 1.95, 2.3), (16.8, 86.8, 2.6, 1.65, 1.8)): pierre(m, (x, EAU + .1, z), (a, h, b), I_, 4, .40, .14, 'roche')
+    m.t = (.50, .49, .45)
+    for k in range(9): a = k * .72 + I_.uniform(-.2, .2); t = I_.uniform(.7, 1.6); pierre(m, (10.6 + math.cos(a) * 8.6, EAU, 88 + math.sin(a) * 5.2), (t, t * .55, t * .8), I_, 2, .5, .12, 'roche')
+    m.t = (1, 1, 1)
     # les rochers
     for x, z, s in ((-20.5, 20.5, 1.5), (-19.0, 21.8, .8), (19.5, 25.5, 1.7), (21.2, 23.8, 1.0), (18.0, -11, 1.2), (19.4, -9.8, .7), (-18.6, -3.0, 1.3), (-19.7, -1.4, .8), (3.2, 30.4, .5), (9.8, 32.6, .9), (11.0, 33.4, .55), (-8.8, 32.9, .8), (-10.0, 33.6, .5), (17.0, 12.5, .7), (-15.8, 15.6, .8), (15.2, -15.2, .9), (-15.2, -16.0, 1.1), (8.6, 25.5, .45), (-6.4, 27.0, .4), (12.5, 38.0, .9), (-13.0, 38.0, 1.1), (-14.5, 37.2, .6)):
         yy = max(Y(x, z), EAU - .3); pierre(m, (x, yy + s * .2, z), (s * g.uniform(.85, 1.2), s * g.uniform(.55, .85), s * g.uniform(.75, 1.1)), g, 4 if s > .6 else 3, .42, .17, 'roche')
