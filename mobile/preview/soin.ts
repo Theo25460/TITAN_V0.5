@@ -7,6 +7,8 @@ if (COURRIER) {
   village.plus = COURRIER === "plus";
   village.memoire.lettres = [{ id: "joren/matin-ou-soir", jour: avant(5) }];
 }
+/** The village's coins are the account's: every screen of the preview shows that same number. */
+export const pieces = SOIN ? village.etat.pieces : null;
 let depuis = SOIN && SOIN !== "non" ? avant(Number(SOIN)) : null;
 village.soin = depuis;
 export function reponseSoin(name: string, args: Record<string, unknown>) {
