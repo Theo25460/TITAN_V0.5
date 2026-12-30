@@ -116,7 +116,8 @@ function installerServeur({ depart, cibles }) {
   };
   async function repondre(nom, p) {
     const court = nom === "titan_adventure_action" ? p.p_action : { titan_adventure_snapshot: "snapshot", titan_submit_training_session: "seance", titan_periodic_quests_v1: "quetes", titan_journey_snapshot_v1: "lieux", titan_journey_sync_v1: "lieux notes", titan_periodic_quest_claim_v1: `prise ${p.p_scope}` }[nom];
-    localStorage.setItem(onglet, JSON.stringify([...JSON.parse(localStorage.getItem(onglet) || "[]"), { t: performance.timeOrigin + performance.now(), nom: court }]));
+    // titan_atelier ne sert ici qu'au solde : aucun essai ne le compte.
+    if (court) localStorage.setItem(onglet, JSON.stringify([...JSON.parse(localStorage.getItem(onglet) || "[]"), { t: performance.timeOrigin + performance.now(), nom: court }]));
     const mode = lire().modes[court];
     if (mode === "muet") return new Promise(() => {});
     if (typeof mode === "number") await new Promise(ok => setTimeout(ok, mode));
