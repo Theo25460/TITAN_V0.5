@@ -18,7 +18,7 @@ adb shell am force-stop "$APP"
 open_place aventure/rien; wait_for 'text="rien"'; sleep 8; read -r before before_held before_files < <(weigh); held "attack, before"
 first_held=0; late=0
 for n in 1 2 3; do
-  open_place aventure/attaque; wait_for 'text="debout' 90; wait_for "Regarder la vague" 60; web_open="$(web_memory)"
+  open_place aventure/attaque; stands 90; wait_for "Regarder la vague" 60; web_open="$(web_memory)"
   touch_text "Regarder la vague"; wait_for "monstres arrivent" 90; photo "fiche-$n"
   touch_text "Défendre le village"; wait_for 'text="debout[^"]*regarder' 60
   sleep 20; photo "attaque-$n"; web_during="$(web_memory)"

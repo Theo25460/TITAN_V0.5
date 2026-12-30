@@ -14,7 +14,7 @@ memory() { adb shell dumpsys meminfo "$APP" | tr -d '\r' | awk '!n && /TOTAL( PS
 # « rien » is this same screen without the view: another tab would bring its own memory into the count (village-memory.sh measures it).
 adb shell am force-stop "$APP"
 open_place aventure/rien; wait_for 'text="rien"'; sleep 8; read -r before before_held before_files < <(weigh); pages_before="$(pages)"; held "before"; before_clean="$cleaned"
-open_place "$GAME"; wait_for 'text="debout' 60; wait_for "Poser l’étape"; photo village; during="$(memory)"; pages_during="$(pages)"; web_during="$(web_memory)"
+open_place "$GAME"; stands 60; wait_for "Poser l’étape"; photo village; during="$(memory)"; pages_during="$(pages)"; web_during="$(web_memory)"
 # A touch in the game reaches the application through the filter.
 read -r x y < <(grep -oE '"Poser l’étape[^"]*"[^>]*bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' "$OUT/screen.xml" | head -1 | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]$' | tr -c '0-9' ' ' | awk '{ print int(($1 + $3) / 2), int(($2 + $4) / 2) }') || true
 [ -n "${y:-}" ] || { echo "::error::village: its button is not on the screen"; exit 1; }
@@ -27,7 +27,7 @@ dead="$(adb shell ps -A -o PID,NAME | tr -d '\r' | awk '/webview.*sandboxed_proc
 adb shell "su 0 kill -9 $(echo $dead)"
 wait_for 'text="[^"]*panne'; photo arretee
 [ "$(adb shell pidof "$APP" | tr -d '\r')" = "$app" ] || { echo "::error::village: the application did not survive its web view"; exit 1; }
-open_place aventure/rien; sleep 1; open_place "$GAME"; wait_for 'text="debout' 60; wait_for "Poser l’étape"
+open_place aventure/rien; sleep 1; open_place "$GAME"; stands 60; wait_for "Poser l’étape"
 echo "village: its web process killed ($(echo $dead)), the application stayed ($app) and the village opened again"
 # Left ten times: a view that stayed alive would add its memory each time.
 for _ in $(seq 1 10); do open_place aventure/rien; sleep 1; open_place "$GAME"; sleep 1; done

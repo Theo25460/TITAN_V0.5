@@ -20,9 +20,9 @@ weigh() {
   [ -n "$total" ] && [ -n "$files" ] || { echo "::error::memory: the phone did not say what its pages are" >&2; return 1; }
   echo "$total $((total - files)) $files"
 }
-# The limits, in KB. A visit must give back what it took (80 MB, then 40 MB, as before) out of what is really held; and what is held at the end has a ceiling of
+# The limits, in KB (30/12/2026: 95 to 122 MB held at the end, 161 to 182 with the leak that is put back on purpose). A visit must give back what it took (80 MB, then 40 MB, as before) out of what is really held; and what is held at the end has a ceiling of
 # its own, because the start changes from one phone to another. The pages of files have a wide ceiling: it is there to see them drift, not to save them.
-GIVEN_BACK=80000; STILL_GROWS=40000; HELD_MAX=170000; FILES_MAX=160000
+GIVEN_BACK=80000; STILL_GROWS=40000; HELD_MAX=150000; FILES_MAX=160000
 # refuse <name> <held before> <held after> <files after> [held the time before]: says every limit that is passed, and returns 1 if there is one.
 refuse() {
   local bad=0
@@ -35,7 +35,9 @@ refuse() {
 photo() { adb exec-out screencap -p > "$OUT/$1.png"; }
 screen_text() { for _ in 1 2 3; do adb shell uiautomator dump /sdcard/village.xml > /dev/null 2>&1 && adb shell cat /sdcard/village.xml && return; sleep 1; done; }
 # Waits for a text, up to 40 seconds (or twice the number given: this machine draws the village without a graphics card); the last hierarchy stays in the evidence.
-wait_for() { for _ in $(seq 1 "${2:-20}"); do timeout 10 adb get-state > /dev/null 2>&1 || { echo "::error::village: the emulator disappeared before « $1 »"; exit 1; }; [ -n "$(adb shell pidof "$APP")" ] || { echo "::error::village: the application stopped before « $1 »"; exit 1; }; screen_text > "$OUT/screen.xml" || true; grep -q "$1" "$OUT/screen.xml" && return 0; sleep 2; done; photo echec; echo "::error::village: « $1 » never appeared"; exit 1; }
+wait_for() { for _ in $(seq 1 "${2:-20}"); do timeout 10 adb get-state > /dev/null 2>&1 || { echo "::error::village: the emulator disappeared before « $1 »"; exit 1; }; [ -n "$(adb shell pidof "$APP")" ] || { echo "::error::village: the application stopped before « $1 »"; exit 1; }; screen_text > "$OUT/screen.xml" || true; grep -q "$1" "$OUT/screen.xml" && return 0; sleep 2; done; photo echec; echo "::error::village: « $1 » never appeared; the screen says: $(grep -oE 'text="[^"]+"' "$OUT/screen.xml" | head -12 | tr '\n' ' ')"; exit 1; }
+# How long the village takes to stand, on a machine without a graphics card: the application itself gives up after sixty seconds (DEBOUT, Jeu.tsx).
+stands() { local since=$SECONDS; wait_for 'text="debout' "${1:-60}"; echo "village: stands after $((SECONDS - since)) s at most"; }
 # The page lives in a process of its own, which « memory » does not count: this one does. Read from the system: asking that process itself
 # (« dumpsys meminfo ») is refused by its sandbox, and stops it.
 web_memory() { local pid sum=0 n; for pid in $(adb shell ps -A -o PID,NAME | tr -d '\r' | awk '/webview.*sandboxed_process/ { print $1 }'); do n="$(adb shell "su 0 cat /proc/$pid/smaps_rollup" | tr -d '\r' | awk '/^Pss:/ { print $2 }')"; sum=$((sum + ${n:-0})); done; echo "$sum"; }
