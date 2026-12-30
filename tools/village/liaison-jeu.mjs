@@ -81,14 +81,6 @@ export function brancher({ paquet, base, lots, reserve, lancer }) {
       if (v.abime || v.bord) void besoin(`${id}-${v.niveau}-abime`);
     }
   }
-  /** Une fois le village debout, ce qui servira sans doute : les images des fiches, et le bâtiment que le bouton propose. */
-  let leve = false;
-  function devancer() {
-    const { id } = S.ecran.geste;
-    if (!leve) return;
-    void besoin("fiches-1");
-    if (SITES.includes(id)) void besoin(`${id}-${voulu(id).niveau + 1}`);
-  }
   const arbreDuVillage = () => { const { etat, jour } = S; return taille(etat?.ouvert ? (Date.parse(jour) - Date.parse(etat.ouvert)) / 864e5 : 0); };
   /** L'image d'une fiche. Dans un lot pas encore là, une image vide la remplace jusqu'à son arrivée. */
   const VIDE = "data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=";
@@ -338,7 +330,6 @@ export function brancher({ paquet, base, lots, reserve, lancer }) {
     document.documentElement.toggleAttribute("data-calme", Boolean(S.calme));
     i.seance.innerHTML = `${html(S.textes.bouton)} <small>${html(S.textes.phrase)}</small>`;
     i.seance.dataset.geste = x.geste.genre;
-    devancer();
     l.boite.lever(S.courrier > 0);
     p.signe(x.moment?.qui || null);
     arrives().forEach(arriver);
@@ -455,8 +446,7 @@ export function brancher({ paquet, base, lots, reserve, lancer }) {
       await appliquer();
       if (fini) return;
       dire("debout", { dessine: SITES });
-      leve = true;
-      devancer();
+      void besoin("fiches-1"); // les images des fiches servent dès la première ; le reste, le jeu le demande lui-même
     } catch (e) { console.error(e); panne(); }
   }
 

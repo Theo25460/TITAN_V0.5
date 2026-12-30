@@ -16949,15 +16949,6 @@ if (v.abime || v.bord)
 void besoin(`${id}-${v.niveau}-abime`);
 }
 }
-let leve = false;
-function devancer() {
-const { id } = S.ecran.geste;
-if (!leve)
-return;
-void besoin("fiches-1");
-if (SITES.includes(id))
-void besoin(`${id}-${voulu(id).niveau + 1}`);
-}
 const arbreDuVillage = () => { const { etat, jour } = S; return (0, arbre_mjs_1.taille)(etat?.ouvert ? (Date.parse(jour) - Date.parse(etat.ouvert)) / 864e5 : 0); };
 const VIDE = "data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=";
 window.TitanVignette = (nom) => {
@@ -17283,7 +17274,6 @@ moteur_mjs_1.options.calme = S.calme || undefined;
 document.documentElement.toggleAttribute("data-calme", Boolean(S.calme));
 i.seance.innerHTML = `${html(S.textes.bouton)} <small>${html(S.textes.phrase)}</small>`;
 i.seance.dataset.geste = x.geste.genre;
-devancer();
 l.boite.lever(S.courrier > 0);
 p.signe(x.moment?.qui || null);
 arrives().forEach(arriver);
@@ -17493,8 +17483,7 @@ await appliquer();
 if (fini)
 return;
 dire("debout", { dessine: SITES });
-leve = true;
-devancer();
+void besoin("fiches-1");
 }
 catch (e) {
 console.error(e);
