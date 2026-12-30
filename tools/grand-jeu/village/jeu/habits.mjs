@@ -27,3 +27,10 @@ void main(){ vec3 ng = normalize(vN) * (gl_FrontFacing ? 1. : -1.), n = plis(uR,
   vec3 fin = texture2D(uC, vU).rgb, flou = texture2D(uC, vU, 1.7).rgb, te = vTe * vTe, g = vec3(.3, .55, .15), c = k > .19 ? te * dot(fin, g) / max(dot(te, g), .02) : flou * dot(fin, g) / max(dot(flou, g), .003); if (abs(k * 8. - 1.) < .5) { c = fin; if (uCligne > .5) { c = uPaupiere * .82; k = 0.; } }
   gl_FragColor = vec4(finir(habit(c, ng, n, k)), 1.); }`, { uC: L.u(carte), uR: L.u(relief), uCligne: L.u(0), uPaupiere: L.u(new T.Vector3(.4, .22, .15)), uGonfle: L.u(0), uCapuche: L.u(new T.Vector3(8, 9, 0)), uCape: L.u(new T.Vector4(0, 0, 0, 0)) }, {}, { side: T.DoubleSide });
 }
+// toute la foule vue de loin, en un dessin (foule.mjs) : les mêmes matières et la même lumière que de près. Sans cela, quelqu'un devient gris quand on recule.
+// aTeinte.w > .5 : la forme la plus simple n'a pas d'image, sa couleur est dans ses points
+export function foule(carte, os) {
+  return L.matiere(L.FOULE + "attribute vec4 aMatiere; varying vec4 vT, vM; varying vec3 vN; void main(){ mat4 m = peau(); vec4 P = m * vec4(position, 1.); vP = P.xyz; vN = mat3(m) * normal; vT = aTeinte; vM = aMatiere; gl_Position = projectionMatrix * viewMatrix * P; }", HABITS + /* glsl */ `uniform sampler2D uC; varying vec4 vT, vM; varying vec3 vN;
+void main(){ vec3 n = normalize(vN) * (gl_FrontFacing ? 1. : -1.), te = vM.yzw * vM.yzw, g = vec3(.3, .55, .15), fin = pow(texture2D(uC, vT.xy).rgb, vec3(2.2)), c = vM.x > .19 ? te * dot(fin, g) / max(dot(te, g), .02) : fin;
+  if (vT.w > .5) c = pow(vT.rgb, vec3(2.2)); gl_FragColor = vec4(finir(habit(c, n, n, vM.x)), 1.); }`, { uC: L.u(carte), uSquelettes: L.u(os) }, {}, { side: T.DoubleSide });
+}

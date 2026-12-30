@@ -5453,7 +5453,7 @@ three/build/three.module.js:
 D["village/jeu/lumiere.mjs"] = function (exports) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.profondeur = exports.trousse = exports.peintes = exports.recopier = exports.GENS_V = exports.CIEL = exports.choses = exports.COMMUN = exports.U = exports.u = void 0;
+exports.profondeur = exports.trousse = exports.peintes = exports.recopier = exports.FOULE = exports.GENS_V = exports.CIEL = exports.choses = exports.COMMUN = exports.U = exports.u = void 0;
 exports.matiere = matiere;
 exports.decor = decor;
 exports.sol = sol;
@@ -5466,7 +5466,6 @@ exports.eau = eau;
 exports.eauDuPuits = eauDuPuits;
 exports.gens = gens;
 exports.villageois = villageois;
-exports.foule = foule;
 exports.heron = heron;
 exports.peint = peint;
 exports.pieds = pieds;
@@ -5693,11 +5692,10 @@ const HABIT = (alb) => `uniform sampler2D uC; varying vec3 vN; void main(){ vec3
   alb *= 1. + smoothstep(9., 34., distance(cameraPosition, vP)) * smoothstep(.42, .72, V.y) * (.24 + .50 * (1. - smoothstep(.03, .30, lu))) * (.55 + .45 * smoothstep(-.1, .7, n.y));                   // vu de haut : comme habits.mjs, la tête et les épaules prennent plus de jour
   vec3 L = uSolC * .92 * max(nl, 0.) * s * nuage(vP.xz) + autour(n) * (.62 + .22 * max(dot(n, V), 0.)) + lueur(vP, n); gl_FragColor = vec4(finir(alb * L), 1.); }`;
 function villageois(carte) { return matiere(exports.GENS_V, "varying vec2 vU; " + HABIT("texture2D(uC, vU).rgb"), { uC: (0, exports.u)(carte), uGonfle: (0, exports.u)(0), uCapuche: (0, exports.u)(V3(8, 9, 0)), uCape: (0, exports.u)(V4(0, 0, 0, 0)) }, {}, { side: T.DoubleSide }); }
-const FOULE = `attribute vec4 aTeinte, aOs, aPoids; attribute float aQui; uniform highp sampler2D uSquelettes;
+exports.FOULE = `attribute vec4 aTeinte, aOs, aPoids; attribute float aQui; uniform highp sampler2D uSquelettes;
 mat4 os(float i){ int k = int(i + .5) * 4, r = int(aQui + .5); return mat4(texelFetch(uSquelettes, ivec2(k, r), 0), texelFetch(uSquelettes, ivec2(k + 1, r), 0), texelFetch(uSquelettes, ivec2(k + 2, r), 0), texelFetch(uSquelettes, ivec2(k + 3, r), 0)); }
 mat4 peau(){ vec4 p = aPoids / dot(aPoids, vec4(1.)); return os(aOs.x) * p.x + os(aOs.y) * p.y + os(aOs.z) * p.z + os(aOs.w) * p.w; }
 `;
-function foule(carte, os) { return matiere(FOULE + "varying vec4 vT; varying vec3 vN; void main(){ mat4 m = peau(); vec4 P = m * vec4(position, 1.); vP = P.xyz; vN = mat3(m) * normal; vT = aTeinte; gl_Position = projectionMatrix * viewMatrix * P; }", "varying vec4 vT; " + HABIT("pow(vT.w > .5 ? vT.rgb : texture2D(uC, vT.xy).rgb, vec3(2.2))"), { uC: (0, exports.u)(carte), uSquelettes: (0, exports.u)(os) }, {}, { side: T.DoubleSide }); }
 const recopier = (carte) => new T.ShaderMaterial({ uniforms: { uC: (0, exports.u)(carte) }, vertexShader: "varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy, 0., 1.); }", fragmentShader: "uniform sampler2D uC; varying vec2 vU; void main(){ gl_FragColor = vec4(pow(texture2D(uC, vU).rgb, vec3(1. / 2.2)), 1.); }", depthTest: false, depthWrite: false });
 exports.recopier = recopier;
 function heron(carte, uVie, uSolY, uOmbre, uPresence, uTaille) {
@@ -5718,7 +5716,7 @@ exports.profondeur = {
     tronc: () => new T.ShaderMaterial({ uniforms: exports.U, vertexShader: exports.COMMUN + ARBRE_V, fragmentShader: VIDE }),
     choses: (uPieces) => new T.ShaderMaterial({ uniforms: { uPieces }, vertexShader: PIECE + `void main(){ gl_Position = projectionMatrix * viewMatrix * piece() * vec4(position, 1.); }`, fragmentShader: VIDE, side: T.DoubleSide }),
     uni: () => new T.ShaderMaterial({ vertexShader: "void main(){ gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.); }", fragmentShader: VIDE, side: T.DoubleSide }),
-    foule: (uSquelettes) => new T.ShaderMaterial({ uniforms: { uSquelettes }, vertexShader: FOULE + "void main(){ gl_Position = projectionMatrix * viewMatrix * peau() * vec4(position, 1.); }", fragmentShader: VIDE, side: T.DoubleSide }),
+    foule: (uSquelettes) => new T.ShaderMaterial({ uniforms: { uSquelettes }, vertexShader: exports.FOULE + "void main(){ gl_Position = projectionMatrix * viewMatrix * peau() * vec4(position, 1.); }", fragmentShader: VIDE, side: T.DoubleSide }),
     gens: () => new T.ShaderMaterial({ vertexShader: "varying vec3 vP;" + exports.GENS_V, fragmentShader: VIDE, side: T.DoubleSide }),
 };
 function pieds() {
@@ -6970,7 +6968,8 @@ class Moteur {
         addEventListener("resize", () => this.taille());
         this.taille();
     }
-    taille() { const l = this.toile.clientWidth || innerWidth, h = this.toile.clientHeight || innerHeight; this.rendu.setPixelRatio(exports.options.points || Math.min(this.finesse ||= FINESSES[1], devicePixelRatio || 1)); this.rendu.setSize(l, h, false); this.camera.aspect = l / h; lumiere_mjs_1.U.uEcran.value.set(1 / this.toile.width, 1 / this.toile.height); this.camera.updateProjectionMatrix(); }
+    parMetre(distance) { return (this.hauteur * this.camera.projectionMatrix.elements[5]) / 2 / Math.max(distance, 0.1); }
+    taille() { const l = this.toile.clientWidth || innerWidth, h = this.toile.clientHeight || innerHeight; this.rendu.setPixelRatio(exports.options.points || Math.min(this.finesse ||= FINESSES[1], devicePixelRatio || 1)); this.rendu.setSize(l, h, false); this.hauteur = h; this.camera.aspect = l / h; lumiere_mjs_1.U.uEcran.value.set(1 / this.toile.width, 1 / this.toile.height); this.camera.updateProjectionMatrix(); }
     boite(cam, c, r, prof) {
         const d = lumiere_mjs_1.U.uSol.value;
         cam.position.copy(c).addScaledVector(d, prof);
@@ -7530,6 +7529,7 @@ D["village/jeu/habits.mjs"] = function (exports) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.HABITS = exports.SORTES = void 0;
 exports.villageois = villageois;
+exports.foule = foule;
 const T = prendre("chapitre-1/lib/three.mjs");
 const L = prendre("village/jeu/lumiere.mjs");
 exports.SORTES = ["peau", "oeil", "poil", "cuir", "laine", "lin"];
@@ -7555,6 +7555,11 @@ void main(){ vec3 ng = normalize(vN) * (gl_FrontFacing ? 1. : -1.), n = plis(uR,
   // une étoffe, un cuir, des cheveux : la teinte vient des points, l'image ne donne que la clarté (sa compression fait des carrés de couleur). La peau et l'œil gardent leur image
   vec3 fin = texture2D(uC, vU).rgb, flou = texture2D(uC, vU, 1.7).rgb, te = vTe * vTe, g = vec3(.3, .55, .15), c = k > .19 ? te * dot(fin, g) / max(dot(te, g), .02) : flou * dot(fin, g) / max(dot(flou, g), .003); if (abs(k * 8. - 1.) < .5) { c = fin; if (uCligne > .5) { c = uPaupiere * .82; k = 0.; } }
   gl_FragColor = vec4(finir(habit(c, ng, n, k)), 1.); }`, { uC: L.u(carte), uR: L.u(relief), uCligne: L.u(0), uPaupiere: L.u(new T.Vector3(.4, .22, .15)), uGonfle: L.u(0), uCapuche: L.u(new T.Vector3(8, 9, 0)), uCape: L.u(new T.Vector4(0, 0, 0, 0)) }, {}, { side: T.DoubleSide });
+}
+function foule(carte, os) {
+    return L.matiere(L.FOULE + "attribute vec4 aMatiere; varying vec4 vT, vM; varying vec3 vN; void main(){ mat4 m = peau(); vec4 P = m * vec4(position, 1.); vP = P.xyz; vN = mat3(m) * normal; vT = aTeinte; vM = aMatiere; gl_Position = projectionMatrix * viewMatrix * P; }", exports.HABITS + `uniform sampler2D uC; varying vec4 vT, vM; varying vec3 vN;
+void main(){ vec3 n = normalize(vN) * (gl_FrontFacing ? 1. : -1.), te = vM.yzw * vM.yzw, g = vec3(.3, .55, .15), fin = pow(texture2D(uC, vT.xy).rgb, vec3(2.2)), c = vM.x > .19 ? te * dot(fin, g) / max(dot(te, g), .02) : fin;
+  if (vT.w > .5) c = pow(vT.rgb, vec3(2.2)); gl_FragColor = vec4(finir(habit(c, n, n, vM.x)), 1.); }`, { uC: L.u(carte), uSquelettes: L.u(os) }, {}, { side: T.DoubleSide });
 }
 };
 D["village/jeu/outils-gens.mjs"] = function (exports) {
@@ -8609,6 +8614,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.Foule = void 0;
 const T = prendre("chapitre-1/lib/three.mjs");
 const L = prendre("village/jeu/lumiere.mjs");
+const HB = prendre("village/jeu/habits.mjs");
 const OS = 28, GENS = 16, CASE = 256, RANGS = 4, PLACE = 3600, FACES = 2400, M = new T.Matrix4(), V = new T.Vector3();
 class Foule {
     constructor(m) {
@@ -8620,12 +8626,12 @@ class Foule {
         this.tex.needsUpdate = true;
         this.habits = new T.WebGLRenderTarget(CASE * RANGS, CASE * RANGS, { depthBuffer: false, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter });
         const g = (this.geo = new T.BufferGeometry()), n = PLACE * GENS;
-        for (const [nom, A, k, norme] of [["position", Float32Array, 3, false], ["normal", Int8Array, 4, true], ["aTeinte", Uint16Array, 4, true], ["aOs", Uint8Array, 4, false], ["aPoids", Uint8Array, 4, true], ["aQui", Uint8Array, 1, false]])
+        for (const [nom, A, k, norme] of [["position", Float32Array, 3, false], ["normal", Int8Array, 4, true], ["aTeinte", Uint16Array, 4, true], ["aOs", Uint8Array, 4, false], ["aPoids", Uint8Array, 4, true], ["aQui", Uint8Array, 1, false], ["aMatiere", Uint8Array, 4, true]])
             g.setAttribute(nom, new T.BufferAttribute(new A(n * k), k, norme));
         const ix = new T.BufferAttribute(new Uint32Array(FACES * 3 * GENS), 1);
         ix.setUsage(35048);
         g.setIndex(ix);
-        const o = (this.o = new T.Mesh(g, L.foule(this.habits.texture, this.tex)));
+        const o = (this.o = new T.Mesh(g, HB.foule(this.habits.texture, this.tex)));
         o.frustumCulled = false;
         o.userData.ombre = L.profondeur.foule(L.u(this.tex));
         o.userData.vu = () => this.nO > 0;
@@ -8642,7 +8648,7 @@ class Foule {
         let b = r * PLACE;
         const debut = b;
         for (const o of formes) {
-            const G = o.geometry.attributes, n = G.position.count, C = G.color;
+            const G = o.geometry.attributes, n = G.position.count, C = G.color, K = G._mat;
             if (b + n > (r + 1) * PLACE)
                 throw new Error("forme trop lourde : " + h.nom);
             for (let i = 0; i < n; i++) {
@@ -8658,6 +8664,10 @@ class Foule {
                     A.aPoids.setComponent(b + i, k, G.skinWeight.getComponent(i, k));
                 }
                 A.aQui.setX(b + i, r);
+                if (K)
+                    A.aMatiere.setXYZW(b + i, K.getX(i), K.getY(i), K.getZ(i), K.getW(i));
+                else
+                    A.aMatiere.setXYZW(b + i, 0.625, 1, 1, 1);
             }
             q.faces.push(Uint32Array.from(o.geometry.index.array, (i) => i + b));
             b += n;
@@ -8673,13 +8683,13 @@ class Foule {
         this.cle = "";
     }
     peindre(r, carte) { const R = this.m.rendu, c = this.habits, s = new T.Scene(), p = new T.Mesh(new T.PlaneGeometry(2, 2), L.recopier(carte)); p.frustumCulled = false; s.add(p); const av = R.autoClear; R.autoClear = false; c.viewport.set((r % RANGS) * CASE, Math.floor(r / RANGS) * CASE, CASE, CASE); R.setRenderTarget(c); R.render(s, this.m.camera); R.setRenderTarget(null); R.autoClear = av; p.geometry.dispose(); p.material.dispose(); }
-    suivre(haut) {
+    suivre() {
         const d = this.os;
-        let cle = haut ? "h" : "";
+        let cle = "";
         for (const q of this.L) {
             if (!q.h.vu)
                 continue;
-            cle += q.r + (q.h.plein ? "p" : "") + ",";
+            cle += q.r + (q.h.plein ? "p" : q.h.petit ? "m" : "") + ",";
             const B = q.sk.bones, I = q.sk.boneInverses;
             for (let i = 0; i < B.length; i++)
                 M.multiplyMatrices(B[i].matrixWorld, I[i]).toArray(d, (q.r * OS + i) * 16);
@@ -8693,7 +8703,7 @@ class Foule {
         const met = (F) => { a.set(F, n); n += F.length; };
         for (const q of this.L)
             if (q.h.vu && !q.h.plein)
-                met(q.faces[haut ? 1 : 0]);
+                met(q.faces[q.h.petit ? 1 : 0]);
         this.nJ = n;
         for (const q of this.L)
             if (q.h.vu)
@@ -8904,14 +8914,14 @@ const prises_mjs_1 = prendre("village/jeu/prises.mjs");
 const foule_mjs_1 = prendre("village/jeu/foule.mjs");
 const pieds_mjs_1 = prendre("village/jeu/pieds.mjs");
 const vivant_mjs_1 = prendre("village/jeu/vivant.mjs");
-const V = new T.Vector3(), W = new T.Vector3(), PRES = 24, PLEINS = 3, FINS = new Set(["isaure", "tomaz", "sacha", "cyprien", "gil", "anselme", "ruben", "thais", "joren", "marthe", "odile", "solene", "basile", "maia", "nine", "lison"]);
+const V = new T.Vector3(), W = new T.Vector3(), PRES = 30, LEGER = 14, PLEINS = 3, FINS = new Set(["isaure", "tomaz", "sacha", "cyprien", "gil", "anselme", "ruben", "thais", "joren", "marthe", "odile", "solene", "basile", "maia", "nine", "lison"]);
 exports.PAS = { marche: 1.36, outil_marche: 1.36, porte: 1.36 / 1.1, seau: 1.36 / 1.1, course: 2.5 / 0.7 };
 class Habitants {
     constructor(m, chemins) { this.m = m; this.ch = chemins; this.tous = []; this.par = {}; this.prises = new prises_mjs_1.Prises((x, z) => this.ch.sol(x, z)); }
     async charger(noms) {
         this.foule = new foule_mjs_1.Foule(this.m);
         this.pieds = new pieds_mjs_1.Pieds(this.m, this);
-        this.m.apresMonde = () => { this.foule.suivre(this.m.camera.position.y > 16); this.pieds.suivre(); this.outils.ranger(); };
+        this.m.apresMonde = () => { this.foule.suivre(); this.pieds.suivre(); this.outils.ranger(); };
         this.outils = new outils_mjs_1.Outils(this.m);
         await Promise.all(noms.map((n) => this.lire(n)));
         for (const n of noms)
@@ -8972,20 +8982,35 @@ class Habitants {
         else if (outil && outil !== "soi")
             h.tenus.push(this.outils.prendre(outil));
     }
-    alleger(c) { const n = this.m.mesures?.triangles || 0; if (c.aspect <= 1.1)
-        this.trop = 0;
-    else if (n > 146000)
-        this.trop = Math.min(3, (this.trop || 0) + 1);
-    else if (n < 130000 && this.trop)
-        this.trop--; this.m.lourd = this.trop === 3; return this.trop; }
+    alleger() {
+        const s = this.m.mesures, n = s.triangles || 0, C = this.m.camera.position;
+        if (!this.vue || this.vue.distanceTo(C) > 5)
+            this.trop = 3;
+        (this.vue ||= new T.Vector3()).copy(C);
+        if (s === this.lue || !n)
+            return this.trop;
+        this.lue = s;
+        if (this.m.niveau === 0)
+            this.trop = 3;
+        else if (n > 118000)
+            this.trop = n > 134000 ? 3 : Math.min(3, this.trop + 1);
+        else if (n < 100000)
+            this.trop = Math.max(0, this.trop - 1);
+        if (n > 134000)
+            this.m.lourd = true;
+        else if (n < 118000)
+            this.m.lourd = false;
+        return this.trop;
+    }
     avance(dt) {
-        const c = this.m.camera, trop = this.alleger(c);
+        const c = this.m.camera, trop = this.alleger();
         for (const h of this.tous) {
             V.set(h.x, h.y, h.z);
             h.loinDe = c.position.distanceTo(V) + (this.dedans(h) ? 0 : 50) - (h.plein ? 0.8 : 0);
         }
-        this.rang = [...this.tous].sort((a, b) => a.loinDe - b.loinDe);
-        this.rang.forEach((h, i) => (h.plein = i < (this.m.peu ? 1 : PLEINS - trop - (c.position.y > 16 || c.aspect > 1.1 ? 1 : 0)) && h.loinDe < PRES));
+        const rang = (h) => h.loinDe - (h.assis ? 6 : 0), un = this.m.parMetre(1);
+        this.rang = [...this.tous].sort((a, b) => rang(a) - rang(b));
+        this.rang.forEach((h, i) => { h.plein = i < (this.m.peu ? 1 : PLEINS - trop) && h.loinDe < un / PRES; h.petit = h.loinDe > un / LEGER - (h.petit ? 1.5 : 0); });
         for (const h of this.tous) {
             h.racine.position.set(h.x, h.y, h.z);
             h.racine.rotation.y = h.cap;
@@ -16757,6 +16782,7 @@ function joindre(o, { P, N, I }) {
     r.setIndex([...g.index.array, ...I.map((k) => k + n)]);
     o.geometry = r;
 }
+const PX = { batiment: [17, 17], decor: [29, 33], arbre: [24, 28] }, PLAFOND = 1150;
 class Plan3 {
     constructor() { this.P = []; this.N = []; this.UV = []; this.A = []; this.I = []; }
     carte(c, x, y, uv, n, ao) { const b = this.P.length / 3; for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
@@ -17051,10 +17077,10 @@ class Lieu {
         if (l.haut)
             l.o.geometry = simple ? l.haut : l.geo; this.cle = ""; }
     trier(cam, d) {
-        const s = cam.aspect > 1.1 ? (this.m.lourd ? 19 : 26) : 41, C_ = cam.position;
+        const C_ = cam.position, un = Math.min(PLAFOND, this.m.parMetre(1)), large = cam.aspect > 0.6 ? 1 : 0, a = (px) => un / (px[large] * (this.m.lourd ? 1.4 : 1)), s = a(PX.arbre);
         this.finesse(d > (this.loin ? s - 3 : s));
         this.feuillages(!!this.loin && (!!this.m.peu || (cam.aspect > 1.1 && d > (this.simple ? 54 : 57))));
-        this.decor.choisir(cam, cam.aspect > 1.1 ? (this.m.lourd ? 22 : 30) : 34);
+        this.decor.choisir(cam, a(PX.decor));
         this.m.toutEntier = this.arbre.plonge > 0;
         const dt = Math.max(0, this.m.t - (this.tAv ?? 0)), saut = !this.cAv || this.cAv.distanceTo(C_) > 5;
         this.tAv = this.m.t;
@@ -17064,7 +17090,7 @@ class Lieu {
             if (!o.visible)
                 continue;
             o.geometry.boundingSphere || o.geometry.computeBoundingSphere();
-            const D = (this.pt ||= new T.Vector3()).copy(o.geometry.boundingSphere.center).applyMatrix4(o.matrixWorld).distanceTo(C_), loin = D > (cam.aspect > 1.1 ? (this.m.lourd ? 24 : 34) : 46) - (q.loin ? 2 : 0);
+            const D = (this.pt ||= new T.Vector3()).copy(o.geometry.boundingSphere.center).applyMatrix4(o.matrixWorld).distanceTo(C_), loin = D > a(PX.batiment) - (q.loin ? 2 : 0);
             if (q.k === undefined || saut)
                 q.k = loin ? 1 : 0;
             else if (q.k !== (loin ? 1 : 0))
