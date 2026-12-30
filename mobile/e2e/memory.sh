@@ -10,7 +10,7 @@ detail() {
 # What the phone has left says whether it was looking for memory: when it is, it takes these pages back and swaps the rest.
 pages_of() { echo "$1, files: $(awk '/^ +(\.so|\.apk|\.dex|\.oat|\.art|\.jar|Other) mmap/ { name = $1; for (i = 1; i <= NF; i++) if ($i == "mmap") { printf "%s %s (clean %s, dirty %s), ", name, $(i + 1), $(i + 3), $(i + 2); break } }' "$OUT/meminfo.txt")phone: $(adb shell cat /proc/meminfo | tr -d '\r' | awk '/^(MemAvailable|SwapFree|SwapTotal):/ { printf "%s %d MB, ", $1, $2 / 1024 }')" | tee -a "$OUT/memory-detail.txt"; }
 clean() { local pid; pid="$(adb shell pidof "$APP" | tr -d '\r')"; adb shell am send-trim-memory "$APP" RUNNING_CRITICAL > /dev/null 2>&1 || true; adb shell "su 0 kill -10 $pid" || true; sleep 3; adb shell "su 0 kill -10 $pid" || true; sleep 3; }
-held() { detail "$1"; pages_of "$1"; clean; cleaned="$(memory)"; detail "$1, cleaned"; }
+held() { detail "$1"; in_use="$(awk '/^ +Native Heap +[0-9]/ { print $(NF - 1); exit }' "$OUT/meminfo.txt")"; pages_of "$1"; clean; cleaned="$(memory)"; detail "$1, cleaned"; }
 # The memory of the application in two parts. What the phone can take back at once, without losing anything: the pages read from files (the browser built into
 # Android, the code of the application) that nobody has changed. And all the rest, which is really held: what was written, wherever it lives, swap included.
 # The kernel counts a page of a file that was changed with the rest (Pss_Anon), so « held » is everything but Pss_File. Prints: total, held, files.
@@ -23,6 +23,10 @@ weigh() {
 # The limits, in KB (30/12/2026: 95 to 122 MB held at the end, 161 to 182 with the leak that is put back on purpose). A visit must give back what it took (80 MB, then 40 MB, as before) out of what is really held; and what is held at the end has a ceiling of
 # its own, because the start changes from one phone to another. The pages of files have a wide ceiling: it is there to see them drift, not to save them.
 GIVEN_BACK=80000; STILL_GROWS=40000; HELD_MAX=150000; FILES_MAX=160000
+# What the application still uses of its native memory, once a place is left, without what is freed and waits for Android to take it back: the clearest sign of a
+# leak (30/12/2026: 72 MB at the very most over seven normal runs, 93 at the very least with the leak put back, over five).
+NATIVE_MAX=82000
+refuse_native() { [ "${2:?no native memory read}" -le "$NATIVE_MAX" ] || { echo "::error::$1: the application still uses too much native memory ($2 KB, $NATIVE_MAX at most)"; return 1; }; }
 # refuse <name> <held before> <held after> <files after> [held the time before]: says every limit that is passed, and returns 1 if there is one.
 refuse() {
   local bad=0

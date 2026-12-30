@@ -27,7 +27,7 @@ for n in 1 2 3; do
   if ! grep -q "Personne n" "$OUT/screen.xml" && grep -q "Passer" "$OUT/screen.xml"; then touch_text "Passer"; echo "attack $n: shortened"; fi
   wait_for "Personne n" 60; sleep 5; photo "bilan-$n"
   echo "memory, attack $n, village open (PSS, KB): application $(memory); its web process when opened $web_open, during $web_during, after $(web_memory)" | tee -a "$OUT/memory.txt"
-  open_place aventure/rien; sleep 8; read -r closed closed_held closed_files < <(weigh); held "attack $n, closed"
+  open_place aventure/rien; sleep 8; read -r closed closed_held closed_files < <(weigh); held "attack $n, closed"; refuse_native "attack $n" "$in_use" || late=1
   echo "memory, attack $n, village left (PSS, KB): before $before, now $closed, cleaned $cleaned; web processes $(adb shell ps -A -o NAME | tr -d '\r' | grep -c sandboxed_process || true)" | tee -a "$OUT/memory.txt"
   echo "memory held, then pages of files (KB), attack $n: before $before_held + $before_files, now $closed_held + $closed_files" | tee -a "$OUT/memory.txt"
   if [ "$n" = 1 ]; then first_held="$closed_held"; refuse "attack 1" "$before_held" "$closed_held" "$closed_files" || late=1; fi

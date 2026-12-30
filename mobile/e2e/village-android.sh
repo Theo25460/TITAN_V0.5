@@ -37,16 +37,18 @@ echo "memory (PSS, KB): before $before, village $during, after ten visits $after
 late=0
 echo "memory held, then pages of files (KB): before $before_held + $before_files, after ten visits $after_held + $after_files" | tee -a "$OUT/memory.txt"
 refuse "village, ten visits" "$before_held" "$after_held" "$after_files" || late=1
+refuse_native "village, ten visits" "$in_use" || late=1
 
 # Does it keep growing? Twenty visits, then thirty, always measured once the village is closed; the memory tree is opened in turn with the game.
 visits() { local i; for i in $(seq 1 10); do open_place aventure/rien; sleep 1; if [ $((i % 2)) = 0 ]; then open_place aventure/souvenirs; else open_place "$GAME"; fi; sleep 1; done; open_place aventure/rien; sleep 8; }
 open_place aventure/souvenirs; wait_for "arbre-ouvre"; photo souvenirs; tree="$(memory)"; web_tree="$(web_memory)"
 adb shell input keyevent 4; wait_for "arbre-sort"
-visits; read -r twenty twenty_held twenty_files < <(weigh); held "after twenty visits"; twenty_clean="$cleaned"; visits; read -r thirty thirty_held thirty_files < <(weigh); pages_thirty="$(pages)"; held "after thirty visits"
+visits; read -r twenty twenty_held twenty_files < <(weigh); held "after twenty visits"; twenty_clean="$cleaned"; refuse_native "village, twenty visits" "$in_use" || late=1; visits; read -r thirty thirty_held thirty_files < <(weigh); pages_thirty="$(pages)"; held "after thirty visits"
 echo "memory, closed and cleaned (PSS, KB): before $before_clean, after ten visits $after_clean, twenty $twenty_clean, thirty $cleaned" | tee -a "$OUT/memory.txt"
 echo "memory, closed (PSS, KB): before $before, after ten visits $after, twenty $twenty, thirty $thirty ($pages_thirty web processes); open: village $during and its web process $web_during, tree $tree and its web process $web_tree" | tee -a "$OUT/memory.txt"
 echo "memory held, then pages of files (KB): after twenty visits $twenty_held + $twenty_files, thirty $thirty_held + $thirty_files" | tee -a "$OUT/memory.txt"
 refuse "village, thirty visits" "$before_held" "$thirty_held" "$thirty_files" "$after_held" || late=1
+refuse_native "village, thirty visits" "$in_use" || late=1
 [ "$late" = 0 ] || touch "$OUT/memory-refused"
 [ "$GAME" = aventure/village ] || { adb shell am force-stop "$APP"; exit "$late"; }
 
