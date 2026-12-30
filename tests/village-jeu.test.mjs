@@ -59,13 +59,16 @@ test("le site donne au cadre la même règle", () => {
   const regle = enTetes(lire("netlify.toml").toString("utf8"), "/village/")["content-security-policy"] ?? enTetes(lire("netlify.toml").toString("utf8"), "/village/")["Content-Security-Policy"];
   assert.equal(regle, "sandbox allow-scripts; default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src data:; font-src data:; worker-src blob:; connect-src 'none'");
 });
-test("le poids reste celui d'une page de jeu : sept mégaoctets et demi pour un village neuf, dix-sept en tout, un peu plus de deux de programme, au plus", () => {
-  assert.ok(donnees.length < 7.5e6, `${donnees.length}`);
+test("le poids reste celui d'une page de jeu : six mégaoctets pour ouvrir un village neuf, dix-sept en tout, un peu plus de deux de programme, au plus", () => {
+  assert.ok(donnees.length < 6e6, `${donnees.length}`);
   assert.ok(entier.length < 17e6, `${entier.length}`);
   assert.ok(html.length < 2.25e6, `${html.length}`);
 });
 test("un village neuf ne reçoit ni niveau plus haut, ni dégât, ni monstre, ni son d'attaque, ni habitant à venir ; chaque lot porte un nom permis et se retrouve à sa place", () => {
   assert.deepEqual(base.filter((f) => /-[23]\.(?:glb|webp)|degats|abime|bord\.webp|monstres|sons-attaque|arbre-[2-4]|-[23]-/.test(f)), []);
+  // Le jeu ne les demande pas pour s'ouvrir : ils arrivent ensuite, ou au premier appui.
+  assert.deepEqual(base.filter((f) => /\/(?!arbre|puits)[a-z]+-(?:1|ailes)\.glb$|vignette|\/sons\/|feuillage/.test(f)), []);
+  assert.ok(!la.some((f) => f.endsWith("/feuillage.ktx2")), "une image que le jeu ne demande plus");
   assert.deepEqual([...new Set(base.map((f) => f.match(/gens\/([a-z]+)/)?.[1]).filter(Boolean))].sort(), ["isaure", "joren"]);
   assert.equal(new Set(la).size, la.length, "un fichier dans deux lots");
   for (const [nom, b] of Object.entries({ base: donnees, ...lots })) { const [de, l] = places[nom]; assert.ok(entier.subarray(de, de + l).equals(b), nom); }

@@ -93,7 +93,9 @@ prendre(${JSON.stringify(ENTREE)}).brancher({ paquet: PAQUET, base: ${base}, lot
 async function fichiers() {
   const code = readdirSync(join(RACINE, V, "jeu")).sort().map((f) => dit(`${V}jeu/${f}`)).join("\n"), out = {}, met = (f, corps = lire(f)) => { out[f.replace(JEU, "")] = corps; };
   const { NOMS } = await import(pathToFileURL(join(RACINE, V, "jeu/textes.mjs")));
-  for (const f of readdirSync(join(RACINE, V, "donnees")).sort()) if (/\.(?:glb|ktx2|json|bin|webp)$/.test(f)) met(`${V}donnees/${f}`);
+  // « feuillage » est l'ancienne image des arbres : le jeu lit « houppier » à sa place, et ne la demande plus jamais.
+  if (/: "feuillage"/.test(code)) throw new Error("le jeu demande de nouveau feuillage.ktx2");
+  for (const f of readdirSync(join(RACINE, V, "donnees")).sort()) if (/\.(?:glb|ktx2|json|bin|webp)$/.test(f) && f !== "feuillage.ktx2") met(`${V}donnees/${f}`);
   for (const n of [...Object.keys(NOMS), "renard"].sort()) for (const e of [".glb", ".ktx2", "-r.ktx2"]) if (la(`${V}donnees/gens/${n}${e}`)) met(`${V}donnees/gens/${n}${e}`);
   for (const f of readdirSync(join(RACINE, V, "donnees/monstres")).sort()) met(`${V}donnees/monstres/${f}`);
   met(`${V}sons-attaque/sons.json`);
@@ -107,9 +109,9 @@ async function fichiers() {
   for (const [n, s] of Object.entries(sons)) if (s?.fichier && !["vent", "bec", "cloche"].includes(n) && code.includes(`"${n}"`) || new RegExp(`\\b${n}:`).test(fonds)) met(`${C}sons/${s.fichier}`);
   return out;
 }
-/** Le lot d'un fichier, ou "" : la base, ce qu'il faut pour ouvrir un village neuf et y bâtir un premier niveau. Le reste arrive quand il sert : un habitant de
-    plus, un niveau plus haut, un bâtiment abîmé, l'arbre qui grandit, la forge et ses pièges, une attaque. */
-const NEUF = ["isaure", "joren"];
+/** Le lot d'un fichier, ou "" : la base, ce que le jeu demande pour ouvrir un village neuf, et rien de plus. Le reste arrive ensuite, ou quand il sert : les images
+    des fiches, les sons (au premier appui), chaque bâtiment, un habitant de plus, ce qui est abîmé, l'arbre qui grandit, la forge et ses pièges, une attaque. */
+const NEUF = ["isaure", "joren"], DEBOUT = ["puits", "arbre"]; // l'eau est revenue avant le premier jour : le puits est là dès l'ouverture
 function lotDe(f) {
   const de = (re) => f.match(re), nom = (b) => (b === "taniere" ? "renard" : b);
   let m;
@@ -120,6 +122,9 @@ function lotDe(f) {
   if ((m = de(/\/donnees\/([a-z]+)-(\d)-degats\.glb$/))) return `${nom(m[1])}-${m[2]}-abime`;
   if ((m = de(/\/vignette-([a-z]+)(?:-(\d))?-(?:abime|bord)\.webp$/))) return `${m[1]}-${m[2] || 1}-abime`;
   if ((m = de(/\/donnees\/([a-z]+)-([2-9])\.glb$/) || de(/\/vignette-([a-z]+)-(\d)\.webp$/))) return `${nom(m[1])}-${m[2]}`;
+  if (/\/vignette-[a-z]+\.webp$/.test(f)) return "fiches-1";
+  if (/chapitre-1\/sons\//.test(f)) return "sons-1";
+  if ((m = de(/\/donnees\/([a-z]+)-(?:1|ailes)\.glb$/)) && !DEBOUT.includes(m[1])) return `${nom(m[1])}-1`;
   return "";
 }
 /** { base, lots: { nom: { octets, fichiers } } }. */

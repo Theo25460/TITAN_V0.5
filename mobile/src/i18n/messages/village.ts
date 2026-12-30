@@ -399,7 +399,7 @@ export default defineMessages({
     "village.vague.cout": { one: "Repairs will cost {count} coin.", other: "Repairs will cost {count} coins." },
     "village.vague.complet": "Three traps at most for each wave.",
     "village.vague.plus": { one: "Stops {count} more monster", other: "Stops {count} more monsters" },
-    "village.vague.sauve": { one: "{count} fewer repair", other: "{count} fewer repairs" },
+    "village.vague.sauve": { one: "{count} less repair", other: "{count} fewer repairs" },
     "village.vague.avec": "Useful with another trap",
     "village.vague.plusieurs": "One is not enough",
     "village.vague.peu": "Not enough",

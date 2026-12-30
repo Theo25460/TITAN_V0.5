@@ -15,8 +15,8 @@ touch_text() {
   adb shell input tap "$x" "$y"
 }
 adb shell am force-stop "$APP"
-open_place aventure/rien; wait_for 'text="rien"'; sleep 8; before="$(memory)"; held "attack, before"
-first=0; late=0
+open_place aventure/rien; wait_for 'text="rien"'; sleep 8; read -r before before_held before_files < <(weigh); held "attack, before"
+first_held=0; late=0
 for n in 1 2 3; do
   open_place aventure/attaque; wait_for 'text="debout' 90; wait_for "Regarder la vague" 60; web_open="$(web_memory)"
   touch_text "Regarder la vague"; wait_for "monstres arrivent" 90; photo "fiche-$n"
@@ -27,13 +27,13 @@ for n in 1 2 3; do
   if ! grep -q "Personne n" "$OUT/screen.xml" && grep -q "Passer" "$OUT/screen.xml"; then touch_text "Passer"; echo "attack $n: shortened"; fi
   wait_for "Personne n" 60; sleep 5; photo "bilan-$n"
   echo "memory, attack $n, village open (PSS, KB): application $(memory); its web process when opened $web_open, during $web_during, after $(web_memory)" | tee -a "$OUT/memory.txt"
-  open_place aventure/rien; sleep 8; closed="$(memory)"; held "attack $n, closed"
+  open_place aventure/rien; sleep 8; read -r closed closed_held closed_files < <(weigh); held "attack $n, closed"
   echo "memory, attack $n, village left (PSS, KB): before $before, now $closed, cleaned $cleaned; web processes $(adb shell ps -A -o NAME | tr -d '\r' | grep -c sandboxed_process || true)" | tee -a "$OUT/memory.txt"
-  [ "$n" != 1 ] || first="$closed"
+  echo "memory held, then pages of files (KB), attack $n: before $before_held + $before_files, now $closed_held + $closed_files" | tee -a "$OUT/memory.txt"
+  if [ "$n" = 1 ]; then first_held="$closed_held"; refuse "attack 1" "$before_held" "$closed_held" "$closed_files" || late=1; fi
 done
-# The same limits as the visits of village-android.sh.
-if [ "$first" -gt $((before + 80000)) ]; then echo "::error::attack: the memory did not come back ($before then $first KB)"; late=1; fi
-if [ "$closed" -gt $((first + 40000)) ]; then echo "::error::attack: the memory keeps growing ($first then $closed KB)"; late=1; fi
+# The same limits as the visits of village-android.sh (memory.sh).
+refuse "attack 3" "$before_held" "$closed_held" "$closed_files" "$first_held" || late=1
 adb shell am force-stop "$APP"
 [ "$late" = 0 ] || exit 1
 echo "village: three attacks of thirty-eight monsters, and the memory comes back"

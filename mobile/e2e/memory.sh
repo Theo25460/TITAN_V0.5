@@ -11,6 +11,27 @@ detail() {
 pages_of() { echo "$1, files: $(awk '/^ +(\.so|\.apk|\.dex|\.oat|\.art|\.jar|Other) mmap/ { name = $1; for (i = 1; i <= NF; i++) if ($i == "mmap") { printf "%s %s (clean %s, dirty %s), ", name, $(i + 1), $(i + 3), $(i + 2); break } }' "$OUT/meminfo.txt")phone: $(adb shell cat /proc/meminfo | tr -d '\r' | awk '/^(MemAvailable|SwapFree|SwapTotal):/ { printf "%s %d MB, ", $1, $2 / 1024 }')" | tee -a "$OUT/memory-detail.txt"; }
 clean() { local pid; pid="$(adb shell pidof "$APP" | tr -d '\r')"; adb shell am send-trim-memory "$APP" RUNNING_CRITICAL > /dev/null 2>&1 || true; adb shell "su 0 kill -10 $pid" || true; sleep 3; adb shell "su 0 kill -10 $pid" || true; sleep 3; }
 held() { detail "$1"; pages_of "$1"; clean; cleaned="$(memory)"; detail "$1, cleaned"; }
+# The memory of the application in two parts. What the phone can take back at once, without losing anything: the pages read from files (the browser built into
+# Android, the code of the application) that nobody has changed. And all the rest, which is really held: what was written, wherever it lives, swap included.
+# The kernel counts a page of a file that was changed with the rest (Pss_Anon), so « held » is everything but Pss_File. Prints: total, held, files.
+weigh() {
+  local total files
+  total="$(memory)"; files="$(adb shell "su 0 cat /proc/$(adb shell pidof "$APP" | tr -d '\r')/smaps_rollup" | tr -d '\r' | awk '/^Pss_File:/ { print $2 }')"
+  [ -n "$total" ] && [ -n "$files" ] || { echo "::error::memory: the phone did not say what its pages are" >&2; return 1; }
+  echo "$total $((total - files)) $files"
+}
+# The limits, in KB. A visit must give back what it took (80 MB, then 40 MB, as before) out of what is really held; and what is held at the end has a ceiling of
+# its own, because the start changes from one phone to another. The pages of files have a wide ceiling: it is there to see them drift, not to save them.
+GIVEN_BACK=80000; STILL_GROWS=40000; HELD_MAX=170000; FILES_MAX=160000
+# refuse <name> <held before> <held after> <files after> [held the time before]: says every limit that is passed, and returns 1 if there is one.
+refuse() {
+  local bad=0
+  if [ "$3" -gt $(($2 + GIVEN_BACK)) ]; then echo "::error::$1: the memory did not come back ($2 then $3 KB held)"; bad=1; fi
+  if [ "$3" -gt "$HELD_MAX" ]; then echo "::error::$1: too much memory is held ($3 KB, $HELD_MAX at most)"; bad=1; fi
+  if [ "$4" -gt "$FILES_MAX" ]; then echo "::error::$1: the pages of files keep adding up ($4 KB, $FILES_MAX at most)"; bad=1; fi
+  if [ -n "${5:-}" ] && [ "$3" -gt $(($5 + STILL_GROWS)) ]; then echo "::error::$1: the memory keeps growing ($5 then $3 KB held)"; bad=1; fi
+  return "$bad"
+}
 photo() { adb exec-out screencap -p > "$OUT/$1.png"; }
 screen_text() { for _ in 1 2 3; do adb shell uiautomator dump /sdcard/village.xml > /dev/null 2>&1 && adb shell cat /sdcard/village.xml && return; sleep 1; done; }
 # Waits for a text, up to 40 seconds (or twice the number given: this machine draws the village without a graphics card); the last hierarchy stays in the evidence.

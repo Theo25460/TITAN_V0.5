@@ -138,10 +138,18 @@ test("chaque chose arrive quand elle sert : un village neuf ne demande que la ba
   assert.doesNotMatch(await page.evaluate(() => fetch("/sw.js").then((r) => r.text())), /["']\/village\//, "rien du village n'est mis en réserve d'avance");
   await f.aller("/adventure");
   const cadre = await debout(page);
-  assert.deepEqual(lus.filter((x) => x.endsWith(".bin")), ["donnees.bin"]);
-  // Un habitant de plus, un niveau plus haut : leur lot, et lui seul.
+  // Rien d'autre avant que le village soit debout ; ensuite les images des fiches et le bâtiment que le bouton propose. Les sons attendent un premier appui.
+  const paquets = () => lus.filter((x) => x.endsWith(".bin"));
+  const recus = async (n) => { while (paquets().length < n) await page.waitForRequest(/\/village\/lots\//); return paquets(); };
+  const [base, ...suite] = await recus(3);
+  assert.equal(base, "donnees.bin");
+  assert.equal(suite[0], "lots/fiches-1.bin");
+  assert.match(suite[1], /^lots\/(?!sons|puits)[a-z]+-1\.bin$/);
+  // Un habitant de plus : son lot, et lui seul.
   assert.equal(await cadre.evaluate(() => window.J.h.lire("lison").then(() => "là")), "là");
-  assert.deepEqual(lus.filter((x) => x.endsWith(".bin")), ["donnees.bin", "lots/gens-lison.bin"]);
+  assert.deepEqual(paquets(), [base, ...suite, "lots/gens-lison.bin"]);
+  await f.jeu().locator(".seance").click();
+  assert.ok((await recus(5)).includes("lots/sons-1.bin"));
 });
 
 /** Un village à la forge debout, une attaque ce jour-là, et de quoi acheter. */
