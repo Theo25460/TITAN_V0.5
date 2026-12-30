@@ -22,7 +22,7 @@ export type Dire = (type: "etat" | "refus" | "parole" | "souvenirs", corps: obje
 
 /** The memory tree in the same view: over the game, or alone (`seul`), and then the view receives neither the game's data nor the village. */
 export type Arbre = { entree: VillageSouvenirs; calme: boolean; /** With a screen reader: its list at once. */ liste: boolean; seul: boolean };
-export function JeuVillage({ titre, etat, arbre = null, onDit, onPanne, onArbreRate, onDebout, page, essai }: { /** Tests only: what a hostile page would try, run inside the real one, which then receives nothing (demo/Village.tsx). */ essai?: string; arbre?: Arbre | null; /** The tree did not open in time, or the person went back before (`retour`); the game itself is fine. */ onArbreRate?: (retour?: boolean) => void; /** Tests only: a page that tries to get out (demo/village.ts). */ page?: string; titre: string; /** What the game shows. The same object is not sent twice. */ etat: object; onDit: (m: JeuDit, dire: Dire) => void; onPanne: () => void; /** The village is on the screen, with the buildings this version draws. */ onDebout?: (dessine: string[]) => void }) {
+export function JeuVillage({ titre, etat, arbre = null, onDit, onPanne, onArbreRate, onDebout, page, essai, patience = DEBOUT }: { /** Tests only: an emulator draws without a graphics card; there, how long the village takes is written down, not judged (demo/Village.tsx). */ patience?: number; /** Tests only: what a hostile page would try, run inside the real one, which then receives nothing (demo/Village.tsx). */ essai?: string; arbre?: Arbre | null; /** The tree did not open in time, or the person went back before (`retour`); the game itself is fine. */ onArbreRate?: (retour?: boolean) => void; /** Tests only: a page that tries to get out (demo/village.ts). */ page?: string; titre: string; /** What the game shows. The same object is not sent twice. */ etat: object; onDit: (m: JeuDit, dire: Dire) => void; onPanne: () => void; /** The village is on the screen, with the buildings this version draws. */ onDebout?: (dessine: string[], /** Since the last of its data, in ms: what `DEBOUT` limits. */ apres: number) => void }) {
   const vue = useRef<WebView>(null), pret = useRef(false), passe = useRef(VillageMessages.debit()), dernier = useRef(etat), panne = useRef(onPanne);
   const [html, setHtml] = useState(page), [adresse] = useState(() => (page === undefined ? adressePage() : null)), source = useMemo(() => (adresse ? { uri: adresse } : { html: html ?? "" }), [adresse, html]), minuterie = useRef<ReturnType<typeof setTimeout>>(undefined), la = useRef(true);
   const seul = arbre?.seul === true, porte = useRef(arbre), rate = useRef(onArbreRate), arbreLa = useRef(false), plante = useRef(false), attente = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -36,7 +36,7 @@ export function JeuVillage({ titre, etat, arbre = null, onDit, onPanne, onArbreR
   const envoyer = useCallback((type: string, corps: object) => vue.current?.injectJavaScript(`window.TitanPont&&TitanPont.recevoir&&TitanPont.recevoir(JSON.parse(${JSON.stringify(JSON.stringify(VillageMessages.ecrire(type, corps)))}));true;`), []), dire: Dire = envoyer;
   /** What a gesture did is told once: a later state (the mail of the day, a calmer phone) must not play the same attack again. */
   const dits = useRef<unknown>(undefined), direEtat = useCallback((e: { evenements?: unknown }) => { envoyer("etat", e.evenements === dits.current ? { ...e, evenements: [] } : e); dits.current = e.evenements; }, [envoyer]);
-  const attendre = useCallback((ms: number) => { clearTimeout(minuterie.current); minuterie.current = setTimeout(() => panne.current(), ms); }, []);
+  const depuis = useRef(0), attendre = useCallback((ms: number) => { depuis.current = Date.now(); clearTimeout(minuterie.current); minuterie.current = setTimeout(() => panne.current(), ms); }, []);
   useEffect(() => {
     la.current = true;
     attendre(ATTENTE);
@@ -46,9 +46,9 @@ export function JeuVillage({ titre, etat, arbre = null, onDit, onPanne, onArbreR
   /** The web view reaches no file: its data goes to it from here, one slice at a time: the base, then the parts it asks for. Once the village stands, a missing part is only missing. */
   const file = useRef<Promise<void>>(undefined), debout = useRef(false);
   const lire = (lot?: string) => {
-    if (!debout.current) attendre(DEBOUT);
+    if (!debout.current) attendre(patience);
     return lireDonnees((octets) => new Promise<void>((arrive) => { suite.current = arrive; envoyer("donnees", { ...(lot && { lot }), octets }); }), () => la.current, lot)
-      .then(() => { if (la.current) { if (!debout.current) attendre(DEBOUT); envoyer("donnees", { ...(lot && { lot }), fin: true }); } });
+      .then(() => { if (la.current) { if (!debout.current) attendre(patience); envoyer("donnees", { ...(lot && { lot }), fin: true }); } });
   };
   const nourrir = () => { file.current = lire().catch(() => { if (la.current) panne.current(); }); };
   const apporter = (lots: string[]) => { for (const lot of lots) file.current = file.current?.then(() => (la.current ? lire(lot).catch(() => { if (la.current) envoyer("donnees", { lot, absent: true }); }) : undefined)); };
@@ -81,7 +81,7 @@ export function JeuVillage({ titre, etat, arbre = null, onDit, onPanne, onArbreR
     if (!m || !passe.current(performance.now())) return;
     if (m.type === "pret") { if (!pret.current) { pret.current = true; if (essai) { vue.current?.injectJavaScript(`${essai};true;`); return; } if (porte.current?.seul) attendre(ATTENTE); else { direEtat(dernier.current); nourrir(); } planter(); } return; }
     if (m.type === "besoin") return apporter(m.lots);
-    if (m.type === "debout") { debout.current = true; clearTimeout(minuterie.current); onDebout?.(m.dessine); return; }
+    if (m.type === "debout") { debout.current = true; clearTimeout(minuterie.current); onDebout?.(m.dessine, Date.now() - depuis.current); return; }
     if (m.type === "panne") return onPanne();
     if (!pret.current) return;
     if (m.type === "arbre" && m.ouvert) { arbreLa.current = true; clearTimeout(attente.current); if (seul) clearTimeout(minuterie.current); }
