@@ -1,6 +1,6 @@
 // Le village du grand jeu : sous la griffe, c'est le morceau touché qui cède, puis celui qu'il portait (tools/grand-jeu/village/jeu/choix.mjs).
 import test from "node:test"; import assert from "node:assert/strict";
-import { HAUT, MAX, choisir, coucher, decouper, frappables, proche } from "../tools/grand-jeu/village/jeu/choix.mjs";
+import { HAUT, MAX, auPied, choisir, coucher, decouper, ecart, frappables, proche, tour, tours } from "../tools/grand-jeu/village/jeu/choix.mjs";
 
 // une façade de planches : x de 0 à 6, y de 0 à 3 puis un second rang de 3 à 5 ; chaque planche est une boîte de 12 triangles
 function facade({ classe = () => 2 } = {}) {
@@ -35,4 +35,12 @@ test("les endroits à frapper sont à portée de griffe et accessibles", () => {
 test("le point le plus proche d'un triangle, et la pose couchée d'une planche", () => {
   const T = [[0, 0, 0], [2, 0, 0], [0, 2, 0]]; assert.deepEqual(proche([0.5, 0.5, 3], ...T).map((x) => +x.toFixed(6)), [0.5, 0.5, 0]); assert.deepEqual(proche([-1, -1, 0], ...T), [0, 0, 0]); assert.deepEqual(proche([2, 2, 0], ...T).map((x) => +x.toFixed(6)), [1, 1, 0]);
   const P = []; for (const x of [-0.5, 0.5]) for (const y of [-1.5, 0, 1.5]) for (const z of [-0.02, 0.02]) P.push([x, y, z]); const [a, , , h] = coucher(P, [0, 1]); assert.ok(a > 1.4 && h < 0.2, `bascule ${a}, épaisseur ${h}`);
+});
+test("rien à portée : on prend ce qui est au pied, entier, et jamais plus haut que la griffe", () => {
+  const f = facade({ classe: (i, k) => (k ? 2 : 0) }), L = auPied(f.P, f.I, f.c, () => 0);
+  assert.ok(L.length > 0 && L.length % 12 === 0 && L.every((t) => f.c[t.t] === 0 && t.p.m[1] < HAUT)); assert.ok(choisir(L, [3, 1, -0.3]).pres < 0.35);
+});
+test("l'effondrement part du trou et s'éloigne", () => {
+  const h = [3, 1, 0], D = Array.from({ length: 50 }, (_, i) => ecart([3 + i * 0.1, 1, 0], h)), B = tours(D, 5), R = D.map((d) => tour(d, B));
+  assert.equal(R[0], 0); assert.equal(R.at(-1), 4); assert.ok(R.every((r, i) => !i || r >= R[i - 1])); for (let k = 0; k < 5; k++) assert.equal(R.filter((r) => r === k).length, 10); assert.ok(ecart([3, 2, 0], h) > ecart([4, 1, 0], h));
 });

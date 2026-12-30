@@ -20,6 +20,8 @@ export function decouper(P, I, c) {
   // u, ce qui part d'un bloc : une planche entière ; d'un grand mur maçonné, ses petits triangles seulement. Une pièce dont une partie doit rester debout ne se coupe pas ; une grande plaque (le fond noir d'une porte, un pan d'enduit) reste en place
   for (const [r, p] of C) { taille(p); const entier = p.long < 1.6 ? true : !coupe.has(r) && p.L.length <= 40 && p.long < 4.6; for (const t of p.L) t.u = entier ? p : seul(t); } return L.filter((t) => (t.u === t.p || t.u.long < 1.3) && !t.u.L.some((q) => q.s > 0.7));
 }
+// quand rien de ce qui doit tomber n'est à portée de griffe (le moulin, la tour en bois) : ce qui est posé ou cloué au pied, pièce par pièce (une croix de bois, la meule, un sac)
+export function auPied(P, I, c, sol) { return decouper(P, I, c.map((x) => (x === 0 ? 2 : 0))).filter(({ u, p }) => u === p && p.long > 0.35 && p.long < 3.4 && p.L.length <= 80 && p.m[1] - sol(p.m[0], p.m[2]) < HAUT); }
 const plusPres = (L, p) => { let d = Infinity, h = null, q = null; for (const t of L) { if (loin(t.m, p) - t.p.long > d) continue; const w = proche(p, ...t.v), e = loin(w, p); if (e < d) { d = e; h = w; q = t; } } return { d, h, q }; };
 // autour de h : des morceaux entiers, du plus proche au plus loin, jamais une moitié de planche
 function autour(L, h, max, r, r1) {
@@ -29,13 +31,17 @@ function autour(L, h, max, r, r1) {
 // ou : le point frappé. pres : à quelle distance est le bord de ce qui cède ; un : le morceau frappé ; deux : celui qu'il portait, au-dessus (vide s'il ne portait rien)
 export function choisir(L, ou) {
   if (!L.length) return null; const { d, h } = plusPres(L, ou), un = autour(L, h, MAX[0], 0.85, 1.5), pris = new Set(un), haut = Math.max(...un.map((t) => t.m[1])), D = L.filter((t) => !pris.has(t) && t.m[1] > Math.max(haut - 0.3, h[1] + 0.4) && Math.hypot(t.m[0] - h[0], t.m[2] - h[2]) < 1.4), s = D.length ? plusPres(D, [h[0], haut + 0.2, h[2]]) : null;
-  return { pres: d, h, un, deux: s ? autour(D, s.h, MAX[1], 0.7, 1.2) : [] };
+  return { pres: d, h, un, deux: s && s.d < 2.2 ? autour(D, s.h, MAX[1], 0.7, 1.2) : [] };
 }
 // les endroits qu'une griffe peut atteindre : [x, y, z, hauteur au-dessus du sol], les plus larges d'abord. sol(x, z) ; libre(x, z) : on peut se tenir là
 export function frappables(L, sol, libre) {
   const V = L.map((t) => ({ t, y: t.m[1] - sol(t.m[0], t.m[2]) })).filter(({ y }) => y > 0.3 && y < HAUT).sort((a, b) => b.t.s - a.t.s), R = [], acces = (m) => { for (let k = 0; k < 16; k++) for (const r of [0.6, 1.0, 1.4]) if (libre(m[0] + Math.sin(k * 0.3927) * r, m[2] + Math.cos(k * 0.3927) * r)) return true; return false; };
   for (const { t, y } of V) { const g = R.find((q) => loin(q.m, t.m) < 0.9); if (g) g.s += t.s; else R.push({ m: t.m, y, s: t.s }); } return R.filter((q) => q.s > 0.25 && acces(q.m)).sort((a, b) => b.s - a.s).slice(0, 12).map((q) => [...q.m, q.y]);
 }
+// l'effondrement part du trou h : d'abord ce qui le touche, puis de proche en proche ; monter coûte un peu plus que s'étendre. M : les milieux ; rend un tour, de 0 à n - 1, pour chacun
+export const ecart = (m, h) => Math.hypot(m[0] - h[0], (m[1] - h[1]) * 1.25, m[2] - h[2]);
+export function tours(D, n) { const S = [...D].sort((a, b) => a - b); return Array.from({ length: n - 1 }, (_, i) => S[Math.floor((S.length * (i + 1)) / n)] ?? 0); }
+export const tour = (d, B) => { let k = 0; while (k < B.length && d >= B[k]) k++; return k; };
 // la pose la plus couchée d'un morceau tombé vers d (points autour de son milieu) : [bascule vers l'avant, roulis, hauteur du plus bas]
 export function coucher(P, d) {
   const S = P.filter((_, i) => i % Math.ceil(P.length / 160) === 0); let R = null; for (let i = 0; i <= 16; i++) for (let j = -4; j <= 4; j++) {
