@@ -3,7 +3,7 @@
 import { VIEUX, BOIS, mat4 } from "./choses.mjs"; import { doux } from "./prises.mjs"; import { PiegesForges, NOMS } from "./pieges-forges.mjs";
 const P = Math.PI, FER = [0.30, 0.30, 0.33], NOIR = [0.36, 0.30, 0.25], VERRE = [1.35, 1.15, 0.72];
 // x, z, de quel côté penche le bras ; H : la hauteur de la flamme, à portée de main
-export const LANTERNES = [[1.75, 12.6, P], [-1.9, 20.4, 0], [-5.4, 5.6, 0], [5.2, 8.6, 0]], H = 1.86, BRAS = 0.34;
+export const LANTERNES = [[3.2, 12.4, P], [1.1, 21.0, 0], [-5.4, 5.6, 0], [5.2, 8.6, 0]], H = 1.86, BRAS = 0.34;
 // où est chaque piège, et où se tiennent les ombres qu'il arrête (autour de son milieu)
 export const PIEGES = { clochettes: { x: -2.6, z: 22.8, l: 2.15, ou: [[0.1, 0.9], [-1.6, 1.1], [1.7, 1.0], [-0.8, 2.7], [1.0, 2.6]] }, lanternes: { x: -2.7, z: 17.0, l: 2.5, h: 2.42, ou: [[-0.6, 0.9], [1.1, 1.0], [-2.3, 1.2], [0.2, 2.6], [-1.6, 2.8]] }, braises: { x: -0.1, z: 13.6, ou: [[-1.3, 0.7], [1.2, 0.9], [-0.1, 2.0], [-1.7, -1.0], [1.7, -0.8]] } };
 // le râtelier où Thaïs les montre, contre la forge ; clos : ce qu'il ferme au sol

@@ -192,7 +192,7 @@ def matiere(nom):
     elif nom == "verre":
         w = bruit(9.0, 3.0); c = mel(w, (.62, .33, .10), (.95, .66, .30)); c = mel(creux, c, (.10, .045, .015)); gl = .85; rel = [(w, .25, .01)]
     elif nom == "braise":
-        w = nd("TexVoronoi", {"Vector": ou, "Scale": 13.0}, feature="DISTANCE_TO_EDGE").outputs[0]; b = bruit(30.0, 5.0); w = ma("ADD", w, ma("MULTIPLY", ma("SUBTRACT", bruit(17.0, 4.0), .5), .30)); c = mel(pas(w, .0, .15), (.42, .40, .38), mel(b, (.014, .012, .012), (.075, .068, .066))); gl = .1; rel = [(pas(w, 0., .2), .9, .02), (b, .5, .008)]
+        tordu = nd("VectorMath", ou, nd("VectorMath", nd("TexNoise", {"Vector": ou, "Scale": 5.0, "Detail": 3.0}).outputs[1], (.16, .16, .16), operation="MULTIPLY").outputs[0], operation="ADD").outputs[0]; vor = lambda e: nd("TexVoronoi", {"Vector": tordu, "Scale": e}, feature="DISTANCE_TO_EDGE").outputs[0]; ou_ = bruit(4.2, 2.0); choix = pas(ou_, .44, .56); w = ma("ADD", ma("MULTIPLY", ma("MULTIPLY", vor(7.0), .62), ma("SUBTRACT", 1.0, choix)), ma("MULTIPLY", ma("MULTIPLY", vor(19.0), 1.5), choix)); b = bruit(30.0, 5.0); w = ma("ADD", w, ma("MULTIPLY", ma("SUBTRACT", bruit(17.0, 4.0), .5), .22)); c = mel(pas(w, .0, .15), (.42, .40, .38), mel(b, (.014, .012, .012), (.075, .068, .066))); gl = .1; rel = [(pas(w, 0., .2), .9, .02), (b, .5, .008)]
     else: b = bruit(13.0, 9.0, ou, .68); c = mel(pas(b, .34, .66), (.100, .094, .062), (.290, .275, .185)); c = mel(arete(.03), c, (.43, .41, .30)); gl = .1; rel = [(b, .7, .02)]; r = .03
     c = mel(ma("MULTIPLY", creux, .72), c, (.012, .010, .009)); n = bev(r)
     for x, f_, d in rel: n = nd("Bump", {"Strength": f_, "Distance": d, "Height": x, "Normal": n}).outputs[0]
