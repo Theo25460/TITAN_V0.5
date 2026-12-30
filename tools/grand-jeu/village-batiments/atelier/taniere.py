@@ -3,7 +3,7 @@ usage : taniere.py [0 1 2 3], puis node emballer.mjs taniere
 Repère : z négatif vers la caméra, x positif à gauche de l'écran."""
 from commun import *
 from commun import _tube, _planche
-SITE = 'taniere'; BORDS[0] = 0
+PATINE[0] = 1; PAS[0] = 12; SITE = 'taniere'; BORDS[0] = 0
 SX, SZ, SR = 1.05, .35, .60                                                       # la souche
 BX, BZ, BR, BH, BF = -.75, .75, 1.75, 1.30, -.55                                   # la butte : milieu, rayon, hauteur, plan de sa façade
 TX, TZ, TH = -1.95, 1.35, 2.05                                                     # la tourelle d'osier
@@ -52,6 +52,11 @@ def ruine(m, g):
     perche(m, (2.3, -.1, .3), (2.55, .9, .1), .06, g, 6); perche(m, (1.7, .08, -1.0), (2.9, .10, -.75), .05, g, 5); m.t = (1, 1, 1)
 
 
+def herbe(p):
+    """La teinte d'une butte vivante : herbe verte au nord, roussie en haut, la terre à nu au bord et par plaques."""
+    f = lambda e, n_: float(bruit3((p * e)[None], n_)[0]); t = np.clip(f(.9, 11) * 1.6 + .25, 0, 1); c = np.array((.40, .56, .22)) * (1 - t) + np.array((.60, .62, .30)) * t; nu = np.clip(f(2.1, 12) * 3.0 - .55, 0, 1) * .85 + np.clip(.42 - p[1], 0, .4) * 1.5; nu = min(nu, .85); return c * (1 - nu) + np.array((.56, .43, .32)) * nu
+
+
 def butte(m, g, k, h=1., casse=0):
     """La butte de terre et d'herbe ; devant la porte elle est coupée net."""
     nr, na = (3, 9) if LOIN[0] else (7, 25); V, U = [(BX, BH * h, BZ)], []; H = lambda q: BH * h * max(0, 1 - q ** 2.3) ** .75
@@ -59,13 +64,13 @@ def butte(m, g, k, h=1., casse=0):
     for j in range(1, nr + 1):
         q = j / nr
         for i in range(na):
-            a = i / na * 6.2832; x, z = BX + BR * q * math.cos(a) * 1.10, BZ + BR * q * math.sin(a) * .95; y = H(q) * (.55 + .45 * q if casse else 1) + (g.uniform(-.05, .05) if j < nr else -.12) + Y(x, z)
+            a = i / na * 6.2832; x, z = BX + BR * q * math.cos(a) * 1.10, BZ + BR * q * math.sin(a) * .95; y = H(q) * (.55 + .45 * q if casse else 1) + (g.uniform(-.05, .05) if j < nr else -.12) + Y(x, z) + (0 if casse or j == nr else .13 * bruit3(np.array([[x * 1.5, 3., z * 1.5]]), 8)[0])
             if z < BF: z = BF - .02 * (1 - q); y = min(y, H(min(1, abs(x - BX) / BR)) + .02) if j < nr else -.12
             V.append((x, y, z))
     F = [[0, 1 + (i + 1) % na, 1 + i] for i in range(na)] + [[1 + (j - 1) * na + i, 1 + (j - 1) * na + (i + 1) % na, 1 + j * na + (i + 1) % na, 1 + j * na + i] for j in range(1, nr) for i in range(na)]
     F = [f[::-1] if sum(np.cross(np.array(V[f[a]]) - V[f[0]], np.array(V[f[a + 1]]) - V[f[0]])[1] for a in range(1, len(f) - 1)) < 0 else f for f in F]
     # une pelouse rase : le grain de la pierre teinté d'herbe, chaque sommet sa teinte, plus sèche vers le haut
-    te = lambda p: np.array((.80, .96, .27) if not casse else (.86, .90, .30)) * (.90 + .30 * bruit3((np.array(p) * 1.7)[None], 5)[0] + .16 * bruit3((np.array(p) * 5.1)[None], 6)[0]) * (1 + np.array((.16, .03, -.05)) * max(0, p[1] / BH - .35))
+    te = lambda p: herbe(np.array(p, float)) * (.90 + .30 * bruit3((np.array(p) * 1.7)[None], 5)[0] + .16 * bruit3((np.array(p) * 5.1)[None], 6)[0]) * (1 + np.array((.16, .03, -.05)) * max(0, p[1] / BH - .35))
     for f in F:
         q = np.mean([V[i] for i in f], 0); k(.05 + .6 * q[1] / BH); s = len(m.V); m.ajoute([V[i] for i in f], [list(range(len(f)))], [[(V[i][0] * 1.3 + V[i][1] * (.7 if q[0] < BX else -.7), V[i][2] * 1.3 + V[i][1] * (1. if q[2] < BZ else -1.)) for i in f]], 'roche', True)
         for j, i in enumerate(f): m.T[s + j] = tuple(te(V[i]))

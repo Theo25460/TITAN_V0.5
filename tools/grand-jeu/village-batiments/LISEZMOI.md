@@ -57,18 +57,21 @@ Aperçus : `apercu/degats.webp` (tour, auberge), `degats-2.webp` (puits, rempart
 | Fichier | Triangles | Poids |
 |---|---|---|
 | puits-1 -degats | 1 514 | 27 Ko |
-| auberge-1, 2, 3 -degats | 1 425, 2 073, 2 492 | 29, 38, 44 Ko |
-| tour-1, 2, 3 -degats | 574, 1 656, 1 886 | 12, 32, 35 Ko |
-| remparts-1, 2, 3 -degats | 1 745, 2 396, 2 407 | 29, 38, 39 Ko |
-| forge-1, 2, 3 -degats | 1 353, 1 734, 2 156 | 26, 33, 40 Ko |
-| ecurie-1, 2, 3 -degats | 1 021, 1 349, 1 567 | 20, 25, 29 Ko |
-| taniere-1, 2, 3 -degats | 416, 1 154, 1 471 | 8, 20, 26 Ko |
-| infirmerie-1, 2, 3 -degats | 1 735, 1 486, 2 151 | 28, 27, 37 Ko |
-| marche-1, 2, 3 -degats | 728, 1 091, 1 763 | 13, 20, 29 Ko |
-| four-1 -degats | 1 494 | 24 Ko |
-| moulin-1 -degats | 1 355 | 25 Ko |
-| scene-1 -degats | 706 | 13 Ko |
+| auberge-1, 2, 3 -degats | 1 425, 2 027, 2 395 | 29, 38, 43 Ko |
+| tour-1, 2, 3 -degats | 591, 1 621, 1 851 | 12, 32, 34 Ko |
+| remparts-1, 2, 3 -degats | 1 745, 2 396, 2 368 | 29, 39, 40 Ko |
+| forge-1, 2, 3 -degats | 1 326, 1 719, 2 139 | 26, 32, 40 Ko |
+| ecurie-1, 2, 3 -degats | 1 021, 1 334, 1 565 | 20, 25, 29 Ko |
+| taniere-1, 2, 3 -degats | 463, 1 154, 1 460 | 9, 21, 27 Ko |
+| infirmerie-1, 2, 3 -degats | 1 729, 1 354, 2 005 | 29, 25, 35 Ko |
+| marche-1, 2, 3 -degats | 770, 1 085, 1 769 | 16, 22, 31 Ko |
+| four-1 -degats | 1 514 | 25 Ko |
+| moulin-1 -degats | 1 345 | 25 Ko |
+| scene-1 -degats | 732 | 14 Ko |
 
+- **Rien ne reste en l'air** : `degats.soutenir` suit les contacts depuis le sol. Une pièce qui perd son appui (fer à cheval sans pignon, marche sans mur) part avec lui, et un débris qui flotte n'est pas écrit.
+- **Toiles** : elles se déchirent maille par maille, et `lambeaux` ajoute des pointes inégales au bord. `d.vide(…)` garde une pièce libre de débris (la chambre derrière la porte de l'infirmerie).
+- **Patine** : les douze bâtiments ont maintenant `PATINE[0] = 1`. `PAS[0]` règle la finesse des teintes : plus petit, le fichier est plus léger. Aperçu des cinq derniers : `apercu/patine-cinq.webp`.
 - **Puits** : `puits-1.glb` remplace celui du jeu (même dessin, mêmes 1 712 triangles, classes en plus). Ses deux poteaux restent debout, car le jeu y accroche le treuil. Sa fiche n'a pas encore de `trou` : sans lui, le jeu ne le casse pas.
 - **Moulin** : `moulin-ailes.glb` porte les mêmes classes. Appeler `degats` aussi sur les ailes : à l'état 1, une toile manque ; à l'état 2, une aile entière et deux toiles.
 - Ce que le jeu pose lui-même sur un bâtiment (pains, paniers, outils, habitants) reste en l'air quand la pièce tombe : à cacher à l'état 2.

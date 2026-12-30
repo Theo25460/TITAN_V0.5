@@ -3,7 +3,7 @@ usage : JEU_VILLAGE=… JEU_TRAVAIL=… python remparts.py [0 1 2 3]   puis node
 0 : ce qui reste du vieux mur, deux jambages et le linteau tombé. 1 : une palissade de pieux plantée derrière les pierres, une porte de planches. 2 : le mur remonté, une porte en pierre ; les pieux restent où la pierre a manqué. 3 : deux tours inégales, une herse, une galerie couverte."""
 from commun import *
 from commun import _pierre
-BORDS[0] = 0
+BORDS[0] = 0; PATINE[0] = 1; PAS[0] = 12
 Y = lambda x, z: float(W.hauteur(x, z))
 # les quatre pans du vieux mur (les mêmes que dans le décor du jeu) : départ, arrivée, ce qui en reste
 VIEUX = [((-2.0, -29.5), (-9.5, -27.0), lambda t: 1.5 - .7 * r_(t, 1.0, 3.5) + .5 * r_(t, 4.2, 6) - .9 * r_(t, 6.4, 7.8)), ((-13.0, -25.2), (-19.5, -20.5), lambda t: .4 + .9 * r_(t, 1, 4) - .6 * r_(t, 6, 8)),

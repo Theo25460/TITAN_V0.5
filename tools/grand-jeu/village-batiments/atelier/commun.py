@@ -177,6 +177,7 @@ YEUX = np.array([(math.sin(a) * math.cos(b), math.sin(b), -math.cos(a) * math.co
 FIXE = []                                                                       # les teintes que la patine ne touche pas : le jeu les reconnaît pour les repeindre
 FUMEES = []                                                                     # (x, y, z, rayon, force) dans le monde : ce que la fumée a noirci
 PATINE = [0]                                                                    # 1 : le bâtiment est patiné par le temps (voir patine)
+PAS = [32]                                                                     # la finesse des teintes : moins, le fichier est plus léger
 
 
 def _flou(P_, e, k):
@@ -209,7 +210,7 @@ def patine(m):
     for i in np.where(chaux_)[0]: g_ = piece[i]; bas[g_] = min(bas.get(g_, 1e9), V[i, 1]); haut[g_] = max(haut.get(g_, -1e9), V[i, 1])
     v = np.array([(V[i, 1] - bas[piece[i]]) / (haut[piece[i]] - bas[piece[i]] + 1e-6) if chaux_[i] else 0 for i in range(n)]); mix(chaux_, (.86, .80, .70), np.clip(1 - v * 1.4, 0, 1) * .8 + .15 * (petit > 0)); mix(chaux_, (.86, .84, .80), np.clip(v * 1.6 - .8, 0, 1) * .6); T_[chaux_] *= (1 + .05 * grand)[chaux_][:, None]
     for x, y, z, r, k in FUMEES: q = np.clip(1 - np.linalg.norm((V - (x, y, z)) * (1, .8, 1), axis=1) / r + .30 * petit + .12 * fin, 0, 1) * k * (T_.max(1) < 1.3); T_ *= 1 - q[:, None] * np.array((.72, .745, .77))
-    k = ma != 'uni'; T_[k] = np.round(T_[k] * 32) / 32                                                    # par petits pas : l'œil n'y voit rien, le fichier pèse moins
+    k = ma != 'uni'; T_[k] = np.round(T_[k] * PAS[0]) / PAS[0]                                                    # par petits pas : l'œil n'y voit rien, le fichier pèse moins
     m.T = [tuple(a) if any(np.allclose(a, c, atol=1e-6) for c in FIXE) else tuple(q) for a, q in zip(m.T, np.clip(T_, 0, 1.99))]
 
 
@@ -220,6 +221,7 @@ def ecrire(nom, site, m, trou=None, suite='', casse=None):
     from mathutils import Vector; from mathutils.bvhtree import BVHTree
     if PATINE[0]: patine(m)
     sain = copy.copy(m); sain.F, sain.G, sain.U, sain.m, sain.lisse, sain.V, sain.T, sain.O = ([*L] for L in (m.F, m.G, m.U, m.m, m.lisse, m.V, m.T, m.O)); classe = DG.classer(sain, casse, getattr(m, 'pose', None) or pose(site)) if casse else None
+    if casse and not getattr(m, 'pose', None): DG.soutenir(sain, classe, W.hauteur)
     ao = W.occlusion([W.sol(), m]); V, K = np.asarray(m.V, float), []; C = [V[f].mean(0) for f in m.F]; ruine = max(m.O) == 0
     if getattr(m, 'franc', None):                                                  # un mur derrière ses colombages : un sommet caché par un bois noircissait tout le panneau
         cle, brut = lambda p: tuple(np.round(np.float32(p), 3)), ao; clair = {cle(m.V[i]): q for i, q in m.franc.items()}
@@ -357,8 +359,16 @@ def casser(nom, site, n, sain, classe, ecrites, debris, eclats):
             if c == 4 and loin(0) > 2.8: c = 5                                     # visible par le petit trou, mais de trop loin : seulement quand tout est ouvert
             if loin(0 if c < 5 else 1) > (2.8 if c < 5 else 3.2): continue
             f = sain.F[i]; d.etat(c); b = len(m.V); m.V += sain.L[f].tolist(); m.T += [sain.T[k] for k in f]; m.O += [0.] * len(f); m.F.append(list(range(b, b + len(f)))); m.m.append(sain.m[i]); m.lisse.append(sain.lisse[i]); m.U.append(sain.U[i]); m.n += 1; m.G.append(m.n)
-        d.fin(); dec = len(m.F); [(DG.levres(d, sain, classe, g, pierre, e), DG.franges(d, sain, classe, g, nappe, e)) for e in (1, 2)]; d.fin(); debris(d, m, g, n); d.fin()
+        d.fin(); dec = len(m.F); [(DG.levres(d, sain, classe, g, pierre, e), DG.franges(d, sain, classe, g, nappe, e), DG.lambeaux(d, sain, classe, g, nappe, e)) for e in (1, 2)]; d.fin(); debris(d, m, g, n); d.fin()
     m.U = [[tuple(np.array(q) - np.round(np.mean(u, 0))) for q in u] for u in m.U]
+    # une poutre cassée dont le mur est parti, une brique en l'air : on ne les garde pas
+    n0 = len(m.F); K_ = np.array(d.K); air = np.zeros(n0, bool)
+    for e in (1, 2):
+        S_ = [i for i in range(len(sain.F)) if not 0 < classe[i] <= e]; A_ = [i for i in range(n0) if K_[i] == 4 or K_[i] == (3 if e == 1 else 5)]; q = DG.flottants([*sain.V, *m.V], [sain.F[i] for i in S_] + [[v + len(sain.V) for v in m.F[i]] for i in A_], W.hauteur)[len(S_):]
+        for i, f in zip(A_, q):
+            if f and K_[i] == 4 and not air[i]: K_[i] = 5 if e == 1 else 3             # posée à un état, en l'air à l'autre
+            elif f: air[i] = True
+    garde = [i for i in range(n0) if not air[i]]; m.nappes = {k for k, i in enumerate(garde) if i in m.nappes}; m.F, m.G, m.U, m.m, m.lisse = ([L[i] for i in garde] for L in (m.F, m.G, m.U, m.m, m.lisse)); d.K = [int(K_[i]) for i in garde]; dec = sum(i < dec for i in garde); print(base, 'en l’air, retiré', n0 - len(garde), 'faces')
     # l'ombre des creux : le bâtiment ravagé, et ce qui est tombé
     reste = copy.copy(sain); reste.F = [f for f, k in zip(sain.F, classe) if k == 0]; brut = W.occlusion([W.sol(), reste, m]); ao = lambda Pn, Nn: np.maximum(brut(Pn, Nn), .38); DG.marquer(m, d.K); W.ecrire(site + '-%d' % n, m, ao); os.replace(os.path.join(W.T, site + '-%d.glb' % n), os.path.join(f_, base + '-degats.glb')); print(base, 'découvert', dec, 'faces, tombé', len(m.F) - dec)      # .38 : une pierre prise dans une autre devenait toute noire
     for q in [q for q in os.listdir(f_) if q.startswith(base + '-eclat')]: os.remove(os.path.join(f_, q))

@@ -3,7 +3,7 @@ usage : marche.py [0 1 2 3], puis node emballer.mjs marche
 Repère : z négatif vers la caméra, x positif à gauche de l'écran. Rien n'est aplani, les pieds suivent le sol."""
 from commun import *
 from commun import _tube, _planche
-SITE = 'marche'; BORDS[0] = 0
+PATINE[0] = 1; PAS[0] = 12; SITE = 'marche'; BORDS[0] = 0
 HX, Z0, Z1, HE, HF, FX, FZ = 2.75, .40, 3.30, 2.42, 4.30, 1.20, 1.85               # la halle : poteaux, bord du toit, faîte
 TX, TA, TB, TY, TF = 1.62, .98, 2.72, 3.55, 5.55                                   # le lanterneau du niveau 3 : demi-largeur, devant, derrière, bas, faîte
 FTX, FTZ, BAX, BAZ = 3.95, -1.60, -4.25, -2.25                                     # la fontaine, la balance
@@ -44,7 +44,9 @@ def toile(m, g, haut, bas, a, b, n=8, creux=.10, feston=0., nb=5):
     for i in range(n):
         m.t = tuple(np.array(a if i % 2 else b) * g.uniform(.95, 1.04)); V = [P_(i + d, j) for j in range(nb + 1) for d in (0, 1)]; F = [[2 * j, 2 * j + 1, 2 * j + 3, 2 * j + 2] for j in range(nb)]
         if feston and not LOIN[0]: V += [B[i] - [0, feston * .6, 0], B[i + 1] - [0, feston * .6, 0], (B[i] + B[i + 1]) / 2 - [0, feston * 1.25, 0]]; q = 2 * nb; F += [[q, q + 1, q + 3, q + 4, q + 2]]
-        nappe(m, V, F, 'toile', [[(V[p][0] * .8, V[p][2] * .8 + V[p][1] * .4) for p in f] for f in F])
+        h_ = np.random.default_rng(i * 31 + int(abs(H[0][0]) * 100)); v0 = len(m.V); nappe(m, V, F, 'toile', [[(V[p][0] * .8, V[p][2] * .8 + V[p][1] * .4) for p in f] for f in F])
+        for p in range(len(V)):                                                    # le soleil l'a passée en haut, la pluie l'a salie dans le creux et au bord
+            j = min(1, (p // 2) / nb); s_ = .10 * math.sin(math.pi * j) + .20 * j ** 3 + .13 * max(0, bruit3((np.array(V[p]) * 1.9)[None], 3)[0]) + h_.uniform(0, .05); m.T[v0 + p] = tuple(np.array(m.T[v0 + p]) * (1 - s_ * np.array((.85, 1.0, 1.35))))
 
 
 POMME, POIRE, CHOU, PRUNE, CITR, PAIN, OEUF = (.90, .64, .24), (.60, .70, .28), (.44, .62, .34), (.42, .32, .50), (1.05, .46, .14), (1.05, .72, .40), (1.20, 1.10, .94)
@@ -52,12 +54,12 @@ POMME, POIRE, CHOU, PRUNE, CITR, PAIN, OEUF = (.90, .64, .24), (.60, .70, .28), 
 
 def cageot(m, g, x, y, z, l, p, te, r, n, a=.30):
     """Un cageot penché vers le client, plein à ras bord."""
-    R = rot([1, 0, 0], -a); q = lambda u, v, w: np.array([x, y, z]) + R @ np.array([u, v, w]); m.t = tuple(np.array((1.06, .84, .58)) * g.uniform(.86, 1.08))
+    h_ = np.random.default_rng(int(abs(x) * 977)); R = np.asarray(rot([0, 1, 0], h_.uniform(-.13, .13))) @ np.asarray(rot([1, 0, 0], -a * h_.uniform(.8, 1.35))); z += h_.uniform(-.05, .04); q = lambda u, v, w: np.array([x, y, z]) + R @ np.array([u, v, w]); m.t = tuple(np.array((1.06, .84, .58)) * g.uniform(.86, 1.08))
     if LOIN[0]: m.t = te; nappe(m, [q(-l / 2, .12, -p / 2), q(l / 2, .12, -p / 2), q(l / 2, .12, p / 2), q(-l / 2, .12, p / 2)], [[3, 2, 1, 0]]); return
     for s in (-1, 1): _planche(m, q(-l / 2, .06, s * p / 2), q(l / 2, .06, s * p / 2), .13, .025, g, haut=R @ np.array([0, 0, 1.]), seg=1); _planche(m, q(s * l / 2, .06, -p / 2), q(s * l / 2, .06, p / 2), .13, .025, g, haut=(1, 0, 0), seg=1)
     m.t = tuple(np.array(te) * .55); nappe(m, [q(-l / 2, .07, -p / 2), q(l / 2, .07, -p / 2), q(l / 2, .07, p / 2), q(-l / 2, .07, p / 2)], [[3, 2, 1, 0]])
     for i in range(n):
-        for j in range(max(1, round(n * p / l))): boulette(m, g, q((-.5 + (i + .5) / n) * (l - .05) + g.uniform(-.01, .01), .085 + r * .5 + g.uniform(0, .015), (-.5 + (j + .5) / max(1, round(n * p / l))) * (p - .05)), r, tuple(np.array(te) * g.uniform(.80, 1.18)))
+        for j in range(max(1, round(n * p / l))): boulette(m, g, q((-.5 + (i + .5) / n) * (l - .05) + g.uniform(-.01, .01) + h_.uniform(-.55, .55) * r, .085 + r * (.35 + h_.uniform(0, .75)), h_.uniform(-.5, .5) * r + (-.5 + (j + .5) / max(1, round(n * p / l))) * (p - .05)), r, tuple(np.array(te) * g.uniform(.70, 1.16) * (1 + np.array((.30, -.06, -.12)) * h_.random() ** 2.5)))
 
 
 def boulette(m, g, c, r, te, e=1.):
@@ -81,7 +83,7 @@ def etal(m, g, k, x, z, a, coul, quoi):
         for i, (te, r, n) in enumerate(((POMME, .055, 5), (CHOU, .095, 3), (POIRE, .050, 5), (PRUNE, .046, 5))): k(.72 + .05 * i); cageot(m, g, -l / 2 + .28 + i * .53, .86, -.70, .48, .46, te, r, n)
         for i, (u, r) in enumerate(((-.95, .20), (-.55, .16), (.9, .18))): k(.9); y = n0(u, -1.2); courge(m, g, u, y, -1.22 + .05 * i, r)
     else:
-        for i, te in enumerate(((.34, .54, .60), (.86, .66, .34), (.56, .44, .66), (.50, .66, .42), (1.05, .98, .84))): k(.72 + .03 * i); m.t = te; u = -l / 2 + .20 + i * .20; _tube(m, [(u, .93 + .02 * (i % 2), -.92), (u, .93, -.38)], [.088, .088], 5 if LOIN[0] else 8, 'toile', g)
+        for i, te in enumerate(((.34, .54, .60), (.86, .66, .34), (.56, .44, .66), (.50, .66, .42), (1.05, .98, .84))): k(.72 + .03 * i); m.t = te; u = -l / 2 + .20 + i * .20; d_ = (.05, -.07, .02, .09, -.04)[i]; _tube(m, [(u + d_ * .6, .93 + .03 * (i % 2), -.92 - abs(d_)), (u - d_ * .5, .93, -.38 + d_)], [.088, .088], 5 if LOIN[0] else 8, 'toile', g)
         for i, (u, r, h, te) in enumerate(((.18, .10, .26, (.86, .50, .32)), (.42, .13, .20, (.62, .66, .60)), (.70, .10, .32, (.92, .64, .40)), (.92, .08, .18, (.50, .60, .70)))): k(.88); m.t = te; q = 5 if LOIN[0] else 9; _tube(m, [(u, .82, -.70), (u, .82 + h * .45, -.70), (u, .82 + h * .85, -.70), (u, .82 + h, -.70)], [r * .6, r, r * .6, r * .72], q, 'uni', g); m.t = (.14, .11, .10); LOIN[0] or nappe(m, [(u + r * .6 * math.cos(p / 7 * 6.2832), .822 + h, -.70 + r * .6 * math.sin(p / 7 * 6.2832)) for p in range(7)], [list(range(7))[::-1]])
         k(.92); y = n0(-.7, -1.25); m.t = (1.06, .82, .52); _tube(m, [(-.7, y - .02, -1.25), (-.7, y + .34, -1.25)], [.19, .26], 6 if LOIN[0] else 10, 'bois', g); m.t = ECRU; LOIN[0] or [boulette(m, g, (-.7 + .11 * math.cos(p * 2.1), y + .33, -1.25 + .11 * math.sin(p * 2.1)), .12, tuple(np.array(t)), .8) for p, t in enumerate(((.34, .54, .60), (1.05, .98, .84), (.86, .66, .34)))]
     ca, sa = math.cos(a), math.sin(a)
@@ -123,7 +125,7 @@ def deux(m, g, e, n):
     for a, b in ((c[0], f[0]), (c[1], f[1]), (c[2], f[1]), (c[3], f[0])): k(.5); planche(m, a - [0, .10, 0], b - [0, .10, 0], .13, .15, g)
     for t in () if LOIN[0] else (-.66, 0, .66): k(.65); planche(m, (HX * t * 1.15, HE - .06, Z0 - .40), (FX * t, HF - .10, FZ), .11, .12, g, haut=(1, 0, 0))
     k(.85); planche(m, f[0] - [0, .06, 0], f[1] - [0, .06, 0], .13, .16, g)
-    o = lambda u: e(3)(.05 + .85 * u); bardeaux(m, c[0], c[1], f[1], f[0], 16, 8, g, ARDOISE, ordre=o); bardeaux(m, c[1], c[2], f[1], f[1] + [.001, 0, 0], 7, 7, g, ARDOISE, ordre=o); bardeaux(m, c[3], c[0], f[0], f[0] + [.001, 0, 0], 7, 7, g, ARDOISE, ordre=o); par = c[2], c[3]; m.t = tuple(np.array(ARDOISE) * .9); o(.6); nappe(m, [par[0], par[1], f[0], f[1]], [[0, 1, 2, 3]], 'bois', [[(0, 0), (0, 6), (3, 4), (3, 2)]])
+    o = lambda u: e(3)(.05 + .85 * u); bardeaux(m, c[0], c[1], f[1], f[0], 14, 8, g, ARDOISE, ordre=o); bardeaux(m, c[1], c[2], f[1], f[1] + [.001, 0, 0], 7, 7, g, ARDOISE, ordre=o); bardeaux(m, c[3], c[0], f[0], f[0] + [.001, 0, 0], 7, 7, g, ARDOISE, ordre=o); par = c[2], c[3]; m.t = tuple(np.array(ARDOISE) * .9); o(.6); nappe(m, [par[0], par[1], f[0], f[1]], [[0, 1, 2, 3]], 'bois', [[(0, 0), (0, 6), (3, 4), (3, 2)]])
     for a, b in ((c[0], f[0]), (c[1], f[1])): e(3)(.95); m.t = tuple(np.array(ARDOISE) * 1.25); planche(m, a + [0, .05, 0], b + [0, .06, 0], .17, .05, g)
     k = e(4); m.t = (1.0, .80, .58)
     for x in (-HX, 0, HX):
@@ -141,11 +143,13 @@ def trois(m, g, e):
     for y in (TY, y1): k(.5); planche(m, (-X - .05, y, A), (X + .05, y, A), .13, .13, g); [planche(m, (s * X, y, A), (s * X, y, B), .13, .13, g) for s in (-1, 1)]
     k(.7); m.t = ARDOISE; nappe(m, [(-X, TY - .8, A + .02), (X, TY - .8, A + .02), (X, TY, A + .02), (-X, TY, A + .02)], [[0, 1, 2, 3]], 'bois'); [nappe(m, [(s * X, TY - 1.0, A), (s * X, TY - 1.0, B), (s * X, TY, B), (s * X, TY, A)], [[0, 1, 2, 3]], 'bois') for s in (-1, 1)]
     k = e(3); nb = 4 if LOIN[0] else 8; V = ((1.28, .98, .46), (1.16, 1.06, .74), (.62, .82, .90), (1.30, 1.16, .66))
+    v0 = len(m.V)
     for i in range(nb): u = -X + .1 + (2 * X - .2) * i / nb; w = (2 * X - .2) / nb; k(.1 * i); m.t = tuple(np.array(V[(i * 3) % 4]) * g.uniform(.94, 1.05)); nappe(m, [(u + .03, TY + .09, A - .03), (u + w - .03, TY + .09, A - .03), (u + w - .03, y1 - .09, A - .03), (u + .03, y1 - .09, A - .03)], [[0, 1, 2, 3]]); m.t = (1.10, .88, .64); LOIN[0] or planche(m, (u, TY, A - .02), (u, y1, A - .02), .075, .09, g, haut=(0, 0, 1))
     for s in (-1, 1):
         for i in range(2 if LOIN[0] else 3): w = (B - A - .2) / (2 if LOIN[0] else 3); u = A + .1 + w * i; k(.8); m.t = tuple(np.array(V[(i + s) % 4])); nappe(m, [(s * (X + .03), TY + .09, u + .03), (s * (X + .03), TY + .09, u + w - .03), (s * (X + .03), y1 - .09, u + w - .03), (s * (X + .03), y1 - .09, u + .03)], [[0, 1, 2, 3]])
+    m.franc = getattr(m, 'franc', {}); m.franc.update({v: .8 for v in range(v0, len(m.V)) if v not in m.franc})      # le verre ne prend pas l'ombre des bardeaux
     k = e(4); c = [np.array(p, float) for p in ((X + .34, y1 - .04, A - .36), (-X - .34, y1 - .04, A - .36), (-X - .34, y1 - .04, B + .34), (X + .34, y1 - .04, B + .34))]; f = [np.array([s * .55, TF, (A + B) / 2]) for s in (1, -1)]; o = lambda u: k(.05 + .6 * u)
-    bardeaux(m, c[0], c[1], f[1], f[0], 11, 5, g, ARDOISE, ordre=o); bardeaux(m, c[1], c[2], f[1], f[1] + [.001, 0, 0], 5, 4, g, ARDOISE, ordre=o); bardeaux(m, c[3], c[0], f[0], f[0] + [.001, 0, 0], 5, 4, g, ARDOISE, ordre=o); k(.6); m.t = ARDOISE; nappe(m, [c[2], c[3], f[0], f[1]], [[0, 1, 2, 3]], 'bois', [[(0, 0), (0, 4), (2, 3), (2, 1)]])
+    bardeaux(m, c[0], c[1], f[1], f[0], 10, 5, g, ARDOISE, ordre=o); bardeaux(m, c[1], c[2], f[1], f[1] + [.001, 0, 0], 5, 4, g, ARDOISE, ordre=o); bardeaux(m, c[3], c[0], f[0], f[0] + [.001, 0, 0], 5, 4, g, ARDOISE, ordre=o); k(.6); m.t = ARDOISE; nappe(m, [c[2], c[3], f[0], f[1]], [[0, 1, 2, 3]], 'bois', [[(0, 0), (0, 4), (2, 3), (2, 1)]])
     k(.8); m.t = (.90, .70, .34); [(_tube(m, [f[i] + [0, -.05, 0], f[i] + [0, .16, 0], f[i] + [0, .24, 0], f[i] + [0, .62, 0]], [.05, .10, .06, .012], 4 if LOIN[0] else 7, 'uni', g)) for i in (0, 1)]
     fontaine(m, g, e(5)); balance(m, g, e(6))
     # deux guirlandes de fanions, de la halle au mât et à la balance
@@ -182,7 +186,7 @@ def balance(m, g, k):
 
 # ---- les dégâts : l'étal de gauche est renversé, la toile de l'autre se déchire, la halle s'ouvre par son coin de gauche.
 gauche = DG.boite(.55, 3.32, .28, 2.75, -2.8, -.65); bois_ = lambda c, mat: mat == 'bois'
-toile_ = lambda a, b: lambda c, mat: mat == 'toile' and a < c[0] < b and 1.6 < c[1] < 2.6 and -2.7 < c[2] < -.6
+toile_ = lambda a, b: lambda c, mat: mat == 'toile' and a < c[0] < b and 1.6 < c[1] < 2.6 and -2.7 < c[2] < -.6 and ((c[0] - (a + b) / 2) / (b - a) / .60) ** 2 + ((c[2] + 1.75) / .85) ** 2 < .35 + 1.0 * DG.bruit(np.round(np.array(c) * 4), 3)      # la bourrasque a mordu dans la toile, pas découpé une bande
 DEGATS = {1: {1: [toile_(1.5, 2.45), toile_(-1.6, -1.1)], 2: [gauche, toile_(-2.4, -.6), lambda c, mat, t: mat == 'ecorce' and -1.2 < c[0] < -.7 and c[2] < -1.6, lambda c, mat, t: mat == 'ecorce' and -2.3 < c[0] < -1.6 and c[2] < -1.7 and c[1] > 1.8]}}
 DEGATS[2] = {1: [(1.55, 3.15, .75, 1.0, ('bois',)), toile_(1.5, 2.45)], 2: DEGATS[1][2] + [DG.tuile(-1.0, 3.6, -.4, 1.9, 2.2, 4.5, 1.2), DG.tuile(1.2, 3.6, -.4, 4, 2.2, 4.5, 1.2), lambda c, mat, t: mat == 'bois' and t > 1.8 and c[0] > .5 and c[2] < 1.4 and 2.9 < c[1] < 4, lambda c, mat, t: mat == 'bois' and t > 5 and abs(c[2] - Z0) < .2 and 2.3 < c[1] < 2.8, DG.boite(2.3, 3.2, .75, 2.65, Z0 - .5, Z0 + .5), DG.boite(1.6, 2.7, 1.7, 2.6, Z0 - .2, Z0 + .2, ('bois',))]}
 DEGATS[3] = {1: DEGATS[2][1] + [DG.boite(.2, 1.1, TY, TY + .9, TA - .2, TA + .1, ('uni',))], 2: DEGATS[2][2] + [DG.boite(-1.0, 2.2, TY + .05, TY + .85, TA - .3, TB + .2, ('uni', 'bois')), lambda c, mat, t: mat == 'bois' and t < 1.2 and c[1] > TY + .7 and (c[2] < (TA + TB) / 2 or c[0] > .5) and c[0] > -1.4, lambda c, mat: mat == 'uni' and abs(c[0] - .55) < .25 and c[1] > TF - .2, lambda c, mat, t: mat == 'bois' and c[0] > .1 and TY - 1.05 < c[1] < TY and c[2] < 2,
@@ -196,7 +200,7 @@ def tombe(d, m, g, n):
     B_ = (1.0, .80, .58); fr = (POMME, POIRE, CHOU, PRUNE)
     def fruits(x, z, r, k):
         for i in range(k): a, q = g.uniform(0, 6.28), r * g.random() ** .7; X, Z = x + math.cos(a) * q, z + math.sin(a) * q; s = (.055, .05, .095, .046)[i % 4]; boulette(m, g, (X, Y(X, Z) + s * .3, Z), s, tuple(np.array(fr[i % 4]) * g.uniform(.8, 1.15)))
-    pend = lambda x, y, z, l, te: (setattr(m, 't', tuple(np.array(te) * g.uniform(.8, 1))), nappe(m, [(x, y, z), (x + .24, y, z), (x + .20, y - l * .6, z - .05), (x + .10, y - l, z - .02), (x + .02, y - l * .55, z - .06)], [[4, 3, 2, 1, 0]], 'toile'))
+    pend = lambda x, y, z, l, te: (setattr(m, 't', tuple(np.array(te) * g.uniform(.8, 1))), nappe(m, [(x, y, z), (x + (L := g.uniform(.10, .34)), y + .01, z), (x + L * g.uniform(.6, 1.15), y - l * g.uniform(.3, .8), z - .05), (x + L * g.uniform(.15, .8), y - l, z - .02), (x + L * g.uniform(-.2, .25), y - l * g.uniform(.3, .7), z - .06)], [[4, 3, 2, 1, 0]], 'toile'))
     d.etat(3); [pend(x, 1.94, -1.98, l, c) for x, l, c in ((1.45, .7, ECRU), (1.72, .4, BLEU), (2.2, .85, ECRU))]
     if n == 1: [pend(x, 1.94, -2.02, l, c) for x, l, c in ((-1.62, .6, OCRE), (-1.3, .8, ECRU))]
     fruits(1.9, -2.9, .5, 6)

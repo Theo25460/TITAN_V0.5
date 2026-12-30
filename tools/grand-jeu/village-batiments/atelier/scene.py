@@ -3,7 +3,7 @@ usage : scene.py [0 1], puis node emballer.mjs scene
 Repère du site : z négatif vers la caméra (le devant de la scène), x positif à gauche de l'écran. Aucun toit au-dessus de ceux qui jouent : la caméra les voit d'en haut."""
 from commun import *
 from commun import _tube, _planche
-SITE = 'scene'; RS, HS, ZB = 2.10, .50, .95                                          # le rayon du plancher, sa hauteur, le fond
+PATINE[0] = 1; PAS[0] = 12; SITE = 'scene'; RS, HS, ZB = 2.10, .50, .95                                          # le rayon du plancher, sa hauteur, le fond
 HP = 3.05                                                                          # le haut des poteaux du fond, au-dessus du sol
 PALE, BOIS, BLEU, OCRE, CREME = (.98, .80, .60), (.78, .60, .44), (.34, .48, .62), (.86, .64, .32), (1.02, .95, .80)
 TROU = {1: (-.75, 1.75, .95, .50)}
@@ -32,7 +32,7 @@ def plancher(m, g, k, garde=lambda i: True, te=PALE, N=14):
     n = 6 if LOIN[0] else N
     for i in range(n):
         if not garde(i): continue
-        x = -RS + 2 * RS * (i + .5) / n; w = 2 * RS / n; k(.40 + .5 * i / n); m.t = tuple(np.array(te) * g.uniform(.82, 1.12)); z0 = -bord(abs(x) - w * .1 if abs(x) > w else 0) + (.06 if LOIN[0] else 0); _planche(m, (x, HS, z0), (x, HS, ZB + .25 + g.uniform(-.03, .03)), w - .016, .06, g, seg=1)
+        x = -RS + 2 * RS * (i + .5) / n; w = 2 * RS / n; k(.40 + .5 * i / n); t_ = (i * 7) % 5; m.t = tuple(np.array(te) * g.uniform(.74, 1.12) * np.array(((1, 1, 1), (.84, .84, .88), (1.06, .98, .86), (.92, .90, .90), (.74, .70, .66))[t_] if N == 14 else (1, 1, 1))); z0 = -bord(abs(x) - w * .1 if abs(x) > w else 0) + (.06 if LOIN[0] else 0); _planche(m, (x, HS, z0), (x, HS, ZB + .25 + g.uniform(-.03, .03)), w - .016, .06, g, seg=1)
 
 
 def ruine(m, g):
@@ -56,6 +56,7 @@ def rideau(m, g, x0, x1, y0, y1, z, k, n):
         a, b = x0 + (x1 - x0) * i / n, x0 + (x1 - x0) * (i + 1) / n; k(.35 + .25 * i / n); te = tuple(np.array(BLEU if i % 2 == 0 else CREME) * g.uniform(.94, 1.06)); m_ = (a + b) / 2; p = .07 if not LOIN[0] else 0; v0 = len(m.V); m.t = te
         if LOIN[0]: nappe(m, [(a, y0, z), (b, y0, z), (b, y1, z), (a, y1, z)], [[3, 2, 1, 0]], 'toile')
         else: nappe(m, [(a, y0 + .02 * math.sin(i), z), (m_, y0, z - p * 1.5), (b, y0 + .02 * math.sin(i + 1), z), (b, y1, z), (m_, y1, z - p * .5), (a, y1, z)], [[5, 4, 1, 0], [4, 3, 2, 1]], 'toile', [[(0, 1.4), (.2, 1.4), (.2, 0), (0, 0)], [(.2, 1.4), (.4, 1.4), (.4, 0), (.2, 0)]])
+        for q in range(v0, len(m.V)): h_ = 1 - (m.V[q][1] - y0) / (y1 - y0); m.T[q] = tuple(np.array(m.T[q]) * (1 - np.array((.30, .33, .40)) * max(0, h_ - .55) * 1.3 - .16 * (abs(m.V[q][0] - m_) > .01 and not LOIN[0])))      # le bas a traîné dans la poussière, les plis sont plus sombres
         m.franc = getattr(m, 'franc', {}); m.franc.update({q: .66 for q in range(v0, len(m.V))})
 
 
@@ -92,7 +93,7 @@ def niveau(m, g, n):
     for x, z in F: s = 1 if x > 0 else -1; guirlande(m, g, (x * 1.06, 2.70, z * 1.06), (s * xp, HP - .08, ZB), .22, 7, k)
     guirlande(m, g, (F[0][0] * 1.06, 2.70, F[0][1] * 1.06), (F[1][0] * 1.06, 2.70, F[1][1] * 1.06), .38, 13, k)
     for i in range(0 if LOIN[0] else 5):
-        a = (i - 2) * .36; x, z = math.sin(a) * (RS - .16), -math.cos(a) * (RS - .16); k(.93); m.t = (.50, .42, .30); v0 = len(m.V); _tube(m, [(x, HS + .03, z), (x, HS + .13, z)], [.075, .055], 6, 'uni', g); m.t = BRAISE; bloc(m, (x, HS + .17, z), (.06, .09, .06), g); m.t = (.86, .68, .36); d = np.array([math.sin(a), 0, -math.cos(a)]); t = np.array([math.cos(a), 0, math.sin(a)]); c = np.array([x, HS + .03, z]) + d * .09
+        a = (i - 2) * .36; x, z = math.sin(a) * (RS - .16), -math.cos(a) * (RS - .16); k(.93); m.t = (.50, .42, .30); v0 = len(m.V); _tube(m, [(x, HS + .03, z), (x, HS + .13, z)], [.075, .055], 6, 'uni', g); m.t = BRAISE; bloc(m, (x, HS + .17, z), (.06, .09, .06), g); m.t = (.60, .47, .28); d = np.array([math.sin(a), 0, -math.cos(a)]); t = np.array([math.cos(a), 0, math.sin(a)]); c = np.array([x, HS + .03, z]) + d * .09
         nappe(m, [c - t * .12, c + t * .12, c + t * .14 + [0, .16, 0], c + [0, .24, 0], c - t * .14 + [0, .16, 0]], [[0, 1, 2, 3, 4], [4, 3, 2, 1, 0]], 'uni')
     k(.96); m.t = (.86, .70, .54); tube(m, [(.7, HS + .02, -.35), (.7, HS + .462, -.35)], [.185, .175], 9, 'ecorce', g, uL=.8, bouts=False); m.t = (1.15, .94, .70); tube(m, [(.7, HS + .458, -.35), (.7, HS + .480, -.35)], [.172, .168], 9, 'bois', g)      # le billot de celle qui joue
     # deux bancs de rondins, pour ceux qui écoutent
