@@ -219,7 +219,7 @@ Les seize, refaits (30/12) :
 | Nine | 14 | 14 | 14 | 12 | 14 | 14 | 14 | 15 | 15 | **14,0** |
 
 Ce qui baisse les notes de tous, avant : tête en facettes, sourcils en taches, cheveux d'un bloc, bras pendants, carrés de couleur dus à la compression, regard fixe et souvent caché par le chapeau.
-Ce qui reste, vu en agrandissant (invisible à la taille du jeu) : à moins d'un mètre, les cheveux sont une masse peinte, pas des brins ; le bord des manches retroussées et des tabliers est un peu dentelé ; le chapeau de Marthe, et un peu ceux de Gil et de Cyprien, cachent les yeux ; un éclat de cheveux dépasse derrière l'oreille de Solène, d'Odile et d'Anselme.
+Ce qui reste, vu en agrandissant (invisible à la taille du jeu) : à moins d'un mètre, les cheveux sont une masse peinte, pas des brins ; le bord des manches retroussées et des tabliers est un peu dentelé ; le chapeau de Marthe, et un peu ceux de Gil et de Cyprien, cachent les yeux.
 
 `apercu/9-temoins.webp` : avant et après, même caméra. `apercu/10-tomaz-bois.webp` et `apercu/11-isaure-feu.webp` : une image toutes les 0,35 s et 0,6 s.
 
@@ -232,9 +232,31 @@ Ce qui reste, vu en agrandissant (invisible à la taille du jeu) : à moins d'un
 - Poids mesuré : voir le compte rendu de la branche ; `node atelier/poids.mjs 390x844` et `node atelier/mesure.mjs vague`.
 - Non faits, retirés de la commande : les animaux et les scènes à plusieurs.
 
-### Un portrait
+### Les portraits : recette, et les dix photos de profil à remplacer
 
-`python tools/atlas-3d/grand-jeu/portrait.py <nom> sortie.webp` : tête et épaules, lumière dorée, 512 sur 512, trois à cinq minutes. Il part de la personne cousue, avec ses vrais cheveux. Un seul essai à ce jour, `apercu/19-portrait-isaure.webp`, à valider avant d'en faire d'autres.
+Un seul portrait existe, `apercu/19-portrait-isaure.webp`. Les autres attendent l'accord du propriétaire.
+
+1. Coudre la personne si `$ATLAS_TRAVAIL/jouable/<nom>.blend` n'est pas là (ce fichier reste hors du dépôt) : `python tools/grand-jeu/jouable/rendu/gens_cousus.py coudre <nom>`, environ 8 minutes.
+2. Rendre : `python tools/atlas-3d/grand-jeu/portrait.py <nom> sortie.webp 110 debout 0 12 1024 512`, soit rayons, geste, instant, angle, côté du rendu, côté de l'image. Deux à six minutes. Pour un essai rapide : 24 rayons. Même Python que les habitants, avec Blender (`bpy`).
+3. Le script règle seul le cadrage sur les yeux, le soleil bas à gauche, le ciel à droite, le contour derrière, le fond miel, la teinte des cheveux (`CHEVEUX`) et des yeux (`IRIS`), des sourcils suivis, et retire les mèches qui traversent une capuche ou un chapeau.
+4. Agrandir le visage quatre fois et regarder sourcils, yeux, bord des cheveux, col, avant de dire que c'est bon.
+
+Les anciennes images sont `image/avatar/avatar_1` à `avatar_10`, en `.png` et `.webp`, 768 sur 768 (branche `claude/village-integration`). Des gens les ont choisies : garder les mêmes noms de fichiers et la même taille (`… 12 1536 768`), et faire ressembler chaque remplaçant à l'ancien. Tous portaient des lunettes de neige et une parka ; à demander au propriétaire s'il faut les garder.
+
+| Image | Ce qu'on y voit | Partir de | À changer avant de rendre |
+|---|---|---|---|
+| 1 | homme, la soixantaine, peau claire, barbe grise, toque et capuche | Gil | ôter le chapeau, barbe plus grise que blanche, une capuche |
+| 2 | femme, la trentaine, peau claire, longs cheveux blonds, capuche | Isaure | cheveux blonds et plus longs |
+| 3 | homme, la cinquantaine, peau noire, cheveux courts, barbe poivre et sel | Cyprien | ôter le chapeau, cheveux courts, barbe poivre et sel |
+| 4 | femme, la trentaine, peau noire, boucles serrées, capuche | Solène | boucles à la place de la couronne tressée, une capuche |
+| 5 | homme, la quarantaine, traits d'Asie de l'Est, cheveux noirs en épis | Sacha | vieillir de vingt ans, cheveux en épis |
+| 6 | femme, la trentaine, traits d'Asie de l'Est, cheveux noirs attachés | personne | visage à créer : aucun habitant ne lui ressemble |
+| 7 | homme, la trentaine, peau brune, boucles noires, barbe naissante | personne | visage à créer ; les boucles de Maïa et la barbe rase de Ruben peuvent servir |
+| 8 | femme, la cinquantaine, peau brune, boucles grises | Marthe | ôter le chapeau, boucles grises |
+| 9 | homme, la cinquantaine, peau mate, cheveux courts et barbe gris | Basile | cheveux courts gris et barbe entière à la place de la moustache |
+| 10 | femme, la trentaine, peau mate, bonnet, natte brune sur l'épaule | Odile | le bonnet de Joren, une natte |
+
+Seule la deuxième est proche telle quelle. Les huit qui partent d'un habitant demandent de recoudre la personne sous un autre nom, pour ne pas changer l'habitant du village ; les images 6 et 7 demandent un visage neuf.
 
 ## Les monstres du brouillard
 

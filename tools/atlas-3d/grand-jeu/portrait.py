@@ -1,6 +1,6 @@
-"""Un portrait, rendu depuis la personne cousue (vrais cheveux, vraie étoffe) : tête et épaules, lumière dorée de fin de jour, fond simple, carré de 512. Tout vient de notre code et des corps CC0 : aucune image n'est générée.
+"""Un portrait, rendu depuis la personne cousue (vrais cheveux, vraie étoffe) : tête et épaules, lumière dorée de fin de jour, fond simple, carré de 512 par défaut. Tout vient de notre code et des corps CC0 : aucune image n'est générée.
 
-usage : python portrait.py <nom> sortie.webp [rayons 110] [geste debout] [instant 0]
+usage : python portrait.py <nom> sortie.webp [rayons 110] [geste debout] [instant 0] [angle 12] [rendu 1024] [taille 512]
 """
 import math
 import os
@@ -85,7 +85,7 @@ def coiffure(v, nom, c):
             print(o.name, 'mèches retirées', len(j), 'sur', len(d), flush=True)
 
 
-def portrait(nom, sortie, spp=110, geste='debout', t=0., tour=12., cote=1024):
+def portrait(nom, sortie, spp=110, geste='debout', t=0., tour=12., cote=1024, taille=512):
     import bpy
     from mathutils import Vector
     from PIL import Image
@@ -154,11 +154,11 @@ def portrait(nom, sortie, spp=110, geste='debout', t=0., tour=12., cote=1024):
     fond = np.array([.90, .74, .52]) * (1 - r) ** 1.2 + np.array([.42, .33, .27]) * (1 - (1 - r) ** 1.2)
     fond = np.clip(fond + np.random.default_rng(1).normal(0, .006, (n, n, 1)), 0, 1)
     B = A[..., :3] * A[..., 3:] + fond * (1 - A[..., 3:])
-    Image.fromarray((np.clip(B, 0, 1) * 255 + .5).astype(np.uint8)).resize((512, 512), Image.LANCZOS).save(sortie, quality=88)
+    Image.fromarray((np.clip(B, 0, 1) * 255 + .5).astype(np.uint8)).resize((taille, taille), Image.LANCZOS).save(sortie, quality=88)
     os.remove(sc.render.filepath)
     print(sortie, os.path.getsize(sortie), 'octets')
 
 
 if __name__ == '__main__':
     n, s = sys.argv[1:3]
-    portrait(n, s, *(f(q) for f, q in zip((int, str, float, float), sys.argv[3:])))
+    portrait(n, s, *(f(q) for f, q in zip((int, str, float, float, int, int), sys.argv[3:])))

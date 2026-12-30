@@ -785,6 +785,18 @@ def cuire(nom):
 TETE, MAIN = 1.075, 1.12                                                       # de haut, un visage et des mains à la taille exacte ne se lisent pas : un rien de plus, sans caricature
 
 
+def sans_baton(d, nom):
+    """Une mèche posée sur le bord de l'oreille restait dressée comme un bâton : on la rabat contre la tête, dans la masse."""
+    q = {'solene': 1.643, 'odile': 1.543, 'anselme': 1.593}.get(nom)
+    if q is None:
+        return d
+    V = d['V'].copy()
+    k = (d['P'] == [str(x) for x in d['parts']].index('cheveux')) & (np.abs(V[:, 0]) > .0985) & (np.abs(V[:, 2] - q) < .012) & (V[:, 1] > -.036)
+    V[k, 0] = np.sign(V[k, 0]) * (.080 + .15 * (np.abs(V[k, 0]) - .0985))
+    print('   bâton rabattu', int(k.sum()), 'points', flush=True)
+    return dict(d, V=V)
+
+
 def coins_des_levres(d):
     """Au coin de la bouche, trois facettes se pincent et accrochent la lumière d'un trait clair : la peau y reprend la pente de la joue. Rend l'image de relief adoucie et de quoi adoucir les normales."""
     noms, V, F = [str(q) for q in d['parts']], d['V'], d['F']
