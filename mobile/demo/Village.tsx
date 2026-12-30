@@ -66,8 +66,6 @@ const EFFETS = {
   petit: "Object.defineProperty(window, 'devicePixelRatio', { get: () => 0.4 });",
   compresse: "const x = P.getExtension; P.getExtension = function (n) { return /compressed/.test(n) ? null : x.call(this, n); };",
   brut: "avec((quoi, o) => (quoi === 'webgl2' ? { ...o, antialias: false } : o));",
-  // The shaders ask how large a texture is (textureSize). The older game never did, and never fell.
-  taille: "const c = P.shaderSource; P.shaderSource = function (s, t) { return c.call(this, s, t.replace(/float\\(textureSize\\(s, 0\\)\\.x\\)/g, '1024.')); };",
 } as const;
 /** taire: these functions answer « all is well » and do nothing. avec: other options for a drawing surface. faux: no graphics card at all, and the page does not know. */
 const OUTILS = `const P = WebGL2RenderingContext.prototype, H = HTMLCanvasElement.prototype, vrai = H.getContext;

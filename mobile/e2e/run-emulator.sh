@@ -78,9 +78,8 @@ if [ -n "${TITAN_E2E_ONLY:-}" ]; then
     controle*) timeout 1500 "$ROOT/mobile/e2e/village-android.sh" "$OUT/village" || status=$? ;;
     arbre) timeout 900 "$ROOT/mobile/e2e/village-tree.sh" "$OUT/arbre" || status=$? ;;
     effets) timeout 2100 "$ROOT/mobile/e2e/village-tree-effects.sh" "$OUT/effets" || status=$? ;;
-    jeu-1) EFFECTS="$(printf 'jeutaille %.0s' {1..20})" timeout 3000 "$ROOT/mobile/e2e/village-tree-effects.sh" "$OUT/effets" || status=$? ;;
-    jeu-2) EFFECTS="$(printf 'jeutaille jeutemoin %.0s' {1..10})" timeout 3000 "$ROOT/mobile/e2e/village-tree-effects.sh" "$OUT/effets" || status=$? ;;
-    jeu-3) EFFECTS="$(printf 'jeutaille %.0s' {1..20})" timeout 3000 "$ROOT/mobile/e2e/village-tree-effects.sh" "$OUT/effets" || status=$? ;;
+    # The game as it is, opened twenty times: how often does this phone fall?
+    jeu-*) EFFECTS="$(printf 'jeutemoin %.0s' {1..20})" timeout 3000 "$ROOT/mobile/e2e/village-tree-effects.sh" "$OUT/effets" || status=$? ;;
     comparaison) timeout 1500 "$ROOT/mobile/e2e/village-memory.sh" "$OUT/village-memory" || status=$? ;;
     navigation) timeout 1200 "$ROOT/mobile/e2e/navigation-memory.sh" "$OUT/navigation" || status=$? ;;
     *) echo "::error::unknown part: $TITAN_E2E_ONLY"; status=1 ;;

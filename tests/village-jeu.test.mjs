@@ -87,3 +87,8 @@ test("chaque phrase que le jeu montre seul existe en anglais et en allemand", ()
   const mots = catalogue("village");
   for (const [l, p] of Object.entries(PIEGE)) assert.deepEqual([p.sauve(1), p.sauve(3), p.avec, p.plusieurs, p.peu], [mots[l]["village.vague.sauve"].one.replace("{count}", 1), mots[l]["village.vague.sauve"].other.replace("{count}", 3), mots[l]["village.vague.avec"], mots[l]["village.vague.plusieurs"], mots[l]["village.vague.peu"]], l);
 });
+test("le jeu ne demande jamais la taille d'une image à la carte graphique", () => {
+  // Dans une branche du sol, cette question faisait tomber l'émulateur Android environ une fois sur deux. three.js la pose ailleurs, hors de toute branche.
+  const dossier = new URL("../tools/grand-jeu/village/jeu/", import.meta.url);
+  for (const f of readdirSync(dossier).filter((n) => n.endsWith(".mjs"))) assert.doesNotMatch(readFileSync(new URL(f, dossier), "utf8"), /textureSize/, f);
+});
