@@ -13,8 +13,8 @@ const MAX_BYTES = 20 * 1024 * 1024;
 const BINARY = /\.(?:png|jpe?g|webp|gif|ico|avif|woff2?|ttf|otf|eot|mp4|webm|mp3|wav|ogg|pdf|zip|gz|br|wasm|mov|heic)$/i;
 /** N3: the map files of the tests (tests/fixtures/carte), and only those. A real map is never committed. */
 const TEST_MAP = /^tests\/fixtures\/carte\/[a-z]+\.pmtiles$/;
-/** The village game: its shapes, its textures and the pack made of them. Not skipped: read byte by byte, as text, for the same secrets. */
-const GAME_DATA = /^(?:(?:dist\/)?village\/donnees\.bin|mobile\/assets\/village\/donnees\.bin|tools\/grand-jeu\/(?:village|chapitre-1)\/donnees\/[\w./-]+\.(?:bin|glb|ktx2))$/;
+/** The village game: its shapes, its textures and the packs made of them. Not skipped: read byte by byte, as text, for the same secrets. */
+const GAME_DATA = /^(?:(?:dist\/)?village\/(?:donnees|lots\/[a-z0-9-]+)\.bin|mobile\/assets\/village\/donnees\.bin|tools\/grand-jeu\/(?:village|chapitre-1)\/donnees\/[\w./-]+\.(?:bin|glb|ktx2))$/;
 const unscanned = [];
 
 function tracked() {
