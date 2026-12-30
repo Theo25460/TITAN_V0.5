@@ -36,7 +36,7 @@
       tour: "Voit venir les monstres",
       remparts: "Protège le village",
       auberge: "Un aventurier s’y arrête",
-      forge: "Rend tes pièges plus forts",
+      forge: "Vend des pièges contre les monstres",
       ecurie: "Un habitant part en expédition",
       infirmerie: "Réparer coûte moins cher",
       renard: "Un renard s’y installe et rapporte des trouvailles",
@@ -73,8 +73,8 @@
         "1": "Un aventurier passe et propose une quête."
       },
       forge: {
-        "1": "Tes pièges sont 10 % plus forts.",
-        "2": "Tes pièges sont 20 % plus forts.",
+        "1": "Thaïs vend des lanternes et des clochettes, 10 % plus fortes.",
+        "2": "Elle vend aussi des braises. Tes pièges sont 20 % plus forts.",
         "3": "Tes pièges sont 30 % plus forts."
       },
       ecurie: {
@@ -262,6 +262,19 @@
       avec: "Utile avec un autre piège",
       plusieurs: "Un seul ne suffit pas",
       peu: "Ne suffit pas",
+      forge: "Avec la forge au niveau {count}",
+      thais: "Thaïs vendra des pièges quand sa forge sera debout.",
+      parer: {
+        un: "Pour que rien ne passe : {pieges}, pour {n} pièce.",
+        plusieurs: "Pour que rien ne passe : {pieges}, pour {n} pièces."
+      },
+      toutPoser: {
+        un: "Poser pour {n} pièce",
+        plusieurs: "Poser pour {n} pièces"
+      },
+      pare: "C’est posé. Rien ne passera.",
+      fois2: "deux fois {nom}",
+      fois3: "trois fois {nom}",
       pose: "{nom}, c’est posé.",
       reprendre: "Reprendre : {nom}",
       rendu: "Tes pièces sont rendues.",

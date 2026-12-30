@@ -101,7 +101,7 @@ export function brancher({ paquet, base, lots, reserve, lancer }) {
   /** Sous un piège, le jeu dit les monstres arrêtés. Contre le géant, les trois disaient la même chose : c'est TITAN qui sait ce que chacun épargne. */
   function direPieges() {
     const dit = Textes.VAGUE.arrete, p = PIEGE[S.langue] || PIEGE.fr;
-    Textes.VAGUE.arrete = (x) => (x.effet?.cle === "sauve" ? p.sauve(x.effet.n) : ["avec", "plusieurs"].includes(x.effet?.cle) ? p[x.effet.cle] : x.effet?.cle === "peu" && x.affaiblit ? p.peu : dit(x));
+    Textes.VAGUE.arrete = (x) => (["sauve", "forge"].includes(x.effet?.cle) ? p[x.effet.cle](x.effet.n) : ["avec", "plusieurs"].includes(x.effet?.cle) ? p[x.effet.cle] : x.effet?.cle === "peu" && x.affaiblit ? p.peu : dit(x));
   }
   const cloture = () => CLOTURE[S.langue] || CLOTURE.fr;
 

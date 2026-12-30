@@ -74,3 +74,8 @@ test("la page n'envoie rien au jeu qui désigne la personne", () => {
   assert.ok(envois.includes('"etat"') && envois.includes('"refus"'));
   assert.doesNotMatch(envois, /user|email|token|session|compte|history|logs/i);
 });
+test("un achat groupé passe avec ses noms, trois au plus ; tout le reste est refusé", () => {
+  const lu = (action) => M.lire(M.ecrire("geste", { n: 1, action }))?.action ?? null;
+  assert.deepEqual(lu({ v: "parer", pieges: ["lanternes", "clochettes"] }), { v: "parer", pieges: ["lanternes", "clochettes"] });
+  for (const pieges of [[], "lanternes", null, ["a", "b", "c", "d"], [1], [["lanternes"]], ["<img src=x>"], { 0: "lanternes", length: 1 }]) assert.equal(lu({ v: "parer", pieges }), null, JSON.stringify(pieges));
+});

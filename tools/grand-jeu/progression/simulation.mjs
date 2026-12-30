@@ -9,8 +9,8 @@ import { fileURLToPath } from "node:url";
 import * as R from "../economie/regles.mjs";
 import * as C from "../economie/caravane.mjs";
 import { agir, avancer, chantierDabord, choix, complet, empeche, nouvelle, prochain, sansPieces } from "./partie.mjs";
-import { BATIMENTS, NIVEAUX_TOTAL, PIEGES, niveaux } from "./regles.mjs";
-import { conseil, debord, prevision } from "./vagues.mjs";
+import { BATIMENTS, NIVEAUX_TOTAL, PIEGES, PREAVIS, niveaux } from "./regles.mjs";
+import { conseil, debord, parade, prevision } from "./vagues.mjs";
 import { aVoir, vu } from "./visite.mjs";
 const Effort = createRequire(import.meta.url)("../../../js/core/effort.js");
 
@@ -56,6 +56,7 @@ export function titan({ but = 3, pub = false } = {}) {
 function voulu(s, profil) {
   let c = choix(s);
   if (profil.style === 1) c = c.filter((id) => (s.batiments[id] || 0) < (ASSEZ[id] || 0));
+  if (profil.defend && !s.batiments.forge && c.includes("forge")) return "forge";
   const prix = (id) => BATIMENTS[id].prix[s.batiments[id] || 0], simple = c.find((id) => s.progres.poses[id]) || c.sort((a, b) => prix(a) - prix(b))[0] || null;
   return simple && debord(s, simple) && !s.progres.poses[simple] ? ["tour", "remparts"].filter((id) => c.includes(id)).sort((a, b) => debord(s, a) - debord(s, b) || prix(a) - prix(b))[0] || simple : simple;
 }
@@ -94,12 +95,15 @@ export function partie(profil, { graine = GRAINE, jours = JOURS, quotidien = tru
       const e = faire({ v: "choisir", quoi: o[Math.floor(R.tirage(graine ^ 0x3b1, s.caravane.choisies) * o.length)] });
       if (e.quoi === "voyageur") note("voyageur", s.caravane.voyageurs);
     }
+    // defend : elle veut que rien ne passe. Elle achète dès l'annonce si elle le peut ; sinon elle ne bâtit pas avant la vague.
+    const pare = (m) => profil.defend && m && m.prix <= s.pieces, dite = () => profil.defend && !s.pause && s.attaque.arrive && s.attaque.arrive <= R.plus(jour, PREAVIS);
+    if (dite() && s.attaque.arrive > jour) { const m = parade(s); if (pare(m)) for (const piege of m.pieges) pieges += faire({ v: "poser", piege }).prix; }
     if (!s.pause && s.attaque.arrive && s.attaque.arrive <= jour) {
       // Trois fois sur quatre, la personne lit la prévision et pose les pièges conseillés. Les autres fois, elle laisse venir.
-      const c = conseil(s), vue = prevision(s);
-      if (R.tirage(graine ^ 0x99, i) < (profil.soin ?? 0.75) && c.prix <= s.pieces) for (const piege of c.pieges) pieges += faire({ v: "poser", piege }).prix;
+      const vue = prevision(s), mieux = parade(s), c = pare(mieux) ? mieux : conseil(s), finis = niveaux(s.batiments);
+      if ((profil.defend || R.tirage(graine ^ 0x99, i) < (profil.soin ?? 0.75)) && c.prix <= s.pieces) for (const piege of c.pieges) pieges += faire({ v: "poser", piege }).prix;
       const e = faire({ v: "regarder" });
-      attaques.push(d); vagues.push({ d, ...e, prevue: vue }); note("ombre", e.id);
+      attaques.push(d); vagues.push({ d, ...e, prevue: vue, finis, parade: mieux?.prix ?? null }); note("ombre", e.id);
       if (e.crans) abimees++;
       gains += e.n;
     }
@@ -117,7 +121,7 @@ export function partie(profil, { graine = GRAINE, jours = JOURS, quotidien = tru
     for (;;) {
       if (niveaux(s.batiments) < NIVEAUX_TOTAL - 1) moinsDeChoix = Math.min(moinsDeChoix, choix(s).length);
       const id = voulu(s, profil);
-      if (!id || empeche(s, id, jour)) break;
+      if (!id || empeche(s, id, jour) || (dite() && parade(s)?.prix > s.pieces)) break;
       const e = faire({ v: "batir", id });
       note("etape", `${id} ${e.niveau}.${e.etape}`);
       if (e.fini) note(e.niveau === 1 ? "batiment" : "niveau", `${id} ${e.niveau}`);

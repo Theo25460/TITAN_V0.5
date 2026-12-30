@@ -12,7 +12,7 @@
 | « Gagner » : 20 pièces pour un Effacé bien reçu | 10 pièces pour une vague arrêtée |
 | « Réparer », le tableau et la fermeture du village | B6. Le village ne ferme plus ; plus tard coûte le même prix, une seule fois |
 | Les malus « brume » et « rancune » | Supprimés : ils punissaient une mauvaise défense. Le bâtiment à l'arrêt aussi : depuis les vagues, il ne retirait plus rien. Seul le pacte reste |
-| La caravane, « renseignement » | Des lanternes déjà posées pour la prochaine vague |
+| La caravane, « renseignement » | Des lanternes offertes pour la prochaine vague, dès que la forge est debout |
 | La pause | B7 : pause et blessure, une seule règle |
 | « Réparer », dernier point : complet à 24 travaux | 27 niveaux, avec les trois petits bâtiments |
 | « Les phrases », les exemples de prix | Les mêmes phrases, avec les prix de B6 ; les étapes sont dans `progression/phrases.mjs` |
@@ -42,7 +42,7 @@ tu ne perds rien.
 **Une fois par semaine, les monstres sortent du brouillard.** Les habitants courent au refuge. La lumière de la tour et le rempart défendent. Tu n'as rien à choisir. Plus le village est grand, plus les monstres
 sont nombreux : trois au début, quarante à la fin.
 
-**Tu sais tout avant.** Deux jours avant, le jeu dit combien de monstres viennent et ce qui sera abîmé. Dès ce moment, et jusqu'à ce que tu lances l'attaque, tu peux poser des pièges : des lanternes, des clochettes, des braises. Ils ralentissent les monstres. Avec une
+**Tu sais tout avant.** Deux jours avant, le jeu dit combien de monstres viennent et ce qui sera abîmé. Quand la forge de Thaïs est debout, tu peux lui acheter des pièges, de l'annonce jusqu'au moment où tu lances l'attaque : des lanternes, des clochettes, des braises. Ils ralentissent les monstres. Avec une
 tour et un rempart entretenus, deux vagues sur trois passent sans piège.
 
 **Tant qu'un monstre n'est pas arrêté, il abîme.** Un bâtiment, puis un autre. Avec une tour et un rempart entretenus, cela arrive une vague sur quatre, pour deux choses en général. Sans défense, tout le village
@@ -71,12 +71,12 @@ où l'on ouvre le jeu, quatre jours de repos sur cinq ; c'est la même chose ave
 
 | Séances par semaine | Avant, sans pub | Avant, avec pub | Maintenant, sans pub | Maintenant, avec pub | Plus longue attente entre deux étapes, sans et avec pub |
 |---|---|---|---|---|---|
-| Une | 102 | 102 | **119** | **102** | 13 et 7 jours |
+| Une | 102 | 102 | **118** | **102** | 14 et 7 jours |
 | Trois | 57 | 46 | **76** | **63** | 9 et 7 jours |
-| Cinq | 48 | 39 | **64** | **53** | 10 et 7 jours |
+| Cinq | 48 | 39 | **64** | **52** | 7 et 7 jours |
 
 **Plus d'un an, sauf à cinq séances avec la pub.** Ces durées comptent les vingt styles réels de l'ouverture. À cinq séances avec la pub, le village finit au bout d'une
-année, à deux semaines près : entre les jours 359 et 365 au milieu de deux fois soixante parties, du jour 344 au jour 393 en tout. Une partie sur deux environ finit avant le 365e jour. Décision du 29/12/2026 : la limite est « pas avant la 52e semaine » pour ce cas, et aucun prix ne monte. Quelqu'un qui, en plus, ne
+année, à deux semaines près : au jour 359 au milieu de soixante parties, entre les jours 344 et 388. Une partie sur deux environ finit avant le 365e jour. Décision du 29/12/2026 : la limite est « pas avant la 52e semaine » pour ce cas, et aucun prix ne monte. Quelqu'un qui, en plus, ne
 s'habille jamais finit en 48 ou 49 semaines ; à trois séances avec la pub, en 58. Si la liste des styles change avant la sortie, on recalcule.
 
 Les vagues seules n'y suffisaient pas : avec les anciens prix, trois séances avec la pub finissaient en 50 semaines, cinq en 42.
@@ -129,8 +129,8 @@ souvent abîmé. Quatre corrections essayées, aucune gardée :
 | Jour 3 | Marthe | Les remparts | Qui parle à qui |
 | Jour 7 | Lison : **4 habitants** | L'auberge : **3 bâtiments** | Une ou deux petites choses par jour |
 | Semaine 2 | Tomaz, jour 12 | La tour passe au niveau 2 au jour 15 | **La première vague, trois monstres, jour 10**, le premier moment de vie, une première fête |
-| Semaine 4 | **Ruben et Nine**, jour 22 : 7 | L'écurie au jour 17, la tanière au jour 22 : **5 bâtiments** | Un père qui guette, une fille qui compte ses cailloux. Le premier grand monstre, jour 31 |
-| 3 mois | Thaïs, Odile : 9 | La forge, jour 43 : 6. L'auberge, la tanière et les remparts au niveau 2 | Le printemps. Les amitiés se voient |
+| Semaine 4 | **Ruben et Nine**, jour 22 : 7 | L'écurie au jour 17, la tanière au jour 22 : **5 bâtiments** | Un père qui guette, une fille qui compte ses cailloux |
+| 3 mois | Thaïs, Odile : 9 | La forge, jour 43 : 6, et les premiers pièges. L'auberge, la tanière et les remparts au niveau 2 | Le printemps. Les amitiés se voient. Le premier grand monstre, jour 59 |
 | 6 mois | Solène, Cyprien, Sacha : 12 | L'infirmerie (jour 106), puis le marché, huitième, au jour 173 | L'été. 25 moments de vie vécus |
 | 1 an | Basile, Gil, Maïa, Anselme : 16 | Le four (jour 204), le moulin (215), la scène (292) : 11. 22 niveaux sur 27 | 51 moments. Le tour des saisons |
 | Vers 18 mois | 16 | **Tout est bâti**, semaine 76 (71 sans rien dépenser en styles) | Un moment tous les huit jours |
@@ -171,8 +171,8 @@ souvent abîmé. Quatre corrections essayées, aucune gardée :
 
 - **Quand.** Une par semaine où l'on a bougé, jamais deux la même semaine, quatre jours au moins entre deux. Annoncée deux jours avant. La première vient après quatre jours actifs : trois monstres, que le feu
   de la place arrête seul.
-- **Combien.** De 3 à 40 monstres. La taille suit les niveaux finis du village, jamais le sport ni le niveau TITAN. Elle varie d'un quart en plus ou en moins. **Une fois sur quatre, un grand monstre mène la
-  vague** : il pèse alors 2,3 fois plus.
+- **Combien.** De 3 à 40 monstres. La taille suit les niveaux finis du village, jamais le sport ni le niveau TITAN. Elle varie d'un quart en plus ou en moins. **Une fois sur quatre, à partir de la huitième vague, un grand
+  monstre vient le dernier** : il pèse alors 2,3 fois plus.
 - **Ce qui les arrête, sans rien faire.** Le feu de la place : 3 monstres.
 
 | Niveau | La tour arrête | Le rempart retient | La forge rend les pièges |
@@ -183,6 +183,7 @@ souvent abîmé. Quatre corrections essayées, aucune gardée :
 
 - **Une tour et un rempart finis arrêtent quarante monstres** : toutes les vagues ordinaires, pour toujours. Un grand monstre demande encore des pièges.
 - **La prévision dit exactement ce qui arrivera**, avec les pièges déjà posés. Il n'y a pas de hasard caché. Avant de bâtir autre chose, le jeu prévient si les vagues ordinaires passeront (`fragile`).
+- **Les pièges s'achètent chez Thaïs.** Aucun tant que sa forge n'est pas rebâtie. Niveau 1 : lanternes et clochettes. Niveau 2 : braises. Niveau 3 : les mêmes, plus forts. Une forge abîmée vend toujours.
 - **Trois pièges à usage unique.** Ils donnent du temps à la tour : elle arrête plus de monstres. Trois au plus par vague. On les paie avec les pièces gagnées. Ils se posent de
   l'annonce jusqu'au lancement de l'attaque, jamais après : le résultat est calculé une seule fois, à ce moment. Les poser tôt ou le jour même ne change pas la durée du jeu. Le jeu refuse d'en vendre un inutile.
 
@@ -192,6 +193,8 @@ souvent abîmé. Quatre corrections essayées, aucune gardée :
 | Clochettes | 85 | 70 % de plus |
 | Braises | 140 | 110 % de plus |
 
+- **À l'écran, par petits groupes** de trois à cinq. Le suivant entre quand il n'en reste qu'un du précédent ; le grand vient seul, à la fin. Trente-huit monstres font huit groupes. Le résultat est calculé
+  avant, et ne dépend pas des groupes.
 - **Si des monstres passent**, chacun abîme une chose, puis une autre. Entre deux coups, la tour et le feu en arrêtent encore. Les petits tombent d'abord, le grand le dernier. Cela finit quand il n'y a plus de monstre,
   ou plus rien debout : ceux qui restent s'enfuient dans la forêt. **La liste des coups, dans l'ordre, est calculée une seule fois** : regarder ou passer donne le même résultat.
 - **Une chose déjà abîmée ne l'est pas deux fois.** Un village abîmé en entier ne peut donc pas coûter plus : la note a un plafond : 1 045 pièces pour un village
@@ -200,6 +203,27 @@ souvent abîmé. Quatre corrections essayées, aucune gardée :
   séances, cinq à une séance, parfois bien plus à une séance, car d'autres vagues passent pendant ce temps.
 - **Le chantier d'abord.** Si la dernière étape date d'une semaine et que tout réparer empêcherait la suivante, le jeu propose de poser l'étape. Les habitants réparent gratuitement pendant ce temps.
 - Une vague arrêtée donne 10 pièces. Un bâtiment abîmé garde son niveau, et la tour comme le rempart défendent toujours.
+
+### Peut-on s'en sortir sans dégât ?
+
+Théo, 30/12/2026 : trop de monstres d'un coup, impossible à éviter, et des pièges trop tôt. Part des attaques finies sans aucun dégât, soixante parties sur deux ans :
+
+| Séances | Que fait la personne | Début, 8 niveaux ou moins | Milieu | Fin, 18 niveaux ou plus | 30 monstres ou plus | Grands monstres |
+|---|---|---|---|---|---|---|
+| Deux | aucun piège | 83 % | 62 % | 63 % | 61 % | 0 % |
+| Deux | les bons pièges | 98 % | 90 % | 92 % | 91 % | **68 %** |
+| Trois | aucun piège | 94 % | 63 % | 67 % | 65 % | 0 % |
+| Trois | les bons pièges | 99 % | 96 % | 100 % | 100 % | **96 %** |
+| Cinq | aucun piège | 79 % | 66 % | 67 % | 65 % | 0 % |
+| Cinq | les bons pièges | 98 % | 98 % | 100 % | 99 % | **97 %** |
+
+- **« Les bons pièges »** : la personne rebâtit la forge dès que Thaïs arrive, achète ce qui arrête tout (`parade`) dès l'annonce, et sinon ne bâtit rien pendant ces deux jours. **Suivre le conseil le moins cher ne suffit pas** : il
+  arrête 7, 16 et 29 % des grands monstres, car réparer coûte souvent moins que se défendre. Le jeu montre donc les deux : `conseiller` et `parer`.
+- **Presque toujours possible.** Rien n'arrête 1 à 2 % des vagues : 2 à 5 % des grands monstres. Un piège par niveau de forge en laissait 17 à 23 % à deux et trois séances, car le niveau 2 vient tard.
+- **La forge.** Thaïs arrive au jour 36, et la forge peut être rebâtie ce jour-là. En bâtissant toujours le moins cher : jour 51, 43 et 64 à deux, trois et cinq séances. Le niveau 2 : jours 303, 218 et 100. Le niveau 3 : jours 642, 512 et 429.
+- **Avant la forge**, quatre à neuf vagues. À deux et trois séances, aucune n'abîme rien. À cinq, le village grandit plus vite : si la forge attend le jour 64, une vague sur cinq abîme une à trois choses, quatre au pire. Rebâtie au
+  jour 36 : 2 %.
+- **Aucun prix ni aucune force n'a changé.** Seul le premier grand monstre attend la huitième vague au lieu de la quatrième : il venait avant la forge.
 
 ### Le repos : pause ou blessure
 

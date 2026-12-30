@@ -7,14 +7,15 @@
      - les primes (une vague arrêtée, une quête, une page) suivent la même date : avant elle, le geste réussit et rien n'est versé.
    Source de js/core/village-moteur.js (node tools/build-village.mjs). Le serveur en est le jumeau : supabase/migrations/20270105370100_village.sql. */
 import { PERMIS, sansPieces, nouvelle as neuve, avancer as relire, agir as faire } from "../progression/partie.mjs";
-import { ARRIVEES, BATIMENTS, PIEGES } from "../progression/regles.mjs";
+import { ARRIVEES, BATIMENTS, PIEGES, PIEGES_MAX, PREAVIS } from "../progression/regles.mjs";
+import { poses, prevision, vendus } from "../progression/vagues.mjs";
 import { MOMENTS, momentPret, vivre } from "../progression/habitants.mjs";
-import { ATELIER, Atlas, CLOTURE, JOURS_MAX, STYLES, lundi, piecesDe } from "../economie/regles.mjs";
+import { ATELIER, Atlas, CLOTURE, JOURS_MAX, STYLES, lundi, piecesDe, plus } from "../economie/regles.mjs";
 
 export const REGLES = 1; // le numéro de ces règles, gardé dans chaque partie : une règle nouvelle saura relire une partie ancienne
 /** Les gestes, et ce que chacun porte. */
 export const GESTES = Object.freeze({
-  visite: [], batir: ["id"], annuler: [], regarder: [], poser: ["piege"], retirer: ["piege"], reparer: ["id"], laisser: [], finir: ["id"], vivre: ["id"],
+  visite: [], batir: ["id"], annuler: [], regarder: [], poser: ["piege"], parer: ["pieges"], retirer: ["piege"], reparer: ["id"], laisser: [], finir: ["id"], vivre: ["id"],
   accepter: [], refuser: [], partir: [], acheter: ["style"], rendre: ["style"], lever: [], pactiser: [], pause: [], reprendre: [],
 });
 /** Écrits dans les règles, pas encore ouverts : la caravane, et le cadeau d'Isaure, qui se compte en Élan. */
@@ -75,14 +76,32 @@ export function forme(action) {
   const cles = action && typeof action === "object" && !Array.isArray(action) && typeof action.v === "string" ? Object.keys(action).filter((k) => k !== "v") : null;
   if (cles && FERMES.includes(action.v)) throw refus("FERME");
   if (!cles || !Object.hasOwn(GESTES, action.v) || cles.some((k) => !GESTES[action.v].includes(k))) throw refus("INCONNU");
-  const { v, id, piege, style } = action;
+  const { v, id, piege, pieges, style } = action;
   if (["batir", "finir"].includes(v) && !(typeof id === "string" && Object.hasOwn(BATIMENTS, id))) throw refus("INCONNU");
   if (v === "reparer" && "id" in action && !(typeof id === "string" && (id === CLOTURE || Object.hasOwn(BATIMENTS, id)))) throw refus("INCONNU");
   if (v === "vivre" && !MOMENTS.some((m) => m.id === id)) throw refus("INCONNU");
   if (["poser", "retirer"].includes(v) && !(typeof piege === "string" && Object.hasOwn(PIEGES, piege))) throw refus("INCONNU");
+  if (v === "parer" && !(Array.isArray(pieges) && pieges.length > 0 && pieges.length <= PIEGES_MAX && pieges.every((p) => typeof p === "string" && Object.hasOwn(PIEGES, p)))) throw refus("INCONNU");
   // Les objets de l'Atelier s'y achètent toujours, avec la même bourse.
   if (["acheter", "rendre"].includes(v) && !(typeof style === "string" && Object.hasOwn(STYLES, style) && !Object.hasOwn(ATELIER, style))) throw refus("INCONNU");
   return action;
+}
+
+/** « Pour que rien ne passe » : plusieurs pièges d'un seul appui, tous ou aucun. La liste est celle que la personne a vue : si le village a changé depuis, on refuse au lieu de payer autre chose.
+    Avec eux, rien ne passe ; sans l'un d'eux, quelque chose passerait : jamais une pièce pour rien. */
+function parer(etat, pieges, jour) {
+  const s = copie(etat), la = poses(s), passent = (l) => prevision(s, l).passent > 0, prix = pieges.reduce((t, p) => t + PIEGES[p].prix, 0);
+  if (s.pause) throw refus("PAUSE");
+  if (!s.attaque.arrive || s.attaque.arrive > plus(jour, PREAVIS)) throw refus("PAS_ENCORE");
+  if (pieges.some((p) => !vendus(s).includes(p))) throw refus("FORGE");
+  if (!passent(la)) throw refus("INUTILE");
+  if (la.length + pieges.length > PIEGES_MAX) throw refus("COMPLET");
+  if (s.pieces < prix) throw refus("PIECES");
+  if (passent([...la, ...pieges]) || pieges.some((_, i) => !passent([...la, ...pieges.filter((_p, j) => j !== i)]))) throw refus("INUTILE");
+  s.progres.pieges.push(...pieges);
+  s.pieces -= prix;
+  s.dernier = null;
+  return { etat: s, evenements: [{ type: "parer", pieges: [...pieges], prix }] };
 }
 
 /** Un geste, le jour du dernier passage. À appeler après avancer(). */
@@ -102,6 +121,7 @@ export function agir(etat, action) {
       if (m?.id !== action.id) throw refus("PAS_ENCORE");
       return { etat: vivre(etat, m, jour), evenements: [{ type: "vivre", id: m.id }] };
     }
+    case "parer": return parer(etat, action.pieges, jour);
     case "lever":
       if (etat.malus?.quoi !== "pacte") throw refus("RIEN_A_LEVER");
       break;

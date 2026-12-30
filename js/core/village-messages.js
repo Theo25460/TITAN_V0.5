@@ -27,9 +27,9 @@
 
   /** Un geste a un verbe, et au plus un identifiant, un style ou un piège. Le sens, lui, est jugé par les règles. */
   function geste(a) {
-    if (!objet(a) || !cles(a, ["v", "id", "style", "piege"]) || !nom(a.v)) return null;
-    if (("id" in a && !nom(a.id)) || ("style" in a && !nom(a.style)) || ("piege" in a && !nom(a.piege))) return null;
-    return { v: a.v, ...("id" in a && { id: a.id }), ...("style" in a && { style: a.style }), ...("piege" in a && { piege: a.piege }) };
+    if (!objet(a) || !cles(a, ["v", "id", "style", "piege", "pieges"]) || !nom(a.v)) return null;
+    if (("id" in a && !nom(a.id)) || ("style" in a && !nom(a.style)) || ("piege" in a && !nom(a.piege)) || ("pieges" in a && !(Array.isArray(a.pieges) && a.pieges.length > 0 && a.pieges.length <= 3 && a.pieges.every(nom)))) return null;
+    return { v: a.v, ...("id" in a && { id: a.id }), ...("style" in a && { style: a.style }), ...("piege" in a && { piege: a.piege }), ...("pieges" in a && { pieges: [...a.pieges] }) };
   }
   const CORPS = {
     pret: () => ({}),

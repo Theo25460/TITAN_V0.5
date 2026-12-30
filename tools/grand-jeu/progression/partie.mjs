@@ -5,7 +5,7 @@ import * as Eco from "../economie/partie.mjs";
 import { Atlas, PREMIERE_ATTAQUE, lundi, plus, prixPlusTard, prixReparation } from "../economie/regles.mjs";
 import { actif } from "../economie/malus.mjs";
 import { ABSENCE, ARRIVEES, BATIMENTS, CHANTIER_DABORD, DABORD, DETTE, ENTRAIDE, EQUIPE, GAGNEE, LONG, NIVEAUX_AVANT, NIVEAUX_TOTAL, OUVRE, PIEGES, PIEGES_MAX, PREAVIS, PREMIERE, REPARER, REPIT, REPORT, REPORT_LONG, PAR_JOUR, SANS_PIECES, SOUFFLE, SUITE, compte, etapesDe, niveaux, phase, prixEtape } from "./regles.mjs";
-import { jours, poses, prevision, utile } from "./vagues.mjs";
+import { jours, poses, prevision, utile, vendus } from "./vagues.mjs";
 
 const refus = (code) => Object.assign(new Error(code), { code });
 const copie = (x) => JSON.parse(JSON.stringify(x));
@@ -223,6 +223,7 @@ function pieger(etat, { v, piege }, jour) {
   }
   if (s.pause) throw refus("PAUSE");
   if (!s.attaque.arrive || s.attaque.arrive > plus(jour, PREAVIS)) throw refus("PAS_ENCORE");
+  if (!vendus(s).includes(piege)) throw refus("FORGE"); // Thaïs ne le vend pas encore
   if (!prevision(s).passent) throw refus("INUTILE"); // jamais une pièce pour rien
   if (poses(s).length >= PIEGES_MAX) throw refus("COMPLET");
   if (s.pieces < prix) throw refus("PIECES");

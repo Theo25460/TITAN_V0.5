@@ -17,7 +17,7 @@ require("./web/village-messages.js");
 require("./web/village-courrier.js");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
-export type VillageAction = { v: string; id?: string; style?: string; piege?: string };
+export type VillageAction = { v: string; id?: string; style?: string; piege?: string; pieges?: string[] };
 export type VillageEvent = { type: string; id?: string; fini?: boolean; niveau?: number; etape?: number; sur?: number; piege?: string; passent?: number; fuient?: number; n?: number; pieces?: string; vague?: string };
 export type VillageSeance = { jour: string; minutes: number; cree: string; avant?: boolean };
 /** The whole state is the rules' own: the screens read `ecran()`, never this. */
@@ -42,9 +42,9 @@ export type VillageLigne = { day: string; told: unknown[] };
 export type VillageSouvenirs = { langue: string; attend: boolean; souvenirs: { id: string; jour: string; nom: string; seance: string | null; page: boolean }[]; masques: string[] };
 export type VillageBatiment = { id: string; niveau: number; vers: number | null; etape: number; sur: number; phase: number; prix: number; manque: number; commence: boolean; fragile: boolean; non: string | null; attend: { habitant?: boolean; batiment?: string; niveaux?: number } | null };
 /** What a trap changes: fewer repairs, fewer monsters, something only with one more trap, or nothing at all (it is not for sale). */
-export type VillageEffetPiege = { cle: "sauve" | "plus" | "avec" | "plusieurs" | "peu"; n: number };
+export type VillageEffetPiege = { cle: "sauve" | "plus" | "avec" | "plusieurs" | "peu" | "forge"; n: number };
 /** The wave announced, as it will go if nothing changes. offres: the traps, only when they would help. */
-export type VillageVague = { arrive: string; la: boolean; grande: boolean; ombres: number; arretees: number; passent: number; fuient: number; choses: string[]; cout: number; pieges: string[]; offres: { id: string; prix: number; manque: number; plus: number; effet: VillageEffetPiege; non: string | null }[]; conseil: { pieges: string[]; prix: number } | null; sert: Record<string, { arrete: number; affaiblit: boolean; sauve: number; effet: VillageEffetPiege }> };
+export type VillageVague = { arrive: string; la: boolean; grande: boolean; ombres: number; arretees: number; passent: number; fuient: number; choses: string[]; cout: number; pieges: string[]; offres: { id: string; prix: number; manque: number; plus: number; effet: VillageEffetPiege; non: string | null }[]; conseil: { pieges: string[]; prix: number; suffit: boolean } | null; parade: { pieges: string[]; prix: number; manque: number } | null; vente: boolean; sert: Record<string, { arrete: number; affaiblit: boolean; sauve: number; effet: VillageEffetPiege }> };
 export type VillagePhrase = { cle: string; n?: number; jour?: string };
 export type VillageVerbe = "geste.construire" | "geste.continuer";
 export type VillageEcran = {

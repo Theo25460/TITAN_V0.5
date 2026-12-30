@@ -32,7 +32,7 @@ export const BATIMENTS = Object.freeze({
   tour: { prix: [70, 580, 1100], effets: ["sa lumière arrête 4 monstres", "sa lumière arrête 12 monstres", "sa lumière arrête 21 monstres"] },
   remparts: { prix: [110, 650, 1270], effets: ["bois : retient 3 monstres", "pierre : retient 10 monstres", "pierre et fer : retient 16 monstres"] },
   auberge: { prix: [130, 620, 1060], effets: ["l'aventurier passe, une semaine sur deux", "il laisse le choix entre deux quêtes", "ses quêtes mènent à un lieu caché"] },
-  forge: { prix: [160, 740, 1300], effets: ["les pièges ralentissent 10 % de plus", "20 % de plus", "30 % de plus"] },
+  forge: { prix: [160, 740, 1300], effets: ["Thaïs vend des lanternes et des clochettes, 10 % plus fortes", "elle vend aussi des braises ; pièges 20 % plus forts", "pièges 30 % plus forts"] },
   ecurie: { prix: [180, 700, 1150], effets: ["un habitant part en expédition", "on choisit où il va", "deux habitants partent à la fois"] },
   infirmerie: { prix: [200, 670, 1080], effets: ["réparer coûte 20 % de moins", "35 % de moins", "50 % de moins"] },
   renard: { prix: [230, 620, 1030], effets: ["un premier tour", "il suit une piste vers un lieu oublié", "un tour à deux avec un habitant"] },

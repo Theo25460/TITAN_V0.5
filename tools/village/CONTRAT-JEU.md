@@ -29,6 +29,9 @@ c'est lui qui change quand le jeu change de forme. Les messages, eux, sont ceux 
 - `courrier` : combien de courriers à lire. Au-dessus de zéro, le drapeau de la boîte se lève. `ecran.moment.qui` : l'habitant qui fait signe ;
 - `ecran.attaque` (null : rien ne vient, ou le village se repose) : `arrive`, `la` (les monstres sont là), `grande`, `ombres`, `force`, `arretees` et `passent`
   (en force : leur somme fait `force`), `choses` (ce qui sera abîmé), `cout`, `pieges` (posés), `offres[{ id, prix, manque, plus, non }]`, `conseil`.
+  `vente` : faux avant la forge ; `offres` est alors vide et `textes.thais` dit pourquoi. Un piège qui demande un niveau de plus : `non: "FORGE"`, `effet: { cle: "forge", n: niveau }`.
+  `parade` `{ pieges, prix, manque }` ou null : le moins cher pour que rien ne passe. Un seul bouton, `{ v: "parer", pieges: ecran.attaque.parade.pieges }`, sans rien y changer : tout est posé, ou rien.
+  `textes.parade` `{ dit, bouton }` : la phrase avec son prix, et le mot du bouton. Quand `manque` dépasse zéro, la phrase se montre, pas le bouton. L'événement rendu : `{ type: "parer", pieges, prix }` ;
   Rien n'est tiré au sort : ce qui est annoncé est ce qui se passe ;
 - `evenements[]` : ce que le dernier geste a fait (`{ type: "batir", id, etape, sur, niveau, fini }`…), dit une seule fois : un état envoyé pour une autre raison n'en a pas ;
 - `vie` : ce que le village a de nouveau à montrer aujourd'hui ;
@@ -43,7 +46,7 @@ c'est lui qui change quand le jeu change de forme. Les messages, eux, sont ceux 
 | `besoin` | `{ lots: ["gens-lison", "auberge-2", "auberge-2-abime", "attaque"] }` : ce dont le village a besoin de plus que la base. Demandé tout de suite pour ce qui est déjà là, puis quand cela sert. Les noms viennent de l'emballage ; un autre nom fait refuser le message. |
 | `recu` | Une tranche de données en texte est arrivée : l'application envoie alors la suivante. Le site envoie des octets et n'en a pas besoin. |
 | `debout` `{ dessine: [ids] }` | Le village est à l'écran. `dessine` : les bâtiments que cette version sait dessiner. |
-| `geste` `{ n, action: { v, id?, piege? } }` | Un seul geste, jamais un prix : `batir`, `poser`, `retirer`, `regarder`, `reparer`, `finir`, `laisser`, `annuler`, `partir`, `reprendre`… |
+| `geste` `{ n, action: { v, id?, piege? } }` | Un seul geste, jamais un prix : `batir`, `poser`, `parer` (`pieges: [ids]`), `retirer`, `regarder`, `reparer`, `finir`, `laisser`, `annuler`, `partir`, `reprendre`… |
 | `parler` `{ id }` | Un habitant est touché. |
 | `ouvrir` `{ quoi }` | Une feuille de la page : `seance`, `batir`, `vague`, `reparer`, `gens`, `quete`, `autres`, `liste`, `souvenirs`, `boite`, `taniere`. |
 | `vu` `{ nouvelles?, change?, surprises? }` | Ce qui a été montré, pour ne pas le montrer deux fois. |

@@ -115,7 +115,7 @@ export function regles() {
     niveauxAvant: P.NIVEAUX_AVANT,
     premiere: E.PREMIERE_ATTAQUE, preavis: P.PREAVIS, chantierDabord: P.CHANTIER_DABORD, souffle: P.SOUFFLE, absence: P.ABSENCE, repit: P.REPIT, sansPieces: P.SANS_PIECES, parJour: P.PAR_JOUR, suite: P.SUITE, report: P.REPORT, long: P.LONG, reportLong: P.REPORT_LONG,
     // La taille d'une vague pour 0, 1, 2… niveaux finis : le serveur la lit, sans refaire la puissance.
-    tailles: Array.from({ length: P.NIVEAUX_TOTAL + 1 }, (_, n) => W.taille({ tour: n })), ombres: [P.OMBRES.debut, P.OMBRES.fin], varie: P.VARIE, grande: { toutes: P.GRANDE_TOUTES, force: P.GRANDE_FORCE },
+    tailles: Array.from({ length: P.NIVEAUX_TOTAL + 1 }, (_, n) => W.taille({ tour: n })), ombres: [P.OMBRES.debut, P.OMBRES.fin], varie: P.VARIE, grande: { des: P.GRANDE_DES, toutes: P.GRANDE_TOUTES, force: P.GRANDE_FORCE },
     feu: P.FEU, tour: P.TOUR, rempart: P.REMPART, forge: P.FORGE, pieges: P.PIEGES, piegesMax: P.PIEGES_MAX,
     reparer: P.REPARER, reparerPremiere: P.PREMIERE, remise: E.REMISE, plusTard: E.PLUS_TARD, dette: P.DETTE,
     queteEcart: E.QUETE_ECART, queteMax: E.QUETE_MAX, habitude: E.HABITUDE_SEMAINES,

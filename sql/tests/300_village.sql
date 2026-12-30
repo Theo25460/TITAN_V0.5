@@ -274,12 +274,12 @@ begin
   assert not exists (select 1 from private.village_state where user_id = u) and not exists (select 1 from private.village_events where user_id = u), 'nothing stays after the account';
 end $$;
 -- A trap that changes nothing is not for sale, alone or with one more that the coins still allow. The great shadow damages one thing here: the lanterns alone, or
--- the bells alone, change nothing; both together stop it, for 135 coins.
+-- the bells alone, change nothing; both together stop it, for 135 coins. Thaïs sells them from her forge, embers from its second level.
 do $$
 declare r jsonb := (select rules from private.village_rules order by version desc limit 1); s jsonb; one jsonb; two jsonb;
 begin
-  s := (r -> 'neuve') || '{"graine":1,"pieces":140,"ouvert":"2027-01-04","jour":"2027-06-01","batiments":{"tour":3,"remparts":3,"ecurie":3,"infirmerie":3,"renard":3,"marche":2}}';
-  s := jsonb_set(s, '{attaque}', (s -> 'attaque') || '{"faites":3,"arrive":"2027-06-01"}');
+  s := (r -> 'neuve') || '{"graine":4,"pieces":140,"ouvert":"2027-01-04","jour":"2027-06-01","batiments":{"tour":3,"remparts":3,"ecurie":3,"infirmerie":3,"renard":3,"marche":2,"forge":2}}';
+  s := jsonb_set(s, '{attaque}', (s -> 'attaque') || '{"faites":7,"arrive":"2027-06-01"}');
   s := jsonb_set(s, '{progres}', (s -> 'progres') || '{"dit":"2027-05-30","abime":true}');
   assert (select array_agg(jsonb_array_length(private.titan_village_wave(r, s, t.traps::jsonb) -> 'choses') order by t.n)
     from (values (1, '[]'), (2, '["lanternes"]'), (3, '["clochettes"]'), (4, '["lanternes","clochettes"]')) t(n, traps)) = '{1,1,1,0}', 'only the two together';
@@ -297,6 +297,29 @@ begin
     raise exception 'a useless trap was sold';
   exception when invalid_parameter_value then assert sqlerrm = 'VILLAGE_INUTILE', sqlerrm; end;
   assert private.titan_village_apply(r, one || '{"pieces":0}', '{"v":"retirer","piege":"lanternes"}') #>> '{etat,pieces}' = '50', 'taken back';
+  -- Both at once: one gesture, one price, all or none.
+  two := private.titan_village_apply(r, s, '{"v":"parer","pieges":["lanternes","clochettes"]}');
+  assert two #>> '{etat,pieces}' = '5' and two #> '{etat,progres,pieges}' = '["lanternes","clochettes"]' and two -> 'evenements' = '[{"type":"parer","pieges":["lanternes","clochettes"],"prix":135}]', 'both: ' || (two -> 'evenements')::text;
+  declare t record; said text;
+  begin
+    for t in select * from (values
+      ('{"pieces":134}', '["lanternes","clochettes"]', 'PIECES'), -- one coin short: none is laid
+      ('{}', '["lanternes"]', 'INUTILE'), ('{"pieces":900}', '["braises","lanternes"]', 'INUTILE'), -- something would still pass; one too many
+      ('{"batiments":{"tour":3}}', '["lanternes"]', 'FORGE'), ('{"batiments":{"tour":3,"forge":1}}', '["lanternes","braises"]', 'FORGE'),
+      ('{"pause":"2027-06-01"}', '["lanternes","clochettes"]', 'PAUSE'), ('{}', '[]', 'INCONNU'), ('{}', '["filet"]', 'INCONNU'), ('{}', '"braises"', 'INCONNU'), ('{}', '[null]', 'INCONNU'),
+      ('{}', '["braises","braises","braises","braises"]', 'INCONNU')) v(more, traps, code) loop
+      begin
+        perform private.titan_village_apply(r, s || t.more::jsonb, jsonb_build_object('v', 'parer', 'pieges', t.traps::jsonb));
+        said := 'ok';
+      exception when invalid_parameter_value then said := sqlerrm; end;
+      assert said = 'VILLAGE_' || t.code, format('%s %s: %s', t.more, t.traps, said);
+    end loop;
+    begin
+      perform private.titan_village_apply(r, s || '{"batiments":{"tour":3,"forge":1}}', '{"v":"poser","piege":"braises"}');
+      said := 'ok';
+    exception when invalid_parameter_value then said := sqlerrm; end;
+    assert said = 'VILLAGE_FORGE', 'embers wait for the second level: ' || said;
+  end;
 end $$;
 
 -- Convalescence: one date, for the person alone, erased when they come back. The village rests by its ordinary rule, and its journal does not say why.

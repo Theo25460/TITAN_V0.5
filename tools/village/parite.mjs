@@ -21,7 +21,7 @@ const PROFILS = [
   { nom: "absences", jours: 3, soin: 0.9, defend: 0.5, repos: 0.03, trous: true }, { nom: "jamais de paiement", jours: 4, soin: 0.95, defend: 0, repos: 0.1, avare: true },
 ];
 const BETISES = [{}, { v: "voler" }, { v: 3 }, { v: null }, { v: "batir" }, { v: "batir", id: "chateau" }, { v: "batir", id: 4 }, { v: "batir", id: "tour", de: 1 }, { v: "visite", id: "tour" }, { v: "regarder", defenses: ["bruit"] }, { v: "poser" }, { v: "poser", piege: "filet" }, { v: "poser", piege: ["lanternes"] },
-  { v: "poser", id: "lanternes" }, { v: "retirer", piege: "braises" }, { v: "retirer", piege: "constructor" }, { v: "reparer", id: null }, { v: "reparer", id: "four" }, { v: "finir" }, { v: "finir", id: "cloture" }, { v: "acheter", style: "cos_card_chalk" }, { v: "acheter" }, { v: "rendre", style: "cape-99" }, { v: "vivre" }, { v: "vivre", id: "isaure-9" },
+  { v: "poser", id: "lanternes" }, { v: "parer" }, { v: "parer", pieges: [] }, { v: "parer", pieges: "braises" }, { v: "parer", pieges: ["filet"] }, { v: "parer", pieges: [1] }, { v: "parer", pieges: ["braises", "braises", "braises", "braises"] }, { v: "parer", piege: "braises" }, { v: "retirer", piege: "braises" }, { v: "retirer", piege: "constructor" }, { v: "reparer", id: null }, { v: "reparer", id: "four" }, { v: "finir" }, { v: "finir", id: "cloture" }, { v: "acheter", style: "cos_card_chalk" }, { v: "acheter" }, { v: "rendre", style: "cape-99" }, { v: "vivre" }, { v: "vivre", id: "isaure-9" },
   { v: "vivre", id: "constructor" }, { v: "partir" }, { v: "choisir", quoi: "planches" }, { v: "accueillir" }, { v: "constructor" }, { v: "batir", id: "constructor" }];
 const PIEGES = Object.keys(V.PIEGES), STYLES = Object.keys(V.STYLES).filter((x) => !Object.hasOwn(V.ATELIER, x));
 
@@ -29,12 +29,14 @@ const PIEGES = Object.keys(V.PIEGES), STYLES = Object.keys(V.STYLES).filter((x) 
 function geste(s, de, p) {
   const pris = (l) => l[Math.floor(de() * l.length)], jour = s.jour, n = de();
   if (n > 0.995) return pris(BETISES);
-  if (n > p.soin) return pris([{ v: "batir", id: pris(Object.keys(V.BATIMENTS)) }, { v: "annuler" }, { v: "regarder" }, { v: "poser", piege: pris(PIEGES) }, { v: "retirer", piege: pris(PIEGES) }, { v: "reparer" }, { v: "reparer", id: pris(["cloture", "tour", "auberge", "remparts"]) }, { v: "laisser" }, { v: "finir", id: pris(Object.keys(V.BATIMENTS)) },
+  if (n > p.soin) return pris([{ v: "batir", id: pris(Object.keys(V.BATIMENTS)) }, { v: "annuler" }, { v: "regarder" }, { v: "poser", piege: pris(PIEGES) }, { v: "parer", pieges: Array.from({ length: 1 + Math.floor(de() * 3) }, () => pris(PIEGES)) }, { v: "retirer", piege: pris(PIEGES) }, { v: "reparer" }, { v: "reparer", id: pris(["cloture", "tour", "auberge", "remparts"]) }, { v: "laisser" }, { v: "finir", id: pris(Object.keys(V.BATIMENTS)) },
     { v: "vivre", id: pris(MOMENTS).id }, { v: "accepter" }, { v: "refuser" }, { v: "partir" }, { v: "acheter", style: pris(STYLES) }, { v: "rendre", style: pris([...Object.keys(s.styles), ...s.rendus, pris(STYLES)]) }, { v: "lever" }, { v: "pactiser" }, { v: s.pause ? "reprendre" : "pause" }, { v: "reprendre" }, pris(BETISES)]);
   // Au repos, on revient au bout d'un jour, d'une semaine ou de trois, et l'on dépense parfois ce qu'on a.
   if (s.pause) return de() < p.repos ? { v: "reprendre" } : de() < 0.2 ? { v: "batir", id: pris(Object.keys(V.BATIMENTS)) } : de() < 0.1 ? { v: "reparer" } : null;
   // Un piège se pose dès l'annonce, jusqu'à ce que la vague soit jouée.
   const utile = s.attaque.arrive && V.prevision(s).passent && s.progres.pieges.length < 3;
+  // Le plus souvent, les pièges que la liste propose pour que rien ne passe ; parfois sans avoir de quoi, ou un de trop.
+  if (utile && de() < 0.3) { const x = V.parade(s); if (x?.pieges.length) return { v: "parer", pieges: de() < 0.12 && x.pieges.length < 3 ? [...x.pieges, pris(PIEGES)] : x.pieges }; }
   if (utile && de() < (s.attaque.arrive <= jour ? p.defend : p.defend / 2)) return { v: "poser", piege: pris(PIEGES) };
   if (s.progres.pieges.length === V.PIEGES_MAX && V.prevision(s).passent && de() < 0.3) return { v: "poser", piege: pris(PIEGES) };
   if (s.progres.pieges.length && de() < 0.1) return { v: "retirer", piege: pris(s.progres.pieges) };

@@ -8,7 +8,7 @@ export const EFFETS = Object.freeze({
   tour: ["its light stops 4 monsters", "its light stops 12 monsters", "its light stops 21 monsters"],
   remparts: ["wood: holds back 3 monsters", "stone: holds back 10 monsters", "stone and iron: holds back 16 monsters"],
   auberge: ["the adventurer stops by, every other week", "you choose between two quests", "the quests lead to a hidden place"],
-  forge: ["traps slow monsters 10% more", "20% more", "30% more"],
+  forge: ["Thaïs sells lanterns and little bells, 10% stronger", "she also sells embers; traps are 20% stronger", "traps are 30% stronger"],
   ecurie: ["one villager leaves on an expedition", "you choose where they go", "two villagers are away at the same time"],
   infirmerie: ["repairs cost 20% less", "35% less", "50% less"],
   renard: ["a first trick", "it follows a trail to a forgotten place", "a trick with one of the villagers"],
@@ -28,7 +28,7 @@ export function attend(s, id, jour) {
   return { FINI: "It’s finished, and it’s beautiful.", PAUSE: "The village is paused.", ABIME: "Repairs come first.", ATTAQUE: "The monsters are here. Everyone to the shelter first.", BOUGER: "The next step will come on a day when you’re active." }[a.non] || "";
 }
 /* ---------------------------------------------------------------- les vagues de monstres */
-export const approche = (s) => { const v = C.vague(s); return `${v.ombres} monster${v.ombres > 1 ? "s" : ""} will come out of the fog on ${date(s.attaque.arrive)}.${v.grande ? " A big monster leads them." : ""}`; };
+export const approche = (s) => { const v = C.vague(s); return `${v.ombres} monster${v.ombres > 1 ? "s" : ""} will come out of the fog on ${date(s.attaque.arrive)}.${C.parGroupes(v) ? " They come in small groups." : ""}${v.grande ? " A big monster will come last." : ""}`; };
 export function prevue(s) {
   const v = C.vague(s), n = v.choses.length;
   if (!v.passent) return C.avecPieges(s) ? "The light of the tower and your traps will be enough." : "The tower and the rampart will be enough, without traps.";
@@ -36,9 +36,12 @@ export function prevue(s) {
   return `The wave is too strong for the village.${n ? ` ${LETTRES[n]} will need repair, for ${pieces(v.cout)}.` : ""}`;
 }
 export const piege = (id) => `${grand(NOMS_PIEGES[id])}: ${pieces(C.prixPiege(id))}. The monsters slow down, and the tower has more time.`;
+const enListe = (L) => liste(L.map(([p, n]) => `${["", "", "two sets of ", "three sets of "][n]}${NOMS_PIEGES[p]}`));
+export function parer(s) { const p = C.pare(s); return p && `To let nothing through: ${enListe(p.pieges)}. That costs ${pieces(p.prix)}.`; }
+export function pasEnVente(s, id) { const n = C.manqueForge(s, id); return n === null ? null : n ? `Thaïs will sell ${NOMS_PIEGES[id]} once the forge is at level ${n}.` : "Thaïs will sell traps once her forge is standing."; }
 export function conseiller(s) {
   const c = C.conseille(s);
-  return c && `Cheapest choice: ${liste(c.pieges.map(([p, n]) => `${["", "", "two sets of ", "three sets of "][n]}${NOMS_PIEGES[p]}`))}, for ${pieces(c.prix)}. ${c.reste ? "A little will be left to repair." : "Nothing would get through."}`;
+  return c && `Cheapest choice: ${enListe(c.pieges)}, for ${pieces(c.prix)}. ${c.reste ? "A little will be left to repair." : "Nothing would get through."}`;
 }
 export function fragile(s, id = null) { const f = C.fragile(s, id); return f && `${f === "apres" ? `After ${NOMS[id]}, an ordinary wave will get through.` : "An ordinary wave already gets through."} The tower or the rampart would stop it.`; }
 export function apres(e) {
@@ -50,7 +53,7 @@ export function laisserFaire(s) { const { choses, equipe, reste } = C.laisse(s);
 export const onGarde = (s, jour) => { const n = C.garde(s, jour); return n ? `We’re keeping ${pieces(n)} for your next build.` : null; };
 export const signerPacte = () => `Sign the pact: your rampart loses one level for ${C.MALUS.pacte.jours / 7} weeks. In return, a rare page if a wave comes.`;
 export const malus = (s) => (s.malus ? `The pact holds until ${date(s.malus.fin)}. Your rampart loses one level, then you get a rare page. You can break it, without the page.` : null);
-export const RENSEIGNEMENT = "A tip: the road the next wave will take. Lanterns are already waiting for it.";
+export const RENSEIGNEMENT = "A tip, and free lanterns. They work as soon as the forge is standing.";
 /* ---------------------------------------------------------------- le repos : jamais sa raison */
 export const avantArret = () => `The village rests with you. No monsters come, and nothing is lost. No coins come in either, for at least ${C.SANS_PIECES} days. You can still spend the ones you have.`;
 export const arrete = () => "The village is waiting for you. Take all the time you need.";

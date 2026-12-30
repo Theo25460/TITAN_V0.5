@@ -16,7 +16,7 @@ test("les parties comparées sont à jour, longues, et passent par chaque geste 
   assert.deepEqual(Object.keys(V.GESTES).filter((v) => v !== "visite" && !reussis.has(v)), [], "gestes jamais réussis");
   const evenements = new Set(coups.flatMap((c) => c[3] || []).map((e) => e.type));
   for (const type of ["gain", "habitant", "annonce", "aventurier", "quete", "entraide", "fin", "page rare", "regarder"]) assert.ok(evenements.has(type), type);
-  assert.ok(p.some((x) => x.debut.paye === null) && p.some((x) => x.debut.paye > x.debut.ouvert) && p.some((x) => x.debut.paye && x.debut.paye <= x.debut.ouvert), "avant, pendant et après le lundi des pièces");
+  assert.ok(p.some((x) => x.debut.paye === null) && p.some((x) => x.debut.paye > x.debut.ouvert) && p.some((x) => x.debut.paye && x.debut.paye <= x.debut.ouvert), "avant, pendant et après le jour des pièces");
 });
 
 test("chaque refus du serveur existe dans le moteur, et l'inverse", () => {

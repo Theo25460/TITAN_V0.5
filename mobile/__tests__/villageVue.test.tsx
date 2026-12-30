@@ -320,7 +320,7 @@ describe("the list", () => {
   });
   test("a trap that changes nothing is shown, not sold; useful with another one, it says so, and everything is worked out again", async () => {
     // The giant breaks one thing: the lanterns alone change nothing, nor the bells; both together stop it.
-    await ouvrir(partieVillage({ il_y_a: 60, actifs: [0, 2, 4, 58], fin: (e) => { const v = VAGUE(e, 0); return { ...e, ...v, graine: 1, pieces: 140, batiments: { tour: 3, remparts: 3, ecurie: 3, infirmerie: 3, renard: 3, marche: 2 }, attaque: { ...(v.attaque as object), faites: 3 }, progres: { ...v.progres!, abime: true } } as VillageEtatJeu; } }), { liste: true });
+    await ouvrir(partieVillage({ il_y_a: 60, actifs: [0, 2, 4, 58], fin: (e) => { const v = VAGUE(e, 0); return { ...e, ...v, graine: 4, pieces: 140, batiments: { tour: 3, remparts: 3, ecurie: 3, infirmerie: 3, renard: 3, marche: 2, forge: 2 }, attaque: { ...(v.attaque as object), faites: 7 }, progres: { ...v.progres!, abime: true } } as VillageEtatJeu; } }), { liste: true });
     await liste();
     await touch("village-rang-vague");
     expect(screen.getAllByText("Utile avec un autre piège")).toHaveLength(2);
@@ -331,6 +331,25 @@ describe("the list", () => {
     await touch("village-piege-lanternes");
     expect(screen.queryByTestId("village-payer")).toBeNull();
     await waitFor(() => expect(mockServer.gestes()).toEqual([{ v: "poser", piege: "lanternes" }]));
+  });
+  test("so that nothing gets through: one sentence, its price, one button, and every trap is set at once; before the forge, nothing is for sale", async () => {
+    await ouvrir(partieVillage({ il_y_a: 60, actifs: [0, 2, 4, 58], fin: (e) => { const v = VAGUE(e, 2); return { ...e, ...v, graine: 4, pieces: 140, batiments: { tour: 3, remparts: 3, ecurie: 3, infirmerie: 3, renard: 3, marche: 2, forge: 2 }, attaque: { ...(v.attaque as object), faites: 7 }, progres: { ...v.progres!, abime: true } } as VillageEtatJeu; } }), { liste: true });
+    await liste();
+    await touch("village-rang-vague");
+    expect(screen.getByTestId("village-parade")).toHaveTextContent("Pour que rien ne passe : des lanternes, des clochettes, pour 135 pièces.");
+    expect(screen.queryByText(/Le moins cher/)).toBeNull();
+    await touch("village-parer");
+    expect(screen.getByTestId("village-pieces")).toHaveTextContent("5 pièces");
+    expect(screen.getByText("C’est posé. Rien ne passera.")).toBeTruthy();
+    await waitFor(() => expect(mockServer.gestes()).toEqual([{ v: "parer", pieges: ["lanternes", "clochettes"] }]));
+  });
+  test.each([[2, 100, /Il manque 35 pièces/], [0, 900, /Thaïs vendra des pièges quand sa forge sera debout\./]] as const)("forge %s, %s coins: the reason is said, and there is no button", async (n, pieces, dit) => {
+    await ouvrir(partieVillage({ il_y_a: 60, actifs: [0, 2, 4, 58], fin: (e) => { const v = VAGUE(e, 2); return { ...e, ...v, graine: 4, pieces, batiments: { tour: 3, remparts: 3, ecurie: 3, infirmerie: 3, renard: 3, marche: 2, ...(n && { forge: n }) }, attaque: { ...(v.attaque as object), faites: 7 }, progres: { ...v.progres!, abime: true } } as VillageEtatJeu; } }), { liste: true });
+    await liste();
+    await touch("village-rang-vague");
+    expect(screen.getAllByText(dit).length).toBeGreaterThan(0);
+    expect(screen.queryByTestId("village-parer")).toBeNull();
+    if (!n) expect(screen.queryByTestId("village-piege-lanternes")).toBeNull();
   });
   test("the monsters are there: one button, and what they did is what the forecast said", async () => {
     await ouvrir(partieVillage({ il_y_a: 20, actifs: [0, 2, 4, 7, 9, 11, 18], fin: (e) => ({ ...e, ...VAGUE(e, 0), pieces: 300 }) }), { liste: true });

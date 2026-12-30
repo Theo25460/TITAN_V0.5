@@ -244,7 +244,7 @@ returns jsonb language plpgsql immutable set search_path = '' as $function$
 declare
   n integer := (s #>> '{attaque,faites}')::integer + 1;
   v_seed bigint := (s ->> 'graine')::bigint;
-  v_great boolean := n % (r #>> '{grande,toutes}')::integer = 0;
+  v_great boolean := n >= (r #>> '{grande,des}')::integer and n % (r #>> '{grande,toutes}')::integer = 0;
   v_low integer := (r #>> '{ombres,0}')::integer;
   v_shadows integer := v_low;
   v_force integer;
@@ -621,6 +621,12 @@ begin
     v_id := case when jsonb_typeof(p_action -> 'piege') = 'string' then p_action ->> 'piege' end;
     if v_id is null or not (r -> 'pieges') ? v_id then perform private.titan_village_refuse('INCONNU'); end if;
   end if;
+  if v_verb = 'parer' then
+    if jsonb_typeof(p_action -> 'pieges') is distinct from 'array' then perform private.titan_village_refuse('INCONNU'); end if;
+    v_new := p_action -> 'pieges';
+    if jsonb_array_length(v_new) not between 1 and (r ->> 'piegesMax')::integer
+       or exists (select 1 from jsonb_array_elements(v_new) t where jsonb_typeof(t.value) <> 'string' or not (r -> 'pieges') ? (t.value #>> '{}')) then perform private.titan_village_refuse('INCONNU'); end if;
+  end if;
   if v_verb in ('acheter', 'rendre') then
     v_id := case when jsonb_typeof(p_action -> 'style') = 'string' then p_action ->> 'style' end;
     if v_id is null or not (r -> 'styles') ? v_id then perform private.titan_village_refuse('INCONNU'); end if;
@@ -687,6 +693,8 @@ begin
     if v_paused then perform private.titan_village_refuse('PAUSE'); end if;
     -- From the announcement until the wave is met, never after.
     if not coalesce((s #>> '{attaque,arrive}')::date <= v_day + (r ->> 'preavis')::integer, false) then perform private.titan_village_refuse('PAS_ENCORE'); end if;
+    -- Thaïs sells it from that level of her forge. A damaged forge still sells.
+    if private.titan_village_level(s, 'forge') < (r #>> array['pieges', v_id, 'forge'])::integer then perform private.titan_village_refuse('FORGE'); end if;
     -- Never a coin for nothing.
     if (private.titan_village_wave(r, s, s #> '{progres,pieges}') ->> 'passent')::integer = 0 then perform private.titan_village_refuse('INUTILE'); end if;
     if jsonb_array_length(s #> '{progres,pieges}') >= (r ->> 'piegesMax')::integer then perform private.titan_village_refuse('COMPLET'); end if;
@@ -694,7 +702,7 @@ begin
     if v_coins < v_price then perform private.titan_village_refuse('PIECES'); end if;
     -- Nor for a trap that changes nothing, alone or with one more that the coins and the places still allow: as many shadows at the houses, as much damage. Mirror of utile().
     if not exists (
-      with k as (select t.key as id, (t.value ->> 'prix')::integer as price from jsonb_each(r -> 'pieges') t),
+      with k as (select t.key as id, (t.value ->> 'prix')::integer as price from jsonb_each(r -> 'pieges') t where private.titan_village_level(s, 'forge') >= (t.value ->> 'forge')::integer),
       more as (select '[]'::jsonb as ids, 0 as n, 0 as price union all select jsonb_build_array(a.id), 1, a.price from k a
         union all select jsonb_build_array(a.id, b.id), 2, a.price + b.price from k a join k b on b.price >= a.price)
       select 1 from more m
@@ -705,6 +713,22 @@ begin
     ) then perform private.titan_village_refuse('INUTILE'); end if;
     return jsonb_build_object('etat', jsonb_set(s, '{progres,pieges}', (s #> '{progres,pieges}') || to_jsonb(v_id)) || jsonb_build_object('dernier', null, 'pieces', v_coins - v_price),
       'evenements', jsonb_build_array(jsonb_build_object('type', 'poser', 'piege', v_id, 'prix', v_price)));
+  end if;
+  -- « So that nothing gets through »: several traps at once, all or none, as they were shown. With them nothing passes; without any one of them something would.
+  -- When the village has changed since, it is refused rather than paid for something else. Mirror of parer().
+  if v_verb = 'parer' then
+    if v_paused then perform private.titan_village_refuse('PAUSE'); end if;
+    if not coalesce((s #>> '{attaque,arrive}')::date <= v_day + (r ->> 'preavis')::integer, false) then perform private.titan_village_refuse('PAS_ENCORE'); end if;
+    if exists (select 1 from jsonb_array_elements_text(v_new) t(id) where private.titan_village_level(s, 'forge') < (r #>> array['pieges', t.id, 'forge'])::integer) then perform private.titan_village_refuse('FORGE'); end if;
+    v_things := s #> '{progres,pieges}';
+    if (private.titan_village_wave(r, s, v_things) ->> 'passent')::integer = 0 then perform private.titan_village_refuse('INUTILE'); end if;
+    if jsonb_array_length(v_things) + jsonb_array_length(v_new) > (r ->> 'piegesMax')::integer then perform private.titan_village_refuse('COMPLET'); end if;
+    select sum((r #>> array['pieges', t.id, 'prix'])::integer)::integer into v_price from jsonb_array_elements_text(v_new) t(id);
+    if v_coins < v_price then perform private.titan_village_refuse('PIECES'); end if;
+    if (private.titan_village_wave(r, s, v_things || v_new) ->> 'passent')::integer > 0
+       or exists (select 1 from generate_series(0, jsonb_array_length(v_new) - 1) k where (private.titan_village_wave(r, s, v_things || (v_new - k)) ->> 'passent')::integer = 0) then perform private.titan_village_refuse('INUTILE'); end if;
+    return jsonb_build_object('etat', jsonb_set(s, '{progres,pieges}', v_things || v_new) || jsonb_build_object('dernier', null, 'pieces', v_coins - v_price),
+      'evenements', jsonb_build_array(jsonb_build_object('type', 'parer', 'pieges', v_new, 'prix', v_price)));
   end if;
   if v_verb = 'regarder' then
     if v_paused then perform private.titan_village_refuse('PAUSE'); end if;
@@ -1165,7 +1189,7 @@ alter table public.announcements add constraint announcements_translations_shape
 -- BEGIN GENERATED SEED (tools/build-village.mjs)
 insert into private.village_rules (version, rules) values (1, $village${"version":1,
 "neuve":{"v":1,"graine":0,"ouvert":null,"pieces":0,"premier":160,"tarif":[60,90,130,220],"entraide":[1,1,1,1],"dabord":["tour","remparts"],"equipe":3,"isaure":null,"livre":{},"acquis":{},"comptes":{},"avance":0,"batiments":{},"chantier":null,"dernier":null,"degats":null,"attaque":{"faites":0,"depuis":0,"arrive":null,"finie":null},"connus":[],"quete":null,"visite":null,"expeditions":[],"trouvailles":0,"styles":{},"rendus":[],"pause":null,"rafistoles":{},"caravane":{"acquises":[],"livre":{},"total":0,"choisies":0,"planches":0,"renseigne":false,"voyageurs":0,"trouvailles":{}},"permis":["pacte"],"malus":null,"pacte":null,"pages":0,"progres":{"poses":{},"etapes":0,"pose":null,"habitants":{},"semaine":null,"dit":null,"pieges":[],"abime":false,"bouge":null,"repos":[],"calme":null,"long":false,"normale":null,"suite":null,"pacte":null,"moments":{},"moment":null},"regles":1,"paye":null,"jour":null},
-"gestes":{"visite":[],"batir":["id"],"annuler":[],"regarder":[],"poser":["piege"],"retirer":["piege"],"reparer":["id"],"laisser":[],"finir":["id"],"vivre":["id"],"accepter":[],"refuser":[],"partir":[],"acheter":["style"],"rendre":["style"],"lever":[],"pactiser":[],"pause":[],"reprendre":[]},
+"gestes":{"visite":[],"batir":["id"],"annuler":[],"regarder":[],"poser":["piege"],"parer":["pieges"],"retirer":["piege"],"reparer":["id"],"laisser":[],"finir":["id"],"vivre":["id"],"accepter":[],"refuser":[],"partir":[],"acheter":["style"],"rendre":["style"],"lever":[],"pactiser":[],"pause":[],"reprendre":[]},
 "fermes":["choisir","accueillir"],
 "elan":[0,6,10,12,13,14],
 "parElan":20,
@@ -1193,12 +1217,12 @@ insert into private.village_rules (version, rules) values (1, $village${"version
 "tailles":[3,3,3,3,8.49635757872851,11.330920237543783,13.625459783722574,15.627313818321852,17.4363360034758,19.105185420978295,20.665820082346603,22.139428744956106,23.54094807303701,24.881393640178782,26.169176081807898,27.410896349298543,28.611852405021427,29.77637615980483,30.90806555652138,32.00994922227528,33.08460625601951,34.13425528613203,35.16082194370913,36.16599083875425,37.1512461921874,38.1179040195927,39.06713792578102,40],
 "ombres":[3,40],
 "varie":0.25,
-"grande":{"toutes":4,"force":2.3},
+"grande":{"des":8,"toutes":4,"force":2.3},
 "feu":3,
 "tour":[0,4,12,21],
 "rempart":[0,3,10,16],
 "forge":[1,1.1,1.2,1.3],
-"pieges":{"lanternes":{"prix":50,"part":0.4},"clochettes":{"prix":85,"part":0.7},"braises":{"prix":140,"part":1.1}},
+"pieges":{"lanternes":{"prix":50,"part":0.4,"forge":1},"clochettes":{"prix":85,"part":0.7,"forge":1},"braises":{"prix":140,"part":1.1,"forge":2}},
 "piegesMax":3,
 "reparer":[60,90,130,220],
 "reparerPremiere":80,
