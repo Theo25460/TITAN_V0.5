@@ -49,6 +49,15 @@ Une liste de 17 défauts vus dans les dix premières secondes, corrigés par pet
 | Barques sèches | `BARQUES`, dans `jeu/lumiere.mjs` | l'eau ne se dessine pas dans leur coque : leur place y est recopiée de `atelier/village.py`, à changer aux deux endroits |
 | Herbe | `SOL_F` : `bosse` | des mottes avec un côté au soleil ; elles restent visibles quand le brin ne l'est plus |
 | Arbre à souvenirs | `effacer`, dans `jeu/souvenirs.mjs` ; `TROUEE`, dans `FEUILLE_F` | les feuilles s'ouvrent devant ceux qui passent derrière, trois trouées au plus ; il ne se vide que pendant une attaque |
+| Ombres douces | `douce`, dans `jeu/lumiere.mjs` | une ombre jetée de loin a un bord flou, celle d'un objet proche reste nette ; pas au niveau « léger » |
+| Toits de planchettes | `DECOR_F` | une seule famille de couleur, usée par grandes plages ; les planchettes gardent un peu de leur teinte |
+| Écorce | `DECOR_F`, matière 3 | deux tailles de la même image et de longues crevasses |
+| Seaux, bols | `tour`, dans `jeu/choses.mjs` | 1,7 fois plus de côtés de près |
+| Vigne, fleurs, chaume, four | `jeu/feuilles.mjs`, matières 7 à 10 de `DECOR_F` | tout se fait à la lecture du modèle, sans triangle de plus : la feuille est découpée dans son losange, les rangs du chaume partagent leur clarté, les pierres du four suivent sa rondeur |
+| Couleurs à l'ombre | `DECOR_F`, `SOL_F`, `herbes` | le jour, l'ombre reçoit aussi la lumière chaude du pré ; la nuit ne change pas |
+| Tabliers | `DEVANT`, dans `jeu/habits.mjs` | cuir et lin, sous la ceinture, comptés onze centimètres plus près de l'œil |
+| Doigts, jambes | `jeu/vivant.mjs`, `cadence` dans `jeu/gens.mjs` | une main vide bouge un peu ; les jambes suivent la vitesse du corps |
+| Temps d'une image | `jeu/lieu.mjs`, `DECOR_F` | le sol se peint après ce qui le cache ; une image n'est lue que là où elle sert |
 | Remparts de près | `voileBas`, dans leur fiche | la hauteur où commence l'effacement : ici tout s'efface, sinon des morceaux restaient en l'air |
 
 Avec `PAGES=1`, `atelier/vues.mjs` ne dessine qu'un village à la fois : plus long (sept minutes pour le décor), mais une petite machine le supporte.

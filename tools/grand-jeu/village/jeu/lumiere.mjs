@@ -18,6 +18,14 @@ float ombre(vec3 P, vec3 n, float rec){
   if (uOGF > .5) { vec3 g = (uOGM * vec4(P + n * .03 + uSol * .02, 1.)).xyz; if (abs(g.x - .5) < .495 && abs(g.y - .5) < .495 && g.z < 1.) { float r = 1. / TAILLE_G; s = min(s, .5 * texture(uOG, g + vec3(-r, r * .3, 0.)) + .5 * texture(uOG, g + vec3(r, -r * .3, 0.))); } }
   return s;
 }
+// Une ombre jetée de loin a un bord doux ; celle d'un objet posé tout près reste nette. On regarde aussi l'ombre depuis 2,20 m plus haut vers le soleil : ce qui la fait encore est loin
+float douce(vec3 P, vec3 n, float rec){
+  float s = ombre(P, n, rec); if (uLeger > .5) return s; vec3 q = (uOSM * vec4(P + uSol * 2.2, 1.)).xyz; float b = max(abs(q.x - .5), abs(q.y - .5)); if (b > .45 || q.z > 1.) return s;
+  const float R = 3.8 / TAILLE_S, r = 1.25 / TAILLE_S, d = .7 * R;                                // huit points en rond ; les quatre premiers suffisent presque partout
+  float c = texture(uOS, q + vec3(R, 0., 0.)) + texture(uOS, q - vec3(R, 0., 0.)) + texture(uOS, q + vec3(0., R, 0.)) + texture(uOS, q - vec3(0., R, 0.)); if (c > 3.99 || c + s < .01) return s;
+  float net = .5 * texture(uOS, q + vec3(-r, -r * .4, 0.)) + .5 * texture(uOS, q + vec3(r, r * .4, 0.)); c += texture(uOS, q + vec3(d, d, 0.)) + texture(uOS, q - vec3(d, d, 0.)) + texture(uOS, q + vec3(d, -d, 0.)) + texture(uOS, q - vec3(d, -d, 0.));
+  return mix(min(c * .125, 1. - max(net - s, 0.)), s, smoothstep(.40, .45, b));
+}
 // le soir d'une vague : des lampes chaudes, le faisceau de la tour, et le brouillard (uBrume : hauteur, épaisseur, front, force). Le jour, rien de tout cela n'est calculé.
 const vec3 LAMPE = vec3(1., .50, .16), uPhareCouleur = vec3(1., .90, .66);
 float phare(vec3 P){ float s = 0.; for (int i = 0; i < 2; i++) { vec3 d = P - uPhare[i].xyz; float l = length(d), c = dot(d, uPhareD[i].xyz) / l; s += smoothstep(uPhareD[i].w, mix(uPhareD[i].w, 1., .45), c) * uPhare[i].w / (1. + l * l * .0016); } return s / (1. + .55 * s); }      // la lumière s'adoucit au lieu de virer au blanc pur
@@ -78,7 +86,7 @@ void main(){
   if (uVoile.y > 0. && vP.y > uVoile.x && fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584)))) < uVoile.y) discard;
   if (uFondu != 0.) { float g = fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584)))); if (uFondu > 0. ? g < uFondu : g >= -uFondu) discard; }      // la forme entière cède la place à la forme simple, point par point (lieu.mjs, trier)
 #ifdef TROU
-  float dansTrou = 0.; { vec3 q = (vP - uTrou.xyz) * vec3(1., .85, 1.); float b = textureLod(uBruit, vP.xz * .23 + vP.y * .11, 0.).r * .7 + textureLod(uBruit, vP.xz * .71, 0.).r * .3; dansTrou = 1. - step(uTrou.w * (.62 + .76 * b), length(q)); vec2 c = floor(vP.xz * vec2(2.1, 2.6) + vP.y * .3); if (vM != 0 && vM != 2 && dansTrou > .5 && fract(sin(dot(c, vec2(12.9, 78.2))) * 437.5) * .96 + .02 > uRefait.x) discard; }
+  float dansTrou = 0.; { vec3 q = (vP - uTrou.xyz) * vec3(1., .85, 1.); if (dot(q, q) < uTrou.w * uTrou.w * 1.96) { float b = textureLod(uBruit, vP.xz * .23 + vP.y * .11, 0.).r * .7 + textureLod(uBruit, vP.xz * .71, 0.).r * .3; dansTrou = 1. - step(uTrou.w * (.62 + .76 * b), length(q)); vec2 c = floor(vP.xz * vec2(2.1, 2.6) + vP.y * .3); if (vM != 0 && vM != 2 && dansTrou > .5 && fract(sin(dot(c, vec2(12.9, 78.2))) * 437.5) * .96 + .02 > uRefait.x) discard; } }
 #endif
   vec2 k = vU * (vM == 0 ? .42 : vM == 1 ? .62 : vM == 2 ? .60 : vM == 3 ? .8 : vM == 4 ? .40 : 1.1); vec2 dx = dFdx(k), dy = dFdy(k); vec4 t; vec2 r = vec2(0.);
   if (vM == 0) { t = textureGrad(uMur, k, dx, dy); t.rgb *= vec3(2.45, 2.30, 2.02);
@@ -89,25 +97,38 @@ void main(){
 #ifdef RELIEF
     r = textureGrad(uBoisR, k, dx, dy).ra * 2. - 1.;
 #endif
-  } else if (vM == 2) { t = textureGrad(uRoche, k, dx, dy); t.rgb *= vec3(2.1, 2.0, 1.85); } else if (vM == 3) { t = textureGrad(uEcorce, k, dx, dy); t.rgb *= vec3(2.3, 2.0, 1.7); } else if (vM == 4) t = textureGrad(uChaume, k, dx, dy); else if (vM == 6) t = vec4(1.); else { t = textureGrad(uToile, k, dx, dy); t.rgb = mix(textureLod(uToile, k, 9.).rgb, t.rgb, .42); vec2 w = vU * 260., f = fwidth(w); t.rgb = pow(t.rgb, vec3(1.3)) * (1. + .10 * sin(w.x) * sin(w.y) * smoothstep(2.4, .8, max(f.x, f.y))); }   // la toile : son usure, plus discrète que sur la photo, et ses fils de tout près
+  // l'écorce (3) : deux tailles mêlées et de longues crevasses, sinon ses taches se répètent
+  } else if (vM == 2) { t = textureGrad(uRoche, k, dx, dy); t.rgb *= vec3(2.1, 2.0, 1.85); } else if (vM == 3) { vec2 e = vec2(k.x * .43 + k.y * .06 + .37, k.y * .31); t = textureGrad(uEcorce, k, dx, dy); vec3 t2 = uLeger > .5 ? t.rgb : textureGrad(uEcorce, e, dx * .43, dy * .31).rgb; float f = textureLod(uBruit, vec2(k.x * .95 + k.y * .05, k.y * .10), 0.).r - .5, c = smoothstep(.13, .0, abs(f)), m = textureLod(uBruit, k * vec2(.11, .07) + .6, 0.).g; t.rgb = mix(mix(t.rgb, t2, .52), sqrt(t.rgb * t2), .5) * (1.08 - .46 * c) * (.80 + .42 * m) * vec3(2.3, 2.0, 1.7); } else if (vM == 4) { float f = textureLod(uBruit, k * vec2(.42, .045), 0.).g, g = textureLod(uBruit, k * vec2(.06, .05) + .3, 0.).r; t = textureGrad(uChaume, k + vec2((g - .5) * .30, 0.), dx, dy); t.rgb = mix(t.rgb, vec3(dot(t.rgb, vec3(.36, .46, .18))) * vec3(1.18, 1.0, .72), .35) * (.66 + .68 * f) * mix(vec3(1.), vec3(.84, .90, .98), smoothstep(.45, .75, g)); }
+  else if (vM == 7) {                                                                        // une feuille de vigne : cinq lobes, un bord denté, des nervures (feuilles.mjs dit où est chaque coin)
+    vec2 q = vU - 2. + vec2(.30, 0.); float r = length(q), a = atan(q.y, q.x), l = abs(cos(2.5 * a)), px = length(fwidth(vU)); if (r > (.52 + .52 * pow(l, .7)) * mix(1.34, .72, abs(a) * .3183) * (1. + .07 * sin(a * 31.)) + px * .4) discard;
+    float nerf = smoothstep(.055 + px, 0., abs(sin(2.5 * a)) * r * .4) * smoothstep(.35, .12, px); t = vec4(vec3(1.02 - .22 * r + .55 * nerf) * mix(vec3(1.), vec3(1.55, 1.05, .55), smoothstep(.55, 1.2, r) * .55), 1.);
+  } else if (vM == 8) { vec2 q = vU - 2.; float r = length(q), a = atan(q.y, q.x); if (r > .52 + .50 * abs(cos(2.5 * a)) + length(fwidth(vU)) * .4) discard; t = vec4(mix(vec3(1.25, .82, .18), vec3(.72 + .42 * r), smoothstep(.20, .30, r)), 1.); }      // une fleur : cinq pétales et un cœur jaune
+  else if (vM == 9) { float f = textureLod(uBruit, vec2(vP.x + vP.z * .7, vP.y * 1.2 + vP.z * .3) * .17, 0.).b; t = vec4(vec3(.55 + 1.05 * smoothstep(.30, .72, f)), 1.); }                                                                 // le feuillage sous les fleurs
+  else if (vM == 10) { t = textureGrad(uRoche, k * .55, dx * .55, dy * .55); t.rgb = mix(vec3(.62), t.rgb * vec3(2.1, 2.0, 1.85), .55); }                                                                 // la terre du four, entre ses pierres plates
+  else if (vM == 6) t = vec4(1.); else { t = textureGrad(uToile, k, dx, dy); t.rgb = mix(textureLod(uToile, k, 9.).rgb, t.rgb, .42); vec2 w = vU * 260., f = fwidth(w); t.rgb = pow(t.rgb, vec3(1.3)) * (1. + .10 * sin(w.x) * sin(w.y) * smoothstep(2.4, .8, max(f.x, f.y))); }   // la toile : son usure, plus discrète que sur la photo, et ses fils de tout près
   vec3 ng = normalize(vN) * (gl_FrontFacing ? 1. : -1.), n = ng;
 #ifdef RELIEF
   if (vM < 2) { vec3 px = dFdx(vP), py = dFdy(vP); vec3 a = cross(py, ng), b = cross(ng, px); vec3 tg = a * dx.x + b * dy.x, bt = a * dx.y + b * dy.y; float q = inversesqrt(max(dot(tg, tg), dot(bt, bt)) + 1e-12); n = normalize(ng + (tg * r.x + bt * r.y) * q * .95); }
 #endif
-  vec3 te = vM > 4 ? vT.rgb * vT.rgb : vT.rgb; vec3 alb = t.rgb * te; float ao = mix(max(vT.a, .66), vT.a, smoothstep(.5, .95, uPose));                    // tant que le toit n'est pas posé, les murs n'ont pas son ombre
+  float sy = vP.y - auSol(vP.xz), toit = 0.; vec3 te = vM > 4 ? vT.rgb * vT.rgb : vT.rgb;
+  // un toit de planchettes : la même famille de couleur, usée par grandes plages (pluie, soleil, mousse), et non une couleur au hasard par planchette
+  if (vM == 1) { float k = smoothstep(.20, .34, ng.y) * smoothstep(.999, .99, ng.y); k *= smoothstep(1.3, 1.9, sy); toit = k; if (k > 0.) { float y = dot(te, vec3(.30, .55, .15)), w = textureLod(uBruit, vP.xz * .085 + vP.y * .06, 0.).r - .5, v = uLeger > .5 ? w + .5 : textureLod(uBruit, vP.zx * .19 - vP.y * .11, 0.).g; vec3 q = y * vec3(1.05, .995, .93) + (te - y) * .30; q *= 1. + w * .9; q = mix(q, y * vec3(.86, 1.02, .50), smoothstep(.54, .74, v) * .55); te = mix(te, q, k); } }
+  vec3 alb = t.rgb * te; float ao = mix(max(vT.a, .66), vT.a, smoothstep(.5, .95, uPose)); if (vM == 4) ao = mix(ao, .86, .6); else if (vM > 4) ao = max(ao, .62);                    // tant que le toit n'est pas posé, les murs n'ont pas son ombre
 #ifdef TROU
   if (vM != 0 && vM != 2) alb *= mix(vec3(1.), vec3(.62, .52, .46), dansTrou * uRefait.y);
 #endif
 #ifdef CHOSES
   float mousse = 0.;
 #else
-  float mousse = vM == 0 || vM == 2 && vT.r > .95 ? smoothstep(.45, .95, ng.y) * smoothstep(.42, .62, textureLod(uBruit, vP.xz * .31, 0.).r + step(60., vP.z) * .3) : 0.; alb = mix(alb, pre(vP.xz) * 1.05, mousse * .8);      // la mousse sur le dessus des vieux murs
+  float mousse = 0.; if (ng.y > .45 && (vM == 0 || vM == 2 && vT.r > .95)) { mousse = smoothstep(.45, .95, ng.y) * smoothstep(.42, .62, textureLod(uBruit, vP.xz * .31, 0.).r + step(60., vP.z) * .3); if (mousse > .01) alb = mix(alb, pre(vP.xz) * 1.05, mousse * .8); }      // la mousse sur le dessus des vieux murs
 #endif
-  float pied = 0.; { float y = vP.y - auSol(vP.xz); pied = smoothstep(.55, -.02, y + (textureLod(uBruit, vP.xz * .9 + vP.y * .7, 0.).r - .5) * .22); alb = mix(alb, alb * .45 + pre(vP.xz) * .22 + vec3(.030, .023, .015), pied * pied * .62); ao *= 1. - .48 * pied * step(.05, abs(ng.y - 1.)); }   // le bas prend la terre et l'ombre du sol
+  float pied = 0.; if (sy < .67) { pied = (vM > 4 ? .4 : 1.) * smoothstep(.55, -.02, sy + (textureLod(uBruit, vP.xz * .9 + vP.y * .7, 0.).r - .5) * .22); alb = mix(alb, alb * .45 + pre(vP.xz) * .22 + vec3(.030, .023, .015), pied * pied * .62); ao *= 1. - .48 * pied * step(.05, abs(ng.y - 1.)); }   // le bas prend la terre et l'ombre du sol
   if (vP.z > 60.) alb *= mix(.34, 1., smoothstep(-1.45, .15, vP.y + (textureLod(uBruit, vP.xz * .09, 0.).r - .5) * 1.4)) * vec3(.86, .90, .92);      // les rochers de l'île : mouillés et sombres au ras de l'eau
-  if (vM == 2) ao = max(ao, .80 * smoothstep(.12, .05, vP.y - auSol(vP.xz)) * (1. - .35 * creux(vP.xz).y));      // une dalle posée au ras du sol : l'ombre calculée par points la rendait noire dès qu'un coin touchait la terre
-  float nl = max(dot(n, uSol), 0.), s = nl > 0. ? ombre(vP, ng, .03) : 0.;
-  vec3 L = uSolC * nl * s * nuage(vP.xz) + autour(n) * ao * ao + lueur(vP, n) * ao; if (vM == 5) L += uSolC * max(-dot(n, uSol), 0.) * .22 * ao;                              // la toile laisse passer un peu de soleil
+  if (vM == 2) ao = max(ao, .80 * smoothstep(.12, .05, sy) * (sy < .12 ? 1. - .35 * creux(vP.xz).y : 1.));      // une dalle posée au ras du sol : l'ombre calculée par points la rendait noire dès qu'un coin touchait la terre
+  float rasant = dot(ng, uSol), nl = max(dot(n, uSol), 0.) * smoothstep(-.02, .24, rasant), s = nl > 0. ? douce(vP, ng, .03 + .10 * smoothstep(.35, .05, rasant)) : 0.;      // là où le mur tourne le dos au soleil, la lumière s'éteint doucement au lieu de se couper en taches
+  vec3 L = uSolC * nl * s * nuage(vP.xz) + autour(n) * (vM == 2 || vM == 4 ? mix(vec3(1.36, 1.12, .82), vec3(1.), max(nl * s, 1. - uJour.x)) : vec3(1.)) * ao * ao + uSolC * vec3(.070, .058, .040) * (1. - abs(ng.y)) * ao * uJour + lueur(vP, n) * ao; if (toit > 0.) L += uSolC * vec3(.105, .094, .078) * toit * (1. - nl * s) * uJour * (.6 + .4 * ao);      // le pan à l'ombre d'un toit voit encore tout le ciel et le pré doré
+  if (vM == 5) L += uSolC * vec3(.085, .078, .058) * (1. - nl * s) * uJour * ao;      // une étoffe, une feuille de chou à l'ombre gardent leur couleur
+  if (vM == 5 || vM == 7) L += uSolC * max(-dot(n, uSol), 0.) * (vM == 7 ? .55 : .22) * ao;                              // la toile laisse passer un peu de soleil
   float vitre = uBrume.w > .001 ? smoothstep(1.2, 1.4, vT.r) * step(vT.b, .3) : 0.; gPale *= 1. - vitre;      // une vitre allumée, une braise gardent leur couleur dans le brouillard
   gl_FragColor = vec4(finir(alb * L + vT.rgb * vec3(.35, .22, .20) * vitre * mix(.45, 1.25, textureLod(uBruit, vec2(vP.x + vP.z, vP.y) * .11, 0.).r)), 1.);
 }`;
@@ -123,9 +144,10 @@ void main(){
   // le potager : de la terre retournée, quatre rangs (les mêmes places que dans atelier/village.py)
   float jar = smoothstep(.14, -.10, max(abs(p.x + 4.6) - 3.2, abs(p.y + 18.23) - 2.15) + (b2.z - .5) * .5), rang = (p.y + 16.61) * 5.818; c.g = max(c.g, jar); c.b *= 1. - jar;
   // l'herbe : la même matière à deux échelles, choisie par taches, jamais mélangée en gris
-  // sur un flanc raide (la butte du refuge), l'image suit la pente au lieu de s'étirer en rayures
-  vec3 nf = normalize(vN); vec2 u = (p - nf.xz * inversesqrt(dot(nf.xz, nf.xz) + 1e-4) * vP.y * smoothstep(.98, .80, nf.y)) / 3., u2 = vec2(u.y, -u.x) * .74 + .31; vec2 px = dFdx(p), py = dFdy(p); float fin = .5 * log2(abs(px.x * py.y - px.y * py.x) + 1e-9), ch = 0.; vec4 h = lire(uHerbe, u, 1., fin - 1.585, uTailles.x); float gr = textureLod(uBruit, p * .045, 0.).r;
+  // sur un flanc raide (la butte du refuge), l'herbe est lue de face, par les deux côtés à la fois : vue du dessus elle s'étirerait en rayures. L'herbe seulement, et seulement là
+  vec3 nf = normalize(vN); vec3 aire = cross(dFdx(vP), dFdy(vP)); float flanc = smoothstep(.975, .90, nf.y); vec2 u = p / 3., u2 = vec2(u.y, -u.x) * .74 + .31; vec2 px = dFdx(p), py = dFdy(p); float fin = .5 * log2(abs(px.x * py.y - px.y * py.x) + 1e-9), ch = 0.; vec4 h = lire(uHerbe, u, 1., fin - 1.585, uTailles.x); float gr = textureLod(uBruit, p * .045, 0.).r;
   if (uLeger < .5) { vec4 h2 = lire(uHerbe, u2, 1., fin - 2.02, uTailles.x); ch = smoothstep(-.12, .12, (textureLod(uBruit, p * .083 + .2, 0.).g - .5) * 1.6 + (h2.a - h.a) * .35); h = mix(h, h2, ch); }
+  if (flanc > .01) { float ff = .25 * log2(dot(aire, aire) + 1e-12) - 1.585; h = mix(h, mix(lire(uHerbe, vec2(p.x, -vP.y) / 3. + .2, 1., ff, uTailles.x), lire(uHerbe, vec2(p.y, -vP.y) / 3., 1., ff, uTailles.x), smoothstep(-.18, .18, abs(nf.x) - abs(nf.z))), flanc); }
   vec3 n0 = normalize(vN), n = n0; { vec2 w = (p - uSolR.xy) * uSolR.z + uSolR.w; vec3 e = textureLod(uSolH, w, 0.).rgb; n = normalize(mix(n0, normalize(vec3(e.g, 1., e.b)), smoothstep(.16, .06, abs(e.r - vP.y)) * step(max(abs(w.x - .5), abs(w.y - .5)), .49))); }
   // du milieu du chemin vers le pré : gravier tassé, terre, herbe usée, herbe
   float nu = max(c.r, c.g * .95), roc = smoothstep(.80, .62, n.y), v = nu + (.42 - h.a) * .42 + (b1.z - .5) * .34 + (b2.z - .5) * .20, wp = smoothstep(.36, .47, v), use = smoothstep(.02, .46, nu + (b1.z - .5) * .30) * (1. - wp); vec4 b = vec4(.2), g = vec4(.2, .2, .2, .5); if (wp + roc > .004) { b = lire(uTerre, p, 2.7, fin, uTailles.y); g = lire(uChemin, p, 2.3, fin, uTailles.z); }                      // chaque matière n'est lue que là où elle se voit
@@ -143,11 +165,11 @@ void main(){
   float prof = max(uEau - vP.y, 0.), mouille = smoothstep(.30, .0, vP.y - uEau + (b1.y - .5) * .16); alb *= 1. - .50 * mouille; alb *= exp(-prof * vec3(1.05, .26, .30));                                                                   // la rive mouillée, puis le fond qui verdit
   alb = mix(alb, g.rgb * vec3(1.5, 1.45, 1.35), roc);
 #ifdef RELIEF
-  if (uLeger < .5 && loin < .98) { vec2 e = uSol.xz * -.011; float a = h.a, t = g.a; if (wp < .99) { bool q2 = ch > .5; a = lire(uHerbe, q2 ? u2 - vec2(e.y, -e.x) * .74 : u - e, 1., fin - (q2 ? 2.02 : 1.585), uTailles.x).a; } if (wp > .01) t = lire(uChemin, p - e * 2.76, 2.3, fin, uTailles.z).a; alb *= clamp(1. + mix((h.a - a) * .85 * grain, (g.a - t) * 1.5, wp), .55, 1.5); }                          // chaque motte et chaque caillou a son côté au soleil
+  if (uLeger < .5 && loin < .98) { vec2 e = uSol.xz * -.011; float a = h.a, t = g.a; if (wp < .99) { bool q2 = ch > .5; a = lire(uHerbe, q2 ? u2 - vec2(e.y, -e.x) * .74 : u - e, 1., fin - (q2 ? 2.02 : 1.585), uTailles.x).a; } if (wp > .01) t = lire(uChemin, p - e * 2.76, 2.3, fin, uTailles.z).a; alb *= clamp(1. + mix((h.a - a) * .85 * grain * (1. - flanc), (g.a - t) * 1.5, wp), .55, 1.5); }                          // chaque motte et chaque caillou a son côté au soleil
 #endif
   float cendre = 1. - smoothstep(.35, .95, length(p) + ht * .2); alb = mix(alb, vec3(.05, .045, .04) * (.6 + ht), cendre);
   vec2 cr = creux(p); float ao = mix(1., c.a, .55) * (.70 + .30 * smoothstep(.0, .55, mix(hh, g.a, wp))) * (1. - .60 * cr.x) * (1. - .55 * cr.y);
-  vec3 L = uSolC * max(dot(n, uSol), 0.) * ombre(vP, n0, .02) * nuage(p) * (1. - .55 * cr.x) + autour(n) * ao * mix(ao, 1., .3) + lueur(vP, n) * ao; vec3 col = alb * L; vec3 V = normalize(cameraPosition - vP); col += uCielH * mouille * step(prof, .001) * (.035 + .5 * pow(1. - max(dot(n, V), 0.), 4.)) * (.5 + ht); gl_FragColor = vec4(finir(col), 1.);
+  float som = douce(vP, n0, .02); vec3 L = uSolC * max(dot(n, uSol), 0.) * som * nuage(p) * (1. - .55 * cr.x) + autour(n) * mix(mix(vec3(1.12, 1.06, .94), vec3(1.34, 1.10, .80), wp), vec3(1.), max(som, 1. - uJour.x)) * (1.30 - .30 * som) * ao * mix(ao, 1., .3) + lueur(vP, n) * ao; vec3 col = alb * L; vec3 V = normalize(cameraPosition - vP); col += uCielH * mouille * step(prof, .001) * (.035 + .5 * pow(1. - max(dot(n, V), 0.), 4.)) * (.5 + ht); gl_FragColor = vec4(finir(col), 1.);
 }`;
 export function sol(im, relief) { return matiere(/* glsl */ `varying vec3 vN; void main(){ vec4 P = modelMatrix * vec4(position, 1.); vP = P.xyz; vN = normal; gl_Position = projectionMatrix * viewMatrix * P; }`, SOL_F, { uTailles: u(new T.Vector4(...[im.herbe, im.boue, im.chemin, im.tombees].map((q) => Math.log2(q.image.width)))), uHerbe: u(im.herbe), uTerre: u(im.boue), uChemin: u(im.chemin), uTombees: u(im.tombees) }, relief ? { RELIEF: 1 } : {}); }
 
@@ -177,12 +199,12 @@ export function herbes(carte, sol = 0) {
   return matiere(VENT + /* glsl */ `attribute vec4 aLieu, aForme, aCase; varying vec2 vU; varying float vH, vG, vS; varying vec2 vR; void main(){ float c = cos(aLieu.w), s = sin(aLieu.w); vec3 q = position * vec3(aForme.x, aForme.y, aForme.x); q.xz += normal.xz * position.y * aForme.y * .42; vec3 P = vec3(q.x * c + q.z * s, q.y, -q.x * s + q.z * c) + aLieu.xyz; P += vent(P, aLieu.xz, position.y * position.y * aForme.y * .16); vP = P; vH = position.y; vG = aForme.z; vS = aForme.w; vR = aLieu.xz; vU = aCase.xy + vec2(uv.x, 1. - uv.y) * aCase.zw; gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.); }`,
     /* glsl */ `uniform sampler2D uC; varying vec2 vU; varying float vH, vG, vS; varying vec2 vR; void main(){ vec4 t = texture2D(uC, vU, -.5); vec2 cr = creux(vR);
 #ifdef DU_SOL
-      float a = bord(t.a, vU, 512.) * smoothstep(-.02, .16, vH); if (a < .06) discard; vec3 alb = pre(vP.xz) * mix(vec3(1.), vec3(1.16, 1.02, .92), vS); float l = dot(t.rgb, vec3(.333)); vec3 br = mix(alb, vec3(.190, .162, .084), vS * .55 * vH) * (.26 + 5.2 * l * l + (t.rgb - l) * .9); alb = mix(mix(alb * .80, br, smoothstep(.02, .38, vH)) * mix(.95, 1.24, vH), alb * (.92 + .5 * l), smoothstep(13., 34., distance(cameraPosition, vP)) * mix(.85, .30, vS));
+      float a = bord(t.a, vU, 512.) * smoothstep(-.02, .16, vH); if (a < .06) discard; vec3 alb = pre(vP.xz) * mix(vec3(1.), vec3(1.16, 1.02, .92), vS); float l = dot(t.rgb, vec3(.333)); vec3 br = mix(alb, vec3(.190, .162, .084), vS * .55 * vH) * (.40 + 4.8 * l * l + (t.rgb - l) * vec3(.9, .7, .1)); alb = mix(mix(alb * .80, br, smoothstep(.02, .38, vH)) * mix(.95, 1.24, vH), alb * (.92 + .5 * l), smoothstep(13., 34., distance(cameraPosition, vP)) * mix(.85, .30, vS));
 #else
-      float a = smoothstep(.12, .52, t.a); if (a < .06) discard; float l = dot(t.rgb, vec3(.33)) * 12.; vec3 alb = vG < .5 ? pre(vP.xz) * (.45 + .95 * l) * mix(.60, 1.12, vH) : vG < 1.5 ? t.rgb * vec3(2.7, 2.6, 2.0) * mix(.5, 1.15, vH) : t.rgb * vec3(2.75, 2.65, 2.5);
+      float a = smoothstep(.12, .52, t.a); if (a < .06) discard; float l = dot(t.rgb, vec3(.33)) * 12.; vec3 alb = vG < .5 ? pre(vP.xz) * (.45 + .95 * l) * mix(.60, 1.12, vH) : vG < 1.5 ? mix(t.rgb * vec3(3.5, 2.9, 1.7), pre(vP.xz) * vec3(1.10, 1.02, .90) * (.62 + .85 * l), .72) * mix(.74, 1.20, vH) : t.rgb * vec3(2.75, 2.65, 2.5);
 #endif
       vec3 n = vec3(0., 1., 0.), V = normalize(cameraPosition - vP); float ao = mix(.62 - .20 * cr.y, 1. - .4 * cr.y, vH), tr = pow(max(dot(-V, uSol), 0.), 2.) * .4 * vH;
-      vec3 L = uSolC * (.60 + tr) * mix(.80, 1., vH) * ombre(vP, n, .22) * nuage(vP.xz) + autour(n) * ao * ao; if (uBrume.w > .001) L += lueur(vP, n) * mix(.6, 1.1, vH); gl_FragColor = vec4(finir(alb * L), a); }`, { uC: u(carte) }, sol ? { DU_SOL: 1 } : {}, { side: T.DoubleSide, alphaToCoverage: true });
+      float som = douce(vP, n, .22); vec3 L = uSolC * (.60 + tr) * mix(.80, 1., vH) * som * nuage(vP.xz) + autour(n) * mix(vec3(1.62, 1.34, .92), vec3(1.), max(som, 1. - uJour.x)) * ao * mix(ao, 1.25, vH * .5); if (uBrume.w > .001) L += lueur(vP, n) * mix(.6, 1.1, vH); gl_FragColor = vec4(finir(alb * L), a); }`, { uC: u(carte) }, sol ? { DU_SOL: 1 } : {}, { side: T.DoubleSide, alphaToCoverage: true });
 }
 export function lierre(carte) { return matiere(/* glsl */ `attribute vec4 _t; varying vec2 vU; varying vec3 vN, vT; void main(){ vP = position.xyz; vP = (modelMatrix * vec4(position, 1.)).xyz; vN = normal; vU = uv * 24.; vT = _t.rgb * 2.; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`, /* glsl */ `uniform sampler2D uC; varying vec2 vU; varying vec3 vN, vT; void main(){ vec4 t = texture2D(uC, vU, -.5); if (t.a < .4) discard; vec3 n = normalize(vN) * (dot(vN, cameraPosition - vP) < 0. ? -1. : 1.); n = normalize(n + vec3(0., .6, 0.)); vec3 alb = t.rgb * vec3(3.2, 3.0, 2.2) * vT; vec3 L = uSolC * max(dot(n, uSol) * .8 + .2, 0.) * ombre(vP, n, .16) + autour(n) * .85; gl_FragColor = vec4(finir(alb * L), 1.); }`, { uC: u(carte) }, {}, { side: T.DoubleSide }); }
 

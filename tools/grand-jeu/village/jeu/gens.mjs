@@ -33,11 +33,16 @@ export class Habitants {
     const c = this.m.camera, trop = this.alleger(); for (const h of this.tous) { V.set(h.x, h.y, h.z); h.loinDe = c.position.distanceTo(V) + (this.dedans(h) ? 0 : 50) - (h.plein ? 0.8 : 0); } // assis, un corps se plie beaucoup : c'est là que la forme de loin se déforme le plus. Ils passent devant, à six mètres près
     const rang = (h) => h.loinDe - (h.assis ? 6 : 0), un = this.m.parMetre(1); this.rang = [...this.tous].sort((a, b) => rang(a) - rang(b)); this.rang.forEach((h, i) => { h.plein = i < (this.m.peu ? 1 : PLEINS - trop) && h.loinDe < un / PRES; h.petit = h.loinDe > un / LEGER - (h.petit ? 1.5 : 0); });
     for (const h of this.tous) {                                                                 // qui entre dans l’image y est déjà dans son geste : les fondus en retard sont finis (update(1))
-      h.racine.position.set(h.x, h.y, h.z); h.racine.rotation.y = h.cap; const vu = h.vu = this.dedans(h), t0 = h.tg, revient = vu && !h.vuAv; h.vuAv = vu; if (h.geste) h.tg += (dt * h.tv) / this.duree(h, h.geste); const maj = vu || !h.lods[0].pose; if (h.membres && maj) rendre(h.membres);
+      h.racine.position.set(h.x, h.y, h.z); h.racine.rotation.y = h.cap; const vu = h.vu = this.dedans(h), t0 = h.tg, revient = vu && !h.vuAv; h.vuAv = vu; this.cadence(h, dt); if (h.geste) h.tg += (dt * h.tv) / this.duree(h, h.geste); const maj = vu || !h.lods[0].pose; if (h.membres && maj) rendre(h.membres);
       for (const l of h.lods) { if (maj) { if (revient && l.pose) l.mx.update(1); if (h.membres && l.act) l.act.time = (t0 % 1) * l.act.getClip().duration; l.mx.update(dt); l.pose = true; } for (const o of l.pres) o.visible = h.plein && vu; }
       if (h.tenus.length) { h.racine.updateWorldMatrix(true, true); for (const q of h.tenus) this.outils.suivre(q, h, V, W); }
       if (h.membres) { const g = vu && h.gel?.k > 0.001 ? h.gel : null; if (maj) { garder(h.membres); if (h.loinDe < 34) animer(h, dt, this.tous, this.evenement); } if (g?.torsion) tordre(h.membres, g.torsion * g.k); this.prises.suivre(h, t0, h.tg, dt); if (vu && this.signe === h.nom) this.saluer(h, dt); if (g) regarder(h.membres, c.position, g.k, h.cap + g.torsion * g.k, 1.15); }
     }
+  }
+  // les jambes vont à la vitesse du corps : quand il démarre, s'ajuste d'un pas ou se retourne, les pieds ne patinent plus. Un geste où la main touche quelque chose garde son rythme
+  cadence(h, dt) {
+    const W0 = PAS[h.geste], x = h.xAv, z = h.zAv, c = h.capAv; h.xAv = h.x; h.zAv = h.z; h.capAv = h.cap; if (!W0 || x === undefined || !(dt > 0) || h.gel || h.touches?.length) return; const dx = h.x - x, dz = h.z - z, v = Math.hypot(dx, dz) / dt; if (v > 5) return;
+    const tour = Math.abs(Math.atan2(Math.sin(h.cap - c), Math.cos(h.cap - c))) / dt, sens = dx * Math.sin(h.cap) + dz * Math.cos(h.cap) < -0.3 * v * dt ? -1 : 1, but = sens * Math.max(0.25, Math.min(1.7, Math.hypot(v, 0.16 * tour) / W0)); h.tv += (but - h.tv) * Math.min(1, dt * 14); for (const l of h.lods) if (l.act) l.act.timeScale = h.tv;
   }
   // il lève le bras vers nous et agite la main, deux secondes, puis reprend ; jamais avec un outil ou une charge, ni en pleine prise
   saluer(h, dt) {
