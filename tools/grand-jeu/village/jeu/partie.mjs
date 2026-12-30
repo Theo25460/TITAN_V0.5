@@ -23,7 +23,7 @@ export class Partie {
     // un chantier fini, on laisse regarder, puis la caméra recule et montre les ruines qui restent ; un doigt posé et elle ne bouge plus
     if (this.recul > 0 && (this.recul -= dt) <= 0 && !this.chantier && !this.i.ouverte && !this.i.qui) { this.v.aller(CHOIX, 2.8); if (!this.dit && Object.keys(this.l.sites).some((n) => !this.l.sites[n].bati && this.permis(n))) { this.dit = 1; this.i.annoncer(T.ensuite, "", 6500); } }
     // la première vague vient après quatre jours où l'on a bougé, puis une par semaine, quel que soit le nombre de bâtiments. Elle attend que l'on ne lise rien
-    if (this.vague.etape === "loin" && this.libre && !this.nuit && this.jours > 0 && this.actifs >= JOURS_AVANT) { this.vague.charger(); if (this.vague.pret && (this.patience -= dt) < 0) this.vague.commencer(); } this.vague.avance(dt); this.l.arbre.avance(dt); this.l.voiler(this.v, dt);
+    if (this.vague.etape === "loin" && this.libre && !this.nuit && (this.vague.annoncee || (this.jours > 0 && this.actifs >= JOURS_AVANT))) { this.vague.charger(); if (this.vague.pret && (this.patience -= dt) < 0) this.vague.commencer(); } this.vague.avance(dt); this.l.arbre.avance(dt); this.l.voiler(this.v, dt);
     if (this.finDans > 0 && !this.occupe && (this.finDans -= dt) <= 0) this.i.annoncer(...ABIME.fin, 7000);
     if (this.file?.length) this.equipes(); if (this.nuit) this.passer(dt); this.sons.avance(); this.cacher(dt);
   }

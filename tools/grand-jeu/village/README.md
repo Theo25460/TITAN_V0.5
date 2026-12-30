@@ -119,13 +119,16 @@ Des comptes, au téléphone dans une image de 390 x 844, et sur un écran large 
 
 | Moment | Appels de dessin (80) | Triangles (150 000) |
 |---|---|---|
-| Au téléphone, 192 vues de tout le village calme, les douze bâtiments au plus haut niveau, seize habitants | 54 | 107 887 |
-| Au téléphone, une attaque de 38 monstres dans ce même village, chaque image | 56 | 110 105 |
-| Au téléphone, après cette attaque : le bilan, puis onze réparations | 57 | 116 750 |
+| Au téléphone, 192 vues de tout le village calme, les douze bâtiments au plus haut niveau, seize habitants | 52 | 107 891 |
+| Au téléphone, une attaque de 38 monstres dans ce même village, sans piège ou avec trois | 53 | 107 637 |
+| Au téléphone, une attaque de 12 monstres avec un piège ; de 3 monstres | 49 ; 45 | 87 748 ; 83 398 |
+| Au téléphone, après l'attaque de 38 : le bilan, puis les réparations | 60 | 114 858 |
 | Au téléphone, la fête à la fin d'un chantier (marché, auberge et tanière, niveau 3), avant le changement de formes du 30/12 | 47 | 80 418 |
-| Sur un écran large, les mêmes 192 vues | 56 | 141 853 |
-| Sur un écran large, la même attaque | 54 | 113 929 |
-| Sur un écran large, après l'attaque : le bilan, puis les réparations | 61 | 138 783 |
+| Sur un écran large, les mêmes 192 vues | 56 | 135 603 |
+| Sur un écran large, la même attaque | 50 | 120 368 |
+| Sur un écran large, après l'attaque : le bilan, puis les réparations | 64 | 135 552 |
+
+Une seule image a dépassé ces nombres : 145 468 triangles sur un écran large, au moment où la vue saute sur tout le village abîmé, avant que chacun reprenne sa forme légère.
 
 **Quelle forme on voit** (30/12). La forme complète ou légère se choisit d'après la taille à l'écran, en pixels par mètre (`moteur.mjs`, `parMetre`), la même règle pour un téléphone et un écran
 large : un bâtiment est complet à partir de 17 pixels par mètre, un habitant n'est réduit au plus simple qu'au-dessous de 14. Avant, un écran large montrait l'étal du marché
@@ -156,6 +159,7 @@ une forme deux fois plus légère.
 
 ## Ce qui reste faible
 
+- Quand un piège ou la tour a battu tout un groupe, la caméra attend parfois le suivant devant le brouillard : deux fois une demi-seconde environ sur 38 monstres.
 - Personne n'a encore écouté les sons de l'attaque. Ce sont ceux de la proposition A, en attendant un choix.
 - Assise et vue de loin, la jupe de Solène perce encore un peu son tablier ; sa forme complète n'a pas ce défaut. Et quand on touche quelqu'un toutes les cinq secondes pendant les réparations, Joren prend un sac à 3,1 cm de sa main, pour une limite de 3.
 - Dans un passage étroit, deux personnes bloquées face à face se serrent pour passer : on les voit à 37 cm l'une de l'autre, un court instant.
