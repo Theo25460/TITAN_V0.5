@@ -32,6 +32,8 @@ export function animer(h, dt, tous, evenement) {
   if (m.doigts && v.k > 0.02) m.doigts.forEach(([a, b, o], i) => { const c = i ? "_L" : "_R"; if (h.tenus?.length || h.touches?.length || (h.ports || []).some((q) => q.noeud?.endsWith(c))) return; const p = t * 0.43 + i * 2.3 + v.phi[i], q = v.k * (0.42 + 0.34 * Math.sin(p) + 0.16 * Math.sin(p * 2.7 + 1)); plier(a, PLI[i], 0.34 * q); plier(b, PLI[i], 0.46 * q); plier(o, POUCE[i], 0.30 * v.k * (0.6 + 0.4 * Math.sin(p * 0.8 + 2))); });
   // les paupières
   if ((v.oeil -= dt) <= 0) { v.oeil = v.g() < 0.16 ? 0.28 : 1.6 + v.g() * 4.2; v.bat = 0.17; } v.bat = Math.max(0, (v.bat || 0) - dt); v.cligne = v.bat > 0 ? Math.sin((v.bat / 0.17) * Math.PI) : 0; if (h.uCligne) h.uCligne.value = v.cligne > 0.35 ? 1 : 0;
+  // l'air doux au repos ; il sourit quand on le touche, et quand il nous salue
+  if (h.uMine) h.uMine.value += ((h.gel && h.gel.s !== "retour" || h.leve !== undefined ? 1 : 0.5) - h.uMine.value) * Math.min(1, dt * 5);
 }
 // l'axe sur lequel les doigts se ferment, dans l'os (le même que dans les gestes : gens.js)
 const axe = (x, y, z) => new Vector3(x, y, z).normalize(), PLI = [axe(0.11, 0.12, 0.19), axe(0.11, -0.12, -0.19)], POUCE = [axe(0.17, 0.38, -0.37), axe(0.17, -0.38, 0.37)];
