@@ -1,9 +1,10 @@
-/* La lumière, en WebGL 2 et sans bibliothèque. Deux dessins par image : l'intérieur du tronc, à demi-définition, puis toutes les bulles d'un coup.
+/* La lumière, en WebGL 2 et sans bibliothèque. Chaque dessin reçoit de vrais sommets, même un plein écran : sans aucun, ou avec seulement des données
+   par exemplaire, un pilote peut s'y perdre (l'arbre s'ouvre sur un Android dans mobile/e2e/village-tree.sh). Deux dessins par image : l'intérieur du tronc, à demi-définition, puis toutes les bulles d'un coup.
    Rien n'est téléchargé : le bois et les reflets sont calculés au démarrage (images.mjs). */
 import { atlas, bois, COLONNES, RANGS } from "./images.mjs";
 
 const PLEIN = `#version 300 es
-void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2. - 1., 0., 1.); }`;
+layout(location=0) in vec2 coin; void main(){ gl_Position = vec4(coin, 0., 1.); }`;
 const TRONC = `#version 300 es
 precision highp float; out vec4 o; uniform vec2 taille, fuite; uniform float temps, avance, calme, vif; uniform sampler2D fil;
 void main(){
@@ -26,9 +27,9 @@ void main(){
 const COPIE = `#version 300 es
 precision mediump float; out vec4 o; uniform vec2 taille; uniform sampler2D fil; void main(){ o = texture(fil, gl_FragCoord.xy / taille); }`;
 const BULLE_V = `#version 300 es
-layout(location=0) in vec4 lieu; layout(location=1) in vec4 sorte; uniform vec2 taille; out vec2 u; flat out vec4 s; flat out float px;
+layout(location=0) in vec2 coin; layout(location=1) in vec4 lieu; layout(location=2) in vec4 sorte; uniform vec2 taille; out vec2 u; flat out vec4 s; flat out float px;
 const float DEHORS = 2.1;
-void main(){ vec2 c = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.; u = c * DEHORS; s = sorte; px = lieu.z;
+void main(){ vec2 c = coin; u = c * DEHORS; s = sorte; px = lieu.z;
   vec2 q = lieu.xy + c * lieu.z * DEHORS; gl_Position = vec4(q.x / taille.x * 2. - 1., 1. - q.y / taille.y * 2., 0., 1.); s.w = lieu.w; }`;
 const BULLE_F = `#version 300 es
 precision highp float; in vec2 u; flat in vec4 s; flat in float px; out vec4 o; uniform sampler2D images; uniform float temps;
@@ -75,9 +76,11 @@ export function scene(canvas, { finesse = 2, perdue = () => {} } = {}) {
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); if (!fermee) perdue(); });
   let tronc, copie, bulle, fermee = false;
   try { tronc = programme(g, PLEIN, TRONC); copie = programme(g, PLEIN, COPIE); bulle = programme(g, BULLE_V, BULLE_F); } catch (e) { console.error(e); return null; }
-  const vide = g.createVertexArray(), vao = g.createVertexArray(), tampon = g.createBuffer(), MAX = 400, donnees = new Float32Array(MAX * 8);
-  g.bindVertexArray(vao); g.bindBuffer(g.ARRAY_BUFFER, tampon); g.bufferData(g.ARRAY_BUFFER, donnees.byteLength, g.DYNAMIC_DRAW);
-  for (const i of [0, 1]) { g.enableVertexAttribArray(i); g.vertexAttribPointer(i, 4, g.FLOAT, false, 32, i * 16); g.vertexAttribDivisor(i, 1); }
+  const plein = g.createVertexArray(), vao = g.createVertexArray(), tampon = g.createBuffer(), MAX = 400, donnees = new Float32Array(MAX * 8);
+  const coins = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, coins); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW);
+  for (const v of [plein, vao]) { g.bindVertexArray(v); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0); }
+  g.bindBuffer(g.ARRAY_BUFFER, tampon); g.bufferData(g.ARRAY_BUFFER, donnees.byteLength, g.DYNAMIC_DRAW);
+  for (const i of [0, 1]) { g.enableVertexAttribArray(i + 1); g.vertexAttribPointer(i + 1, 4, g.FLOAT, false, 32, i * 16); g.vertexAttribDivisor(i + 1, 1); }
   const texture = (repete) => { const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); const w = repete ? g.REPEAT : g.CLAMP_TO_EDGE; g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, w); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, w); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR); return t; };
   const p = preparer(), fil = texture(true), b = p.fil; g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, b.n, b.n, 0, g.RGBA, g.UNSIGNED_BYTE, b.d);
   const images = texture(false); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, p.images); g.generateMipmap(g.TEXTURE_2D); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR);
@@ -88,9 +91,9 @@ export function scene(canvas, { finesse = 2, perdue = () => {} } = {}) {
   }
   /** liste : [x, y, rayon, présence, image (-1 : poussière), force, graine] en pixels de la page, du fond vers l'avant. */
   function dessiner({ temps, avance, calme = 0, vif = 0, fuite, liste }) {
-    g.disable(g.BLEND); g.bindVertexArray(vide); g.bindFramebuffer(g.FRAMEBUFFER, cadre); g.viewport(0, 0, l, h); g.useProgram(tronc.p); g.bindTexture(g.TEXTURE_2D, fil);
-    g.uniform2f(tronc.u.taille, l, h); g.uniform2f(tronc.u.fuite, fuite[0] * k / 2, h - fuite[1] * k / 2); g.uniform1f(tronc.u.temps, temps); g.uniform1f(tronc.u.avance, avance); g.uniform1f(tronc.u.calme, calme); g.uniform1f(tronc.u.vif, vif); g.drawArrays(g.TRIANGLES, 0, 3);
-    g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, L, H); g.useProgram(copie.p); g.bindTexture(g.TEXTURE_2D, demi); g.uniform2f(copie.u.taille, L, H); g.drawArrays(g.TRIANGLES, 0, 3);
+    g.disable(g.BLEND); g.bindVertexArray(plein); g.bindFramebuffer(g.FRAMEBUFFER, cadre); g.viewport(0, 0, l, h); g.useProgram(tronc.p); g.bindTexture(g.TEXTURE_2D, fil);
+    g.uniform2f(tronc.u.taille, l, h); g.uniform2f(tronc.u.fuite, fuite[0] * k / 2, h - fuite[1] * k / 2); g.uniform1f(tronc.u.temps, temps); g.uniform1f(tronc.u.avance, avance); g.uniform1f(tronc.u.calme, calme); g.uniform1f(tronc.u.vif, vif); g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
+    g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, L, H); g.useProgram(copie.p); g.bindTexture(g.TEXTURE_2D, demi); g.uniform2f(copie.u.taille, L, H); g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
     const n = Math.min(MAX, liste.length); liste.slice(-n).forEach((x, i) => { donnees.set([x[0], x[1], x[2], x[3], x[4], x[5], x[6], 0], i * 8); });
     g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.bindVertexArray(vao); g.bindBuffer(g.ARRAY_BUFFER, tampon); g.bufferSubData(g.ARRAY_BUFFER, 0, donnees, 0, n * 8);
     g.useProgram(bulle.p); g.bindTexture(g.TEXTURE_2D, images); g.uniform2f(bulle.u.taille, L / k, H / k); g.uniform1f(bulle.u.temps, temps); g.drawArraysInstanced(g.TRIANGLE_STRIP, 0, 4, n);
