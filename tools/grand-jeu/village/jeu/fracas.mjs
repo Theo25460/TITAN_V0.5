@@ -17,6 +17,7 @@ export class Fracas {
   }
   // n morceaux partent d'un point, dans la direction [dx, dz] ; force : jusqu'où ils volent. sorte : une matière, ou ce dont le bâtiment est fait : { bois: 0.6, pierre: 0.4 }
   eclater(x, y, z, sorte, n, force = 1, dx = 0, dz = 0) {
+    if (dx || dz) this.eclair(x, y, z, Math.min(1.5, 0.55 + 0.5 * force), 0.10 + 0.05 * force);      // l'éclat du choc, très bref : on voit où le coup a porté
     for (let k = 0; k < n; k++) { let m = sorte; if (typeof sorte === "object") { let r = Math.random(); m = "bois"; for (const [q, p] of Object.entries(sorte)) if ((r -= p) <= 0) { m = q; break; } } const l = this.lots[m], i = l.L[l.i++ % l.L.length], lourd = m === "pierre" ? 0.8 : m === "bois" ? 1 : 0.9; this.E.set(i, { x: x + hz(0.7), y: y + hz(0.6), z: z + hz(0.7), vx: (dx * 2.2 + hz(5)) * force * lourd, vy: (1.8 + Math.random() * 3.4) * Math.sqrt(force) * lourd, vz: (dz * 2.2 + hz(5)) * force * lourd, axe: new T.Vector3(hz(2), hz(2), hz(2)).normalize(), a: Math.random() * 6, w: hz(22) * lourd, t: 1, sol: 0 }); }
   }
   poudrer(x, y, z, sorte, { n = 6, r = 0.6, t = 1.2, v = 1.4, d = 0.9 } = {}) { this.jeu.pou.souffler(x, y, z, { n, r, t, v, d, ton: POUSSIERE[sorte] }); }

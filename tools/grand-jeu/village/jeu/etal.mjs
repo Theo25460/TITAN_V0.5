@@ -1,6 +1,6 @@
-// Le coin de la forge où Thaïs montre ses pièges : le râtelier se dresse dès que la forge est reconstruite, et y reste.
+// Le coin de la forge où Thaïs montre ses pièges : le râtelier se dresse dès que la forge est reconstruite, et y reste. Il se remplit avec elle : deux pièges, puis trois, puis les trois renforcés.
 export class Etal {
   constructor(jeu) { this.jeu = jeu; this.vite = jeu.l.sites.forge.niveau > 0; }
   ouvrir() {}
-  avance() { const p = this.jeu.vague?.pieges; if (this.fait || !p?.exposer || !this.jeu.l.sites.forge.niveau) return; this.fait = true; p.exposer(true, this.vite); }
+  avance() { const p = this.jeu.vague?.pieges, n = this.jeu.l.sites.forge.niveau; if (!p?.exposer || !n || n === this.fait) return; p.niveau(n); if (!this.fait) p.exposer(true, this.vite); this.fait = n; }
 }

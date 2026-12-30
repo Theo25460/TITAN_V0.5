@@ -20,25 +20,35 @@ export class Pieges {
     const { c, A } = metiers; this.m = metiers; this.c = c; this.ch = ch; this.S = (x, z) => ch.sol(x, z); this.f = new PiegesForges(c.m, this.S, PIEGES, RATELIER); this.poses = []; this.la = false;
     this.lampes = LANTERNES.map(([x, z, a], i) => { const X = x - Math.cos(a) * BRAS, Z = z + Math.sin(a) * BRAS, y = this.S(X, Z); c.mettre(A.lampadaire[i], mat4(x, y, z, a)); ch.bloquer([X - 0.05, Z - 0.05, X + 0.05, Z + 0.05], 1); return { x, y: y + H, z, a, pied: [X, Z] }; });
   }
-  // noms : ceux que l'on a achetés, chacun séparément ; les autres ne sont pas au sol. Les formes ne se chargent qu'à la première fois (la promesse rendue)
-  poser(noms = NOMS) { for (const n of NOMS) { const avant = this.poses.includes(n), oui = noms.includes(n); if (avant !== oui) this.fermer(n, oui ? 1 : -1); } this.poses = NOMS.filter((n) => noms.includes(n)); this.la = this.poses.length > 0; return this.f.poser(this.poses).catch((e) => console.warn("pièges :", e.message)); }
-  fermer(n, v) { const q = PIEGES[n]; for (const [x, z, r] of PIEDS[n]) this.ch.bloquer([q.x + x - r, q.z + z - r, q.x + x + r, q.z + z + r], v); this.dedans(n, v > 0); }
-  dedans(n, clos) { const d = DANS[n], q = PIEGES[n]; if (!d || !!(this.clos ||= {})[n] === clos) return; this.clos[n] = clos; this.ch.bloquer([q.x + d[0], q.z + d[1], q.x + d[2], q.z + d[3]], clos ? 1 : -1); }
+  // noms : ceux que l'on a achetés, chacun séparément, et plusieurs fois le même si on veut (trois au plus) ; les autres ne sont pas au sol. Les formes ne se chargent qu'à la première fois (la promesse rendue)
+  poser(noms = NOMS) { for (const p of this.places) this.fermer(p, -1); const r = this.f.poser(noms); this.poses = this.places.map((p) => p.n); for (const p of this.places) this.fermer(p, 1); this.la = this.places.length > 0; return r; }
+  // où est chacun, dans l'ordre de noms : { n, x, z }
+  get places() { return this.f.places; }
+  fermer(p, v) { for (const [x, z, r] of PIEDS[p.n]) this.ch.bloquer([p.x + x - r, p.z + z - r, p.x + x + r, p.z + z + r], v); this.dedans(p, v > 0); }
+  dedans(p, clos) { const d = DANS[p.n]; if (!d || !!(this.clos ||= {})[p.id] === clos) return; this.clos[p.id] = clos; this.ch.bloquer([p.x + d[0], p.z + d[1], p.x + d[2], p.z + d[3]], clos ? 1 : -1); }
+  // q : l'indice dans noms, ou un nom, pour tous ceux de cette sorte
+  ceux(q) { return typeof q === "number" ? [this.places[q]].filter(Boolean) : this.places.filter((p) => p.n === q); }
   // le râtelier de la forge : montré dès qu'elle est reconstruite
   exposer(oui = true, vite = false) { const { x, z, clos: q } = RATELIER; if (!!this.montre !== oui) this.ch.bloquer([x + q[0], z + q[1], x + q[2], z + q[3]], oui ? 1 : -1); this.montre = oui; return this.f.exposer(oui, vite); }
+  // ce que la forge sait faire : 1, 2 ou 3 (voir pieges-forges.mjs)
+  niveau(n) { this.f.niveau(n); }
   // tout est prêt pour une nouvelle vague
-  ranger() { this.f.ranger(); for (const n of this.poses) this.dedans(n, true); }
+  ranger() { this.f.ranger(); for (const p of this.places) this.dedans(p, true); }
   // au lancement, il s'éveille ; rappelé pendant l'attaque, il agit (vague.mjs l'appelle encore ainsi)
-  allumer(n) { if (this.f.etat[n].arme) return this.agir(n); this.f.armer(n); this.dedans(n, false); }
+  allumer(q) { for (const p of this.ceux(q)) if (this.f.etat[p.id].arme) this.gerer(p); else { this.f.armer(p.id); this.dedans(p, false); } }
   // les monstres sont dessus : autant de fois qu'il y a de groupes, même avant la fin du mouvement
-  agir(n) { this.dedans(n, false); this.f.agir(n); }
+  agir(q) { for (const p of this.ceux(q)) this.gerer(p); }
+  gerer(p) { this.dedans(p, false); this.f.agir(p.id); }
   // l'attaque est finie : il a servi, on le voit
-  user(n) { this.f.user(n); if (this.poses.includes(n)) this.dedans(n, true); }
+  user(q) { for (const p of this.ceux(q)) { this.f.user(p.id); this.dedans(p, true); } }
   get etat() { return this.f.etat; }
   dessiner() { this.f.sale = true; }
   // les halos des lampes et des braises : [x, y, z, force], pour ombres.mjs
-  halos(L, k) { for (const n of ["lanternes", "braises"]) if (this.poses.includes(n)) this.f.halos(n, L, k); }
-  // la lumière que donnent les deux pièges qui brillent : [x, y, z, force]
-  lumiere(n) { const q = PIEGES[n], e = this.f.etat[n], k = this.poses.includes(n) ? Math.min(1.5, e.lum) * (1 - doux(e.use)) : 0; return [q.x, this.S(q.x, q.z) + (n === "lanternes" ? 1.5 : 0.95), q.z, (n === "lanternes" ? 1.5 : 1.7) * k * (e.arme ? 1 : 0.4)]; }
+  halos(L, k) { for (const p of this.places) if (p.n !== "clochettes") this.f.halos(p.id, L, k); }
+  // la lumière qu'ils donnent : [x, y, z, force]. Deux lampes au plus : « lanternes » (ou 0) demande la plus forte, « braises » (ou 1) la suivante
+  lumiere(n) {
+    const L = this.places.filter((p) => p.n !== "clochettes").map((p) => { const e = this.f.etat[p.id], l = p.n === "lanternes"; return [p.x, this.S(p.x, p.z) + (l ? 1.5 : 0.95), p.z, (l ? 1.5 : 1.7) * Math.min(1.5, e.lum) * (1 - doux(e.use)) * (e.arme ? 1 : 0.4)]; }).sort((a, b) => b[3] - a[3]);
+    return L[n === "braises" || n === 1 ? 1 : 0] || [0, -60, 0, 0];
+  }
   avance(dt) { this.f.avance(dt); }
 }
