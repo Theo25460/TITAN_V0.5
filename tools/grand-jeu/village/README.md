@@ -111,33 +111,37 @@ Elles ne changent rien à `regles-definitives.md`.
 
 ## Ce qui a été mesuré
 
-Des comptes, dans une image de 390 x 844. Ce n'est pas une vitesse : **aucun téléphone n'a encore été mesuré**.
+Des comptes, au téléphone dans une image de 390 x 844, et sur un écran large de 1440 x 900. Ce n'est pas une vitesse : **aucun téléphone n'a encore été mesuré**.
 
-| Moment | Appels de dessin (77) | Triangles (150 000) |
+| Moment | Appels de dessin (80) | Triangles (150 000) |
 |---|---|---|
-| Au téléphone, 192 vues de tout le village calme, les douze bâtiments au plus haut niveau, seize habitants | 55 | 89 074 |
-| Au téléphone, une attaque de 38 monstres dans ce même village, chaque image | 56 | 90 790 |
-| Au téléphone, après cette attaque : le bilan, puis onze réparations | 56 | 97 302 |
-| Au téléphone, la fête à la fin d'un chantier (marché, auberge et tanière, niveau 3) | 47 | 80 418 |
-| Sur un écran large (16 sur 9), les mêmes 192 vues | 57 | 110 647 |
-| Sur un écran large, la même attaque | 55 | 109 510 |
-| Sur un écran large, après l'attaque | 59 | 122 913 |
+| Au téléphone, 192 vues de tout le village calme, les douze bâtiments au plus haut niveau, seize habitants | 54 | 107 887 |
+| Au téléphone, une attaque de 38 monstres dans ce même village, chaque image | 56 | 110 105 |
+| Au téléphone, après cette attaque : le bilan, puis onze réparations | 57 | 116 750 |
+| Au téléphone, la fête à la fin d'un chantier (marché, auberge et tanière, niveau 3), avant le changement de formes du 30/12 | 47 | 80 418 |
+| Sur un écran large, les mêmes 192 vues | 56 | 141 853 |
+| Sur un écran large, la même attaque | 54 | 113 929 |
+| Sur un écran large, après l'attaque : le bilan, puis les réparations | 61 | 138 783 |
 
-**Cette marge n'est pas à redépenser** : elle sert à l'attaque et aux téléphones lents. `atelier/poids.mjs` dit ce que pèse chaque chose, et échoue au-delà
-d'une limite (`MAX=105000,65`). D'où vient la place : les faces que l'on ne voit jamais ne sont plus dessinées (`atelier/vues.mjs`, à relancer si un modèle
-change), le décor est rangé par cases et tient en un dessin (`jeu/mosaique.mjs`), les objets lointains ont une forme simple (`jeu/choses.mjs`).
-Un bâtiment passe à sa forme de loin en un tiers de seconde, les deux formes mêlées point par point : rien ne saute quand on zoome.
-Pour y tenir aussi, trois habitants au plus ont leur forme complète (deux de loin), une pièce cachée n'est plus envoyée au dessin, les petits objets ne font
-plus d'ombre de loin, le décor passe plus tôt à sa forme légère sur un écran large, et là, pendant une attaque, les outils posés à plus de 14 m ne sont plus dessinés.
-Si l'image d'un écran large dépasse quand même 146 000 triangles, trois habitants de plus puis le décor passent à leur forme de loin (`gens.mjs`, `alleger`).
+**Quelle forme on voit** (30/12). La forme complète ou légère se choisit d'après la taille à l'écran, en pixels par mètre (`moteur.mjs`, `parMetre`), la même règle pour un téléphone et un écran
+large : un bâtiment est complet à partir de 17 pixels par mètre, un habitant n'est réduit au plus simple qu'au-dessous de 14. Avant, un écran large montrait l'étal du marché
+sans ses fruits, et Isaure avait un visage gris dès que la caméra était haute. La foule vue de loin reçoit aussi les mêmes matières et la même lumière que de près (`habits.mjs`, `foule`).
+`atelier/formes.mjs` le vérifie sur trois écrans : aucune forme légère là où elle se verrait, et la même couleur de près et de loin.
+
+Une partie de la marge gagnée par l'allègement a servi à cela. Pour tenir le budget, chacun cède dans cet ordre (`gens.mjs`, `alleger`) : au-dessus de 118 000 triangles, les trois habitants
+complets passent à leur forme de loin ; au-dessus de 134 000, le décor et les bâtiments passent plus tôt à la leur. Un téléphone lent n'a que des formes de loin pour les habitants.
+`atelier/poids.mjs` dit ce que pèse chaque chose, et échoue au-delà d'une limite (`MAX=150000,80`). D'où vient la place : les faces que l'on ne voit jamais ne sont plus dessinées
+(`atelier/vues.mjs`, à relancer si un modèle change), le décor est rangé par cases et tient en un dessin (`jeu/mosaique.mjs`), les objets lointains ont une forme simple (`jeu/choses.mjs`).
+Un bâtiment change de forme en un tiers de seconde, les deux mêlées point par point : rien ne saute quand on zoome. Une pièce cachée n'est plus envoyée au dessin, les petits objets ne font
+plus d'ombre de loin, et sur un écran large, pendant une attaque, les outils posés à plus de 14 m ne sont plus dessinés.
 
 Pendant une attaque, on allège encore (`m.peu`) : une seule personne garde sa forme complète, et seules les grandes choses font une ombre au sol.
 
 Le brouillard et le trait de la tour se calculent pour chaque point de l'image : c'est ce qui risque le plus de peser sur un téléphone. Si l'image
 ralentit, le jeu passe seul à un brouillard plus simple, avant de baisser sa finesse.
 
-L'ombre fixe du soleil se calcule une fois, avant la première image, en plusieurs morceaux (`m.preparerOmbre`). La première image compte 67 485 triangles
-au téléphone et 97 825 sur un écran large (377 356 et 394 201 avant ce partage). `m.premiere` garde la pire image du chargement.
+L'ombre fixe du soleil se calcule une fois, avant la première image, en plusieurs morceaux (`m.preparerOmbre`). La première image compte 84 386 triangles
+au téléphone et 125 537 sur un écran large (377 356 et 394 201 avant ce partage). `m.premiere` garde la pire image du chargement.
 
 Après le choix d'une attaque dans l'essai, l'écran restait noir 8,3 secondes. Le village reste maintenant à l'image, avec le mot « Chargement » au bout d'un
 tiers de seconde, puis le noir du changement dure 0,65 à 0,78 seconde (ici, réseau bridé à 10 Mbit/s et processeur ralenti quatre fois ; ce n'est pas un
@@ -150,7 +154,7 @@ une forme deux fois plus légère.
 
 - Les monstres ne viennent que du lac. Les remparts sont posés, mais le côté des bois reste à faire.
 - Personne n'a encore écouté les sons de l'attaque. Ce sont ceux de la proposition A, en attendant un choix.
-- Assise, la jupe de Solène perce son tablier par endroits. Et quand on touche quelqu'un toutes les cinq secondes pendant les réparations, Joren prend un sac à 3,1 cm de sa main, pour une limite de 3.
+- Assise et vue de loin, la jupe de Solène perce encore un peu son tablier ; sa forme complète n'a pas ce défaut. Et quand on touche quelqu'un toutes les cinq secondes pendant les réparations, Joren prend un sac à 3,1 cm de sa main, pour une limite de 3.
 - Dans un passage étroit, deux personnes bloquées face à face se serrent pour passer : on les voit à 37 cm l'une de l'autre, un court instant.
 - Un arbre du bord cache parfois le pied d'un mur abîmé quand personne n'y travaille ; il s'efface dès que les habitants réparent.
 - À l'échelle de la tour, les mains tiennent chaque barreau, mais les pieds marchent sans s'y poser.

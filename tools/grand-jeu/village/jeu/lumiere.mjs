@@ -235,11 +235,10 @@ const HABIT = (alb) => /* glsl */ `uniform sampler2D uC; varying vec3 vN; void m
   vec3 L = uSolC * .92 * max(nl, 0.) * s * nuage(vP.xz) + autour(n) * (.62 + .22 * max(dot(n, V), 0.)) + lueur(vP, n); gl_FragColor = vec4(finir(alb * L), 1.); }`;
 export function villageois(carte) { return matiere(GENS_V, "varying vec2 vU; " + HABIT("texture2D(uC, vU).rgb"), { uC: u(carte), uGonfle: u(0), uCapuche: u(V3(8, 9, 0)), uCape: u(V4(0, 0, 0, 0)) }, {}, { side: T.DoubleSide }); }
 // les mêmes, vus de loin : toute la foule en un dessin (foule.mjs). aTeinte : la place dans la grande image des habits, ou une couleur quand w vaut 1
-const FOULE = /* glsl */ `attribute vec4 aTeinte, aOs, aPoids; attribute float aQui; uniform highp sampler2D uSquelettes;
+export const FOULE = /* glsl */ `attribute vec4 aTeinte, aOs, aPoids; attribute float aQui; uniform highp sampler2D uSquelettes;
 mat4 os(float i){ int k = int(i + .5) * 4, r = int(aQui + .5); return mat4(texelFetch(uSquelettes, ivec2(k, r), 0), texelFetch(uSquelettes, ivec2(k + 1, r), 0), texelFetch(uSquelettes, ivec2(k + 2, r), 0), texelFetch(uSquelettes, ivec2(k + 3, r), 0)); }
 mat4 peau(){ vec4 p = aPoids / dot(aPoids, vec4(1.)); return os(aOs.x) * p.x + os(aOs.y) * p.y + os(aOs.z) * p.z + os(aOs.w) * p.w; }
 `;
-export function foule(carte, os) { return matiere(FOULE + "varying vec4 vT; varying vec3 vN; void main(){ mat4 m = peau(); vec4 P = m * vec4(position, 1.); vP = P.xyz; vN = mat3(m) * normal; vT = aTeinte; gl_Position = projectionMatrix * viewMatrix * P; }", "varying vec4 vT; " + HABIT("pow(vT.w > .5 ? vT.rgb : texture2D(uC, vT.xy).rgb, vec3(2.2))"), { uC: u(carte), uSquelettes: u(os) }, {}, { side: T.DoubleSide }); }
 export const recopier = (carte) => new T.ShaderMaterial({ uniforms: { uC: u(carte) }, vertexShader: "varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy, 0., 1.); }", fragmentShader: "uniform sampler2D uC; varying vec2 vU; void main(){ gl_FragColor = vec4(pow(texture2D(uC, vU).rgb, vec3(1. / 2.2)), 1.); }", depthTest: false, depthWrite: false });
 // le héron : gris et pâle, puis les couleurs montent des pattes vers la tête (uVie : jusqu'où, en mètres au-dessus de ses pieds)
 export function heron(carte, uVie, uSolY, uOmbre, uPresence, uTaille) {

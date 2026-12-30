@@ -11,7 +11,9 @@ export class Moteur {
     this.soleilS = new T.PerspectiveCamera(); this.carteS = carte(2048); this.carteB = carte(2048); this.carteG = carte(1024); U.uOS.value = this.carteS.depthTexture; U.uOG.value = this.carteG.depthTexture; for (const c of [this.carteS, this.carteB, this.carteG]) { r.setRenderTarget(c); r.clear(); } r.setRenderTarget(null); this.aRefaire = true; this.porteurs = []; this.gens = []; this.mobiles = []; this.travail = null;
     addEventListener("resize", () => this.taille()); this.taille();
   }
-  taille() { const l = this.toile.clientWidth || innerWidth, h = this.toile.clientHeight || innerHeight; this.rendu.setPixelRatio(options.points || Math.min(this.finesse ||= FINESSES[1], devicePixelRatio || 1)); this.rendu.setSize(l, h, false); this.camera.aspect = l / h; U.uEcran.value.set(1 / this.toile.width, 1 / this.toile.height); this.camera.updateProjectionMatrix(); }
+  // combien de pixels d'écran pour un mètre, à cette distance de la caméra. C'est la taille vue par la personne : ni la largeur de l'écran ni la finesse du dessin n'y changent rien
+  parMetre(distance) { return (this.hauteur * this.camera.projectionMatrix.elements[5]) / 2 / Math.max(distance, 0.1); }
+  taille() { const l = this.toile.clientWidth || innerWidth, h = this.toile.clientHeight || innerHeight; this.rendu.setPixelRatio(options.points || Math.min(this.finesse ||= FINESSES[1], devicePixelRatio || 1)); this.rendu.setSize(l, h, false); this.hauteur = h; this.camera.aspect = l / h; U.uEcran.value.set(1 / this.toile.width, 1 / this.toile.height); this.camera.updateProjectionMatrix(); }
   // une lumière parallèle : la boîte est posée à la main, vue depuis le soleil
   boite(cam, c, r, prof) {
     const d = U.uSol.value; cam.position.copy(c).addScaledVector(d, prof); cam.up.set(0, 0, 1); cam.lookAt(c); cam.updateMatrixWorld(); const p = 2 * prof; cam.projectionMatrix.set(1 / r, 0, 0, 0, 0, 1 / r, 0, 0, 0, 0, -2 / p, -1, 0, 0, 0, 1); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); return new T.Matrix4().multiplyMatrices(BIAIS, new T.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
