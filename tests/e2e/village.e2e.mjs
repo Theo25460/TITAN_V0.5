@@ -54,7 +54,7 @@ test("bâtir depuis le jeu : la fiche du bâtiment, le geste, le chantier, puis 
   // Les pièces ne sont comptées qu'une fois à l'écran : dans le jeu.
   assert.equal(await bourse(f), "500");
   assert.equal(await page.locator(".cr-nom").getByText("pièces").count(), 0);
-  await f.jeu().getByRole("button", { name: "Choisir" }).click();
+  await f.jeu().getByRole("button", { name: /^Construire\s\d étapes? prêtes?/ }).click();
   await feuille(page).locator('[data-vi="fiche"][data-id="auberge"]').waitFor();
   await page.keyboard.press("Escape");
   await refermee(page);
@@ -75,7 +75,7 @@ test("bâtir depuis le jeu : la fiche du bâtiment, le geste, le chantier, puis 
 
 test("annuler pendant le chantier : les pièces reviennent, et la ruine aussi", async (t) => {
   const f = await village(t, { depart: await partie({ actifs: [0], pieces: 500 }) }), { page } = f, cadre = await debout(page);
-  await f.jeu().getByRole("button", { name: "Choisir" }).click();
+  await f.jeu().getByRole("button", { name: /^Construire\s\d étapes? prêtes?/ }).click();
   await feuille(page).locator('[data-vi="fiche"][data-id="tour"]').click();
   await feuille(page).getByRole("button", { name: "Construire la tour : 70 pièces" }).click();
   await refermee(page);
@@ -85,7 +85,25 @@ test("annuler pendant le chantier : les pièces reviennent, et la ruine aussi", 
   // Le chantier commencé finit son mouvement, puis le jeu montre ce que dit TITAN.
   await finirChantier(cadre);
   await cadre.waitForFunction(() => window.J.l.sites.tour.bati === false && window.J.l.sites.tour.niveau === 0 && !window.J.p.occupe);
-  await f.jeu().getByRole("button", { name: "Choisir" }).waitFor();
+  await f.jeu().getByRole("button", { name: /^Construire\s\d étapes? prêtes?/ }).waitFor();
+});
+
+test("une seule monnaie : le Profil et Personnaliser montrent le solde du village, même quand la relecture échoue", async (t) => {
+  const f = await village(t, { liste: true, depart: await partie({ actifs: [0], pieces: 500 }) }), { page } = f;
+  await page.locator('[data-vi="ouvrir"][data-id="batir"]').first().click();
+  await feuille(page).locator('[data-vi="fiche"][data-id="tour"]').click();
+  await feuille(page).locator('[data-vi="batir"][data-id="tour"]').click();
+  await gestes(f, 1);
+  const { etat } = await f.serveur(), solde = `${etat.pieces} pièces`;
+  assert.ok(etat.pieces < 500);
+  await page.waitForFunction((n) => window.TitanAdventure.snapshot?.credits === n, etat.pieces);
+  assert.equal(await compte(page), solde);
+  await page.evaluate(() => window.srv.mode("snapshot", "echec"));
+  await f.aller("/profile");
+  await page.locator('[data-rangee="personnaliser"]').getByText(solde).waitFor();
+  await page.evaluate(() => window.srv.mode("snapshot", ""));
+  await f.aller("/boutique");
+  await page.getByRole("button", { name: new RegExp(`^${solde}`) }).waitFor();
 });
 
 /** Un village avancé : ses seize habitants, un chantier entamé, 465 pièces. */
@@ -131,6 +149,12 @@ test("une attaque dans le jeu : la fiche, un piège posé puis repris, le combat
   await jeu.locator(".seance").click();
   const pieges = jeu.locator(".piege");
   await pieges.first().waitFor({ timeout: 60000 });
+  // Contre le géant, chaque piège dit ce qu'il épargne : jamais trois fois la même phrase pour trois prix, sauf s'il ne suffit pas.
+  const { sert } = await cadre.evaluate(() => window.J.p.vague.poses && Object.fromEntries([["sert", Object.fromEntries(["clochettes", "lanternes", "braises"].map((n) => [n, window.J.p.vague.sert(n)]))]]));
+  for (const [i, n] of ["clochettes", "lanternes", "braises"].entries()) {
+    const { cle, n: k } = sert[n].effet, dit = plat(await pieges.nth(i).innerText());
+    assert.ok(dit.includes({ sauve: k > 1 ? `${k} réparations de moins` : "1 réparation de moins", plus: k > 1 ? `Arrête ${k} monstres` : "Arrête 1 monstre", peu: "Ne suffit pas" }[cle]), `${n} : ${dit}`);
+  }
   await pieges.first().click();
   await jeu.locator(".piege[aria-pressed='true']").first().waitFor();
   await pieges.first().click();

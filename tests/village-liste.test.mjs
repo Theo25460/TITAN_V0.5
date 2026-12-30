@@ -48,7 +48,7 @@ function* parties(n) {
 }
 
 test("douze parties de neuf mois : chaque geste proposé passe, chaque prix est le bon, chaque bouton existe", () => {
-  const genres = new Set(), vus = { expedition: 0, degats: 0, finir: 0, quete: 0, attaque: 0, pacte: 0, moment: 0, sansPieces: 0 }, vague = { grande: 0, offres: 0, pieges: 0, conseil: 0, fragile: 0 };
+  const genres = new Set(), vus = { expedition: 0, degats: 0, finir: 0, quete: 0, attaque: 0, pacte: 0, moment: 0, sansPieces: 0 }, vague = { grande: 0, sauve: 0, plus: 0, peu: 0, offres: 0, pieges: 0, conseil: 0, fragile: 0 };
   for (const { s, jour, ecran, possibles } of parties(12)) {
     const avant = JSON.stringify(s);
     genres.add(ecran.geste.genre);
@@ -68,7 +68,7 @@ test("douze parties de neuf mois : chaque geste proposé passe, chaque prix est 
       assert.deepEqual([a.entrees.length, a.entrees.at(-1)], [a.pieges.length + 1, a.entrent], "un nombre par piège posé, le dernier est le vrai");
       assert.ok(a.entrees.every((n, i) => !i || n <= a.entrees[i - 1]), "un piège n'en laisse jamais entrer plus");
       if (!s.degats) assert.equal(a.cout, e.etat.degats ? V.note(e.etat) : 0);
-      for (const o of a.offres) if (!o.non) { const t = V.agir(s, { v: "poser", piege: o.id }).etat, b = L.ecran(t, jour).attaque; assert.equal(t.pieces, s.pieces - o.prix); if (!a.pieges.includes(o.id)) assert.deepEqual({ arrete: a.entrent - b.entrent, affaiblit: b.passent < a.passent }, a.sert[o.id], "ce que la fiche du piège annonce"); assert.deepEqual({ arrete: a.entrent - b.entrent, affaiblit: b.passent < a.passent }, b.sert[o.id], "et redit une fois posé"); assert.equal(b.arretees - a.arretees, Math.min(a.passent, o.plus)); assert.deepEqual(V.agir(t, { v: "retirer", piege: o.id }).etat.pieces, s.pieces, "un piège se rend à son prix"); }
+      for (const o of a.offres) if (!o.non) { const t = V.agir(s, { v: "poser", piege: o.id }).etat, b = L.ecran(t, jour).attaque; assert.equal(t.pieces, s.pieces - o.prix); const arrete = a.entrent - b.entrent, sauve = a.choses.length - b.choses.length, change = { arrete, affaiblit: b.passent < a.passent, sauve, effet: a.grande && sauve > 0 ? { cle: "sauve", n: sauve } : arrete > 0 ? { cle: "plus", n: arrete } : { cle: "peu", n: 0 } }; if (!a.pieges.includes(o.id)) assert.deepEqual(change, a.sert[o.id], "ce que la fiche du piège annonce"); assert.deepEqual(change, b.sert[o.id], "et redit une fois posé"); assert.ok(langues.fr[`village.vague.${change.effet.cle}`]); vague[change.effet.cle] += 1; assert.equal(b.arretees - a.arretees, Math.min(a.passent, o.plus)); assert.deepEqual(V.agir(t, { v: "retirer", piege: o.id }).etat.pieces, s.pieces, "un piège se rend à son prix"); }
       if (!a.passent) assert.deepEqual([a.offres, a.conseil], [[], null], "rien à vendre quand le village tient");
       assert.ok(langues.fr[`village.${L.presage(a).cle}`]);
       for (const k of ["grande", "conseil"]) vague[k] += Boolean(a[k]);
@@ -114,7 +114,7 @@ test("le site lit le français de l'application ; chaque mot existe en trois lan
   for (const m of code.matchAll(/T\([^()]*?\? "([\w.]+)" : "([\w.]+)"/g)) { demandees.add(m[1]); demandees.add(m[2]); }
   for (const m of code.matchAll(/\bl\("(\w+)", "\w+"\)/g)) { demandees.add(`autres.${m[1]}`); demandees.add(`autres.${m[1]}Detail`); }
   const calculees = [...Object.entries(V.BATIMENTS).flatMap(([id, { prix }]) => [`nom.${id}`, `sert.${id}`, `le.${id}`, ...prix.map((_, i) => L.effet(id, i + 1))]), "geste.construire", "geste.continuer", "nom.cloture", ...Object.keys(V.PIEGES).map((p) => `piege.${p}`), ...V.PHASES.map((_, i) => `bati.phase.${i + 1}`),
-    "vague.suffit", "vague.suffitPieges", "vague.trop", "vague.choses", "vague.tout", "vague.gagne", "vague.gagnePieces", "vague.abime", "vague.abimes", "vague.fuite", "repos.rien", "repos.fini", "repos.pieces", "repos.vague", "repos.la"];
+    "vague.sauve", "vague.plus", "vague.peu", "vague.suffit", "vague.suffitPieges", "vague.trop", "vague.choses", "vague.tout", "vague.gagne", "vague.gagnePieces", "vague.abime", "vague.abimes", "vague.fuite", "repos.rien", "repos.fini", "repos.pieces", "repos.vague", "repos.la"];
   assert.deepEqual([...demandees, ...calculees].filter((c) => !cles.includes(c)), [], "un mot demandé manque");
   assert.deepEqual(cles.filter((c) => !demandees.has(c) && !calculees.includes(c)), [], "un mot ne sert à rien");
 });

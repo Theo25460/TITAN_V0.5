@@ -5,10 +5,11 @@ import { readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { test } from "node:test";
 import * as Textes from "../tools/grand-jeu/village/jeu/textes.mjs";
+import { catalogue } from "../tools/build-atlas-textes.mjs";
 import { tout } from "../tools/build-village-jeu.mjs";
 import { enTetes } from "../tools/lib/en-tetes.mjs";
 import { FICHES } from "../tools/grand-jeu/village/jeu/batiments.mjs";
-import { CLOTURE, LANGUES } from "../tools/village/langues-jeu.mjs";
+import { CLOTURE, LANGUES, PIEGE } from "../tools/village/langues-jeu.mjs";
 
 const Messages = createRequire(import.meta.url)("../js/core/village-messages.js");
 const lire = (f) => readFileSync(new URL(`../${f}`, import.meta.url)), fichiers = await tout(), html = fichiers["mobile/assets/village/jeu.html"], jeu = fichiers["village/jeu.js"], donnees = fichiers["village/donnees.bin"];
@@ -82,4 +83,7 @@ test("chaque phrase que le jeu montre seul existe en anglais et en allemand", ()
   }
   assert.deepEqual(Object.keys(CLOTURE).sort(), ["de", "en", "fr"]);
   for (const c of Object.values(CLOTURE)) assert.deepEqual(Object.keys(c).sort(), Object.keys(CLOTURE.fr).sort());
+  // Sous un piège, le jeu dit la même chose que les deux listes.
+  const mots = catalogue("village");
+  for (const [l, p] of Object.entries(PIEGE)) assert.deepEqual([p.sauve(1), p.sauve(3), p.peu], [mots[l]["village.vague.sauve"].one.replace("{count}", 1), mots[l]["village.vague.sauve"].other.replace("{count}", 3), mots[l]["village.vague.peu"]], l);
 });

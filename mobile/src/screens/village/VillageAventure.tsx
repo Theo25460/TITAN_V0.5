@@ -29,7 +29,7 @@ import { Txt } from "../../ui/Txt";
 import { AdventureSheet } from "../adventure/sheets";
 import { nomDe as nomTrouvaille } from "../trouvailles/dire";
 import { JeuVillage, type Dire, type JeuDit } from "./Jeu";
-import { apresVague, dateDe, detailBatiment, ficheDe, geste, habitant, jourProche, leur, liste, metier, motsDuJeu, nomDe, nouvellesDe, piege, pieges, presage, retour, titreCourrier, type Vers } from "./mots";
+import { apresVague, dateDe, detailBatiment, effetPiege, ficheDe, geste, habitant, jourProche, leur, liste, metier, motsDuJeu, nomDe, nouvellesDe, piege, pieges, presage, retour, titreCourrier, type Vers } from "./mots";
 import { ecranDit, vieDite, voix } from "./langues";
 
 type Nom = "batir" | "vague" | "reparer" | "gens" | "quete" | "autres" | "parler" | "fiche" | "boite" | "courrier" | "page";
@@ -272,7 +272,7 @@ function Feuilles({ feuille: { nom, id, dit }, village, vue, fermer, faire, parl
     return cadre(t("village.vague.titre"), <>
       <View style={{ gap: 8 }}><Txt as="section" testID="village-presage">{presage(a)}</Txt>
         <Txt as="secondary">{[t("village.vague.nombre", { count: a.ombres }), a.cout ? t("village.vague.cout", { count: a.cout }) : "", complet ? t("village.vague.complet") : a.conseil ? t("village.vague.conseil", { pieges: pieges(a.conseil.pieges), count: a.conseil.prix }) : ""].filter(Boolean).join(" ")}</Txt></View>
-      {offres.map((o, i) => <ListRow key={o.id} title={piege(o.id)} detail={o.manque ? t("village.bati.manque", { count: o.manque }) : t("village.vague.plus", { count: o.plus })} note={pieces(o.prix)} onPress={o.non ? undefined : () => setPaie({ titre: piege(o.id), prix: o.prix, action: { v: "poser", piege: o.id }, dit: t("village.vague.plus", { count: o.plus }) })} last={i === offres.length - 1 && !a.pieges.length} testID={`village-piege-${o.id}`} />)}
+      {offres.map((o, i) => <ListRow key={o.id} title={piege(o.id)} detail={o.manque ? t("village.bati.manque", { count: o.manque }) : effetPiege(a, o.id)} note={pieces(o.prix)} onPress={o.non ? undefined : () => setPaie({ titre: piege(o.id), prix: o.prix, action: { v: "poser", piege: o.id }, dit: effetPiege(a, o.id) })} last={i === offres.length - 1 && !a.pieges.length} testID={`village-piege-${o.id}`} />)}
       {a.pieges.map((p, i) => <ListRow key={`pose-${i}`} title={t("village.vague.reprendre", { nom: pieges([p]) })} note={pieces(VillageMoteur.PIEGES[p]!.prix)} chevron={false} onPress={() => faire({ v: "retirer", piege: p })} last={i === a.pieges.length - 1} testID={`village-retirer-${p}`} />)}
     </>);
   }

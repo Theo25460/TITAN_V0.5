@@ -92,6 +92,8 @@ export async function ouvrir({ depart = null, soin = null, mode = "", drapeau = 
   const p = depart || await partie({ actifs: [0] });
   const f = await ouvrirAventure("regulier", null, { ...options, changer: (data) => {
     if (drapeau) data.flags["screens.village"] = data.rpc.titan_feature_flags_v1.flags["screens.village"] = true;
+    // Le compte a une seule bourse : celle du village, partout où elle s'affiche.
+    data.profile.credits = data.rpc.titan_adventure_snapshot.credits = data.rpc.titan_atelier.credits = p.etat.pieces;
     changerAussi?.(data);
     // L'historique du compte dit les mêmes jours que le serveur.
     const modele = data.history[0];

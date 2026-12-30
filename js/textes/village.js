@@ -145,10 +145,10 @@
       },
       choisir: "Que construire ?",
       choisirPhrase: {
-        un: "Tu as {n} étape à poser.",
-        plusieurs: "Tu as {n} étapes à poser."
+        un: "{n} étape prête.",
+        plusieurs: "{n} étapes prêtes."
       },
-      choisirBouton: "Choisir",
+      choisirBouton: "Construire",
       manque: "Bientôt : {nom}",
       manquePhrase: {
         un: "Il manque {n} pièce. Rien ne presse.",
@@ -211,7 +211,7 @@
     courrier: {
       vide: "Pas encore de courrier.",
       non: "Le courrier n’arrive pas. Réessaie dans un moment.",
-      neuf: "Pas encore lu",
+      neuf: "Nouveau",
       mot: "Un mot de {nom}",
       lettre: "Une lettre de {nom}",
       bilan: "Le mois raconté par {nom}",
@@ -255,6 +255,11 @@
         un: "Arrête {n} monstre de plus",
         plusieurs: "Arrête {n} monstres de plus"
       },
+      sauve: {
+        un: "{n} réparation de moins",
+        plusieurs: "{n} réparations de moins"
+      },
+      peu: "Ne suffit pas",
       pose: "{nom}, c’est posé.",
       reprendre: "Reprendre : {nom}",
       rendu: "Tes pièces sont rendues.",

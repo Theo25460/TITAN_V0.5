@@ -16,10 +16,13 @@
     if (!arrive || s.pause || !(s.progres.dit || arrive <= jour)) return null;
     const la = arrive <= jour, p = v.prevision(s), poses = v.poses(s), mieux = p.passent ? v.conseil(s) : null;
     // Pour la fiche du jeu. tout : il ne restera rien debout. entrees : combien arrivent aux maisons sans piège, avec le premier, avec les deux premiers…
-    // sert : ce que chaque piège change, posé ou à poser : les monstres de moins aux maisons, et s'il affaiblit au moins le géant.
+    // sert : ce que chaque piège change, posé ou à poser : les monstres de moins aux maisons, et s'il affaiblit au moins le géant,
+    // et les réparations de moins (sauve). Contre le géant, c'est elles qui disent ce que vaut un piège : il avance encore, et tous « arrêtent » zéro monstre.
     const sert = (id) => {
       const mis = poses.lastIndexOf(id), autre = v.prevision(s, mis < 0 ? [...poses, id] : poses.filter((_, i) => i !== mis)), [sans, avec] = mis < 0 ? [p, autre] : [autre, p];
-      return { arrete: sans.entrent - avec.entrent, affaiblit: avec.passent < sans.passent };
+      const arrete = sans.entrent - avec.entrent, sauve = sans.choses.length - avec.choses.length;
+      // effet : ce que l'écran en dit. « sauve » : des réparations de moins ; « plus » : des monstres arrêtés ; « peu » : à lui seul, il ne change rien.
+      return { arrete, affaiblit: avec.passent < sans.passent, sauve, effet: p.grande && sauve > 0 ? { cle: "sauve", n: sauve } : arrete > 0 ? { cle: "plus", n: arrete } : { cle: "peu", n: 0 } };
     };
     return {
       entrent: p.entrent, tout: p.choses.length > 1 && [v.CLOTURE, ...Object.keys(s.batiments).filter((id) => s.batiments[id])].every((id) => p.choses.includes(id) || s.degats?.choses.includes(id)),

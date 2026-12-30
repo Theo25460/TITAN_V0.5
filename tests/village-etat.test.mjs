@@ -422,3 +422,16 @@ test("sans compte : le mot des habitants arrivés, sans rien demander au serveur
   assert.ok(f.E.courrier().length >= 1 && f.E.courrier().every((x) => x.genre === "mot"));
   assert.deepEqual(pur(f.E.album()), []);
 });
+
+test("une seule monnaie : ce que lit le Profil suit chaque geste du village, et rien ne bouge sans compte", async () => {
+  const p = page({ srv: compteNeuf({ pieces: 500 }) }), dits = [];
+  p.w.TitanAdventure = { balance: (n) => dits.push(n) };
+  p.bouger(0);
+  await p.E.relire();
+  p.E.agir({ v: "batir", id: "tour" });
+  assert.equal(dits.at(-1), p.w.state.user.credits, "avant même la réponse");
+  assert.ok(dits.at(-1) < 500);
+  const sans = page({ id: "guest_essai" });
+  sans.w.TitanAdventure = { balance: () => assert.fail("sans compte, l'Aventure n'a pas de solde") };
+  await sans.E.relire();
+});

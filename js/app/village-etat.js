@@ -89,7 +89,9 @@
   /** Une seule monnaie : le solde montré ailleurs suit celui du village. */
   function bourse(id) {
     const v = id === compte() && vue();
-    if (!v || !root.state?.user || root.state.user.credits === v.etat.pieces) return;
+    if (!v || !root.state?.user) return;
+    if (!invite(id)) root.TitanAdventure?.balance?.(v.etat.pieces); // ce que lit le Profil
+    if (root.state.user.credits === v.etat.pieces) return;
     root.state.user.credits = v.etat.pieces;
     if (invite(id)) root.saveState?.();
   }

@@ -11,7 +11,10 @@
     pages: "Les pages du carnet",
     toutes: "Les quatre-vingts sont là. Le carnet est complet.",
     chercher: {
-      titre: "La prochaine"
+      titre: {
+        un: "La prochaine",
+        plusieurs: "Les prochaines"
+      }
     },
     ombre: "{nom}, pas encore trouvée",
     ici: {

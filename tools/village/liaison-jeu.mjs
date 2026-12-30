@@ -14,7 +14,7 @@ import { PIEGES } from "../grand-jeu/village/jeu/vagues.mjs";
 import { Interface } from "../grand-jeu/village/jeu/interface.mjs";
 import { Paroles } from "../grand-jeu/village/jeu/parole.mjs";
 import { Vue, DEPART } from "../grand-jeu/village/jeu/camera.mjs";
-import { CLOTURE, LANGUES } from "./langues-jeu.mjs";
+import { CLOTURE, LANGUES, PIEGE } from "./langues-jeu.mjs";
 
 /** Le puits n'est pas dans les règles : il est là dès le premier jour. Tout le reste se dessine. */
 const OFFERT = "puits", SITES = Object.keys(FICHES).filter((n) => n !== OFFERT), D = Textes.VAGUE, A = Textes.ABIME, T = Textes.T;
@@ -92,10 +92,16 @@ export function brancher({ paquet, base, lots, reserve, lancer }) {
   /** Les phrases du jeu, dans la langue de la personne, avant qu'il ne dessine ses boutons. */
   function traduire() {
     const l = LANGUES[S.langue];
-    if (!l) return;
+    if (!l) return direPieges();
     for (const k of ["T", "VIE", "VAGUE", "ABIME"]) Object.assign(Textes[k], l[k]);
     for (const [id, f] of Object.entries(l.FICHES)) Object.assign(FICHES[id], f);
     [voile.querySelector("b").textContent, voile.querySelector("span").textContent] = l.voile;
+    direPieges();
+  }
+  /** Sous un piège, le jeu dit les monstres arrêtés. Contre le géant, les trois disaient la même chose : c'est TITAN qui sait ce que chacun épargne. */
+  function direPieges() {
+    const dit = Textes.VAGUE.arrete, p = PIEGE[S.langue] || PIEGE.fr;
+    Textes.VAGUE.arrete = (x) => (x.effet?.cle === "sauve" ? p.sauve(x.effet.n) : x.effet?.cle === "peu" && x.affaiblit ? p.peu : dit(x));
   }
   const cloture = () => CLOTURE[S.langue] || CLOTURE.fr;
 

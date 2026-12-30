@@ -24,7 +24,7 @@ const LECTURE = SIGNALEMENT_HEURES;
 const SUIVIS = createRequire(import.meta.url)("../js/core/offres.js").NOMBRES.sportifs;
 
 /** Le gabarit « texte légal » : le texte, et à côté les documents voisins et l'écran du produit dont il parle. */
-const doc = ({ route, file, title, h1, description, ref, body, nav = "", indexable = true, cote = true, updated = UPDATED }) =>
+const doc = ({ route, file, title, h1, description, ref, body, nav = "", indexable = true, updated = UPDATED }) =>
   writeFileSync(
     file,
     page({
@@ -34,7 +34,7 @@ const doc = ({ route, file, title, h1, description, ref, body, nav = "", indexab
       indexable,
       gabarit: "legal",
       body: `<header class="pub-page-head"><div class="pub-wrap"><h1>${h1}</h1>${ref ? `<p class="pub-fine">${ref} · mise à jour le ${updated}</p>` : ""}</div></header>
-        <div class="pub-wrap pub-doc-page"><div class="pub-doc">${body}</div>${cote ? docSide(route, { nav, reglages: "Régler ma confidentialité" }) : ""}</div>`,
+        <div class="pub-wrap pub-doc-page"><div class="pub-doc">${body}</div>${docSide(route, { nav, reglages: "Régler ma confidentialité" })}</div>`,
     }),
   );
 const legalNav = `<nav class="pub-toc" aria-label="Documents"><a href="/legal_privacy">Confidentialité</a><a href="/legal_cgu">Conditions d’utilisation</a><a href="/legal_mentions">Mentions légales</a><a href="/legal_hub">Centre de confiance</a><a href="/regles-communaute">Règles de la communauté</a><a href="/supprimer-mon-compte">Supprimer mon compte</a></nav>`;
@@ -874,7 +874,6 @@ doc({
   h1: "Sons et licences du village",
   description: "Les sons, les personnages et les outils libres qui servent au village de TITAN, et leurs licences.",
   indexable: false,
-  cote: false,
   body: `<p>Le village est dessiné et écrit par TITAN. Il s’appuie aussi sur ces travaux libres. Merci à leurs auteurs.</p>
 <h2>Sons</h2>
 <ul><li>${lien("https://freedoom.github.io/", "Freedoom")} : voix des monstres et quelques bruits, © 2001-2024 les contributeurs du projet Freedoom (BSD).</li><li>MuseScore General : instruments, © 2018-2021 S. Christian Collins, d’après Fluid (R3) de Frank Wen et Michael Cowgill (MIT).</li><li>${lien("https://kenney.nl/", "Kenney")} : pas, chocs et bois (CC0).</li></ul>

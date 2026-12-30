@@ -58510,6 +58510,13 @@
           "evidence": "literal"
         },
         {
+          "source": "credits.html",
+          "lines": [
+            15
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "css/ascension.css",
           "lines": [
             9
@@ -58927,6 +58934,7 @@
           "comparer-chronos.html",
           "comprendre-mes-donnees.html",
           "cotations-voies-escalade.html",
+          "credits.html",
           "css/ascension.css",
           "css/carnet.css",
           "css/fonts.css",
@@ -59343,6 +59351,13 @@
           "evidence": "literal"
         },
         {
+          "source": "credits.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "debuter-titan.html",
           "lines": [
             15
@@ -59747,6 +59762,7 @@
           "comparer-chronos.html",
           "comprendre-mes-donnees.html",
           "cotations-voies-escalade.html",
+          "credits.html",
           "debuter-titan.html",
           "defi.html",
           "defis-sportifs.html",
@@ -59949,6 +59965,13 @@
         },
         {
           "source": "cotations-voies-escalade.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "credits.html",
           "lines": [
             14
           ],
@@ -60214,6 +60237,7 @@
           "comparer-chronos.html",
           "comprendre-mes-donnees.html",
           "cotations-voies-escalade.html",
+          "credits.html",
           "debuter-titan.html",
           "defis-sportifs.html",
           "distance-tapis-course.html",
@@ -63151,6 +63175,13 @@
           "evidence": "literal"
         },
         {
+          "source": "credits.html",
+          "lines": [
+            18
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "debuter-titan.html",
           "lines": [
             19
@@ -63430,6 +63461,7 @@
           "comparer-chronos.html",
           "comprendre-mes-donnees.html",
           "cotations-voies-escalade.html",
+          "credits.html",
           "debuter-titan.html",
           "defis-sportifs.html",
           "distance-tapis-course.html",
@@ -65035,6 +65067,14 @@
           "evidence": "literal"
         },
         {
+          "source": "credits.html",
+          "lines": [
+            12,
+            13
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "debuter-titan.html",
           "lines": [
             13,
@@ -65346,6 +65386,7 @@
           "comparer-chronos.html",
           "comprendre-mes-donnees.html",
           "cotations-voies-escalade.html",
+          "credits.html",
           "debuter-titan.html",
           "defi.html",
           "defis-sportifs.html",
@@ -66779,6 +66820,13 @@
       "visualOwner": "not established",
       "usage": [
         {
+          "source": "credits.html",
+          "lines": [
+            34
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "fonctionnalites.html",
           "lines": [
             33
@@ -66844,6 +66892,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "credits.html",
           "fonctionnalites.html",
           "legal_cgu.html",
           "legal_hub.html",
@@ -66873,6 +66922,13 @@
       "source": "existing repository asset",
       "visualOwner": "not established",
       "usage": [
+        {
+          "source": "credits.html",
+          "lines": [
+            34
+          ],
+          "evidence": "literal"
+        },
         {
           "source": "fonctionnalites.html",
           "lines": [
@@ -66939,6 +66995,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "credits.html",
           "fonctionnalites.html",
           "legal_cgu.html",
           "legal_hub.html",
@@ -112702,6 +112759,13 @@
           "evidence": "literal"
         },
         {
+          "source": "credits.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "debuter-titan.html",
           "lines": [
             15
@@ -112968,6 +113032,7 @@
           "comparer-chronos.html",
           "comprendre-mes-donnees.html",
           "cotations-voies-escalade.html",
+          "credits.html",
           "debuter-titan.html",
           "defis-sportifs.html",
           "distance-tapis-course.html",
@@ -120832,9 +120897,9 @@
     {
       "path": "mobile/assets/village/jeu.html",
       "family": "brand",
-      "bytes": 2169494,
-      "sha256": "db69e0828ea6a7d2d1b0c7d6b90b6bc89e2858e4991e6db2d18399bcff9804f6",
-      "version": "sha256:db69e0828ea6a7d2d1b0c7d6b90b6bc89e2858e4991e6db2d18399bcff9804f6",
+      "bytes": 2170466,
+      "sha256": "a74d62301493c4203533c9ff4fe24cb2f853d52ded8f81d7cb525c4935f079d5",
+      "version": "sha256:a74d62301493c4203533c9ff4fe24cb2f853d52ded8f81d7cb525c4935f079d5",
       "format": "html",
       "width": null,
       "height": null,
@@ -120852,7 +120917,7 @@
       ],
       "platform": "native",
       "distribution": "native-bundle-candidate",
-      "expectedDeliveredBytes": 2169494,
+      "expectedDeliveredBytes": 2170466,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -121306,7 +121371,7 @@
       "source": "mobile/src/core/icons.generated.ts",
       "description": "Native vector icon catalogue",
       "bytes": 98184,
-      "version": "sha256:29fd545d5662a34c0a5effe83d351b2ee32bd540cf40747c8a576062c46da994",
+      "version": "sha256:f62cbb86afbca0f08a119a6efbcde2f585e0e7be9755ab600df33ea8d2186727",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -126156,6 +126221,11 @@
     },
     {
       "source": "cotations-voies-escalade.html",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "credits.html",
       "visualValidation": "pending-human-review",
       "capture": null
     },

@@ -54,6 +54,18 @@ test("an action shows at once, leaves with its day, and the balance is the accou
   expect(mockServer.etat.pieces).toBe(430);
   expect(await stored(data.villageFileKey("owner-a"))).toEqual([]);
 });
+test("one currency: the Profile and the Atelier show the balance of the village at once, then read it again", async () => {
+  await relire();
+  for (const k of ["profile", "atelier", "adventure"]) queryClient.setQueryData([k, "owner-a"], { credits: 500, level: 7 });
+  mockOnline = false;
+  await jouer(TOUR);
+  const { pieces } = vue().vue!.ecran, lus = () => ["profile", "atelier", "adventure"].map((k) => queryClient.getQueryData([k, "owner-a"]));
+  expect(pieces).toBe(430);
+  expect(lus()).toEqual(Array(3).fill({ credits: pieces, level: 7 }));
+  mockOnline = true;
+  await relire();
+  expect(["profile", "atelier", "adventure"].map((k) => queryClient.getQueryState([k, "owner-a"])?.isInvalidated)).toEqual([true, true, true]);
+});
 test("a refusal of the rules says why and keeps nothing", async () => {
   mockServer = serveurVillage(partieVillage({ pieces: 5 }));
   await relire();

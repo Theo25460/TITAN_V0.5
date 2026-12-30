@@ -86,7 +86,7 @@
     const u = UI(), liste = C().aChercher(e.carnet);
     if (!e.carnet.entier) return `<p class="t-secondaire" data-incomplet>${u.ecrire(T("incomplet"))}</p>`;
     if (e.carnet.total >= e.carnet.sur) return `<p class="t-texte" data-complet>${u.ecrire(T("toutes"))}</p>`;
-    return `<section aria-labelledby="tr-prochaine"><h2 class="t-section" id="tr-prochaine">${u.ecrire(T("chercher.titre"))}</h2><div>${liste.map((x) => u.rangee({
+    return `<section aria-labelledby="tr-prochaine"><h2 class="t-section" id="tr-prochaine">${u.ecrire(T("chercher.titre", { n: liste.length }))}</h2><div>${liste.map((x) => u.rangee({
       visuel: vignette(x.id, false), titre: nom(x.id), detail: x.milieu ? T("ici", { n: x.dans, sports: sportsDe(x.milieu, logs) }) : cheminsDe(e, x.id, logs)[0], action: true, chevron: false,
       attrs: { "data-tr": "voir", "data-id": x.id, "aria-haspopup": "dialog", "data-chercher": x.milieu || "varier" } })).join("")}</div></section>`;
   }

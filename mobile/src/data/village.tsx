@@ -128,7 +128,7 @@ async function empties(owner: string, read: boolean) {
     }
   } finally {
     // One currency: what other screens show follows.
-    if (spent) for (const k of ["profile", "atelier"]) void queryClient.invalidateQueries({ queryKey: [k, owner] });
+    if (spent) for (const k of ["profile", "atelier", "adventure"]) void queryClient.invalidateQueries({ queryKey: [k, owner] });
   }
 }
 let sending: { owner: string; again: { read: boolean } | null; done: Promise<void> } | null = null;
@@ -247,8 +247,11 @@ export function useVillage(logs: TrainingLog[]): Village {
     if (!front(owner) || !store.partie) throw new Error("AUTH_REQUIRED");
     const r = VillagePartie.jouer(store.partie, action, { id: Crypto.randomUUID(), le: jourVillage(), compte: true, seances });
     keep(owner, r.partie);
+    const { etat } = VillagePartie.projeter(r.partie, seances, jourVillage());
+    // The same balance at once on the Profile and in the Atelier, even while the action waits for a network.
+    for (const k of ["profile", "atelier", "adventure"]) queryClient.setQueryData<{ credits?: number }>([k, owner], (x) => (x && x.credits !== undefined && x.credits !== etat.pieces ? { ...x, credits: etat.pieces } : x));
     if (isOnline()) void send(owner);
-    return { evenements: r.evenements, etat: VillagePartie.projeter(r.partie, seances, jourVillage()).etat };
+    return { evenements: r.evenements, etat };
   }, [owner, seances]);
   const raconte = useCallback(() => { if (front(owner) && store.partie && last.current) keep(owner, { ...store.partie, montre: VillagePartie.trace(last.current.etat) }); }, [owner]);
   const aVu = useCallback<Village["aVu"]>(({ change, surprises, dite }) => {

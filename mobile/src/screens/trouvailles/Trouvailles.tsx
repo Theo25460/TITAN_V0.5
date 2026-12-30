@@ -59,7 +59,7 @@ function Page({ vue }: { vue: VueTrouvailles }) {
         {!vue.taniere && (c.venus.length || Trouvailles.decors(carnet).length > 1) ? <Button kind="secondary" label={t("trouvailles.compagnon.choisir")} onPress={() => choisir(true)} testID="compagnon-choisir" /> : null}
       </View>
       {!carnet.entier ? <Txt as="secondary" testID="trouvailles-incomplet">{t("trouvailles.incomplet")}</Txt> : carnet.total >= carnet.sur ? <Txt testID="trouvailles-toutes">{t("trouvailles.toutes")}</Txt> : (
-        <Section title={t("trouvailles.chercher.titre")} first>
+        <Section title={t("trouvailles.chercher.titre", { count: aChercher.length })} first>
           <View>{aChercher.map((x, i) => <ListRow key={x.id} visual={<Vignette id={x.id} ombre />} visualWidth={56} title={nomDe(x.id)} detail={x.milieu ? dit("ici", { count: x.dans!, sports: sportsDe(x.milieu, logs) }) : cheminsDe(carnet, x.id, logs)[0]} chevron={false} last={i === aChercher.length - 1} onPress={() => montrer(x.id)} testID={`chercher-${x.id}`} />)}</View>
         </Section>
       )}

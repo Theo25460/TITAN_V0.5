@@ -15494,9 +15494,14 @@ exports.ABIME = {
 D["tools/village/langues-jeu.mjs"] = function (exports) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.CLOTURE = exports.LANGUES = void 0;
+exports.CLOTURE = exports.LANGUES = exports.PIEGE = void 0;
 const en = prendre("phrases/langues/village/en/jeu.mjs");
 const de = prendre("phrases/langues/village/de/jeu.mjs");
+exports.PIEGE = {
+    fr: { sauve: (n) => (n > 1 ? `${n} réparations de moins` : "1 réparation de moins"), peu: "Ne suffit pas" },
+    en: { sauve: (n) => (n > 1 ? `${n} fewer repairs` : "1 fewer repair"), peu: "Not enough" },
+    de: { sauve: (n) => (n > 1 ? `${n} Reparaturen weniger` : "1 Reparatur weniger"), peu: "Reicht nicht" },
+};
 exports.LANGUES = { en: { ...en, voile: ["The village", "Loading"] }, de: { ...de, voile: ["Das Dorf", "Wird geladen"] } };
 exports.CLOTURE = {
     fr: { sera: "La clôture sera abîmée.", abime: "La clôture est abîmée", reparer: "Réparer la clôture", fini: "La clôture est réparée." },
@@ -15616,12 +15621,17 @@ function brancher({ paquet, base, lots, reserve, lancer }) {
     function traduire() {
         const l = langues_jeu_mjs_1.LANGUES[S.langue];
         if (!l)
-            return;
+            return direPieges();
         for (const k of ["T", "VIE", "VAGUE", "ABIME"])
             Object.assign(Textes[k], l[k]);
         for (const [id, f] of Object.entries(l.FICHES))
             Object.assign(batiments_mjs_1.FICHES[id], f);
         [voile.querySelector("b").textContent, voile.querySelector("span").textContent] = l.voile;
+        direPieges();
+    }
+    function direPieges() {
+        const dit = Textes.VAGUE.arrete, p = langues_jeu_mjs_1.PIEGE[S.langue] || langues_jeu_mjs_1.PIEGE.fr;
+        Textes.VAGUE.arrete = (x) => (x.effet?.cle === "sauve" ? p.sauve(x.effet.n) : x.effet?.cle === "peu" && x.affaiblit ? p.peu : dit(x));
     }
     const cloture = () => langues_jeu_mjs_1.CLOTURE[S.langue] || langues_jeu_mjs_1.CLOTURE.fr;
     const P = partie_mjs_1.Partie.prototype, I = interface_mjs_1.Interface.prototype, V = vague_mjs_1.Vague.prototype, K = camera_mjs_1.Vue.prototype;
