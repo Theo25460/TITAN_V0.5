@@ -102,13 +102,13 @@ export class Horde {
     const { x, z } = o.q; if (o.voile || !o.R.length || !o.la || loin(x, z, ...o.la) > 0.4) { o.la = [x, z]; o.fige = 0; return; } if ((o.fige += dt) < 0.7) return; o.fige = 0; this.secours = (this.secours || 0) + 1; if (o.etat === "fuit") { o.sorti = 1; return; }
     const [X, Z] = o.R.at(-1); o.voile = { X, Z, R: [] };
   }
-  // plus rien à casser pour lui : il file. Ceux du dernier groupe vont d'abord à la lisière, où ils se retournent
-  rejoindre(o) { const b = this.g >= this.plan.groupes.length && this.plan.casses.length && this.bord.find((q) => !q.o); o.n = null; o.place = null; if (!b) return this.fuir(o, true); this.aller(o, b[0], b[1]); if (o.L > (o.m.grand ? 16 : 24)) return this.fuir(o, true); b.o = o; o.coin = b; o.va = o.s.vite * 1.1; }
+  // plus rien à casser pour lui : il file. Ceux du dernier groupe vont d'abord à la lisière, où ils se retournent. Trop loin d'elle, le dernier se retourne là où il est et se fond dans le brouillard : l'attaque ne s'arrête jamais avec un monstre debout à l'écran
+  rejoindre(o) { const b = this.g >= this.plan.groupes.length && this.plan.casses.length && this.bord.find((q) => !q.o); o.n = null; o.place = null; if (!b) return this.fuir(o, true); this.aller(o, b[0], b[1]); if (o.L > (o.m.grand ? 16 : 24)) { if (!o.m.grand && this.bord.some((q) => q.o)) return this.fuir(o, true); o.R = []; o.brume = 1; } b.o = o; o.coin = b; o.va = o.s.vite * 1.1; }
   // la forêt la plus proche, d'un côté ou de l'autre
   fuir(o, seul) {
-    o.ecarte = !!seul; this.jeu.fuite(o); o.place = null; o.n = null; const { x, z } = o.q, s = o.coin ? this.cote : x > 1 ? 1 : -1, lac = !o.coin && z > 20 && 33 - z < 24 - Math.abs(x), [a, b] = lac ? this.libre(Math.max(-9, Math.min(9, x)), 33) : this.libre(s * 26, z + ((o.i * 0.618) % 1 - 0.5) * 5); this.aller(o, a, b); o.fond = lac ? 30.6 : 0; o.etat = "fuit"; this.o.jouer(o.q, "fuite", { fondu: 0.1 }); o.va = o.s.vite * 1.15;
+    o.ecarte = !!seul; this.jeu.fuite(o); o.place = null; o.n = null; if (o.brume) { o.etat = "fuit"; o.R = []; this.jeu.fondre(o); return; } const { x, z } = o.q, s = o.coin ? this.cote : x > 1 ? 1 : -1, lac = !o.coin && z > 20 && 33 - z < 24 - Math.abs(x), [a, b] = lac ? this.libre(Math.max(-9, Math.min(9, x)), 33) : this.libre(s * 26, z + ((o.i * 0.618) % 1 - 0.5) * 5); this.aller(o, a, b); o.fond = lac ? 30.6 : 0; o.etat = "fuit"; this.o.jouer(o.q, "fuite", { fondu: 0.1 }); o.va = o.s.vite * 1.15;
   }
-  // jeu : ce qui répond dans le village (vague.mjs) : surgit(o), pas(o), coup(o, ou, premier), casser(n, o), tirer(o, battu), evaporer(o), pieger(piège, L), retourne(o), fuite(o), entre(groupe), resiste(o)
+  // jeu : ce qui répond dans le village (vague.mjs) : surgit(o), pas(o), coup(o, ou, premier), casser(n, o), tirer(o, battu), evaporer(o), pieger(piège, L), retourne(o), fuite(o), fondre(o), entre(groupe), resiste(o)
   avance(dt, jeu) {
     this.jeu = jeu; const t = (this.t += dt), P = this.plan; this.entrer(jeu); let vivants = this.vivants; for (const o of this.L) {
       if (o.etat === "fini") continue; if (o.etat === "attend") { if (!(t >= o.part) || vivants >= A_LA_FOIS) continue; vivants++; o.q = this.o.naitre(o.m.sorte, { ...o.q, graine: o.m.k }); this.viser(o); jeu.surgit(o); } const q = o.q; if (o.voile && o.etat !== "court") o.voile = 0; if (o.voile) { q.presence -= dt / 0.2; if (q.presence <= 0) { q.presence = 0; this.ressortir(o); } } else if (o.etat !== "fuit") q.presence = Math.min(1, q.presence + dt / 0.25);
@@ -119,7 +119,7 @@ export class Horde {
       // surpris par un piège : il est jeté en arrière, puis repart
       if (o.etat === "recule") { o.tr += dt; this.jeter(o, dt); if (o.tr > 0.6) { o.v = 0; this.viser(o); } continue; }
       // à la lisière : il regarde le village, attend le dernier, ses yeux s'allument, puis il file
-      if (o.etat === "attente") { const a = Math.atan2(-this.cote, -0.55); q.cap += borne(a - q.cap) * Math.min(1, dt * 9); if (t > this.fuite) { o.tc += dt; if (!o.crie) { o.crie = 1; jeu.retourne(o); } if (o.tc > 0.72 + o.m.k * 0.12) this.fuir(o); } continue; }
+      if (o.etat === "attente") { const a = o.brume ? Math.PI : Math.atan2(-this.cote, -0.55); q.cap += borne(a - q.cap) * Math.min(1, dt * 9); if (t > this.fuite) { o.tc += dt; if (!o.crie) { o.crie = 1; jeu.retourne(o); } if (o.tc > 0.72 + o.m.k * 0.12) this.fuir(o); } continue; }
       // ce bâtiment-là vient de céder sans lui : il court au suivant
       if (o.etat === "court" && o.n && P.casses[o.m.suite[o.j]]?.fait && o.m.apres !== o.m.suite[o.j]) { o.j++; this.viser(o); }
       if (o.etat === "court" && o.n) this.couper(o) || this.presser(o);
