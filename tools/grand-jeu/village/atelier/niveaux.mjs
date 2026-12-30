@@ -14,4 +14,5 @@ const L = [
 ];
 for (const [n, dpr, suite, v, plus] of L) { const r = await jouer(dpr, suite, plus); vrai(n, est(r, ...v), dit(r)); }
 const calme = await (async () => { const { p, fin } = await ouvrir("village/index.html?pas", { l: 200, h: 300, dpr: 1 }); try { await p.waitForFunction(() => window.PRET, null, { timeout: 90000 }); await p.emulateMedia({ reducedMotion: "reduce" }); return await p.evaluate(async () => { const { U } = await import("./jeu/lumiere.mjs"), a = U.uTemps.value, t = J.m.t; J.m.avance(1); return [U.uVent.value, J.m.t - t, U.uTemps.value <= J.m.t * 0.25 + 1e-6]; }); } finally { await fin(); } })();
+{ const fs = await import("node:fs"), J = new URL("../jeu/", import.meta.url), n = fs.readdirSync(J).filter((q) => q.endsWith(".mjs") && fs.readFileSync(new URL(q, J), "utf8").includes("textureSize")); vrai("aucun dessin ne demande la taille d'une image à la carte graphique (l'émulateur Android tombe)", !n.length, n.join(" ")); }
 vrai("moins de mouvement demandé : plus de vent, l'eau et le feu très lents", calme[0] === 0 && calme[2], calme.join(" ")); console.log(faux ? `${faux} défaut(s)` : "tout marche"); process.exit(faux ? 1 : 0);

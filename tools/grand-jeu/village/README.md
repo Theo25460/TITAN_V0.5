@@ -200,6 +200,9 @@ image. Un habitant qui a `absent` est au refuge : tout ce qui compte les gens do
 être une case libre (`ch.ferme`), sinon il tourne autour sans fin. Une grue de réparation (`chevre`) ferme deux mètres sur six : si elle bouche le seul passage, on fait le tour du village avec sa planche. Après
 l'avoir placée, `node atelier/encore.mjs <nom>` doit dire « réparé » en moins de 60 secondes.
 
+**Ne pas demander la taille d'une image à la carte graphique** (`textureSize`). Dans l'émulateur Android, le village tombait 12 fois sur 20 à l'ouverture ; sans cette question, 0 fois sur 20
+(mesure de la session d'installation, 30/12). La taille des quatre images du sol est posée au chargement (`uTailles`, `lumiere.mjs`, fonction `sol`), et `atelier/niveaux.mjs` refuse son retour.
+
 **Où reprendre (30/12, 2 h UTC).** L'attaque refaite est jouable avec les douze bâtiments, et acceptée par la session qui suit les missions. Les seize habitants refaits sont réunis. Un modèle ravagé retouché se branche seul : copier `<nom>-<niveau>.glb` et
 `<nom>-<niveau>-degats.glb` dans `donnees/`, `eclats.mjs` dans `jeu/`, puis `node atelier/vues.mjs <nom>-<niveau>,…` (les faces que l'on ne voit jamais ; `verifier` dit lesquelles sont à refaire) et
 `node atelier/vignettes.mjs <nom>`.
