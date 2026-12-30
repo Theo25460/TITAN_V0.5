@@ -8,6 +8,7 @@ Il ne remplace pas les guides : il dit quoi faire d'abord, qui le fait, et où e
 - **Tout publier demain matin, village compris : non.** Le jeu n'est pas fini. Il a aussi besoin de la base, et la base passe **après** le nouveau site.
 - **Le village s'ouvre n'importe quel jour.** Google et Apple décident quand ils disent oui : il n'y a plus de lundi à attendre. La semaine de l'ouverture,
   les séances d'avant gardent leurs crédits, et les suivantes sont payées en pièces. Aucun jour n'est payé deux fois.
+  Le premier jour où l'on bouge depuis l'ouverture donne toujours 160 pièces, même un samedi ou un dimanche, même après cinq jours de sport. Une seule fois.
 - **Le plus sûr : le site d'abord, village fermé.** Puis la base. Puis Google et Apple examinent les applications, qui attendent. Enfin, le jour que tu choisis, le village
   et les deux applications sortent ensemble.
 - **Demain, Théo peut faire les étapes 1 à 5 de sa liste**, plus bas. Elles n'attendent pas la fin du jeu.

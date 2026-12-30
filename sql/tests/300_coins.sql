@@ -253,7 +253,7 @@ begin
   end loop;
 end $$;
 
--- 10. Any day of the week. Each day is paid once, five a week at most: in credits when it was saved before, by the village from that day on.
+-- 10. Any day of the week. Each day is paid once, five a week at most, and always the first day since the opening: in credits when it was saved before, by the village from that day on.
 create or replace function pg_temp.saved_at(u uuid, day date, hour time, zone text) returns void language plpgsql as $f$
 declare at timestamptz := (day + hour) at time zone zone; who text := current_setting('request.jwt.claims', true);
 begin
@@ -264,7 +264,7 @@ begin
 end $f$;
 do $$
 declare u uuid; w uuid; x uuid; z text; d integer; i integer; m date := pg_temp.monday(2); v jsonb; k uuid;
-  every integer[] := '{280,260,240,200,160,0,0}'; -- seven days of sport: 5, 4, 3, 2, 1 left to pay, then none
+  every integer[] := '{280,260,240,200,160,160,160}'; -- seven days of sport: 5, 4, 3, 2, 1 left to pay, and always the first one
 begin
   foreach z in array array['Europe/Paris', 'America/Los_Angeles', 'Pacific/Kiritimati', 'Asia/Kolkata', 'Pacific/Pago_Pago'] loop
     for d in 0 .. 6 loop

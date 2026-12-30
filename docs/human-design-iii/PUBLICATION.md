@@ -438,7 +438,7 @@ pas de réparer en ligne.
   3. ouvrir le drapeau pour tes testeurs, puis pour tous (**ACCORD**). Le fermer remet l'onglet d'avant, tout de suite, et n'efface rien ;
   4. la date des pièces, n'importe quel jour, se choisit à part (**ACCORD**), la veille au plus tard : ce jour-là, les crédits donnés à chaque séance s'arrêtent et les jours actifs donnent des
      pièces. Ce passage est dans `v2-44`, à appliquer après `v2-43` (**ACCORD**) ; la base refuse la date sans lui. Le village s'ouvre ce même jour. La
-     semaine coupée paie cinq jours en tout, ceux d'avant compris. Passée, la date ne se déplace plus : on la retire, ou on remet la même.
+     semaine coupée paie cinq jours en tout, ceux d'avant compris, et toujours le premier depuis l'ouverture (160). Passée, la date ne se déplace plus : on la retire, ou on remet la même.
   5. les textes publics à changer ce jour-là, pas avant (**ACCORD**) : `niveaux-et-xp` (10 % de l'XP, semaine tenue à 50, gain de niveau), les conditions
      (§ 4.1 et § 5 : d'où viennent les crédits, semaine tenue à 50), `titan-plus` (« pas de crédits en plus » : TITAN+ reçoit sans pub les pièces que les
      autres reçoivent après une pub), la confidentialité et la page de suppression (une ligne par jour pris), l'aide de l'application, en trois langues.

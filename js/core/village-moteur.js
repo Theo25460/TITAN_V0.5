@@ -1244,7 +1244,7 @@ return { HABITANTS, MOMENTS, momentPret, vivre };
      - les gestes permis et leur forme exacte : tout le reste est refusé, ici comme sur le serveur ;
      - deux gestes de plus : « laisser » (laisser faire les habitants, gratuit) et « vivre » (un moment de vie, à son tour) ;
      - « paye » : le jour, n'importe lequel, où les jours actifs commencent à donner des pièces. Tant qu'il est null, une séance donne une étape et des crédits, comme avant ;
-       ce qui est enregistré avant ce jour a déjà donné ses crédits. La semaine coupée paie les autres jours, cinq en tout avec les anciens ;
+       ce qui est enregistré avant ce jour a déjà donné ses crédits. La semaine coupée paie les autres jours, cinq en tout avec les anciens, et toujours le premier depuis l'ouverture ;
      - les primes (une vague arrêtée, une quête, une page) suivent la même date : avant elle, le geste réussit et rien n'est versé.
    Source de js/core/village-moteur.js (node tools/build-village.mjs). Le serveur en est le jumeau : supabase/migrations/20270105370100_village.sql. */
 const { PERMIS, sansPieces, nouvelle: neuve, avancer: relire, agir: faire } = M["progression/partie.mjs"];
@@ -1282,16 +1282,18 @@ const ancienne = (s, x) => x.avant ?? cree(x) < s.paye;
     Une semaine d'avant « debut » est réglée : ni payée, ni reprise. */
 function regler(s, seances, le) {
   if (!s.paye) return { livre: s.livre, acquis: s.acquis, pieces: s.pieces, gains: [] };
-  const debut = s.ouvert > s.paye ? s.ouvert : s.paye, actifs = (l) => Atlas.semaines(l, { ouvert: debut, aujourdhui: le }), elans = {}, accueil = Atlas.semaineAccueil(debut);
+  const debut = s.ouvert > s.paye ? s.ouvert : s.paye, actifs = (l) => Atlas.semaines(l, { ouvert: debut, aujourdhui: le }), elans = {}, coupee = {}, accueil = Atlas.semaineAccueil(debut);
   const vieux = actifs(seances.filter((x) => ancienne(s, x))), neufs = actifs(seances.filter((x) => !ancienne(s, x) && cree(x) >= s.ouvert));
   let bienvenue = 0;
   for (const [k, jours] of Object.entries(neufs)) {
-    const deja = vieux[k] || [], la = jours.filter((j) => !deja.includes(j)), place = Math.max(0, JOURS_MAX - deja.length), elan = (n) => Atlas.elanDe(Math.min(place, n)), tot = elan(la.filter((j) => j < debut).length);
+    const deja = vieux[k] || [], la = jours.filter((j) => !deja.includes(j)), place = Math.max(0, JOURS_MAX - deja.length), elan = (n) => Atlas.elanDe(Math.min(place, n)), avant = la.filter((j) => j < debut).length, tot = elan(avant);
+    // La semaine coupée : le premier jour où l'on bouge depuis l'ouverture vaut toujours un premier jour, même après cinq jours payés en crédits. Les suivants reprennent leur rang.
+    if (k === lundi(s.paye) && la.length > avant && (avant || !place)) coupee[k] = s.premier + piecesDe(elan(la.length) - elan(avant + 1));
     bienvenue += tot;
     if (elan(la.length) > tot) elans[k] = elan(la.length) - tot;
   }
   if (bienvenue) elans[accueil] = Math.min(Atlas.ACCUEIL, bienvenue);
-  const ouverte = (o) => Object.fromEntries(Object.entries(o).filter(([k]) => k >= lundi(debut) || k === accueil)), valeurs = parSemaine(elans, s), acquis = ouverte(s.acquis);
+  const ouverte = (o) => Object.fromEntries(Object.entries(o).filter(([k]) => k >= lundi(debut) || k === accueil)), valeurs = { ...parSemaine(elans, s), ...coupee }, acquis = ouverte(s.acquis);
   // Une séance retirée reprend ce qui n'est pas dépensé, une seule fois : « acquis » empêche de le redemander.
   const compte = Atlas.solder(ouverte(s.livre), { ...acquis, ...Object.fromEntries(Object.entries(valeurs).map(([k, n]) => [k, Math.max(n, acquis[k] || 0)])) }, s.pieces, le);
   for (const [k, n] of Object.entries(compte.livre)) if (n > (valeurs[k] || 0)) acquis[k] = n;

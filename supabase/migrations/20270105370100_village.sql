@@ -35,7 +35,7 @@ create table if not exists private.village_rules (
 );
 create table if not exists private.village_settings (
   only_line boolean primary key default true check (only_line),
-  -- Any day. The week it cuts pays the days saved from then on, five in all with those already paid in credits. Once reached, it does not move: taken
+  -- Any day. The week it cuts pays the days saved from then on, five in all with those already paid in credits, and always the first one. Once reached, it does not move: taken
   -- away, or written again as it was.
   paid_from date
 );
@@ -413,7 +413,7 @@ begin
     into v_days, v_every;
 
   -- The coins, from v_start: the opening of the village, or the day of paid_from when it comes later. A session already paid in credits (« avant », or saved
-  -- before paid_from) is never paid again, and its day takes one of the five of its week. A day before v_start saved since then goes into the welcome.
+  -- before paid_from) is never paid again, and its day takes one of the five of its week, the first day since the opening apart. A day before v_start saved since then goes into the welcome.
   -- A session taken back takes back what is not spent, once: « acquis » keeps the rest from being asked for again. A week older than the days read again is
   -- settled, and so is a week before v_start: neither paid nor taken back. Without a date (v_paid null), nothing moves.
   for w in
@@ -425,10 +425,13 @@ begin
                where not a.old and not exists (select 1 from active o where o.old and o.day = a.day) group by 1),
     room as (select k.week, k.n, k.early, greatest(0, (r ->> 'joursMax')::integer - (select count(*) from active o where o.old and private.titan_village_monday(o.day) = k.week))::integer as room from weeks k),
     worth as (
-      select week, (r -> 'elan' ->> least(n, room))::integer - (r -> 'elan' ->> least(early, room))::integer as elan from room
+      -- The week cut by paid_from: the first active day since the opening is always worth a first day, even after five days paid in credits. The next ones keep their rank.
+      select week, (r -> 'elan' ->> least(n, room))::integer - (r -> 'elan' ->> least(early, room))::integer as elan,
+        case when week = private.titan_village_monday(v_paid) and n > early and (early > 0 or room = 0)
+          then (s ->> 'premier')::integer + ((r -> 'elan' ->> least(n, room))::integer - (r -> 'elan' ->> least(early + 1, room))::integer) * (r ->> 'parElan')::integer end as cut from room
       union all
-      select private.titan_village_monday(v_start - (r ->> 'retard')::integer), least((r ->> 'accueil')::integer, sum((r -> 'elan' ->> least(early, room))::integer))::integer from room where early > 0 having count(*) > 0),
-    coins as (select week, case when elan = (r -> 'elan' ->> 1)::integer then (s ->> 'premier')::integer else elan * (r ->> 'parElan')::integer end as n from worth where elan > 0)
+      select private.titan_village_monday(v_start - (r ->> 'retard')::integer), least((r ->> 'accueil')::integer, sum((r -> 'elan' ->> least(early, room))::integer))::integer, null from room where early > 0 having count(*) > 0),
+    coins as (select week, case when cut is not null then cut when elan = (r -> 'elan' ->> 1)::integer then (s ->> 'premier')::integer else elan * (r ->> 'parElan')::integer end as n from worth where elan > 0 or cut is not null)
     select k.week, coalesce(coins.n, 0) as worth, coalesce((v_book ->> k.week::text)::integer, 0) as before, coalesce((v_kept ->> k.week::text)::integer, 0) as kept
       from (select week from coins union select key::date from jsonb_object_keys(v_book) key) k left join coins on coins.week = k.week
      where v_paid is not null and (k.week >= private.titan_village_monday(v_start) or k.week = private.titan_village_monday(v_start - (r ->> 'retard')::integer)) order by k.week

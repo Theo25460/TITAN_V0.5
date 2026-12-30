@@ -19,7 +19,7 @@ do $titan_guard$ declare r record; mine oid[] := array[]::oid[]; begin
   for r in select v.f, v.body, p.oid, md5(p.prosrc) as now from (values
     ('private.titan_export_extras_before_village_v1(uuid)', 'bf2c45b6b9f4a0603398910e65f7a604'),
     ('private.titan_export_extras_v1(uuid)', 'f565fe41270163a196751e1c50fe7bd0'),
-    ('private.titan_village_advance(jsonb,jsonb,jsonb,date)', '5dbc64e5ad3031dfe4a40b06bb12d7c3'),
+    ('private.titan_village_advance(jsonb,jsonb,jsonb,date)', 'c7a34def8b1323ad31dad39bd8f2d7b5'),
     ('private.titan_village_apply(jsonb,jsonb,jsonb)', 'b1a102b579fe020340419213f04c6aa2'),
     ('private.titan_village_damage(jsonb,jsonb)', '6fa43daf388e0756643de1cd33090e74'),
     ('private.titan_village_date_guard()', 'd8becef0348ba96a9eb3104d53bbbcd2'),

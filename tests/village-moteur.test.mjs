@@ -189,14 +189,14 @@ test("les nombres des phrases sont ceux que les règles appliquent ensuite", () 
 
 /* Le village s'ouvre n'importe quel jour : la date dépend de Google et d'Apple, pas de nous. */
 const LUNDI = "2027-02-01", seance = (j, o = {}) => ({ jour: j, minutes: 30, cree: j, ...o }), semaine = [0, 1, 2, 3, 4, 5, 6];
-test("ouvrir chacun des sept jours : chaque jour payé une fois, cinq par semaine en tout", () => {
+test("ouvrir chacun des sept jours : chaque jour payé une fois, cinq par semaine en tout, et toujours 160 pour le premier", () => {
   for (const d of semaine) {
     const paye = jourN(LUNDI, d), jours = semaine.map((n) => seance(jourN(LUNDI, n))), fin = jourN(LUNDI, 6), pieces = (l, o = {}) => V.avancer(neuf({ ouvert: "2027-01-20", pieces: 0, paye, ...o }), l, fin).etat;
-    assert.deepEqual(pieces(jours).livre, d < 5 ? { [LUNDI]: [280, 260, 240, 200, 160][d] } : {}, `ouvert le jour ${d + 1}, sept séances`);
+    assert.deepEqual(pieces(jours).livre, { [LUNDI]: [280, 260, 240, 200, 160, 160, 160][d] }, `ouvert le jour ${d + 1}, sept séances`);
     // Quelqu'un qui a bougé lundi, puis le jour de l'ouverture : ce jour-là vaut un premier jour, 160 pièces.
     if (d) assert.equal(pieces([jours[0], jours[d]]).pieces, 160);
     // Jamais entré dans Aventure : son village s'ouvre ce jour-là, et les jours d'avant restent payés en crédits.
-    assert.equal(pieces(jours, { ouvert: paye }).pieces, d < 5 ? [280, 260, 240, 200, 160][d] : 0);
+    assert.equal(pieces(jours, { ouvert: paye }).pieces, [280, 260, 240, 200, 160, 160, 160][d]);
     // La semaine d'après est une semaine comme les autres ; relire ne change rien ; retirer une séance ne reprend que la sienne.
     const apres = [...jours, ...semaine.map((n) => seance(jourN(LUNDI, 7 + n)))], s = V.avancer(pieces(jours), apres, jourN(LUNDI, 13)).etat;
     assert.equal(s.livre[jourN(LUNDI, 7)], 280); assert.deepEqual(V.avancer(s, apres, s.jour).evenements.filter((e) => e.type === "gain"), []);
@@ -225,4 +225,18 @@ test("ouvrir chacun des sept jours : la première attaque vient au même moment,
     const quete = (paye) => V.avancer({ ...neuf({ ouvert, pieces: 0, paye }), quete: { etat: "prise", but: 1, depuis: 0 } }, [seance(ouvert)], ouvert).evenements.find((e) => e.type === "quete").n;
     assert.deepEqual([quete(jourN(ouvert, 1)), quete(ouvert), quete(jourN(ouvert, -3))], [0, 60, 60]);
   }
+});
+test("le premier jour depuis l'ouverture vaut 160 une seule fois, seulement dans la semaine coupée", () => {
+  const verse = (d, bouge, o = {}) => V.avancer(neuf({ ouvert: "2027-01-20", pieces: 0, paye: jourN(LUNDI, d), ...o }), bouge.map((n) => (typeof n === "number" ? seance(jourN(LUNDI, n)) : n)), jourN(LUNDI, 13)).etat.pieces;
+  const cinq = [0, 1, 2, 3, 4];
+  assert.equal(verse(5, [...cinq, 5]), 160, "samedi"); assert.equal(verse(5, [...cinq, 6]), 160, "ouvert samedi, bougé dimanche"); assert.equal(verse(6, [...cinq, 6]), 160, "dimanche");
+  assert.equal(verse(5, [...cinq, 5, 6]), 160, "dimanche est le septième jour : le maximum s'applique");
+  assert.equal(verse(5, cinq), 0, "rien depuis l'ouverture : rien"); assert.equal(verse(5, [...cinq, 7]), 160, "la semaine d'après commence comme les autres");
+  assert.equal(verse(5, [...cinq, 5, 7, 8, 9, 10, 11, 12]), 160 + 280, "cinq jours au plus la semaine d'après");
+  // Un jour d'avant noté depuis va dans l'accueil ; il ne retire rien au premier jour.
+  const tard = seance(jourN(LUNDI, 1), { cree: jourN(LUNDI, 5) });
+  assert.equal(verse(5, [0, tard, 5]), 160 + 160); assert.equal(verse(5, [0, tard, 5, 6]), 160 + 160 + 40, "le suivant garde son rang");
+  // Retirer la séance reprend ses pièces, la remettre les rend : jamais deux fois.
+  const tout = [...cinq, 5].map((n) => seance(jourN(LUNDI, n))), fin = jourN(LUNDI, 6), a = V.avancer(neuf({ ouvert: "2027-01-20", pieces: 0, paye: jourN(LUNDI, 5) }), tout, fin).etat, b = V.avancer(a, tout.slice(0, 5), fin).etat;
+  assert.deepEqual([a.pieces, b.pieces, V.avancer(b, tout, fin).etat.pieces], [160, 0, 160]);
 });
