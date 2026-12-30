@@ -32,13 +32,13 @@ export class Vague {
   calculer(poses) { const pr = prevision(this.vil, poses), coups = pr.coups.filter((c) => this.vil.dessines.includes(c.chose)); return { ...pr, coups, choses: coups.map((c) => c.chose) }; }
   // ------------------------------------------------------------------ la fiche : qui arrive, ce que l'on risque, ses pièges
   commencer() {
-    const { i, h } = this.jeu; this.vil = this.village; this.poses = []; this.prevu = this.calculer([]); this.garde = !!this.jeu.l.sites.tour.bati; if (!this.pieges.la) this.pieges.poser(); this.bruits.charger(); this.monde = h.tous.filter((p) => !p.absent); this.aller("fiche"); this.toits.charger(this.vil.dessines); this.rassembler(); i.ouvrirAttaque();
+    const { i, h } = this.jeu; this.vil = this.village; this.poses = []; this.prevu = this.calculer([]); if (!this.pieges.la) this.pieges.poser(); this.bruits.charger(); this.monde = h.tous.filter((p) => !p.absent); this.aller("fiche"); this.toits.charger(this.vil.dessines); this.rassembler(); i.ouvrirAttaque();
   }
   // on ferme la fiche sans lancer : chacun retourne à ce qu'il faisait, et la fiche reviendra
   remettre() { if (this.etape !== "fiche") return; this.etape = "loin"; this.refuge.ouvrir(false); this.jeu.vie.liberer(this.monde.map((p) => p.nom)); this.jeu.patience = 25; }
   // un piège : on le choisit ou on le retire, et la fiche dit tout de suite ce que cela change
-  // sauve : combien de bâtiments ne casseront pas grâce à lui ; affaiblit : il arrête des monstres, mais il en reste assez pour tout casser
-  sert(n) { const mis = this.poses.includes(n), autre = this.calculer(mis ? this.poses.filter((q) => q !== n) : [...this.poses, n]), [sans, avec] = mis ? [autre, this.prevu] : [this.prevu, autre]; return { sauve: sans.choses.length - avec.choses.length, affaiblit: avec.passent < sans.passent && sans.passent > 0 }; }
+  // arrete : combien de monstres n'arriveront pas aux maisons grâce à lui ; affaiblit : il sert à quelque chose, même quand c'est seulement le géant qui en ressort plus faible
+  sert(n) { const mis = this.poses.includes(n), autre = this.calculer(mis ? this.poses.filter((q) => q !== n) : [...this.poses, n]), [sans, avec] = mis ? [autre, this.prevu] : [this.prevu, autre]; return { arrete: sans.entrent - avec.entrent, affaiblit: avec.passent < sans.passent && sans.passent > 0 }; }
   get cout() { return this.poses.reduce((a, n) => a + PRIX[n].prix, 0); }
   pose(n) { return this.poses.includes(n) || (this.jeu.pieces >= this.cout + PRIX[n].prix && this.sert(n).affaiblit); }
   piege(n) { if (this.etape !== "fiche" || !this.pose(n)) return; this.poses = this.poses.includes(n) ? this.poses.filter((q) => q !== n) : [...this.poses, n]; this.prevu = this.calculer(this.poses); this.jeu.sons.jouer("ramasse", { g: 0.7 }); this.jeu.i.ouvrirAttaque(); }
@@ -61,9 +61,9 @@ export class Vague {
   cacher(p) { p.absent = true; p.etage = null; p.x = DEDANS[0]; p.z = DEDANS[1]; this.dedans++; }
   // ------------------------------------------------------------------ on lance
   lancer() {
-    if (this.etape !== "fiche") return; const j = this.jeu, { i, vie, h } = j, pr = this.prevu, casse = pr.choses; j.pieces -= this.cout; i.compter(j.pieces); this.toits.preparer(this.vil.dessines); this.touches = []; this.dedans = 0; this.claque = this.sorti = false; for (const n of this.poses) this.pieges.allumer(n); this.sale = true;
+    if (this.etape !== "fiche") return; const j = this.jeu, { i, vie, h } = j, pr = this.prevu, casse = pr.choses; j.pieces -= this.cout; i.compter(j.pieces); this.toits.preparer(this.vil.dessines); this.touches = []; this.dedans = 0; this.claque = this.sorti = this.ombres = false; for (const n of this.poses) this.pieges.allumer(n); this.sale = true;
     // ceux qui n'étaient pas encore arrivés sont à leur place : derrière la caméra, personne ne les voit
-    for (const n of this.ordre) this.mettre(h.par[n], this.places[n], 0); const r = h.par.ruben; if (r && !r.absent) this.mettre(r, SONNE, 0.12); const s = j.l.sites.tour; this.feux = this.garde ? FICHES.tour.faisceau[s.niveau] : [{ x: 0, y: 1.1, z: 0 }];
+    for (const n of this.ordre) this.mettre(h.par[n], this.places[n], 0); const r = h.par.ruben; if (r && !r.absent) this.mettre(r, SONNE, 0.12); const s = j.l.sites.tour; this.feux = s.bati ? FICHES.tour.faisceau[s.niveau] : [{ x: 0, y: 1.1, z: 0 }];
     // ce qu'ils visent : les bâtiments qui casseront ; si la tour les bat tous, ils courent quand même vers un bâtiment, ou vers la place
     const vises = casse.length ? casse : this.vil.dessines.filter((n) => n !== "tour"), S = Object.fromEntries(vises.map((n) => [n, { fichier: FICHES[n].fichier, trou: this.toits.trous[n].vise, z: j.l.sites[n].z }]));
     // les pièges : combien chacun en arrête, dans l'ordre où on les a posés
@@ -130,10 +130,12 @@ export class Vague {
   e_attaque(dt) {
     this.k = NUIT * doux(0, 1.5, this.t); this.horde.avance(dt, this); for (const c of this.plan.casses) if (c.fait && c.la === undefined) c.la = this.t; this.cadrer(); if (this.restaient !== this.horde.restent) { this.restaient = this.horde.restent; this.jeu.i.vague(true); }
     if (!this.claque && this.dedans >= this.monde.length) { this.claque = true; this.refuge.ouvrir(false); this.jeu.sons.jouer("planche", { g: 1.0, x: REFUGE.x, z: REFUGE.z, vitesse: 0.75 }); }
+    // les ombres des bâtiments ravagés se refont pendant que l'on regarde la lisière : il reste de la place dans l'image
+    if (!this.ombres && this.t > this.plan.fuite && this.touches.length === this.plan.casses.length) { this.ombres = true; if (this.touches.some((n) => this.toits.trous[n].casse)) this.jeu.m.refaire(); }
     if (this.t > this.plan.fuite && (this.horde.finie || this.t > this.plan.duree + 0.2)) this.calmer();
   }
   // c'est fini : le jour revient, la fiche du bilan vient tout de suite, et l'on ressort pendant qu'on la lit
-  calmer(vite) { const j = this.jeu; this.aller("calme"); this.regard = null; this.noir = this.k; j.i.vague(false); this.monstres.vider(); this.horde.L = []; if (vite) this.bruits.silence(); else { this.bruits.fond(false); this.sortir(); } this.bruits.jouer(this.touches.length ? "abime" : "gagne"); if (this.touches.some((n) => this.toits.trous[n].casse)) j.m.refaire(); j.devantTout(this.touches); j.v.filmer(null, vite ? 0.01 : 1.1); }
+  calmer(vite) { const j = this.jeu; this.aller("calme"); this.regard = null; this.noir = this.k; j.i.vague(false); this.monstres.vider(); this.horde.L = []; if (vite) this.bruits.silence(); else { this.bruits.fond(false); this.sortir(); } this.bruits.jouer(this.touches.length ? "abime" : "gagne"); if (!this.ombres && this.touches.some((n) => this.toits.trous[n].casse)) j.m.refaire(); j.devantTout(this.touches); j.v.filmer(null, vite ? 0.01 : 1.1); }
   e_calme(dt) { this.k = this.noir * (1 - doux(0, 1.1, this.t)); if (this.t > 0.55) this.finir(); }
   finir() { this.aller("reste"); this.retour = this.k; if (this.abima) this.dejaAbime = true; this.jeu.m.peu = false; this.jeu.apresVague(this.touches); }
   // où l'on va en sortant : des places libres en éventail devant la porte, les plus loin d'abord
@@ -152,7 +154,7 @@ export class Vague {
   vider() { const { vie, h, ch } = this.jeu; for (const [n, [x, z]] of Object.entries(this.sorties || {})) { const p = h.par[n]; if (!p.absent) continue; vie.donner(p, [{ faire: "debout", d: 0.5, dit: "abri" }]); Object.assign(p, { absent: false, etage: null, x, z, y: ch.sol(x, z), cap: P, assis: 0 }); vie.appels.delete(n); } this.sorties = null; }
   // « Passer » : tout de suite le même résultat, les mêmes bâtiments
   sauter() {
-    if (this.etape !== "attaque") return; const { vie, h, ch } = this.jeu, F = this.fracas; for (const c of this.plan.casses) if (!c.fait) { c.fait = true; if (!this.abimer(c.n, true)) continue; const [x, y, z] = this.toits.trous[c.n].vise, [mur, toit] = MURS[c.n] || ["bois", "bois"]; F.eclater(x, y, z, toit, 9, 1.15, 0, -0.6); F.eclater(x, y, z, mur, 7, 1, 0, -0.4); } for (let i = 0; i < 80; i++) F.avance(1 / 30);
+    if (this.etape !== "attaque") return; const { vie, h, ch, metiers } = this.jeu, F = this.fracas; for (const r of metiers.perdus.splice(0)) r.f(); /* l'image saute : les outils lâchés sont déjà rangés */ for (const c of this.plan.casses) if (!c.fait) { c.fait = true; if (!this.abimer(c.n, true)) continue; const [x, y, z] = this.toits.trous[c.n].vise, [mur, toit] = MURS[c.n] || ["bois", "bois"]; F.eclater(x, y, z, toit, 9, 1.15, 0, -0.6); F.eclater(x, y, z, mur, 7, 1, 0, -0.4); } for (let i = 0; i < 80; i++) F.avance(1 / 30);
     const L = [...this.ordre, "ruben"].filter((n) => this.monde.includes(h.par[n])), E = this.eventail(L.length); L.forEach((n, i) => { const p = h.par[n], [x, z] = E[i]; vie.donner(p, [{ faire: "debout", d: 0.5 + i * 0.2, dit: "pause" }]); Object.assign(p, { absent: false, etage: null, x, z, y: ch.sol(x, z), cap: P - 0.5 + (i % 5) * 0.25, assis: 0 }); vie.appels.delete(n); }); this.refuge.ouvrir(false); this.refuge.poser(0); this.tirs = []; this.calmer(true); this.k = 0; this.finir();
   }
 }

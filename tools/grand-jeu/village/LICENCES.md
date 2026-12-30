@@ -5,7 +5,8 @@
 | three.js, décodeur de textures | Ceux du chapitre 1 (`../chapitre-1/lib/`) | MIT et Apache 2.0, voir `../chapitre-1/LICENCES.md` |
 | Les corps des habitants, Isaure et Odile comprises (`donnees/gens/`) | MakeHuman et MPFB2, repris du travail de `claude/finition-visuelle` (`tools/grand-jeu/village-habitants/`) | CC0 1.0 |
 | Leurs vêtements, leurs cheveux, leurs gestes, leurs outils (`jeu/outils-gens.mjs`) | Dessinés et animés par le code de `claude/finition-visuelle` | À nous |
-| Les quatre monstres du brouillard, leurs formes et leurs gestes (`donnees/monstres/`) | Sculptés et animés par `tools/atlas-3d/grand-jeu/monstres.py` | À nous |
+| Les quatre monstres du brouillard, leurs formes et leurs gestes (`donnees/monstres/`, `jeu/monstres.mjs`) | Sculptés et animés par le code de `claude/village-personnages` (`tools/atlas-3d/grand-jeu/monstres.py`) | À nous |
+| Les bâtiments abîmés (`donnees/*-degats.glb`, `jeu/eclats.mjs`) | Dessinés par le code de `claude/finition-visuelle` | À nous |
 | Le brouillard, le trait de la tour, les morceaux et la poussière | Dessinés par `jeu/faisceau.mjs`, `jeu/fracas.mjs` | À nous |
 | L'arbre à souvenirs (`donnees/arbre-*`, `jeu/arbre.mjs`), ses feuilles, ses lanternes, son banc | Dessiné par le code de `claude/finition-visuelle` | À nous |
 | Le refuge (`donnees/refuge.glb`) et sa butte, les pièges, les lanternes | Dessinés par `atelier/refuge.py`, `jeu/refuge.mjs`, `jeu/pieges.mjs` | À nous |

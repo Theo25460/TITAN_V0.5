@@ -6,7 +6,7 @@ Une note se donne sur une vraie image, 390 x 844 à densité 2, de haut et de pr
 | Ce qu'on regarde | Avant | Coin témoin | Ce qui manque encore |
 |---|---|---|---|
 | Matière du sol | 6 : une tache floue | 15 | les dalles n'ont ni joint ni mousse sur leur bord |
-| Contact avec le sol | 5 : tout semble posé sur l'image | 14 | les pieds des habitants n'ont que l'ombre du soleil |
+| Contact avec le sol | 5 : tout semble posé sur l'image | 14 | rien de gênant |
 | Lumière | 10 | 14 | les grandes ombres du soir et du matin sont encore dures |
 | Couleurs | 8 : jaune-vert partout, une seule valeur | 14 | le toit du puits et le bois neuf, un peu clairs |
 | Végétation | 5 : autocollants et boules de cartes | 14 | les buissons, les joncs et les fleurs sont les anciens |
@@ -54,5 +54,8 @@ Dans ce rendu lent, `essai.mjs` et `maladroit.mjs` prennent parfois un appui bre
 
 ## Où reprendre
 
-Fait : herbe et arbres dans tout le village, sapins, trois niveaux (`atelier/niveaux.mjs`), pavage, potager, galets, roue, eau du puits. Mesuré avant la refonte du décor, vague de 38 et neuf bâtiments : 126 781 triangles et 67 appels en 390 x 844 ; 141 625 et 74 en 1280 x 720. À remesurer.
-Reste : fenêtres et lanternes du soir (`nuit-jeu.patch`, branche `claude/finition-visuelle`, 4f7143050, seulement `lumiere.mjs`), prés encore vides, ombre sous les pieds, notes et image avant/après à refaire, essai complet, vraie mesure sur téléphone.
+Le chantier est fini. Fait aussi depuis : l'allègement (mesures dans `README.md`), les vitres allumées le soir, les nappes d'herbe haute dans les prés, l'ombre
+sous les pieds (`jeu/pieds.mjs`), la bâche cousue, et rien devant les ruines avant le début d'un chantier.
+
+- Un modèle `.glb` a changé : `node atelier/vues.mjs verifier`, puis `node atelier/vues.mjs <nom>`. Sinon la forme reste entière, juste plus lourde.
+- Reste : une vraie mesure sur téléphone (fluidité et mémoire), les ombres du soir encore dures, les dalles sans mousse. Les notes du tableau datent du coin témoin.

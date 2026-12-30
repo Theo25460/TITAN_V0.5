@@ -1,12 +1,12 @@
 // Les habitants : chacun son corps, ses cheveux, ses habits. De près la forme complète, de loin une forme légère ; le même squelette pour les deux.
-import * as T from "../../chapitre-1/lib/three.mjs"; import * as L from "./lumiere.mjs"; import * as HB from "./habits.mjs"; import { modele, image } from "./charge.mjs"; import { Outils } from "./outils.mjs"; import { PORTE } from "./outils-gens.mjs"; import { membres, rendre, garder, tordre, regarder } from "./bras.mjs"; import { Prises } from "./prises.mjs"; import { Foule } from "./foule.mjs"; import { naitre, animer } from "./vivant.mjs";
+import * as T from "../../chapitre-1/lib/three.mjs"; import * as L from "./lumiere.mjs"; import * as HB from "./habits.mjs"; import { modele, image } from "./charge.mjs"; import { Outils } from "./outils.mjs"; import { PORTE } from "./outils-gens.mjs"; import { membres, rendre, garder, tordre, regarder } from "./bras.mjs"; import { Prises } from "./prises.mjs"; import { Foule } from "./foule.mjs"; import { Pieds } from "./pieds.mjs"; import { naitre, animer } from "./vivant.mjs";
 const V = new T.Vector3(), W = new T.Vector3(), PRES = 24, PLEINS = 3, FINS = new Set(["isaure", "tomaz", "sacha", "cyprien", "gil", "anselme", "ruben", "thais", "joren", "marthe", "odile", "solene", "basile", "maia", "nine", "lison"]);                               // en deçà de PRES mètres, et pour les PLEINS plus proches seulement : la forme complète
 export const PAS = { marche: 1.36, outil_marche: 1.36, porte: 1.36 / 1.1, seau: 1.36 / 1.1, course: 2.5 / 0.7 };              // mètres par seconde quand le geste va à sa vitesse naturelle : les pieds ne glissent pas
 export class Habitants {
   constructor(m, chemins) { this.m = m; this.ch = chemins; this.tous = []; this.par = {}; this.prises = new Prises((x, z) => this.ch.sol(x, z)); }
   // noms : ceux qui sont déjà au village
   async charger(noms) {
-    this.foule = new Foule(this.m); this.m.apresMonde = () => { this.foule.suivre(this.m.camera.position.y > 16); this.outils.ranger(); }; this.outils = new Outils(this.m); await Promise.all(noms.map((n) => this.lire(n))); for (const n of noms) this.villageois(n); return this;
+    this.foule = new Foule(this.m); this.pieds = new Pieds(this.m, this); this.m.apresMonde = () => { this.foule.suivre(this.m.camera.position.y > 16); this.pieds.suivre(); this.outils.ranger(); }; this.outils = new Outils(this.m); await Promise.all(noms.map((n) => this.lire(n))); for (const n of noms) this.villageois(n); return this;
   }
   // quelqu'un qui n'est pas encore là : on le charge pendant que le reste du jeu tourne, il entre plus tard
   async lire(n) { (this.lus ||= {})[n] = await Promise.all([modele("gens/" + n), image("gens/" + n, { boucle: false, net: 2 }), FINS.has(n) ? image("gens/" + n + "-r", { boucle: false, net: 2 }) : null]); }
@@ -23,8 +23,10 @@ export class Habitants {
     const cle = outil === "soi" ? "soi " + geste : outil || ""; if (h.tient === cle) return; h.tient = cle; for (const q of h.tenus) this.outils.rendre(q); h.tenus = [];
     const L_ = outil === "soi" && PORTE[h.nom][geste]; if (L_) for (const [n, k] of L_) h.tenus.push(this.outils.prendre(n, k && h.noeud(k))); else if (outil && outil !== "soi") h.tenus.push(this.outils.prendre(outil));
   }
+  // sur un écran large, le village entier tient dans l'image : si elle devient trop lourde, jusqu'à trois personnes de plus passent à leur forme de loin, puis le décor (lieu.mjs, trier)
+  alleger(c) { const n = this.m.mesures?.triangles || 0; if (c.aspect <= 1.1) this.trop = 0; else if (n > 146000) this.trop = Math.min(3, (this.trop || 0) + 1); else if (n < 130000 && this.trop) this.trop--; this.m.lourd = this.trop === 3; return this.trop; }
   avance(dt) {
-    const c = this.m.camera; for (const h of this.tous) { V.set(h.x, h.y, h.z); h.loinDe = c.position.distanceTo(V) + (this.dedans(h) ? 0 : 50) - (h.plein ? 0.8 : 0); } this.rang = [...this.tous].sort((a, b) => a.loinDe - b.loinDe); this.rang.forEach((h, i) => (h.plein = i < (this.m.peu ? 1 : PLEINS - (c.position.y > 16 || c.aspect > 1.1 ? 1 : 0)) && h.loinDe < PRES));
+    const c = this.m.camera, trop = this.alleger(c); for (const h of this.tous) { V.set(h.x, h.y, h.z); h.loinDe = c.position.distanceTo(V) + (this.dedans(h) ? 0 : 50) - (h.plein ? 0.8 : 0); } this.rang = [...this.tous].sort((a, b) => a.loinDe - b.loinDe); this.rang.forEach((h, i) => (h.plein = i < (this.m.peu ? 1 : PLEINS - trop - (c.position.y > 16 || c.aspect > 1.1 ? 1 : 0)) && h.loinDe < PRES));
     for (const h of this.tous) {
       h.racine.position.set(h.x, h.y, h.z); h.racine.rotation.y = h.cap; const vu = h.vu = this.dedans(h), t0 = h.tg; if (h.geste) h.tg += (dt * h.tv) / this.duree(h, h.geste); const maj = vu || !h.lods[0].pose; if (h.membres && maj) rendre(h.membres);
       for (const l of h.lods) { if (maj) { if (h.membres && l.act) l.act.time = (t0 % 1) * l.act.getClip().duration; l.mx.update(dt); l.pose = true; } for (const o of l.pres) o.visible = h.plein && vu; }
