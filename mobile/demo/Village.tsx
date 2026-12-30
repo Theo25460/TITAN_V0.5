@@ -60,6 +60,12 @@ const EFFETS = {
   toiles: "avec((quoi, o) => (quoi === '2d' ? { ...o, willReadFrequently: true } : o));",
   profondeur: "avec((quoi, o) => (quoi === 'webgl2' ? { ...o, depth: true, stencil: true } : o));",
   lisse: "avec((quoi, o) => (quoi === 'webgl2' ? { ...o, antialias: true } : o));",
+  // For the game (aventure/jeutemoin…): nothing drawn, no shadow maps, a tiny picture, textures opened before the graphics card, no smoothing.
+  dessin: "taire(/^draw/);",
+  ombres: "let ou = null; const b = P.bindFramebuffer; P.bindFramebuffer = function (t, f) { if (t !== 36008) ou = f; return b.call(this, t, f); }; for (const n of Object.getOwnPropertyNames(P)) if (/^draw(Arrays|Elements)/.test(n)) { const d = P[n]; P[n] = function (...a) { if (!ou) d.apply(this, a); }; }",
+  petit: "Object.defineProperty(window, 'devicePixelRatio', { get: () => 0.4 });",
+  compresse: "const x = P.getExtension; P.getExtension = function (n) { return /compressed/.test(n) ? null : x.call(this, n); };",
+  brut: "avec((quoi, o) => (quoi === 'webgl2' ? { ...o, antialias: false } : o));",
 } as const;
 /** taire: these functions answer « all is well » and do nothing. avec: other options for a drawing surface. faux: no graphics card at all, and the page does not know. */
 const OUTILS = `const P = WebGL2RenderingContext.prototype, H = HTMLCanvasElement.prototype, vrai = H.getContext;
@@ -71,10 +77,10 @@ type Effet = keyof typeof EFFETS;
 /** The page with that prelude. Its rule of security keeps everything closed but the scripts of this test. */
 const prive = (page: string, effet: Effet) => page.replace("<script>", () => `<script>(() => { ${OUTILS} ${EFFETS[effet]} })();</script>\n<script>`).replace(/script-src [^;]+/, "script-src 'unsafe-inline' 'wasm-unsafe-eval'");
 
-export const VUES = ["jeu", "souvenirs", "evasion", "rien", "vide", "garde", "cache", ...(Object.keys(EFFETS) as Effet[]).map((e) => `souvenirs${e}` as const)] as const;
+export const VUES = ["jeu", "souvenirs", "evasion", "rien", "vide", "garde", "cache", ...(Object.keys(EFFETS) as Effet[]).flatMap((e) => [`souvenirs${e}`, `jeu${e}`] as const)] as const;
 export type DemoVue = (typeof VUES)[number];
 export function DemoVillage({ vue }: { vue: DemoVue }) {
-  const evade = vue === "evasion", effet = vue.startsWith("souvenirs") && vue !== "souvenirs" ? vue.slice(9) as Effet : null, dedans = vue === "souvenirs" || !!effet;
+  const evade = vue === "evasion", effet = (/^(?:souvenirs|jeu)(.+)$/.exec(vue)?.[1] ?? null) as Effet | null, dedans = vue.startsWith("souvenirs");
   const [arbre] = useState(() => (dedans ? { entree: souvenirs(), calme: effet === "liste", liste: effet === "liste", seul: true } : null));
   const insets = useSafeAreaInsets(), [recu, setRecu] = useState<string[]>([]), [donnees] = useState(etat), [page, setPage] = useState<string | undefined>(vue === "vide" ? "<!doctype html><title>.</title>" : undefined);
   useEffect(() => { if (evade || effet) void lirePage().then((p) => setPage(effet ? prive(p, effet) : evasion(p))); }, [evade, effet]);

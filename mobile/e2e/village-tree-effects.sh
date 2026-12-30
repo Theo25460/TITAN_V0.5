@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The memory tree with part of its preparation taken away each time: what does the graphics driver of this phone not survive? A phone that falls is started again.
+# The memory tree, or the game (effects that start with « jeu »), with part of its preparation taken away each time: what does the graphics driver of this phone not survive? A phone that falls is started again.
 # It only looks: a fall here is an answer, not a failure.
 set -uo pipefail
 OUT="${1:?output folder}"; mkdir -p "$OUT"
@@ -29,16 +29,17 @@ restart() {
 }
 for effect in ${EFFECTS:-temoin sans contexte nuanceurs textures toiles profondeur lisse}; do
   timeout 20 adb shell am force-stop "$APP" || true
-  open_place aventure/rien; sleep 6; open_place "aventure/souvenirs$effect"
+  open_place aventure/rien; sleep 6; case "$effect" in jeu*) place="$effect" there="debout" tries=60 ;; *) place="souvenirs$effect" there="arbre-ouvre" tries=22 ;; esac
+  began=$SECONDS; open_place "aventure/$place"
   said="no answer"
-  for _ in $(seq 1 22); do
+  for _ in $(seq 1 "$tries"); do
     alive || { said="THE PHONE FELL"; break; }
     timeout 30 adb shell uiautomator dump /sdcard/tree.xml > /dev/null 2>&1; timeout 10 adb shell cat /sdcard/tree.xml > "$OUT/tree-$effect.xml" 2>/dev/null
-    if grep -q "arbre-ouvre" "$OUT/tree-$effect.xml"; then sleep 6; alive && said="opened" || said="THE PHONE FELL (once opened)"; break; fi
+    if grep -q "$there" "$OUT/tree-$effect.xml"; then sleep 6; alive && said="opened" || said="THE PHONE FELL (once opened)"; break; fi
     if grep -qE "panne|arbre-sort" "$OUT/tree-$effect.xml"; then said="its page gave up"; break; fi
     sleep 2
   done
-  echo "tree, effect $effect: $said"
+  echo "tree, effect $effect: $said, after $((SECONDS - began)) s"
   if alive; then timeout 20 adb exec-out screencap -p > "$OUT/tree-$effect.png" || true
   else restart "$effect" || { echo "::error::tree: the phone does not start again after $effect"; exit 1; }; fi
 done

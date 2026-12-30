@@ -12,7 +12,7 @@ memory() { adb shell dumpsys meminfo "$APP" | tr -d '\r' | awk '!n && /TOTAL( PS
 
 # « rien » is this same screen without the view: another tab would bring its own memory into the count (village-memory.sh measures it).
 adb shell am force-stop "$APP"
-open_place aventure/rien; sleep 8; before="$(memory)"; pages_before="$(pages)"; held "before"; before_clean="$cleaned"
+open_place aventure/rien; wait_for 'text="rien"'; sleep 8; before="$(memory)"; pages_before="$(pages)"; held "before"; before_clean="$cleaned"
 open_place aventure/village; wait_for 'text="debout' 60; wait_for "Poser l’étape"; photo village; during="$(memory)"; pages_during="$(pages)"; web_during="$(web_memory)"
 # A touch in the game reaches the application through the filter.
 read -r x y < <(grep -oE '"Poser l’étape[^"]*"[^>]*bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' "$OUT/screen.xml" | head -1 | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]$' | tr -c '0-9' ' ' | awk '{ print int(($1 + $3) / 2), int(($2 + $4) / 2) }') || true

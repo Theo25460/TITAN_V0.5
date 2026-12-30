@@ -78,6 +78,8 @@ if [ -n "${TITAN_E2E_ONLY:-}" ]; then
     controle*) timeout 1500 "$ROOT/mobile/e2e/village-android.sh" "$OUT/village" || status=$? ;;
     arbre) timeout 900 "$ROOT/mobile/e2e/village-tree.sh" "$OUT/arbre" || status=$? ;;
     effets) timeout 2100 "$ROOT/mobile/e2e/village-tree-effects.sh" "$OUT/effets" || status=$? ;;
+    jeu-1) EFFECTS="jeutemoin jeusans jeudessin jeuombres" timeout 2100 "$ROOT/mobile/e2e/village-tree-effects.sh" "$OUT/effets" || status=$? ;;
+    jeu-2) EFFECTS="jeupetit jeucompresse jeubrut jeutextures" timeout 2100 "$ROOT/mobile/e2e/village-tree-effects.sh" "$OUT/effets" || status=$? ;;
     comparaison) timeout 1500 "$ROOT/mobile/e2e/village-memory.sh" "$OUT/village-memory" || status=$? ;;
     navigation) timeout 1200 "$ROOT/mobile/e2e/navigation-memory.sh" "$OUT/navigation" || status=$? ;;
     *) echo "::error::unknown part: $TITAN_E2E_ONLY"; status=1 ;;
