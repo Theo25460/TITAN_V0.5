@@ -120862,7 +120862,7 @@
         {
           "source": "mobile/src/screens/village/fichiers.ts",
           "lines": [
-            20
+            27
           ],
           "evidence": "literal"
         }
@@ -120910,7 +120910,8 @@
         {
           "source": "mobile/src/screens/village/fichiers.ts",
           "lines": [
-            13
+            17,
+            20
           ],
           "evidence": "literal"
         }
@@ -120957,7 +120958,7 @@
         {
           "source": "mobile/src/screens/village/fichiers.ts",
           "lines": [
-            5
+            6
           ],
           "evidence": "literal"
         }

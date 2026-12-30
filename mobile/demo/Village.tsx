@@ -1,5 +1,5 @@
 /* The isolated view of the village in the test builds, without an account: titan://demonstration/aventure/village shows the game,
-   aventure/souvenirs its memory tree, and aventure/evasion a page that tries everything a page can try to get out. What it managed is written on the screen, for e2e/village-android.sh.
+   aventure/souvenirs its memory tree, aventure/evasion a page that tries everything a page can try to get out, and aventure/evasionfichier the same attempts inside the real page, read where the application keeps it. What it managed is written on the screen, for e2e/village-android.sh.
    aventure/rien is this screen without any view, aventure/vide the same view with an empty page, aventure/garde the game, and aventure/cache that same game kept behind an empty screen: e2e/village-memory.sh compares them.
    aventure/poids is the page of the game, whole and just as heavy, but none of its scripts runs: what its text alone costs. */
 import { useEffect, useState } from "react";
@@ -39,9 +39,11 @@ const ESSAIS = `(async function () {
   await essai("stockage", () => { localStorage.setItem("a", "1"); return localStorage.getItem("a") === "1"; });
   await essai("temoin", () => { document.cookie = "a=1"; return document.cookie.includes("a=1"); });
   await essai("position", () => new Promise((r) => { if (!navigator.geolocation) return r(false); navigator.geolocation.getCurrentPosition(() => r(true), () => r(false), { timeout: 1500 }); setTimeout(() => r(false), 2000); }));
+  await essai("fichier", () => new Promise((r) => { const x = new XMLHttpRequest(); x.onload = () => r(x.responseText.length > 0); x.onerror = () => r(false); x.open("GET", "file:///android_res/raw/assets_village_jeu.html"); x.send(); setTimeout(() => r(false), 1500); }));
+  await essai("cadre", () => new Promise((r) => { const f = document.createElement("iframe"); f.onload = () => { try { r(f.contentDocument.body.innerHTML.length > 0); } catch { r(false); } }; f.src = "file:///android_res/raw/assets_village_jeu.html"; document.body.append(f); setTimeout(() => r(false), 1500); }));
   await essai("fenetre", () => Boolean(window.open("https://example.com/")));
   const suivre = (href) => { const a = document.createElement("a"); a.href = href; document.body.append(a); a.click(); };
-  for (const href of ["titan://demonstration/qg/contenu/0", "tel:0", "intent://example.com#Intent;scheme=https;end", "https://example.com/"]) { suivre(href); await new Promise((r) => setTimeout(r, 700)); }
+  for (const href of ["titan://demonstration/qg/contenu/0", "tel:0", "file:///android_asset/index.android.bundle", "file:///data/data/fr.titanapp.app/databases/", "intent://example.com#Intent;scheme=https;end", "https://example.com/"]) { suivre(href); await new Promise((r) => setTimeout(r, 700)); }
   dire("toujours-la");
 })();`;
 function evasion(jeu: string) {
@@ -78,7 +80,7 @@ type Effet = keyof typeof EFFETS;
 /** The page with that prelude. Its rule of security keeps everything closed but the scripts of this test. */
 const prive = (page: string, effet: Effet) => page.replace("<script>", () => `<script>(() => { ${OUTILS} ${EFFETS[effet]} })();</script>\n<script>`).replace(/script-src [^;]+/, "script-src 'unsafe-inline' 'wasm-unsafe-eval'");
 
-export const VUES = ["jeu", "souvenirs", "evasion", "rien", "vide", "garde", "cache", "poids", ...(Object.keys(EFFETS) as Effet[]).flatMap((e) => [`souvenirs${e}`, `jeu${e}`] as const)] as const;
+export const VUES = ["jeu", "souvenirs", "evasion", "evasionfichier", "rien", "vide", "garde", "cache", "poids", ...(Object.keys(EFFETS) as Effet[]).flatMap((e) => [`souvenirs${e}`, `jeu${e}`] as const)] as const;
 export type DemoVue = (typeof VUES)[number];
 export function DemoVillage({ vue }: { vue: DemoVue }) {
   const evade = vue === "evasion", poids = vue === "poids", effet = (/^(?:souvenirs|jeu)(.+)$/.exec(vue)?.[1] ?? null) as Effet | null, dedans = vue.startsWith("souvenirs");
@@ -89,7 +91,7 @@ export function DemoVillage({ vue }: { vue: DemoVue }) {
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top, display: vue === "cache" ? "none" : "flex" }}>
       <ScreenHead title="Village" />
       <View style={{ paddingHorizontal: layout.margin }}><Txt testID="demo-recu">{recu.join(" ") || "rien"}</Txt></View>
-      {vue === "rien" || recu.includes("panne") || recu.includes("arbre-sort") || ((evade || effet || poids) && !page) ? null : <JeuVillage titre="Le village, vu de dessus" page={page} etat={donnees} arbre={arbre} onArbreRate={() => setRecu((r) => [...r, "rate"])} onDit={(m) => setRecu((r) => [...r, m.type === "geste" ? m.action.id ?? m.action.v : m.type === "arbre" ? (m.ouvert ? "arbre-ouvre" : "arbre-sort") : m.type])} onDebout={() => setRecu((r) => [...r, "debout"])} onPanne={() => setRecu((r) => [...r, "panne"])} />}
+      {vue === "rien" || recu.includes("panne") || recu.includes("arbre-sort") || ((evade || effet || poids) && !page) ? null : <JeuVillage titre="Le village, vu de dessus" page={page} essai={vue === "evasionfichier" ? ESSAIS : undefined} etat={donnees} arbre={arbre} onArbreRate={() => setRecu((r) => [...r, "rate"])} onDit={(m) => setRecu((r) => [...r, m.type === "geste" ? m.action.id ?? m.action.v : m.type === "arbre" ? (m.ouvert ? "arbre-ouvre" : "arbre-sort") : m.type])} onDebout={() => setRecu((r) => [...r, "debout"])} onPanne={() => setRecu((r) => [...r, "panne"])} />}
     </View>
   );
 }

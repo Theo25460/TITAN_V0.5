@@ -7,7 +7,7 @@ import { BackHandler, StyleSheet, View } from "react-native";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { VillageMessages, type VillageMessage, type VillageSouvenirs } from "../../core/village";
 import { colors } from "../../theme/tokens";
-import { lireDonnees, lirePage } from "./fichiers";
+import { adressePage, lireDonnees, lirePage } from "./fichiers";
 
 /** Its page must introduce itself, then the village must be on the screen: a modest phone needs time to draw it, never this much. */
 const ATTENTE = 12_000, DEBOUT = 60_000;
@@ -15,14 +15,16 @@ const ATTENTE = 12_000, DEBOUT = 60_000;
 const AUCUN: "none"[] = ["none"];
 /** A page without an address: what the two systems call a text shown from memory. Anything else is not our game. */
 const SANS_ADRESSE = /^(?:null|about:blank|data:text\/html[^/]*)?$/;
+/** What Android says of a message from a page read in the application: where it comes from, never its address. */
+const ORIGINE = /^(?:null|file:\/\/\/?)$/;
 export type JeuDit = Exclude<VillageMessage, { type: "pret" } | { type: "besoin" } | { type: "recu" } | { type: "debout" } | { type: "panne" }>;
 export type Dire = (type: "etat" | "refus" | "parole" | "souvenirs", corps: object) => void;
 
 /** The memory tree in the same view: over the game, or alone (`seul`), and then the view receives neither the game's data nor the village. */
 export type Arbre = { entree: VillageSouvenirs; calme: boolean; /** With a screen reader: its list at once. */ liste: boolean; seul: boolean };
-export function JeuVillage({ titre, etat, arbre = null, onDit, onPanne, onArbreRate, onDebout, page }: { arbre?: Arbre | null; /** The tree did not open in time, or the person went back before (`retour`); the game itself is fine. */ onArbreRate?: (retour?: boolean) => void; /** Tests only: a page that tries to get out (demo/village.ts). */ page?: string; titre: string; /** What the game shows. The same object is not sent twice. */ etat: object; onDit: (m: JeuDit, dire: Dire) => void; onPanne: () => void; /** The village is on the screen, with the buildings this version draws. */ onDebout?: (dessine: string[]) => void }) {
+export function JeuVillage({ titre, etat, arbre = null, onDit, onPanne, onArbreRate, onDebout, page, essai }: { /** Tests only: what a hostile page would try, run inside the real one, which then receives nothing (demo/Village.tsx). */ essai?: string; arbre?: Arbre | null; /** The tree did not open in time, or the person went back before (`retour`); the game itself is fine. */ onArbreRate?: (retour?: boolean) => void; /** Tests only: a page that tries to get out (demo/village.ts). */ page?: string; titre: string; /** What the game shows. The same object is not sent twice. */ etat: object; onDit: (m: JeuDit, dire: Dire) => void; onPanne: () => void; /** The village is on the screen, with the buildings this version draws. */ onDebout?: (dessine: string[]) => void }) {
   const vue = useRef<WebView>(null), pret = useRef(false), passe = useRef(VillageMessages.debit()), dernier = useRef(etat), panne = useRef(onPanne);
-  const [html, setHtml] = useState(page), source = useMemo(() => ({ html: html ?? "" }), [html]), minuterie = useRef<ReturnType<typeof setTimeout>>(undefined), la = useRef(true);
+  const [html, setHtml] = useState(page), [adresse] = useState(() => (page === undefined ? adressePage() : null)), source = useMemo(() => (adresse ? { uri: adresse } : { html: html ?? "" }), [adresse, html]), minuterie = useRef<ReturnType<typeof setTimeout>>(undefined), la = useRef(true);
   const seul = arbre?.seul === true, porte = useRef(arbre), rate = useRef(onArbreRate), arbreLa = useRef(false), plante = useRef(false), attente = useRef<ReturnType<typeof setTimeout>>(undefined);
   /** Said by the game once a slice of its data has arrived. */
   const suite = useRef<() => void>(undefined);
@@ -38,9 +40,9 @@ export function JeuVillage({ titre, etat, arbre = null, onDit, onPanne, onArbreR
   useEffect(() => {
     la.current = true;
     attendre(ATTENTE);
-    if (page === undefined) lirePage().then((t) => { if (la.current) { attendre(ATTENTE); setHtml(t); } }).catch(() => { if (la.current) panne.current(); });
+    if (page === undefined && !adresse) lirePage().then((t) => { if (la.current) { attendre(ATTENTE); setHtml(t); } }).catch(() => { if (la.current) panne.current(); });
     return () => { la.current = false; clearTimeout(minuterie.current); suite.current?.(); };
-  }, [attendre, page]);
+  }, [attendre, page, adresse]);
   /** The web view reaches no file: its data goes to it from here, one slice at a time: the base, then the parts it asks for. Once the village stands, a missing part is only missing. */
   const file = useRef<Promise<void>>(undefined), debout = useRef(false);
   const lire = (lot?: string) => {
@@ -68,14 +70,16 @@ export function JeuVillage({ titre, etat, arbre = null, onDit, onPanne, onArbreR
     const back = BackHandler.addEventListener("hardwareBackPress", () => { if (arbreLa.current) envoyer("retour", {}); else rate.current?.(true); return true; });
     return () => { clearTimeout(attente.current); back.remove(); };
   }, [ouvert, seul, envoyer]);
+  /** Our page and nothing else: the text without an address, or this one file of the application. */
+  const chezNous = (url?: string) => (adresse ? url === adresse : SANS_ADRESSE.test(url ?? ""));
   function entendre({ nativeEvent: { data, url } }: WebViewMessageEvent) {
-    if (typeof data !== "string" || data.length > 4000 || !SANS_ADRESSE.test(url ?? "")) return;
+    if (typeof data !== "string" || data.length > 4000 || !(chezNous(url) || (adresse && ORIGINE.test(url ?? "")))) return;
     let lu: unknown;
     try { lu = JSON.parse(data); } catch { return; }
     const m = VillageMessages.lire(lu);
     if (m?.type === "recu") { const arrive = suite.current; suite.current = undefined; return arrive?.(); } // one per slice, nothing without a slice
     if (!m || !passe.current(performance.now())) return;
-    if (m.type === "pret") { if (!pret.current) { pret.current = true; if (porte.current?.seul) attendre(ATTENTE); else { direEtat(dernier.current); nourrir(); } planter(); } return; }
+    if (m.type === "pret") { if (!pret.current) { pret.current = true; if (essai) { vue.current?.injectJavaScript(`${essai};true;`); return; } if (porte.current?.seul) attendre(ATTENTE); else { direEtat(dernier.current); nourrir(); } planter(); } return; }
     if (m.type === "besoin") return apporter(m.lots);
     if (m.type === "debout") { debout.current = true; clearTimeout(minuterie.current); onDebout?.(m.dessine); return; }
     if (m.type === "panne") return onPanne();
@@ -84,11 +88,11 @@ export function JeuVillage({ titre, etat, arbre = null, onDit, onPanne, onArbreR
     onDit(m, dire);
   }
   const fini = () => panne.current();
-  if (html === undefined) return <View style={styles.jeu} testID="village-attente" accessibilityState={{ busy: true }} />;
+  if (html === undefined && !adresse) return <View style={styles.jeu} testID="village-attente" accessibilityState={{ busy: true }} />;
   return (
     <WebView ref={vue} testID="village-jeu" accessibilityLabel={titre} style={styles.jeu} containerStyle={styles.jeu} source={source} onMessage={entendre}
       // « * » on purpose: outside its list this component opens a link in the phone's browser. Here every address is asked to us, and refused.
-      originWhitelist={["*"]} onShouldStartLoadWithRequest={(r) => SANS_ADRESSE.test(r.url)} onLoadStart={(e) => { if (!SANS_ADRESSE.test(e.nativeEvent.url)) fini(); }}
+      originWhitelist={["*"]} onShouldStartLoadWithRequest={(r) => chezNous(r.url)} onLoadStart={(e) => { if (!chezNous(e.nativeEvent.url)) fini(); }}
       setSupportMultipleWindows onOpenWindow={() => undefined} javaScriptCanOpenWindowsAutomatically={false} allowsLinkPreview={false} dataDetectorTypes={AUCUN}
       incognito cacheEnabled={false} domStorageEnabled={false} sharedCookiesEnabled={false} thirdPartyCookiesEnabled={false}
       allowFileAccess={false} allowFileAccessFromFileURLs={false} allowUniversalAccessFromFileURLs={false} mixedContentMode="never" geolocationEnabled={false} mediaCapturePermissionGrantType="deny" webviewDebuggingEnabled={false}

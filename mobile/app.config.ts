@@ -288,6 +288,8 @@ const config: ExpoConfig = {
           targetSdkVersion: 36,
           enableMinifyInReleaseBuilds: true,
           enableShrinkResourcesInReleaseBuilds: true,
+          // The web view finds the page of the village by its name in this list (src/screens/village/fichiers.ts, adressePage): it must survive the minifier.
+          extraProguardRules: "-keep class fr.titanapp.app.R$raw { *; }",
           // Only the emulator test build talks to the local Supabase replica over http://10.0.2.2.
           usesCleartextTraffic: process.env.TITAN_E2E === "1",
         },

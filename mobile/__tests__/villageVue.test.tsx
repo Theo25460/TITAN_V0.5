@@ -1,9 +1,10 @@
 /* The village in the Aventure tab of the app: the isolated view and what it refuses (AGENTS.md, the only exception), then the native list from
    which everything is played. The rules and the save layer are the real ones; the server plays them too (test-fixtures/village.ts). */
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { AccessibilityInfo, BackHandler, Linking, Platform } from "react-native";
+import { AccessibilityInfo, BackHandler, Image, Linking, Platform } from "react-native";
 import { around, freshClient } from "../test-fixtures/adventure";
 import { journal, partieVillage, serveurVillage } from "../test-fixtures/village";
 import { VillageListe, VillageMoteur, type VillageEtatJeu } from "../src/core/village";
@@ -27,6 +28,7 @@ jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-nav
 jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a", useAuth: () => ({ status: "signedIn", owner: "owner-a" }) }));
 jest.mock("../src/data/queue", () => ({ ...jest.requireActual("../src/data/queue"), queueSnapshot: () => ({ items: [] }) }));
 jest.mock("../src/lib/network", () => ({ useOnline: () => mockOnline, isOnline: () => mockOnline, onReconnect: () => () => undefined }));
+let mockAdresse: string | null = null;
 let mockCalme = true;
 jest.mock("../src/lib/motion", () => ({ useReducedMotion: () => mockCalme, reducedMotion: () => true }));
 let mockLogs: unknown[] = [];
@@ -34,7 +36,7 @@ jest.mock("../src/data/hooks", () => { const actual = jest.requireActual("../src
 // The real page and the start of the real data, read from this computer instead of the phone.
 jest.mock("../src/screens/village/fichiers", () => {
   const { readFileSync: lire } = jest.requireActual("node:fs"), { join } = jest.requireActual("node:path"), de = (f: string) => lire(join(__dirname, "../assets/village", f));
-  return { lirePage: async () => { if (mockFichiers === "page") throw new Error("absent"); return de("jeu.html").toString("utf8"); },
+  return { adressePage: () => mockAdresse, lirePage: async () => { if (mockFichiers === "page") throw new Error("absent"); return de("jeu.html").toString("utf8"); },
     lireDonnees: async (donner: (o: string) => Promise<void>, encore: () => boolean, lot = "base") => { if (mockFichiers === "donnees" || mockFichiers === lot) throw new Error("absent"); for (const ou of lot === "base" ? [0, 300] : [600]) if (encore()) await donner(de("donnees.bin").subarray(ou, ou + 300).toString("base64")); } };
 });
 jest.mock("../src/lib/haptics", () => ({ haptic: jest.fn() }));
@@ -63,7 +65,7 @@ const touch = (id: string) => act(async () => { fireEvent.press(screen.getByTest
 beforeEach(async () => {
   await AsyncStorage.clear();
   data.oublierVillagePourLesEssais();
-  mockCalme = true; mockOnline = true; mockFocused = true; mockFichiers = ""; injecte.length = 0; mockNav.navigate.mockClear(); setLocaleForTests("fr");
+  mockCalme = true; mockOnline = true; mockFocused = true; mockFichiers = ""; mockAdresse = null; injecte.length = 0; mockNav.navigate.mockClear(); setLocaleForTests("fr");
   jest.spyOn(AccessibilityInfo, "isScreenReaderEnabled").mockResolvedValue(false);
 });
 afterEach(() => { jest.useRealTimers(); });
@@ -90,6 +92,40 @@ describe("the isolated view", () => {
     expect(p.onShouldStartLoadWithRequest({ url: "about:blank" })).toBe(true);
     expect(ouvrirLien).not.toHaveBeenCalled();
     for (const interdit of ["injectedJavaScript", "injectedJavaScriptObject", "basicAuthCredential", "applicationNameForUserAgent"]) expect(p[interdit]).toBeUndefined();
+  });
+  test("on Android its page is read in the application: the same closed view, and this one address only", async () => {
+    await ouvrir();
+    const texte = jeu().props;
+    screen.unmount();
+    mockAdresse = "file:///android_res/raw/assets_village_jeu.html"; mockFichiers = "page"; // its text is not read at all
+    await ouvrir();
+    const p = jeu().props;
+    expect(p.source).toEqual({ uri: mockAdresse });
+    for (const nom of Object.keys(texte).filter((n) => n !== "source" && typeof texte[n] !== "function")) expect([nom, p[nom]]).toEqual([nom, texte[nom]]);
+    expect(p.onShouldStartLoadWithRequest({ url: mockAdresse })).toBe(true);
+    for (const url of ["about:blank", "null", "", "file:///", "file:///android_res/raw/assets_village_donnees.bin", `${mockAdresse}#x`, `${mockAdresse}?x`, "file:///android_asset/index.android.bundle", "file:///data/data/fr.titanapp.app/databases/", "https://example.com/"]) expect([url, p.onShouldStartLoadWithRequest({ url })]).toEqual([url, false]);
+    // Android says where a message comes from, not its address.
+    await message({ titan: "titan-village", version: 1, type: "pret" }, "https://example.com");
+    expect(injecte).toEqual([]);
+    await message({ titan: "titan-village", version: 1, type: "pret" }, "file://");
+    expect(dits()[0]!.type).toBe("etat");
+    await act(async () => { fireEvent(jeu(), "loadStart", { nativeEvent: { url: "file:///android_asset/index.android.bundle" } }); });
+    expect(await liste()).toBeTruthy();
+  });
+  test("the address is the one Android gives the page, and the minifier keeps it; an iPhone or a development server has none", () => {
+    const { adressePage } = jest.requireActual("../src/screens/village/fichiers") as typeof import("../src/screens/village/fichiers"), os = Platform.OS, nom = jest.spyOn(Image, "resolveAssetSource");
+    const { getAndroidResourceIdentifier } = jest.requireActual("@react-native/assets-registry/path-support") as { getAndroidResourceIdentifier: (a: object) => string };
+    try {
+      expect(adressePage()).toBeNull();
+      Platform.OS = "android";
+      nom.mockReturnValue({ uri: getAndroidResourceIdentifier({ httpServerLocation: "/assets/assets/village", name: "jeu", type: "html" }) } as never);
+      expect(adressePage()).toBe("file:///android_res/raw/assets_village_jeu.html");
+      nom.mockReturnValue({ uri: "http://10.0.2.2:8081/assets/jeu.html" } as never);
+      expect(adressePage()).toBeNull();
+    } finally { Platform.OS = os; nom.mockRestore(); }
+    const config = readFileSync(join(__dirname, "../app.config.ts"), "utf8");
+    expect(config).toContain('extraProguardRules: "-keep class fr.titanapp.app.R$raw { *; }"');
+    expect(config).toContain('"fr.titanapp.app"');
   });
   // Android reads these with no check: a word in the place of a list is not refused, it stops the whole application (SIGSEGV on 29/12/2026).
   test("what the native view reads as a list is given as a list", async () => {

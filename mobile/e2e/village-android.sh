@@ -44,13 +44,17 @@ visits; twenty="$(memory)"; held "after twenty visits"; twenty_clean="$cleaned";
 echo "memory, closed and cleaned (PSS, KB): before $before_clean, after ten visits $after_clean, twenty $twenty_clean, thirty $cleaned" | tee -a "$OUT/memory.txt"
 echo "memory, closed (PSS, KB): before $before, after ten visits $after, twenty $twenty, thirty $thirty ($pages_thirty web processes); open: village $during and its web process $web_during, tree $tree and its web process $web_tree" | tee -a "$OUT/memory.txt"
 if [ "$thirty" -gt $((after + 40000)) ]; then echo "::error::village: the memory keeps growing ($after, $twenty, $thirty KB)"; late=1; fi
-[ "$late" = 0 ] || exit 1
 
-open_place aventure/evasion; wait_for "toujours-la"; photo evasion
-for x in reseau image stockage temoin position fenetre; do grep -q "$x-ferme" "$OUT/screen.xml" || { echo "::error::village: « $x » is not refused"; exit 1; }; done
-if grep -qE "[a-z]+-ouvert|panne" "$OUT/screen.xml"; then echo "::error::village: the page got something it must not have"; exit 1; fi
+# The page given as text, then the real one, where Android reads it in the application: the same attempts, the same refusals. Played even when the memory is refused.
+for place in evasion evasionfichier; do
+  open_place aventure/rien; sleep 1; open_place "aventure/$place"; wait_for "toujours-la" 40; photo "$place"
+  for x in reseau image stockage temoin position fichier cadre fenetre; do grep -q "$x-ferme" "$OUT/screen.xml" || { echo "::error::village, $place: « $x » is not refused"; exit 1; }; done
+  if grep -qE "[a-z]+-ouvert|panne" "$OUT/screen.xml"; then echo "::error::village, $place: the page got something it must not have"; exit 1; fi
+  echo "village, $place: nothing got out"
+done
 # No link took the person elsewhere: neither the browser, nor the dialler, nor another screen of the application.
 adb shell dumpsys activity activities | tr -d '\r' | awk '!n && /topResumedActivity|mResumedActivity/ { n = 1; print }' > "$OUT/front.txt"
 grep -q "$APP" "$OUT/front.txt" || { echo "::error::village: a link left the application"; exit 1; }
 adb shell am force-stop "$APP"
+[ "$late" = 0 ] || exit 1
 echo "village: draws, answers, stays inside, gives its memory back"
