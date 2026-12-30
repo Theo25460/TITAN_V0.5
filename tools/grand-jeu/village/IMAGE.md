@@ -53,9 +53,11 @@ Une liste de 17 défauts vus dans les dix premières secondes, corrigés par pet
 | Toits de planchettes | `DECOR_F` | une seule famille de couleur, usée par grandes plages ; les planchettes gardent un peu de leur teinte |
 | Écorce | `DECOR_F`, matière 3 | deux tailles de la même image et de longues crevasses |
 | Seaux, bols | `tour`, dans `jeu/choses.mjs` | 1,7 fois plus de côtés de près |
-| Vigne, fleurs, chaume, four | `jeu/feuilles.mjs`, matières 7 à 10 de `DECOR_F` | tout se fait à la lecture du modèle, sans triangle de plus : la feuille est découpée dans son losange, les rangs du chaume partagent leur clarté, les pierres du four suivent sa rondeur |
+| Vigne, fleurs, chaume, four | `jeu/feuilles.mjs`, matières 7 à 10 de `DECOR_F` | tout se fait à la lecture du modèle, sans triangle de plus : la feuille est découpée dans son losange ; les pierres du four sont ramenées au galbe de la terre, et les joues de sa façade vont jusqu'à l'arc. L'image du chaume a cinq rangs plus sombres au bout : la matière leur rend la même clarté |
 | Couleurs à l'ombre | `DECOR_F`, `SOL_F`, `herbes` | le jour, l'ombre reçoit aussi la lumière chaude du pré ; la nuit ne change pas |
 | Tabliers | `DEVANT`, dans `jeu/habits.mjs` | cuir et lin, sous la ceinture, comptés onze centimètres plus près de l'œil |
+| Visages | `AIR` et `visage`, dans `jeu/habits.mjs` | coins de la bouche et sourcils déplacés dans la matière, mesurés sur les yeux de chacun ; `uMine` : 0,5 au repos, 1 quand on touche quelqu'un ou qu'il salue |
+| Petits pas pour se replacer | `replacer`, dans `jeu/vivant.mjs` | un pied se pose, puis l'autre ; celui qui porte ne glisse pas |
 | Doigts, jambes | `jeu/vivant.mjs`, `cadence` dans `jeu/gens.mjs` | une main vide bouge un peu ; les jambes suivent la vitesse du corps |
 | Temps d'une image | `jeu/lieu.mjs`, `DECOR_F` | le sol se peint après ce qui le cache ; une image n'est lue que là où elle sert |
 | Remparts de près | `voileBas`, dans leur fiche | la hauteur où commence l'effacement : ici tout s'efface, sinon des morceaux restaient en l'air |

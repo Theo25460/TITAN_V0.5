@@ -162,7 +162,7 @@ une forme deux fois plus légère.
 - Entre deux groupes, la caméra traverse le village sans monstre à l'image : 1,3 seconde de suite au plus, et 21 à 29 % d'une attaque de 38 selon le niveau des bâtiments.
 - Sur cinq coups des 66 regardés (trois niveaux, écran debout), le bout de la patte passe derrière un poteau ou un bord de toit. Le corps et l'endroit frappé restent visibles.
 - Personne n'a encore écouté les sons de l'attaque. Ce sont ceux de la proposition A, en attendant un choix.
-- Quand quelqu'un se retourne ou se relève, ses pieds glissent encore un peu, surtout ceux de Tomaz. De très près, les feuilles des choux restent simples et quelques pierres du four dépassent.
+- Quand quelqu'un se retourne en marchant, ses pieds glissent encore un peu. De très près, les feuilles des choux restent simples.
 - Assise et vue de loin, la jupe de Solène perce encore un peu son tablier ; sa forme complète n'a pas ce défaut. Et quand on touche quelqu'un toutes les cinq secondes pendant les réparations, Joren prend un sac à 3,1 cm de sa main, pour une limite de 3.
 - Dans un passage étroit, deux personnes bloquées face à face se serrent pour passer : on les voit à 37 cm l'une de l'autre, un court instant.
 - Un arbre du bord cache parfois le pied d'un mur abîmé quand personne n'y travaille ; il s'efface dès que les habitants réparent.
