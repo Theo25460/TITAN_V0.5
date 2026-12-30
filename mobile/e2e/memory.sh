@@ -6,8 +6,11 @@ detail() {
   { echo "== $1"; cat "$OUT/meminfo.txt"; } >> "$OUT/memory-full.txt"
   echo "$1: $(awk '/App Summary/ { la = 1 } la && /(Java Heap|Native Heap|Code|Stack|Graphics|Private Other|System):/ { sub(/^ +/, ""); split($0, m, ":"); split(m[2], v, " "); printf "%s %s, ", m[1], v[1] } /TOTAL PSS:/ { printf "total %s", $3; la = 0 } /^ +Native Heap +[0-9]/ { used = $(NF - 1); free = $NF } /^ +(Views|WebViews|AppContexts):| WebViews:/ { for (i = 1; i < NF; i++) if ($i ~ /^(Views|WebViews|AppContexts):$/) printf ", %s %s", $i, $(i + 1) } END { printf ", native in use %s, freed but kept %s", used, free }' "$OUT/meminfo.txt")" | tee -a "$OUT/memory-detail.txt"
 }
+# Whose pages « Code » counts, and whether the phone could take them back: a clean page is read again from its file when it is needed.
+# What the phone has left says whether it was looking for memory: when it is, it takes these pages back and swaps the rest.
+pages_of() { echo "$1, files: $(awk '/^ +(\.so|\.apk|\.dex|\.oat|\.art|\.jar|Other) mmap/ { name = $1; for (i = 1; i <= NF; i++) if ($i == "mmap") { printf "%s %s (clean %s, dirty %s), ", name, $(i + 1), $(i + 3), $(i + 2); break } }' "$OUT/meminfo.txt")phone: $(adb shell cat /proc/meminfo | tr -d '\r' | awk '/^(MemAvailable|SwapFree|SwapTotal):/ { printf "%s %d MB, ", $1, $2 / 1024 }')" | tee -a "$OUT/memory-detail.txt"; }
 clean() { local pid; pid="$(adb shell pidof "$APP" | tr -d '\r')"; adb shell am send-trim-memory "$APP" RUNNING_CRITICAL > /dev/null 2>&1 || true; adb shell "su 0 kill -10 $pid" || true; sleep 3; adb shell "su 0 kill -10 $pid" || true; sleep 3; }
-held() { detail "$1"; clean; cleaned="$(memory)"; detail "$1, cleaned"; }
+held() { detail "$1"; pages_of "$1"; clean; cleaned="$(memory)"; detail "$1, cleaned"; }
 photo() { adb exec-out screencap -p > "$OUT/$1.png"; }
 screen_text() { for _ in 1 2 3; do adb shell uiautomator dump /sdcard/village.xml > /dev/null 2>&1 && adb shell cat /sdcard/village.xml && return; sleep 1; done; }
 # Waits for a text, up to 40 seconds (or twice the number given: this machine draws the village without a graphics card); the last hierarchy stays in the evidence.
