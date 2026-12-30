@@ -70,9 +70,10 @@ Jouable du début à la fin, au doigt et à la souris :
   dernier. Personne n'est blessé.
 - **Des monstres** : le rôdeur, le griffu, le massif et le géant, qui mène une attaque sur quatre. Ils sortent du brouillard en courant. Un trait de la tour en touche un : il recule, puis part en
   fumée. Il en faut trois pour le géant. Sans la tour, c'est le feu de la place qui les arrête.
-- **Les dégâts ont une cause** : un bâtiment ne casse que sous le coup d'un monstre qui est devant, et la caméra y est avant. Les douze ont deux états de dégâts. Les règles ne cassent jamais le puits : les siens servent si elles changent. Ce qui vole est de la
+- **Les dégâts ont une cause** : un bâtiment ne casse que sous la patte d'un monstre collé à son mur, et la caméra y est avant. Le morceau qu'il touche cède au premier coup ; au second, la chute part de ce trou et gagne le reste.
+  Une façade ou un pan de toit bascule et se brise par terre. Le monstre choisit une place que la caméra voit, jamais derrière un toit ou un arbre, et ne frappe que lorsqu'il est à l'image. Les douze ont deux états de dégâts. Les règles ne cassent jamais le puits : les siens servent si elles changent. Ce qui vole est de la
   matière du bâtiment : planches, pierres, chaume ou toile. Tant qu'un monstre n'est pas battu, il passe au bâtiment suivant : tout le
-  village peut être abîmé. À la fin, les survivants se retrouvent à la lisière, se retournent, leurs yeux s'allument, et la forêt les avale.
+  village peut être abîmé. À la fin, les survivants se retrouvent à la lisière, se retournent, leurs yeux s'allument, et la forêt les avale. Trop loin d'elle, le géant se retourne là où il est et se fond dans le brouillard.
 - **Par petits groupes** : jamais plus de cinq monstres à la fois, et le géant vient seul, à la fin. Un groupe sort du brouillard ; le suivant entre quand il n'en reste qu'un ou deux. Ils viennent
   du lac, puis de la forêt, d'un côté et de l'autre. En haut à gauche : « Encore 24 », et pourquoi l'un d'eux passe (« La tour recharge, il passe ! », puis « La forge est touchée »). La caméra est sur chaque coup.
 - **Vite** : 7 secondes pour 3 monstres, 15 pour 12, 38 pour 38, et 40 au plus. Un appui sur « Passer », dès le début, montre tout de suite le même résultat.
@@ -120,15 +121,15 @@ Des comptes, au téléphone dans une image de 390 x 844, et sur un écran large 
 | Moment | Appels de dessin (80) | Triangles (150 000) |
 |---|---|---|
 | Au téléphone, 192 vues de tout le village calme, les douze bâtiments au plus haut niveau, seize habitants | 52 | 107 891 |
-| Au téléphone, une attaque de 38 monstres dans ce même village, sans piège ou avec trois | 53 | 107 637 |
+| Au téléphone, une attaque de 38 monstres dans ce même village, sans piège ou avec trois | 55 | 106 870 |
 | Au téléphone, une attaque de 12 monstres avec un piège ; de 3 monstres | 49 ; 45 | 87 748 ; 83 398 |
-| Au téléphone, après l'attaque de 38 : le bilan, puis les réparations | 60 | 114 858 |
+| Au téléphone, après l'attaque de 38 : le bilan, puis les réparations | 58 | 112 921 |
 | Au téléphone, la fête à la fin d'un chantier (marché, auberge et tanière, niveau 3), avant le changement de formes du 30/12 | 47 | 80 418 |
 | Sur un écran large, les mêmes 192 vues | 56 | 135 603 |
-| Sur un écran large, la même attaque | 50 | 120 368 |
-| Sur un écran large, après l'attaque : le bilan, puis les réparations | 64 | 135 552 |
+| Sur un écran large, la même attaque ; la fiche juste avant | 52 ; 54 | 123 151 ; 132 801 |
+| Sur un écran large, après l'attaque : le bilan, puis les réparations | 61 | 135 783 |
 
-Une seule image a dépassé ces nombres : 145 468 triangles sur un écran large, au moment où la vue saute sur tout le village abîmé, avant que chacun reprenne sa forme légère.
+Une seule image a dépassé ces nombres : 145 468 triangles sur un écran large, au moment où la vue saute sur tout le village abîmé, avant que chacun reprenne sa forme légère. Mesurée une fois avant le 30/12, elle n'est pas revenue dans les dernières mesures (135 783 au pire).
 
 **Quelle forme on voit** (30/12). La forme complète ou légère se choisit d'après la taille à l'écran, en pixels par mètre (`moteur.mjs`, `parMetre`), la même règle pour un téléphone et un écran
 large : un bâtiment est complet à partir de 17 pixels par mètre, un habitant n'est réduit au plus simple qu'au-dessous de 14. Avant, un écran large montrait l'étal du marché
@@ -159,8 +160,11 @@ une forme deux fois plus légère.
 
 ## Ce qui reste faible
 
-- Entre deux groupes, la caméra traverse le village sans monstre à l'image : 1,3 seconde de suite au plus, et 21 à 29 % d'une attaque de 38 selon le niveau des bâtiments.
-- Sur cinq coups des 66 regardés (trois niveaux, écran debout), le bout de la patte passe derrière un poteau ou un bord de toit. Le corps et l'endroit frappé restent visibles.
+- Un bâtiment entier tombe en une demi-seconde environ : la chute part bien de la patte, mais les morceaux du bout opposé se détachent jusqu'à 10 m d'elle à la fin (forge, auberge, infirmerie, remparts).
+- Entre deux groupes, la caméra traverse le village sans monstre à l'image : 1,4 seconde de suite au plus, et 8 à 30 % d'une attaque de 38 selon les bâtiments et les pièges.
+- Sur quelques coups (quatre au plus par attaque), le bout de la patte passe derrière un poteau ou un bord de toit. Le corps et l'endroit frappé restent visibles.
+- Dans de rares villages (17 fois sur 3 000 attaques calculées), un monstre coincé par les débris se fond dans le brouillard et ressort plus loin.
+- La limite de 40 secondes n'est pas tenue partout : la plus longue de ces 3 000 attaques dure 40,9 secondes.
 - Personne n'a encore écouté les sons de l'attaque. Ce sont ceux de la proposition A, en attendant un choix.
 - Quand quelqu'un se retourne en marchant, ses pieds glissent encore un peu. De très près, les feuilles des choux restent simples.
 - Assise et vue de loin, la jupe de Solène perce encore un peu son tablier ; sa forme complète n'a pas ce défaut. Et quand on touche quelqu'un toutes les cinq secondes pendant les réparations, Joren prend un sac à 3,1 cm de sa main, pour une limite de 3.
@@ -248,7 +252,7 @@ Rien d'autre dans le jeu ne nomme un bâtiment. Ce qu'une fiche peut dire en plu
 
 ## Entrer dans TITAN
 
-- **Poids** : 7,31 Mo pour un village neuf, tout compris, avant que le serveur ne compresse le code ; environ 5,7 Mo une fois compressé (calculé ici, pas mesuré en ligne) ; environ 9,9 Mo avant compression quand tout est construit au plus haut
+- **Poids** : 7,42 Mo pour un village neuf, tout compris, avant que le serveur ne compresse le code (7,78 millions d'octets ; un Mo compte ici 1 048 576 octets) ; environ 5,8 Mo une fois compressé (calculé ici, pas mesuré en ligne) ; environ 12,3 Mo avant compression quand tout est construit au plus haut
   niveau, avec les seize habitants. Un niveau ne se charge que quand il est bâti.
 - **Chargement** : jamais au démarrage de l'application. On charge quand la personne ouvre l'écran du village. La barre d'avancement est faite.
 - **Arrêt** : page cachée, plus rien n'est dessiné. `J.quitter()` arrête tout et rend la mémoire ; c'est essayé.
@@ -282,20 +286,23 @@ la souris). Elles disent ce qui ne marche pas. Sur une machine lente, `LENT=6` d
 à chaque pas. `node atelier/boutique.mjs` suit les pièges, du début du jeu à l'attaque : rien avant la forge, la forge proposée à l'arrivée de Thaïs, l'achat, le piège qui sert puis disparaît.
 
 `node atelier/blocage.mjs 3000` joue des milliers d'attaques au hasard avec les vrais monstres sur la vraie carte, sans dessiner (village, pièges, rythme des images, pièges achetés avant
-ou après l'ouverture de la fiche) : chacune doit finir, casser ce qui est annoncé et montrer chaque piège. À relancer après tout changement dans `horde.mjs`, `chemins.mjs` ou `pieges.mjs` : le
+ou après l'ouverture de la fiche) : chacune doit finir, casser ce qui est annoncé et montrer chaque piège. Les tas de débris y ferment vraiment le passage : un monstre coincé plus de 0,7 seconde se fond dans le brouillard et ressort plus loin, et l'essai compte ces « déblocages ». À relancer après tout changement dans `horde.mjs`, `chemins.mjs` ou `pieges.mjs` : le
 30 décembre, une attaque restait bloquée sans fin quand le piège était posé avant la fiche, et aucun autre essai ne le voyait.
 
 `node atelier/contacts.mjs` joue tous les ouvrages, les chantiers et douze attaques, et mesure la distance entre l'outil, ou la main, et sa cible au
 moment du contact. Il échoue au-delà de 3 cm, si la personne n'est pas tournée vers ce qu'elle fait, si rien ne change après, ou si elle traverse
 quelque chose. Pour une attaque, il échoue aussi si ce que la fiche annonce n'arrive pas, si Nine n'entre pas la première, si quelqu'un reste dehors, si un monstre s'approche à moins de 2,50 m de
-quelqu'un ou traverse un mur, si un bâtiment casse sans coup, sous le coup d'un monstre battu ou hors de l'image, si un piège n'emporte pas le compte annoncé, si les survivants ne se retrouvent pas à la
+quelqu'un ou traverse un mur, si un bâtiment casse sans coup, sous le coup d'un monstre battu, hors de l'image, ou si le premier morceau qui se détache est à plus de 3,5 m de l'endroit frappé (de milieu à point : un pan de façade est large), si un piège n'emporte pas le compte annoncé, si les survivants ne se retrouvent pas à la
 lisière, ou si cela dure trop (9 secondes pour 3 monstres, 17 pour 12, 40 pour 38). `node atelier/plan.mjs 20000` vérifie le calcul seul, sur des villages au hasard. `PARLE=1` refait tout en touchant
 la personne toutes les cinq secondes. Ceux qui ne jouent pas sont écartés. `SEUL=buche,linge` n'en joue que quelques-uns, `VAGUE=0,2` quelques attaques.
 
 `node atelier/coups.mjs [dossier] [3|1,2,3]` joue une attaque de 38 et s'arrête à chaque dégât des onze bâtiments. Il échoue si :
-- la patte est à plus de 1 m de ce qui casse, ou à plus de 0,80 m du mur. Quand le bâtiment s'effondre, le morceau frappé est déjà tombé : on mesure alors de la patte au trou (1 m), puis du trou à ce qui tombe (0,35 m) ;
+- la patte est à plus de 1 m de ce qui casse, ou à plus de 0,80 m du mur. Quand le bâtiment s'effondre, le morceau frappé est déjà tombé : on mesure alors de la patte au trou (1 m), puis du trou à ce qui part en premier (0,35 m) ;
+- la chute, qui avance par vagues de 0,07 seconde, saute un vide de plus de 0,35 m. Sans ces deux mesures, une chute partie de l'autre bout du bâtiment passait inaperçue ; essayé exprès, elle est maintenant refusée sur neuf bâtiments sur onze (le marché et le four sont trop petits pour faire la différence) ;
 - moins de la moitié du corps du monstre est visible à l'écran ;
 - plus de 15 % de l'image défile en un trentième de seconde (un saut sec), ou si aucun monstre n'est à l'écran pendant plus de 1,5 seconde.
+
+`ATTAQUE=12` change le nombre de monstres (3, 12 ou 38), `PIEGES=conseil` ou `PIEGES=lanternes,braises` pose des pièges, `VILLAGE=40` tire une autre attaque : en changer après chaque réglage, une seule attaque ne prouve rien.
 
 La colonne « patte vue » informe, elle ne fait pas échouer. Avec un dossier, il garde trois photos par dégât : les regarder, un chiffre ne dit pas si l'on comprend. `TAILLE=1440x900` pour un grand écran.
 
