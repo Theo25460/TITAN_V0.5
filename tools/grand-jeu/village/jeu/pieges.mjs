@@ -14,7 +14,8 @@ export function piecesPieges(f, n) {
   A.lampadaire = n(4, () => { f.rondin([-BRAS, -0.25, 0], [-BRAS, H + 0.42, 0], 0.052, [1, 1, 1], { n: 7, r2: 0.042 }).barre([-BRAS - 0.05, H + 0.33, 0], [0.07, H + 0.35, 0], 0.045, 0.045, BOIS).barre([-BRAS + 0.01, H + 0.10, 0], [-0.10, H + 0.33, 0], 0.03, 0.03, VIEUX).barre([0, H + 0.18, 0], [0, H + 0.34, 0], 0.012, 0.012, FER, { mat: "uni", bout: FER }); boite([0, H, 0]); }); return A;
 }
 // ce que chaque piège posé ferme au sol pour les habitants. Pendant l'attaque, la mâchoire et la chaîne s'ouvrent : les monstres doivent pouvoir marcher dedans
-const PIEDS = { lanternes: [[-2.5, 0, 0.12], [2.5, 0, 0.12]], clochettes: [[-1.95, 0.62, 0.10], [1.95, 0.62, 0.10]], braises: [[0, 0, 0.72]] }, DANS = { clochettes: [-1.3, -1.2, 1.3, 1.2] };
+// L'avant reste libre même mâchoire fermée : la horde choisit ses places dès la fiche (horde.mjs, relier), et le piège n'agit que si un monstre s'arrête à moins de 1,70 m. Fermé jusqu'au bout, il ne se déclenchait plus et l'attaque ne finissait jamais
+const PIEDS = { lanternes: [[-2.5, 0, 0.12], [2.5, 0, 0.12]], clochettes: [[-1.95, 0.62, 0.10], [1.95, 0.62, 0.10]], braises: [[0, 0, 0.72]] }, DANS = { clochettes: [-1.3, -1.2, 1.3, 0.35] };
 export class Pieges {
   constructor(metiers, ch) {
     const { c, A } = metiers; this.m = metiers; this.c = c; this.ch = ch; this.S = (x, z) => ch.sol(x, z); this.f = new PiegesForges(c.m, this.S, PIEGES, RATELIER); this.poses = []; this.la = false;
