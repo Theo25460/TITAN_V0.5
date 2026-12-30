@@ -63,7 +63,7 @@ on:
         default: false
         type: boolean
       e2e_village_parts:
-        description: "Avec l'option précédente, les essais voulus : controle (aussi controle-2, controle-3), arbre, effets, jeu-1, jeu-2, jeu-3, comparaison, navigation"
+        description: "Avec l'option précédente, les essais voulus : controle (aussi controle-2, controle-3), arbre, effets, jeu-1, jeu-2, jeu-3, comparaison, visites-jeu, visites-arbre, visites-page, navigation"
         required: false
         default: '["controle","arbre","comparaison","navigation"]'
         type: string

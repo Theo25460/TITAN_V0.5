@@ -32,6 +32,12 @@ back_and_forth() {
     sleep 8; held "screen opened and closed, after ${round}0"
   done
 }
+# One question at a time, fifty visits each, in a job of its own: does what grew come back, and is it the text of the page?
+case "${2:-}" in
+  jeu) visits "game, left at once" aventure/village aventure/rien 5; adb shell am force-stop "$APP"; exit 0 ;;
+  arbre) visits "tree, left at once" aventure/souvenirs aventure/rien 5; adb shell am force-stop "$APP"; exit 0 ;;
+  page) visits "text of the page, no script" aventure/poids aventure/rien 5; adb shell am force-stop "$APP"; exit 0 ;;
+esac
 visits "another tab, built again each time" aventure/commandes/0 aventure/contenu/0 1
 back_and_forth
 visits "empty web view" aventure/vide aventure/rien 1

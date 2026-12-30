@@ -1,6 +1,7 @@
 /* The isolated view of the village in the test builds, without an account: titan://demonstration/aventure/village shows the game,
    aventure/souvenirs its memory tree, and aventure/evasion a page that tries everything a page can try to get out. What it managed is written on the screen, for e2e/village-android.sh.
-   aventure/rien is this screen without any view, aventure/vide the same view with an empty page, aventure/garde the game, and aventure/cache that same game kept behind an empty screen: e2e/village-memory.sh compares them. */
+   aventure/rien is this screen without any view, aventure/vide the same view with an empty page, aventure/garde the game, and aventure/cache that same game kept behind an empty screen: e2e/village-memory.sh compares them.
+   aventure/poids is the page of the game, whole and just as heavy, but none of its scripts runs: what its text alone costs. */
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -77,18 +78,18 @@ type Effet = keyof typeof EFFETS;
 /** The page with that prelude. Its rule of security keeps everything closed but the scripts of this test. */
 const prive = (page: string, effet: Effet) => page.replace("<script>", () => `<script>(() => { ${OUTILS} ${EFFETS[effet]} })();</script>\n<script>`).replace(/script-src [^;]+/, "script-src 'unsafe-inline' 'wasm-unsafe-eval'");
 
-export const VUES = ["jeu", "souvenirs", "evasion", "rien", "vide", "garde", "cache", ...(Object.keys(EFFETS) as Effet[]).flatMap((e) => [`souvenirs${e}`, `jeu${e}`] as const)] as const;
+export const VUES = ["jeu", "souvenirs", "evasion", "rien", "vide", "garde", "cache", "poids", ...(Object.keys(EFFETS) as Effet[]).flatMap((e) => [`souvenirs${e}`, `jeu${e}`] as const)] as const;
 export type DemoVue = (typeof VUES)[number];
 export function DemoVillage({ vue }: { vue: DemoVue }) {
-  const evade = vue === "evasion", effet = (/^(?:souvenirs|jeu)(.+)$/.exec(vue)?.[1] ?? null) as Effet | null, dedans = vue.startsWith("souvenirs");
+  const evade = vue === "evasion", poids = vue === "poids", effet = (/^(?:souvenirs|jeu)(.+)$/.exec(vue)?.[1] ?? null) as Effet | null, dedans = vue.startsWith("souvenirs");
   const [arbre] = useState(() => (dedans ? { entree: souvenirs(), calme: effet === "liste", liste: effet === "liste", seul: true } : null));
   const insets = useSafeAreaInsets(), [recu, setRecu] = useState<string[]>([]), [donnees] = useState(etat), [page, setPage] = useState<string | undefined>(vue === "vide" ? "<!doctype html><title>.</title>" : undefined);
-  useEffect(() => { if (evade || effet) void lirePage().then((p) => setPage(effet ? prive(p, effet) : evasion(p))); }, [evade, effet]);
+  useEffect(() => { if (evade || effet || poids) void lirePage().then((p) => setPage(poids ? p.replaceAll("<script", '<script type="text/plain"') : effet ? prive(p, effet) : evasion(p))); }, [evade, effet, poids]);
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top, display: vue === "cache" ? "none" : "flex" }}>
       <ScreenHead title="Village" />
       <View style={{ paddingHorizontal: layout.margin }}><Txt testID="demo-recu">{recu.join(" ") || "rien"}</Txt></View>
-      {vue === "rien" || recu.includes("panne") || recu.includes("arbre-sort") || ((evade || effet) && !page) ? null : <JeuVillage titre="Le village, vu de dessus" page={page} etat={donnees} arbre={arbre} onArbreRate={() => setRecu((r) => [...r, "rate"])} onDit={(m) => setRecu((r) => [...r, m.type === "geste" ? m.action.id ?? m.action.v : m.type === "arbre" ? (m.ouvert ? "arbre-ouvre" : "arbre-sort") : m.type])} onDebout={() => setRecu((r) => [...r, "debout"])} onPanne={() => setRecu((r) => [...r, "panne"])} />}
+      {vue === "rien" || recu.includes("panne") || recu.includes("arbre-sort") || ((evade || effet || poids) && !page) ? null : <JeuVillage titre="Le village, vu de dessus" page={page} etat={donnees} arbre={arbre} onArbreRate={() => setRecu((r) => [...r, "rate"])} onDit={(m) => setRecu((r) => [...r, m.type === "geste" ? m.action.id ?? m.action.v : m.type === "arbre" ? (m.ouvert ? "arbre-ouvre" : "arbre-sort") : m.type])} onDebout={() => setRecu((r) => [...r, "debout"])} onPanne={() => setRecu((r) => [...r, "panne"])} />}
     </View>
   );
 }
