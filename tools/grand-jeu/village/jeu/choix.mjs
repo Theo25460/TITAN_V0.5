@@ -38,6 +38,25 @@ export function frappables(L, sol, libre) {
   const V = L.map((t) => ({ t, y: t.m[1] - sol(t.m[0], t.m[2]) })).filter(({ y }) => y > 0.3 && y < HAUT).sort((a, b) => b.t.s - a.t.s), R = [], acces = (m) => { for (let k = 0; k < 16; k++) for (const r of [0.6, 1.0, 1.4]) if (libre(m[0] + Math.sin(k * 0.3927) * r, m[2] + Math.cos(k * 0.3927) * r)) return true; return false; };
   for (const { t, y } of V) { const g = R.find((q) => loin(q.m, t.m) < 0.9); if (g) g.s += t.s; else R.push({ m: t.m, y, s: t.s }); } return R.filter((q) => q.s > 0.25 && acces(q.m)).sort((a, b) => b.s - a.s).slice(0, 12).map((q) => [...q.m, q.y]);
 }
+// Du trou jusqu'à ce qui s'effondre, quand il y a du mur entre les deux : les pièces qui cèdent l'une après l'autre, de la griffe vers le toit (des croix de bois, des pierres, une plaque d'enduit d'un demi-mètre).
+// c : 0 debout, 1 déjà parti, 2 va tomber ; trou : les triangles partis. Rend des listes de triangles, dans l'ordre ; vide si l'effondrement touche déjà le trou, ou si rien ne les relie
+export const LIENS = 8, LIEN = 100;
+const ecartBoites = (A, B) => Math.hypot(...[0, 1, 2].map((k) => Math.max(0, A.a[k] - B.b[k], B.a[k] - A.b[k])));
+// la distance entre deux pièces ; au-delà de max, celle de leurs boîtes suffit
+export function espace(A, B, max = 0.5) {
+  let d = ecartBoites(A, B); if (d > max) return d; const bas = d; d = Infinity; for (const [X, Y] of [[A, B], [B, A]]) { const Q = Y.L.map((q) => ({ v: q.v, m: q.m, r: Math.max(...q.v.map((v) => loin(v, q.m))) })); for (const v of (X.S ||= [...new Map(X.L.flatMap((t) => t.v.map((v) => [v.map((x) => Math.round(x * 50)).join(), v]))).values()])) { if (Math.hypot(...[0, 1, 2].map((k) => Math.max(0, Y.a[k] - v[k], v[k] - Y.b[k]))) >= d) continue; for (const q of Q) { if (loin(v, q.m) - q.r >= d) continue; d = Math.min(d, loin(proche(v, ...q.v), v)); if (d < bas + 0.03) return d; } } } return d;
+}
+export function relier(P, I, c, trou) {
+  const noeud = (L, fin) => { const V = L.flatMap((t) => t.v), a = [0, 1, 2].map((k) => Math.min(...V.map((v) => v[k]))), b = [0, 1, 2].map((k) => Math.max(...V.map((v) => v[k]))); return { L, fin, a, b, m: a.map((x, k) => (x + b[k]) / 2), d: Infinity }; };
+  const cases = (L, r) => { const C = new Map(); for (const t of L) { const k = t.m.map((x) => Math.floor(x / r)).join(); C.has(k) ? C.get(k).push(t) : C.set(k, [t]); } return [...C.values()]; }, tri = (t) => { const v = [0, 1, 2].map((j) => P[I[t * 3 + j]]); return { t, v, m: [0, 1, 2].map((k) => (v[0][k] + v[1][k] + v[2][k]) / 3) }; };
+  const FIN = []; c.forEach((x, t) => { if (x === 2) FIN.push(tri(t)); }); if (!FIN.length || !trou.length) return []; const debut = cases(trou, 0.9).map((L) => noeud(L)), N = cases(FIN, 0.9).map((L) => noeud(L, true)); if (debut.some((q) => N.some((f) => espace(q, f, 0.3) < 0.3))) return [];
+  const U = new Map(), seuls = []; for (const t of decouper(P, I, c.map((x) => (x === 0 ? 2 : 0)))) if (t.u === t.p) U.has(t.u) || U.set(t.u, t.u.L); else if (t.s < 0.08) seuls.push(t); for (const L of [...U.values(), ...cases(seuls, 0.55)]) if (L.length <= LIEN && L.reduce((s, t) => s + t.s, 0) > 0.02) N.push(noeud(L));
+  // de proche en proche : un vide coûte cher, une pièce de plus coûte un peu
+  let ici = null; for (const q of N) { q.d = Math.min(...debut.map((o) => espace(o, q))) * 6 + 0.4; } const R = new Set(N); while (R.size) { ici = null; for (const q of R) if (!ici || q.d < ici.d) ici = q; R.delete(ici); if (ici.fin) break; for (const q of R) { if (ecartBoites(ici, q) * 6 + ici.d + 0.4 >= q.d) continue; const d = ici.d + espace(ici, q) * 6 + 0.4; if (d < q.d) { q.d = d; q.av = ici; } } }
+  const S = []; for (let q = ici?.fin ? ici.av : null; q; q = q.av) S.unshift(q); if (S.length > LIENS) return [];
+  // ce qui est fixé dessus part avec : la porte et ses montants devant le mur, l'autre branche d'une croix
+  const pris = new Set(S.map((q) => q.L)); return S.map((q) => { const L = [...q.L]; for (const o of N.filter((o) => !o.fin && U.has(o.L[0].p) && !pris.has(o.L)).map((o) => ({ o, e: loin(o.m, q.m) })).filter(({ e }) => e < 0.95).sort((x, y) => x.e - y.e)) if (L.length + o.o.L.length <= LIEN) { L.push(...o.o.L); pris.add(o.o.L); } return L; });
+}
 // l'effondrement part du trou h : d'abord ce qui le touche, puis de proche en proche ; monter coûte un peu plus que s'étendre. M : les milieux ; rend un tour, de 0 à n - 1, pour chacun
 export const ecart = (m, h) => Math.hypot(m[0] - h[0], (m[1] - h[1]) * 1.25, m[2] - h[2]);
 export function tours(D, n) { const S = [...D].sort((a, b) => a - b); return Array.from({ length: n - 1 }, (_, i) => S[Math.floor((S.length * (i + 1)) / n)] ?? 0); }
