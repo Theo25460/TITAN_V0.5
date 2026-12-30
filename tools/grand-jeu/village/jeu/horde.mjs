@@ -80,14 +80,19 @@ export class Horde {
   }
   // il règle sa course sur le moment où son bâtiment doit céder : ni à attendre devant, ni en retard
   presser(o) { const c = this.plan.casses[o.m.suite[o.j]]; if (!c) return; let l = 0, x = o.q.x, z = o.q.z; for (const [u, v] of o.R) { l += loin(x, z, u, v); x = u; z = v; } o.va = Math.min(o.s.vite * 1.3, Math.max(o.s.vite * 0.55, (l + 0.8) / Math.max(0.2, c.t - o.s.cogne - this.t - 0.15))); }
-  // un seul monstre pour tout un village : on ne le regarde pas traverser. L'image glisse jusqu'au bâtiment suivant, plus vite que lui ; dès qu'il est hors de l'image, il finit le trajet d'un coup et l'on voit arriver ses derniers mètres. Vrai tant qu'il court sans se presser
+  // un seul monstre pour tout un village : on ne le regarde pas traverser. L'image glisse jusqu'au bâtiment suivant, plus vite que lui ; dès qu'il n'est plus qu'au bord de l'image, il se fond dans le brouillard et en ressort près de ce bâtiment. Vrai tant qu'il court sans se presser
   couper(o) {
-    const { saut } = o.m, j = o.m.suite[o.j], c = this.plan.casses[j]; if (!saut || !(o.j || o.m.loin) || !c || o.saute === j || !o.m.casse.includes(j)) return false; let l = 0, x = o.q.x, z = o.q.z; for (const [u, v] of o.R) { l += loin(x, z, u, v); x = u; z = v; } if (l < saut + 1.5 || this.t > c.t + 0.6) { o.saute = j; return false; } o.va = o.s.vite;
-    // à r mètres de sa place, sur son chemin
-    const la = (r) => { let k = o.R.length - 1; for (; k > 0; k--) { const d = loin(...o.R[k], ...o.R[k - 1]); if (d >= r) break; r -= d; } const b = o.R[k], a = k ? o.R[k - 1] : [o.q.x, o.q.z], d = loin(...a, ...b) || 1; return [k, b[0] + ((a[0] - b[0]) * r) / d, b[1] + ((a[1] - b[1]) * r) / d]; };
-    if (this.jeu.voit(o.q.x, o.q.z)) return true; let r = saut - 2.5, q = la(r); while (r < l - 1 && this.jeu.voit(q[1], q[2])) q = la((r += 1)); if (r >= l - 1 || this.t < c.t - o.s.cogne - r / o.s.vite - 0.1) return true;
-    const [k, X, Z] = q, b = o.R[k]; o.saute = j; Object.assign(o.q, { x: X, z: Z, y: this.ch.sol(X, Z), cap: Math.atan2(b[0] - X, b[1] - Z) }); o.R = o.R.slice(k); o.v = o.s.vite; return false;
+    const { saut } = o.m, j = o.m.suite[o.j], c = this.plan.casses[j]; if (!saut || !(o.j || o.m.loin) || !c || o.saute === j || !o.m.casse.includes(j)) return false; if (o.voile) return true; let l = 0, x = o.q.x, z = o.q.z; for (const [u, v] of o.R) { l += loin(x, z, u, v); x = u; z = v; } if (l < saut + 1.5 || this.t > c.t + 3) { o.saute = j; return false; } o.va = o.s.vite;
+    if (this.jeu.voit(o.q.x, o.q.z, 0.7) || this.t < (o.cherche || 0)) return true; o.cherche = this.t + 0.1; const q = this.sortie(o); if (!q || q.l > l - 2 || this.t < c.t - o.s.cogne - q.l / o.s.vite - 0.25) return true;
+    o.voile = q; if (!this.jeu.voit(o.q.x, o.q.z)) o.q.presence = 0; return true;
   }
+  // par où il ressort : un sol libre près de sa place, juste hors de l'image, d'où le chemin est court. Il n'arrive pas forcément du côté d'où il vient : il n'était plus que du brouillard
+  sortie(o) {
+    const { x, z } = o.place, L = []; let n = 0; for (const r of [4.5, 6, 7.5, 9, 11]) for (let i = 0; i < 16; i++) { const a = i * 0.3927, X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r; if (Math.abs(X) < LISIERE && !this.ch.ferme(X, Z) && !this.jeu.voit(X, Z, 0.9)) L.push([X, Z, r]); }
+    let m = null; for (const [X, Z, r] of L) { if (n++ > 11 || (m && r > m.l)) break; const R = this.ch.aller(X, Z, x, z), l = R.reduce(([s, u, v], [c, d]) => [s + loin(u, v, c, d), c, d], [0, X, Z])[0]; if (!m || l < m.l) m = { X, Z, R, l }; } return m;
+  }
+  // il n'est plus que du brouillard : il ressort plus loin
+  ressortir(o) { const { X, Z, R } = this.sortie(o) || o.voile; o.voile = 0; o.saute = o.m.suite[o.j]; Object.assign(o.q, { x: X, z: Z, y: this.ch.sol(X, Z), cap: R.length ? Math.atan2(R[0][0] - X, R[0][1] - Z) : o.q.cap }); o.R = R; o.v = o.s.vite; }
   // plus rien à casser pour lui : il file. Ceux du dernier groupe vont d'abord à la lisière, où ils se retournent
   rejoindre(o) { const b = this.g >= this.plan.groupes.length && this.plan.casses.length && this.bord.find((q) => !q.o); o.n = null; o.place = null; if (!b) return this.fuir(o, true); this.aller(o, b[0], b[1]); if (o.L > (o.m.grand ? 16 : 24)) return this.fuir(o, true); b.o = o; o.coin = b; o.va = o.s.vite * 1.1; }
   // la forêt la plus proche, d'un côté ou de l'autre
@@ -96,8 +101,8 @@ export class Horde {
   }
   // jeu : ce qui répond dans le village (vague.mjs) : surgit(o), pas(o), coup(o, ou, premier), casser(n, o), tirer(o, battu), evaporer(o), pieger(piège, L), retourne(o), fuite(o), entre(groupe), resiste(o)
   avance(dt, jeu) {
-    this.jeu = jeu; const t = (this.t += dt), P = this.plan; this.ceder(); this.entrer(jeu); let vivants = this.vivants; for (const o of this.L) {
-      if (o.etat === "fini") continue; if (o.etat === "attend") { if (!(t >= o.part) || vivants >= A_LA_FOIS) continue; vivants++; o.q = this.o.naitre(o.m.sorte, { ...o.q, graine: o.m.k }); this.viser(o); jeu.surgit(o); } const q = o.q; if (o.etat !== "fuit") q.presence = Math.min(1, q.presence + dt / 0.25);
+    this.jeu = jeu; const t = (this.t += dt), P = this.plan; this.entrer(jeu); let vivants = this.vivants; for (const o of this.L) {
+      if (o.etat === "fini") continue; if (o.etat === "attend") { if (!(t >= o.part) || vivants >= A_LA_FOIS) continue; vivants++; o.q = this.o.naitre(o.m.sorte, { ...o.q, graine: o.m.k }); this.viser(o); jeu.surgit(o); } const q = o.q; if (o.voile && o.etat !== "court") o.voile = 0; if (o.voile) { q.presence -= dt / 0.2; if (q.presence <= 0) { q.presence = 0; this.ressortir(o); } } else if (o.etat !== "fuit") q.presence = Math.min(1, q.presence + dt / 0.25);
       if (o.etat === "battu") { o.tb += dt; this.jeter(o, dt); if (o.tb > 0.17 && !o.fume) { o.fume = 1; this.o.evaporer(q); jeu.evaporer(o); } if (o.tb > 1.12) o.etat = "fini"; continue; }
       if (o.etat === "frappe") { this.frapper(o, dt); continue; }
       // pris dans un piège : il trébuche, se débat un instant, puis part en fumée
@@ -143,13 +148,9 @@ export class Horde {
   bondir(o) { const q = o.q, g = this.o.portee(q.nom), t = o.place?.saut && q.geste === "frappe" ? 1 - ((q.t - g.quand) / g.quand) ** 2 : 0; q.saut = t > 0 ? o.place.saut * t : 0; q.y = this.ch.sol(q.x, q.z) + q.saut; }
   // un coup porte. Le bâtiment cède sous un coup de celui qui doit le casser (ou d'un autre, s'il n'est pas arrivé), jamais tout seul. Si la tour doit battre le coupable, c'est juste après, sous nos yeux
   choc(o, ou) {
-    if (o.etat !== "frappe") return; const j = o.m.suite[o.j], c = this.plan.casses[j], sien = o.m.casse.includes(j), dure = (o.frappes++, this.o.portee(o.m.sorte).dure / o.s.vif); if (sien && !c.fait) c.fendu ??= this.t; this.jeu.coup(o, ou, sien && !c.fait);
-    if (!c || c.fait || c.cede || this.fait !== j || this.t < c.t - Math.min(0.5, dure * 0.5) || !(sien ? o.place.pres || this.t > c.t + 0.3 : o.m.meurt === null && o.place.pres && this.t > c.t + 0.35)) return;
-    c.cede = { o, t: Math.max(this.t, (c.fendu ?? -1) + 0.3) }; this.ceder();
-  }
-  // le premier coup a déjà tout emporté : on voit d'abord le trou sous la patte, puis le reste qui suit
-  ceder() {
-    const j = this.fait, c = this.plan.casses[j]; if (!c?.cede || this.t < c.cede.t) return; const { o } = c.cede; c.fait = true; c.quand = this.t; this.fait++; this.jeu.casser(c.n, o); let k = 0; for (const b of this.L) if (b.m.apres === j) b.m.meurt = this.t + 0.42 + k++ * 0.17 + (b.pv - 1) * 0.55;
+    if (o.etat !== "frappe") return; const j = o.m.suite[o.j], c = this.plan.casses[j], sien = o.m.casse.includes(j), dure = (o.frappes++, this.o.portee(o.m.sorte).dure / o.s.vif); this.jeu.coup(o, ou, sien && !c.fait);
+    if (!c || c.fait || this.fait !== j || this.t < c.t - Math.min(0.5, dure * 0.5) || !(sien ? o.place.pres || this.t > c.t + 0.3 : o.m.meurt === null && o.place.pres && this.t > c.t + 0.35)) return;
+    c.fait = true; c.quand = this.t; this.fait++; this.jeu.casser(c.n, o); let k = 0; for (const b of this.L) if (b.m.apres === j) b.m.meurt = this.t + 0.42 + k++ * 0.17 + (b.pv - 1) * 0.55;
   }
   // un point du chemin est atteint : au suivant
   passe(o) { o.R.shift(); if (o.pasAPas > 0 && !--o.pasAPas && o.R.length > 1) { const [u, v] = o.R.at(-1); o.R = this.ch.aller(o.q.x, o.q.z, u, v); } }

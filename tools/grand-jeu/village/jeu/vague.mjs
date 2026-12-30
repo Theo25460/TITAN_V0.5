@@ -134,7 +134,7 @@ export class Vague {
   // l'image tremble un peu : jamais quand on a demandé moins de mouvement
   trembler(f) { const F = this.jeu.v.film; if (calme() || !F) return; const h = () => (Math.random() - 0.5) * f; F.r.x += h(); F.r.y += h(); F.r.z += h(); }
   // ce que la horde demande à l'image (oeil.mjs)
-  voit(x, z) { return this.oeil.voit(x, z); }
+  voit(x, z, part) { return this.oeil.voit(x, z, part); }
   get regard() { return this.enCours ? this.oeil.regard : null; }
   // ------------------------------------------------------------------ le temps qui passe
   avance(dt) {

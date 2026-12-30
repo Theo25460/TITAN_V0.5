@@ -10,7 +10,7 @@ export class Oeil {
   // la moitié de la hauteur que l'on voit, quand l'image fait « large » mètres de large sur un téléphone
   demi(large) { return Math.max((large * innerHeight) / innerWidth, large * 1.1) / 2; }
   // est-ce dans l'image ?
-  voit(x, z) { const p = this.p.set(x, 1, z).project(this.jeu.m.camera); return p.z < 1 && Math.abs(p.x) < 1.15 && Math.abs(p.y) < 1.15; }
+  voit(x, z, part = 1.15) { const p = this.p.set(x, 1, z).project(this.jeu.m.camera); return p.z < 1 && Math.abs(p.x) < part && Math.abs(p.y) < part; }
   // on va vers ce point sans à-coup : la vitesse ne saute jamais, et l'on recule un peu quand le trajet est long
   aller(cle, x, z, l, dt, a = 44) {
     const o = (this.o ||= { x, z, l, a, v: { x: 0, z: 0, l: 0, a: 0 } }); if (calme() && this.cle !== cle && entre2([o.x, o.z], [x, z]) > 1) { Object.assign(o, { x, z, l, a, v: { x: 0, z: 0, l: 0, a: 0 } }); this.sec = true; } this.cle = cle;

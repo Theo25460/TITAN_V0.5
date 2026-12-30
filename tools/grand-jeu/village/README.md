@@ -159,7 +159,8 @@ une forme deux fois plus légère.
 
 ## Ce qui reste faible
 
-- Quand un piège ou la tour a battu tout un groupe, la caméra attend parfois le suivant devant le brouillard : deux fois une demi-seconde environ sur 38 monstres.
+- Entre deux groupes, la caméra traverse le village sans monstre à l'image : 1,3 seconde de suite au plus, et 21 à 29 % d'une attaque de 38 selon le niveau des bâtiments.
+- Sur cinq coups des 66 regardés (trois niveaux, écran debout), le bout de la patte passe derrière un poteau ou un bord de toit. Le corps et l'endroit frappé restent visibles.
 - Personne n'a encore écouté les sons de l'attaque. Ce sont ceux de la proposition A, en attendant un choix.
 - Assise et vue de loin, la jupe de Solène perce encore un peu son tablier ; sa forme complète n'a pas ce défaut. Et quand on touche quelqu'un toutes les cinq secondes pendant les réparations, Joren prend un sac à 3,1 cm de sa main, pour une limite de 3.
 - Dans un passage étroit, deux personnes bloquées face à face se serrent pour passer : on les voit à 37 cm l'une de l'autre, un court instant.
@@ -188,7 +189,8 @@ des noms de fonctions à ne pas changer.
 
 | Pour | Fichier |
 |---|---|
-| Le déroulé d'une attaque (`loin`, `fiche`, `attaque`, `calme`, `reste`), la caméra, « Passer » | `jeu/vague.mjs` |
+| Le déroulé d'une attaque (`loin`, `fiche`, `attaque`, `calme`, `reste`), « Passer » | `jeu/vague.mjs` |
+| La caméra pendant l'attaque : qui elle suit, quand elle se pose, à quelle vitesse elle glisse | `jeu/oeil.mjs` |
 | Combien de monstres, combien d'arrêtés, les prix des pièges, ce qui s'abîme | `jeu/vagues.mjs`, `jeu/nombres.mjs` (écrit par `atelier/nombres.mjs`) |
 | La fiche d'attaque, l'achat, le râtelier de Thaïs | `jeu/interface.mjs` (`ouvrirAttaque`, `ouvrirPieges`), `jeu/vague.mjs` (`conseil`, `acheter`), `jeu/partie.mjs` (`chezThais`), leurs phrases : `PIEGE` dans `jeu/textes.mjs` |
 | Le plan : qui casse quoi, à quelle seconde, qui est battu et quand (calcul pur, fait une seule fois) | `jeu/attaque.mjs` |
@@ -288,6 +290,13 @@ quelque chose. Pour une attaque, il échoue aussi si ce que la fiche annonce n'a
 quelqu'un ou traverse un mur, si un bâtiment casse sans coup, sous le coup d'un monstre battu ou hors de l'image, si un piège n'emporte pas le compte annoncé, si les survivants ne se retrouvent pas à la
 lisière, ou si cela dure trop (9 secondes pour 3 monstres, 17 pour 12, 40 pour 38). `node atelier/plan.mjs 20000` vérifie le calcul seul, sur des villages au hasard. `PARLE=1` refait tout en touchant
 la personne toutes les cinq secondes. Ceux qui ne jouent pas sont écartés. `SEUL=buche,linge` n'en joue que quelques-uns, `VAGUE=0,2` quelques attaques.
+
+`node atelier/coups.mjs [dossier] [3|1,2,3]` joue une attaque de 38 et s'arrête à chaque dégât des onze bâtiments. Il échoue si :
+- la patte est à plus de 1 m de ce qui casse, ou à plus de 0,80 m du mur. Quand le bâtiment s'effondre, le morceau frappé est déjà tombé : on mesure alors de la patte au trou (1 m), puis du trou à ce qui tombe (0,35 m) ;
+- moins de la moitié du corps du monstre est visible à l'écran ;
+- plus de 15 % de l'image défile en un trentième de seconde (un saut sec), ou si aucun monstre n'est à l'écran pendant plus de 1,5 seconde.
+
+La colonne « patte vue » informe, elle ne fait pas échouer. Avec un dossier, il garde trois photos par dégât : les regarder, un chiffre ne dit pas si l'on comprend. `TAILLE=1440x900` pour un grand écran.
 
 `node atelier/touches.mjs` touche la boîte aux lettres, l'arbre et la tanière, demande le signe de la main à chacun, vérifie la réserve de « Tout réparer », et que toute la
 fête d'un chantier tient à l'écran, pour chaque bâtiment.
