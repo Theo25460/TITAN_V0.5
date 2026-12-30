@@ -1,8 +1,8 @@
 // Les bâtiments abîmés et leur réparation : un morceau tombe, il reste par terre, les habitants le remontent (reparation.mjs), ou bouchent le trou en attendant.
 // Deux façons d'être abîmé : les formes de la finition visuelle quand elles existent (degats.mjs : la tour et l'auberge), sinon un trou dans le toit.
-import * as T from "../../chapitre-1/lib/three.mjs"; import * as L from "./lumiere.mjs"; import { Reparation } from "./reparation.mjs"; import { trouDe } from "./batiments.mjs"; import { Degats, eclats } from "./degats.mjs";
+import * as T from "../../chapitre-1/lib/three.mjs"; import * as L from "./lumiere.mjs"; import { Reparation } from "./reparation.mjs"; import { trouDe } from "./batiments.mjs"; import { Degats, Gravats, eclats } from "./degats.mjs";
 export class Toits {
-  constructor(jeu) { this.jeu = jeu; this.trous = {}; this.reps = {}; this.formes = {}; this.attente = 0; }
+  constructor(jeu) { this.jeu = jeu; this.trous = {}; this.reps = {}; this.formes = {}; this.attente = 0; this.gravats = new Gravats(jeu); }
   // les formes abîmées se téléchargent pendant qu'on lit la fiche ; s'il en manque une au moment de lancer, ce toit-là se troue comme les autres
   async charger(noms) { const S = this.jeu.l.sites; await Promise.all(noms.map(async (n) => { const k = S[n]?.niveau, c = n + k, t = this.trous[n]; if (!k || !eclats(n, k) || this.formes[c] || (t?.casse && t.o === S[n].la)) return; try { this.formes[c] = await Degats.lire(n, k); } catch (e) { console.warn("dégâts :", n, e.message); } })); }
   // de quoi trouer et réparer ces bâtiments, au niveau où ils sont : juste avant la vague, pour ceux qui seront touchés
@@ -11,13 +11,14 @@ export class Toits {
       const s = l.sites[n], q = s && trouDe(n, s.niveau), av = this.trous[n], c = n + s?.niveau, forme = this.formes[c]; if (!q || (av?.niveau === s.niveau && av.o === s.la && (!forme || s.abime || s.bord))) continue; this.reps[n]?.fermer(); av?.perce.dispose(); av?.casse?.fermer(); delete this.formes[c];
       const o = s.la, uT = { uTrou: L.u(new T.Vector4(...q.ou, q.r)), uRefait: L.u(new T.Vector2(1, 0)) }, t = (this.trous[n] = { ...q, ...uT, niveau: s.niveau, o, sain: o.material, perce: L.decor(l.im, o.userData.pose, true, uT), casse: forme ? new Degats(this.jeu, n, s, forme) : null }); t.vise = t.casse?.vise || q.ou; this.reps[n] = new Reparation(this.jeu, n, t, 41); this.reps[n].refait = () => this.guerir(n, 0);
     }
+    this.gravats.fondre(Object.values(this.trous).map((t) => t.casse).filter(Boolean));
   }
   get enCours() { return Object.values(this.reps).find((r) => ["batir", "joie"].includes(r.etape)); }
   // le premier coup : des planches partent, le toit s'ouvre. Rend les endroits qui cèdent
   entamer(n) { return this.trous[n]?.casse?.frapper(1).map((q) => q.de) || []; }
   // le bâtiment cède, et des morceaux tombent devant. etat : 1, il tient encore ; 2, il s'effondre
   // vite : on ne regarde pas, les morceaux sont déjà par terre
-  abimer(n, vite, etat = 2) { const s = this.jeu.l.sites[n], t = this.trous[n]; if (s.abime) return false; s.abime = true; s.bord = s.laisse = false; if (t.casse) { this.peindre(n, t.sain); t.cede = t.casse.frapper(etat, vite).map((q) => q.de); } else { t.uRefait.value.set(0, 0); this.peindre(n, t.perce); } this.reps[n].tomber(vite); return true; }
+  abimer(n, vite, etat = 2) { const s = this.jeu.l.sites[n], t = this.trous[n]; if (s.abime) return false; s.abime = true; s.bord = s.laisse = false; if (t.casse) { this.peindre(n, t.sain); t.cede = t.casse.frapper(etat, vite).map((q) => q.de); if (etat > 1) this.jeu.ravager(n, t.casse.tombent(etat), vite); } else { t.uRefait.value.set(0, 0); this.peindre(n, t.perce); } this.reps[n].tomber(vite); return true; }
   // où en est la réparation, de 0 à 1 ; bord : on refait à neuf ce que les habitants avaient seulement bouché
   refaire(n, k, bord) { const t = this.trous[n]; if (t.casse && !bord) t.casse.refaire(k); else t.uRefait.value.set(bord ? 1 : k, bord ? 1 - k : 0); }
   peindre(n, mat) { const o = this.jeu.l.sites[n].la; o.material = mat; for (const q of o.children) if (q.isMesh) q.material = mat; }
@@ -27,7 +28,7 @@ export class Toits {
   // « Passer » pendant une réparation : ceux qui sont commencés et ceux qui attendaient leur tour, noms
   finir(noms) { for (const n of noms) { this.guerir(n, 0); this.reps[n].ranger(); } for (const r of Object.values(this.reps)) r.finir(); }
   // le toit est refait ; « bord » : par les habitants, avec ce qu'ils avaient, en attendant mieux
-  guerir(n, bord) { const s = this.jeu.l.sites[n], t = this.trous[n]; s.abime = false; s.bord = !!bord; if (t.casse?.etat) { t.casse.guerir(); this.jeu.m.refaire(); } t.uRefait.value.set(1, bord); this.peindre(n, bord ? t.perce : t.sain); if (bord) this.reps[n].attendreNeuf(); }
+  guerir(n, bord) { const s = this.jeu.l.sites[n], t = this.trous[n]; s.abime = false; s.bord = !!bord; if (t.casse?.etat) { if (t.casse.etat > 1) this.jeu.ravager(n); t.casse.guerir(); this.gravats.avance(); this.jeu.m.refaire(); } t.uRefait.value.set(1, bord); this.peindre(n, bord ? t.perce : t.sain); if (bord) this.reps[n].attendreNeuf(); }
   // dresser : le mât de levage se met en place quand personne ne regarde
-  avance(dt, dresser) { for (const t of Object.values(this.trous)) t.casse?.avance(dt); for (const r of Object.values(this.reps)) r.avance(dt); if (!dresser || (this.attente -= dt) > 0) return; this.attente = 0.4; for (const [n, r] of Object.entries(this.reps)) if (this.jeu.l.sites[n].abime && !this.jeu.l.sites[n].laisse) r.dresser(); }
+  avance(dt, dresser) { for (const t of Object.values(this.trous)) t.casse?.avance(dt); this.gravats.avance(); for (const r of Object.values(this.reps)) r.avance(dt); if (!dresser || (this.attente -= dt) > 0) return; this.attente = 0.4; for (const [n, r] of Object.entries(this.reps)) if (this.jeu.l.sites[n].abime && !this.jeu.l.sites[n].laisse) r.dresser(); }
 }

@@ -29,11 +29,15 @@ export class Reparation extends Chantier {
   }
   // un morceau par terre, sous le crochet, chacun son tour
   f_ramasse(L, qui) {
-    const { r } = this, { c } = r, h = r.chevre, paille = h.quoi === "paille", R = paille ? [-0.26, 0.05, -0.13] : [-0.31, 0.02, -0.066], G_ = [-R[0], R[1], R[2]], F = [], D = [h.x, h.z - CHARGE - 0.75], [ax, az] = this.plan.attend;
+    // celui qui attend avec un morceau laisse d'abord ressortir celui qui vient de poser le sien ; couloir : jusqu'où, quand on n'accède au crochet que par un passage étroit
+    const { h: gens, vie } = this.jeu, sorti = () => this.noms.slice(1).every((n) => { const o = gens.par[n]; return vie.mainsPleines(o) || Math.hypot(o.x - D[0], o.z - D[1]) > (this.plan.couloir || 0.9); });
+    const { r } = this, { c } = r, h = r.chevre, ch = this.jeu.ch, paille = h.quoi === "paille", R = paille ? [-0.26, 0.05, -0.13] : [-0.31, 0.02, -0.066], G_ = [-R[0], R[1], R[2]], F = [], D = [h.x, h.z - CHARGE - 0.75], [ax, az] = this.plan.attend;
+    // où il attend : à deux pas du crochet, sur une place libre d'où l'on y va sans détour
+    const recul = this.plan.recul || [[-1.5, -0.4], [1.5, -0.4], [-1.5, -1.3], [1.5, -1.3], [0, -2.4]].map(([a, b]) => [D[0] + a, D[1] + b]).find(([a, b]) => { if (ch.ferme(a, b)) return false; let l = 0, q = [a, b]; for (const w of ch.aller(a, b, ...D)) { l += Math.hypot(w[0] - q[0], w[1] - q[1]); q = w; } return l < 4; }) || [D[0] - 0.2, D[1] - 1.2];
     for (const [n, k] of L.entries()) {
       const i = r.A.charge[k], M = this.enTas ? this.tas[k] : this.sol[k], e = M.elements, a = Math.atan2(-e[2], e[0]), cap = P + a, x = e[12], z = e[14];
       F.push({ aller: [x - Math.sin(cap) * 0.6, z - Math.cos(cap) * 0.6], par: n ? "marche" : "course", dit: "chantier", fin: n ? null : () => this.venu() }, { faire: "pencher", tours: 1, vitesse: 1.7, cap, pied: 0.47, dit: "chantier", touches: [{ k: 0.42, tient: 0.02, nom: "reparer", prend: { c, i, R, L: G_, rentre: () => c.cacher(i) }, fait: () => this.liberer(k) }] });
-      if (k) F.push({ aller: qui ? [ax, az] : [D[0] - 0.2, D[1] - 1.2], par: "porte", dit: "chantier" }, this.attendre(() => this.posees >= k, 0)); F.push({ aller: D, par: "porte", dit: "chantier" }, this.attendre(() => this.prete === null && h.charge === null && h.s === 0, 0));
+      if (k) F.push({ aller: qui ? [ax, az] : recul, par: "porte", dit: "chantier" }, this.attendre(() => this.posees >= k && sorti(), 0)); F.push({ aller: D, par: "porte", dit: "chantier" }, this.attendre(() => this.prete === null && h.charge === null && h.s === 0, 0));
       F.push({ faire: "pencher", tours: 1, vitesse: 1.7, cap: 0, pied: 0.47, dit: "chantier", touches: [{ k: 0.46, tient: 0.03, nom: "reparer", pose: { c, i, R, L: G_, ou: r.sousCrochet }, fait: (q) => { this.prete = i; this.jeu.sons.jouer(paille ? "ramasse" : "planche", { g: 0.6, x: q.x, z: q.z }); } }], fin: () => { this.posees++; } });
     }
     F.push({ aller: qui ? [ax + 0.4, az - 0.9] : [D[0] - 1.1, D[1] - 1.3], dit: "chantier" }, this.regarder(Math.atan2(this.trou.ou[0] - ax, this.trou.ou[2] - az))); return F;

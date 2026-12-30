@@ -70,9 +70,10 @@ Jouable du début à la fin, au doigt et à la souris :
   dernier. Personne n'est blessé.
 - **Des monstres** : le rôdeur, le griffu, le massif et le géant, qui mène une attaque sur quatre. Ils sortent du brouillard en courant. Un trait de la tour en touche un : il recule, puis part en
   fumée. Il en faut trois pour le géant. Sans la tour, c'est le feu de la place qui les arrête.
-- **Les dégâts ont une cause** : un bâtiment ne casse que sous le coup d'un monstre qui est devant, et la caméra y est avant. Tant qu'un monstre n'est pas battu, il passe au bâtiment suivant : tout le
+- **Les dégâts ont une cause** : un bâtiment ne casse que sous le coup d'un monstre qui est devant, et la caméra y est avant. Les douze ont deux états de dégâts, sauf le puits, que les règles ne cassent jamais. Ce qui vole est de la
+  matière du bâtiment : planches, pierres, chaume ou toile. Tant qu'un monstre n'est pas battu, il passe au bâtiment suivant : tout le
   village peut être abîmé. À la fin, les survivants se retrouvent à la lisière, se retournent, leurs yeux s'allument, et la forêt les avale.
-- **Vite** : 7 secondes pour 3 monstres, 13 pour 12, 23 pour 38. Un appui sur « Passer » montre tout de suite le même résultat.
+- **Vite** : 7 secondes pour 3 monstres, 13 pour 12, 23 pour 38. Quand un seul monstre doit casser tout le village, il ne court pas plus de 1,4 fois sa vitesse : l'image coupe d'un bâtiment à l'autre. Un appui sur « Passer » montre tout de suite le même résultat.
 - **Les pièges** : lanternes 50 pièces, clochettes 85, braises 140, choisis avant de lancer. Le bouton dit ce que chacun change (« Arrête 3 monstres »), et la fiche se met à jour. Un piège qui ne
   servirait à rien ne se vend pas. Celui que l'on a payé agit une fois, sous nos yeux.
 - **Réparer** : le bilan tient en deux phrases. « Tout réparer, 450 » : un appui, et une équipe de deux va à chaque bâtiment, ramasse les morceaux, dresse une chèvre et referme le toit ; « Passer » finit
@@ -141,9 +142,7 @@ une forme deux fois plus légère.
 
 - Les monstres ne viennent que du lac. Les remparts sont posés, mais le côté des bois reste à faire.
 - Personne n'a encore écouté les sons de l'attaque. Ce sont ceux de la proposition A, en attendant un choix.
-- Seules l'auberge et la tour ont un modèle ravagé. Les autres bâtiments ont un toit troué ; la forge et l'écurie suivront.
 - Quand tout le village est à réparer d'un coup, trois personnes se croisent encore de trop près en neuf minutes, dans un passage étroit.
-- Très rarement, un seul monstre doit casser tout un village : il court alors jusqu'à cinq fois plus vite que d'habitude.
 - À l'échelle de la tour, les mains tiennent chaque barreau, mais les pieds marchent sans s'y poser.
 - Au niveau 3 de la tour, la cloche et la poulie barrent la galerie : Ruben reste du côté du village.
 - Quand un arbre s'en va, son ombre reste au sol.
@@ -173,7 +172,7 @@ des noms de fonctions à ne pas changer.
 | Le plan : qui casse quoi, à quelle seconde, qui est battu et quand (calcul pur, fait une seule fois) | `jeu/attaque.mjs` |
 | Comment chacun court, frappe, recule, s'enfuit | `jeu/horde.mjs` |
 | À quoi ils ressemblent | `jeu/monstres.mjs`, `donnees/monstres/` (copiés de `claude/village-personnages`, 6b2f6d2bd) |
-| Les bâtiments abîmés, ce qui en tombe | `jeu/toits.mjs`, `jeu/degats.mjs`, `jeu/eclats.mjs` (`claude/finition-visuelle`, d25ca496e), `jeu/fracas.mjs` |
+| Les bâtiments abîmés, ce qui en tombe | `jeu/toits.mjs`, `jeu/degats.mjs` (tous les gravats en un seul dessin), `jeu/eclats.mjs` et `donnees/*-degats.glb` (`claude/finition-visuelle`, d1ab66810), `jeu/fracas.mjs` (les petits morceaux, et de quoi ils sont faits) |
 | Les sons, jamais deux fois de suite le même | `jeu/bruits.mjs`, `sons-attaque/` |
 | Tout ce qui est propre à un bâtiment : place, phrases, chantier, toit troué, fumée, lampes, gestes, arbres à enlever | sa fiche, dans `jeu/batiments.mjs` et `jeu/fiche-*.mjs` |
 | Ce que font les habitants à un bâtiment (prendre l'outil, toucher, laisser une trace) | `jeu/ouvrages.mjs` |
@@ -184,10 +183,12 @@ des noms de fonctions à ne pas changer.
 **Ce qui surprend.** x va vers la gauche de l'écran, z vers le lac, y vers le haut. Le paquet de three.js est réduit : vérifier qu'une classe y est
 avant de s'en servir. `J.m.avance(dt)` fait vivre sans dessiner, `J.m.image(dt)` dessine : une attaque entière se vérifie en quelques secondes sans
 image. Un habitant qui a `absent` est au refuge : tout ce qui compte les gens doit l'ignorer. Une place où l'on envoie quelqu'un, ou un monstre, doit
-être une case libre (`ch.ferme`), sinon il tourne autour sans fin.
+être une case libre (`ch.ferme`), sinon il tourne autour sans fin. Une grue de réparation (`chevre`) ferme deux mètres sur six : si elle bouche le seul passage, on fait le tour du village avec sa planche. Après
+l'avoir placée, `node atelier/encore.mjs <nom>` doit dire « réparé » en moins de 60 secondes.
 
-**Où reprendre (29/12, 22 h UTC).** L'attaque refaite est jouable avec les douze bâtiments. Les modèles ravagés de la forge et de l'écurie se branchent seuls : copier `<nom>-<niveau>-degats.glb` dans
-`donnees/` et `eclats.mjs` dans `jeu/`, puis `node atelier/vignettes.mjs <nom>`.
+**Où reprendre (29/12, 22 h UTC).** L'attaque refaite est jouable avec les douze bâtiments, et acceptée par la session qui suit les missions. Un modèle ravagé retouché se branche seul : copier `<nom>-<niveau>.glb` et
+`<nom>-<niveau>-degats.glb` dans `donnees/`, `eclats.mjs` dans `jeu/`, puis `node atelier/vignettes.mjs <nom>`. « Tout réparer » garde de quoi payer le prochain chantier : c'est dans les règles de la
+progression (`onGarde`, refus `RESERVE`), et cela arrive avec l'entrée commune.
 
 **Ce qui reste, dans l'ordre.** Le côté des bois, maintenant que les remparts sont posés. Gil et Anselme avec leur vrai
 travail. L'entrée commune avec TITAN : partir de l'état reçu, demander chaque geste et attendre la réponse, pause, image fixe quand les

@@ -42,6 +42,13 @@ export class Horde {
   }
   // il règle sa course sur le moment où son bâtiment doit céder : ni à attendre devant, ni en retard
   presser(o) { const c = this.plan.casses[o.m.suite[o.j]]; if (!c) return; let l = 0, x = o.q.x, z = o.q.z; for (const [u, v] of o.R) { l += loin(x, z, u, v); x = u; z = v; } o.va = Math.min(o.s.vite * 1.3, Math.max(o.s.vite * 0.55, (l + 0.8) / Math.max(0.2, c.t - o.s.cogne - this.t - 0.15))); }
+  // un seul monstre pour tout un village : on ne le regarde pas traverser, l'image coupe et le voilà qui arrive. Vrai tant qu'il court sans se presser
+  // Quand on regarde encore ailleurs, il passe hors de l'image ; sinon il attend que ce soit son tour
+  couper(o) {
+    const { saut } = o.m, j = o.m.suite[o.j], c = this.plan.casses[j]; if (!saut || !c || o.saute === j || !o.m.casse.includes(j)) return false; let l = 0, x = o.q.x, z = o.q.z; for (const [u, v] of o.R) { l += loin(x, z, u, v); x = u; z = v; } if (l < saut + 1.5) { o.saute = j; return false; } o.va = o.s.vite;
+    if (this.t < c.t - o.s.cogne - saut / o.s.vite - 0.1) return true; let k = o.R.length - 1, r = saut; for (; k > 0; k--) { const d = loin(...o.R[k], ...o.R[k - 1]); if (d >= r) break; r -= d; } const b = o.R[k], a = k ? o.R[k - 1] : [o.q.x, o.q.z], d = loin(...a, ...b) || 1, X = b[0] + ((a[0] - b[0]) * r) / d, Z = b[1] + ((a[1] - b[1]) * r) / d, tour = this.fait === j; if (!tour && (this.jeu.voit(o.q.x, o.q.z) || this.jeu.voit(X, Z))) return true;
+    o.saute = j; Object.assign(o.q, { x: X, z: Z, y: this.ch.sol(X, Z), cap: Math.atan2(b[0] - X, b[1] - Z) }); o.R = o.R.slice(k); o.v = o.s.vite; if (tour) this.jeu.coupe(c.n); return false;
+  }
   // plus rien à casser pour lui : il va attendre les autres à la lisière. Trop loin pour y être à temps, il s'en va de son côté, on ne l'attend pas
   rejoindre(o) { const D = this.plan.casses.at(-1), b = this.bord.find((q) => !q.o); o.n = null; o.place = null; if (!D || !b || loin(o.q.x, o.q.z, b[0], b[1]) / o.s.vite > this.plan.fuite + 0.7 - this.t) return this.fuir(o, true); this.aller(o, b[0], b[1]); if (o.L / (o.s.vite * 1.05) > this.plan.fuite + 0.35 - this.t) return this.fuir(o, true); b.o = o; o.coin = b; o.va = o.s.vite * 1.05; }
   // la forêt la plus proche, d'un côté ou de l'autre
@@ -61,7 +68,7 @@ export class Horde {
       if (t > P.fuite && o.etat === "court" && o.m.meurt === null && !o.coin && !P.casses.some((c) => !c.fait)) this.rejoindre(o);
       // ce bâtiment-là vient de céder sans lui : il court au suivant
       if (o.etat === "court" && o.n && P.casses[o.m.suite[o.j]]?.fait && o.m.apres !== o.m.suite[o.j]) { o.j++; this.viser(o); }
-      if (o.etat === "court" && o.n) this.presser(o);
+      if (o.etat === "court" && o.n) this.couper(o) || this.presser(o);
       if (this.courir(o, dt)) jeu.pas(o);
       if (o.etat === "fuit") { if (Math.abs(q.x) > (o.ecarte ? LISIERE : FORET) || !o.R.length) o.part = 1; if (o.part) { q.presence -= dt / 0.28 + dt / 1.1; if (q.presence <= 0) { q.fini = true; o.etat = "fini"; } } }
       else if (!o.R.length) { if (o.place) { o.etat = "frappe"; o.tc = 0; } else if (o.coin) { if (t > P.fuite + 0.5) this.fuir(o); else { o.etat = "attente"; o.tc = 0; this.o.jouer(q, "debout", { fondu: 0.2 }); } } }

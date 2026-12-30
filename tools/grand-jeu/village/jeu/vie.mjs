@@ -11,7 +11,7 @@ const croise = (p, o, cap) => { if (!o.e?.aller || Math.cos(o.cap - cap) < -0.75
 // deux personnes l'une au-dessus de l'autre, sur un balcon et dessous, ne se gênent pas
 const ailleurs = (p, o) => o.absent || Math.abs(o.y - p.y) > 1.2;
 // la largeur d'une personne : deux habitants qui marchent ne s'approchent pas davantage
-const CORPS = 0.46;
+const CORPS = 0.46, SERRE = 0.37;
 export class Vie {
   constructor(h, ch, metiers) {
     this.h = h; this.ch = ch; this.metiers = metiers; const g = (this.g = hasard(23)); this.entre = ([a, b]) => a + (b - a) * g(); this.prises = {}; metiers.pris = this.prises; this.rencontre = null; this.attente = 9; this.appels = new Set(); this.hote = null;
@@ -67,7 +67,11 @@ export class Vie {
     for (const [p, s, premier] of [[a, 1, true], [b, -1, false]]) { this.quitter(p); const cap = Math.atan2(-dx * s, -dz * s), tours = []; for (let i = 0; i < 4; i++) tours.push({ faire: (i % 2 === 0) === premier ? "parler" : "debout", cap, d: 3.1, dit: "parle" }); tours.at(-1).fin = () => { if (this.rencontre === r) this.rencontre = null; }; p.file = [{ aller: [x + dx * s, z + dz * s], dit: "marche" }, { faire: "debout", cap, d: 60, dit: "parle", attend: () => { if (!p.compte) { p.compte = 1; r.la++; } return r.la > 1 || r.fin; } }, ...tours]; p.compte = 0; p.avec = p === a ? b.nom : a.nom; this.debuter(p); }
   }
   // quelqu'un que l'on ne voit pas et qui est loin prend de l'avance : on n'attend pas
-  rapprocher(p, reste) { if (!p.e?.aller || p.vu) return; const L_ = [[p.x, p.z], ...p.route]; let saut = -reste; for (let i = 1; i < L_.length; i++) saut += Math.hypot(L_[i][0] - L_[i - 1][0], L_[i][1] - L_[i - 1][1]); if (saut < 2) return; while (p.route.length > 1 && saut > 0) { const [a, b] = p.route[0], d = Math.hypot(a - p.x, b - p.z); if (d > saut) { p.x += ((a - p.x) / d) * saut; p.z += ((b - p.z) / d) * saut; saut = 0; } else { p.x = a; p.z = b; p.route.shift(); saut -= d; } } p.y = this.ch.sol(p.x, p.z); }
+  rapprocher(p, reste) {
+    if (!p.e?.aller || p.vu) return; const L_ = [[p.x, p.z], ...p.route]; let l = -reste; for (let i = 1; i < L_.length; i++) l += Math.hypot(L_[i][0] - L_[i - 1][0], L_[i][1] - L_[i - 1][1]);
+    // jamais à la place de quelqu'un : on s'arrête un peu avant
+    for (; l >= 2; l -= 0.8) { let saut = l, k = 1, [x, z] = L_[0]; for (; k < L_.length - 1; k++) { const d = Math.hypot(L_[k][0] - x, L_[k][1] - z); if (d > saut) break; saut -= d; [x, z] = L_[k]; } const [a, b] = L_[k], d = Math.hypot(a - x, b - z) || 1; x += ((a - x) / d) * Math.min(saut, d); z += ((b - z) / d) * Math.min(saut, d); if (this.h.tous.some((o) => o !== p && !o.absent && Math.hypot(o.x - x, o.z - z) < 0.8)) continue; p.route = p.route.slice(k - 1); p.x = x; p.z = z; p.y = this.ch.sol(x, z); return; }
+  }
   // quelqu'un arrive par la route et entre dans la vie du village
   arriver(p, x, z) { Object.assign(p, { x, z, cap: 0, y: this.ch.sol(x, z), file: [], tour: 0, allure: 0.98, cote: 0 }); if (p.nom === "tomaz") this.metiers.ceinture(p); const R = this.roles(p); let f = null; for (const n of R) if (!this.prises[ZONE[n] || n] && (f = this.ouvrage(n, p))) { this.prendre(p, n); p.tour = R.indexOf(n); break; } p.file = [...(p.nom === "odile" ? this.metiers.arrivee(p) : []), ...(f || [{ aller: [1.6, -5.2], dit: "route" }])]; this.debuter(p); }
   // le puits marche : plus besoin de descendre jusqu'au lac
@@ -98,18 +102,22 @@ export class Vie {
   glisser(p, x, z, a, but, dt) {
     let gene = false;
     for (const o of this.h.tous) {
-      if (o === p || ailleurs(p, o)) continue; const d = Math.hypot(x - o.x, z - o.z), avant = Math.hypot(p.x - o.x, p.z - o.z), R = o.e?.aller ? CORPS : Math.min(CORPS, Math.hypot(but[0] - o.x, but[1] - o.z) - 0.02); if (d >= Math.max(R, 0) || d >= avant) { if (!(d < CORPS && d < avant && R < 0.38 && !o.e?.aller && (p.occupe || 0) < 4)) continue; p.occupe = (p.occupe || 0) + dt; return; } gene = true;
+      if (o === p || ailleurs(p, o)) continue; const d = Math.hypot(x - o.x, z - o.z), avant = Math.hypot(p.x - o.x, p.z - o.z), R = o.e?.aller ? CORPS : Math.min(CORPS, Math.hypot(but[0] - o.x, but[1] - o.z) - 0.02); if (d >= Math.max(R, 0) || d >= avant) { if (!(d < CORPS && d < avant && R < 0.38 && !o.e?.aller && (p.occupe || 0) < 4)) continue; p.occupe = (p.occupe || 0) + dt; p.fige = 0; return; } gene = true;
       const r = Math.max(Math.min(R, avant), 0.05), ux = (p.x - o.x) / (avant || 1), uz = (p.z - o.z) / (avant || 1), cote = ux * (z - p.z) - uz * (x - p.x) >= 0 ? 1 : -1; let bon = null;
       for (const s of [cote, -cote]) { const k = (s * Math.max(a, 0.35 * dt)) / r, c = Math.cos(k), q = Math.sin(k), X = o.x + (ux * c - uz * q) * r, Z = o.z + (ux * q + uz * c) * r; if (!this.ch.ferme(X, Z) && !this.h.tous.some((w) => w !== p && w !== o && !ailleurs(p, w) && Math.hypot(w.x - X, w.z - Z) < Math.min(CORPS - 0.06, Math.hypot(w.x - p.x, w.z - p.z)))) { if (s !== cote && p.bute !== o.nom) continue; bon = [X, Z]; break; } }
-      if (bon) { [x, z] = bon; p.patience = 0; } else { p.bute = o.nom; p.patience = (p.patience || 0) + dt; if (p.patience > 0.9 && !p.devie) { p.devie = true; if (this.contourner(p, o)) return; } if (p.patience < 2.5) return; }
+      if (bon) { [x, z] = bon; p.patience = 0; } else { p.bute = o.nom; p.patience = (p.patience || 0) + dt; if (p.patience > 0.9 && !p.devie) { p.devie = true; if (this.contourner(p, o)) return; } if (p.patience < 2.5 && !(p.serre > 0)) return; for (const s of [cote, -cote]) { const k = (s * Math.max(a, 0.35 * dt)) / SERRE, c = Math.cos(k), q = Math.sin(k), X = o.x + (ux * c - uz * q) * SERRE, Z = o.z + (ux * q + uz * c) * SERRE; if (!this.ch.ferme(X, Z)) { x = X; z = Z; break; } } }
     }
     if (!gene) { p.patience = 0; p.devie = false; p.occupe = Math.max(0, (p.occupe || 0) - dt * 0.2); } p.x = x; p.z = z;
   }
   // un petit pas vers son ouvrage alors que quelqu'un passe juste là : on le laisse passer
   barre(p, e, dt) { if (e.assis || e.leve || (e.tient || 0) > 1.6) return false; const k = Math.min(1, p.t / e.d), x = p.de[0] + (e.vers[0] - p.de[0]) * k, z = p.de[1] + (e.vers[1] - p.de[1]) * k; if (!this.h.tous.some((o) => { if (o === p || ailleurs(p, o)) return false; const d = Math.hypot(o.x - x, o.z - z); return d < 0.44 && d < Math.hypot(o.x - p.x, o.z - p.z) - 1e-3; })) return false; e.tient = (e.tient || 0) + dt; p.t -= dt; return true; }
+  // à trois, il arrive que chacun attende les deux autres : après une seconde et demie sans avancer, on refait son chemin autour de tous ceux qui sont là ; si c'est bouché, on se serre pour passer
+  demeler(p, dt) {
+    const i = p.ici; p.serre = Math.max(0, (p.serre || 0) - dt); if (!i || i[2] !== p.e || Math.hypot(p.x - i[0], p.z - i[1]) > 0.3) { p.ici = [p.x, p.z, p.e]; p.fige = 0; return; } if ((p.fige += dt) < 1.5) return; p.fige = 0; if (!this.contourner(p, ...this.h.tous.filter((o) => o !== p && !ailleurs(p, o) && Math.hypot(o.x - p.x, o.z - p.z) < 1.6))) p.serre = 1.5;
+  }
   // face à face dans un passage étroit : on refait son chemin comme si l'autre était un mur
-  contourner(p, o) {
-    const b = [o.x - 0.32, o.z - 0.32, o.x + 0.32, o.z + 0.32]; this.ch.bloquer(b, 1); const R = this.ch.aller(p.x, p.z, p.but[0], p.but[1]), va = !R.coupe && (R.length > 1 || this.ch.vue([p.x, p.z], R[0])); this.ch.bloquer(b, -1); let l = 0, a = [p.x, p.z]; for (const q of R) { l += Math.hypot(q[0] - a[0], q[1] - a[1]); a = q; }
+  contourner(p, ...L) {
+    const B = L.map((o) => [o.x - 0.32, o.z - 0.32, o.x + 0.32, o.z + 0.32]); for (const b of B) this.ch.bloquer(b, 1); const R = this.ch.aller(p.x, p.z, p.but[0], p.but[1]), va = !R.coupe && (R.length > 1 || this.ch.vue([p.x, p.z], R[0])); for (const b of B) this.ch.bloquer(b, -1); let l = 0, a = [p.x, p.z]; for (const q of R) { l += Math.hypot(q[0] - a[0], q[1] - a[1]); a = q; }
     if (!va || l > Math.hypot(p.but[0] - p.x, p.but[1] - p.z) * 1.6 + 6) return false; p.route = R; p.patience = 0; return true;
   }
   finirRencontre() { const r = this.rencontre; if (r) r.fin = true; this.rencontre = null; this.hote = null; }
@@ -119,6 +127,7 @@ export class Vie {
   }
   tourner(p, cap, dt, v) { const d = borne(cap - p.cap); p.cap += Math.sign(d) * Math.min(Math.abs(d), v * dt * Math.min(1, 0.25 + Math.abs(d))); return Math.abs(d); }
   marcher(p, dt) {
+    this.demeler(p, dt);
     // arrivé : si l'outil a été rangé pendant qu'on marchait vers lui, on va le chercher là où il est
     const q = p.route[0]; if (!q) { p.cote = 0; const e = p.e, a = (e.refait || 0) < 2 && this.place(p, p.file[0], e.aller); if (a && Math.hypot(a[0] - p.but[0], a[1] - p.but[1]) > 0.12) { e.refait = (e.refait || 0) + 1; p.but = a; p.route = this.ch.aller(p.x, p.z, ...a); return; } p.e = null; if (e.fin) e.fin(p); return; } const dx = q[0] - p.x, dz = q[1] - p.z, r = Math.hypot(dx, dz), dernier = p.route.length === 1; if (r < 0.03 || (!dernier && r < 0.35 && (r < 0.08 || this.ch.vue([p.x, p.z], p.route[1])))) { p.route.shift(); return; }
     const cap = Math.atan2(dx, dz), ecart = r < 0.12 ? 0 : this.tourner(p, cap, dt, 5.5); p.lent = Math.min(1, p.lent + dt * 1.8); let v = p.pas * p.lent * (ecart > 1.2 ? 0.15 : ecart > 0.5 ? 0.6 : 1), sx = 0, sz = 0;

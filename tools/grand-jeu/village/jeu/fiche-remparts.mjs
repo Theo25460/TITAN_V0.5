@@ -2,6 +2,7 @@
 import * as M from "./remparts.mjs"; const FER = [1.5, 0.55, 0.12], devant = { x: -8.2, z: -33.2, quoi: "bois", n: 3 };
 export default {
   modele: M, site: { x: 2.35, z: -29.2 }, nom: "Les remparts", le: "les remparts", de: "des remparts", e: "s", est: "sont", toit_: "le bois", apporte: ["Ils retiennent 3 monstres.", "Ils retiennent 10 monstres.", "Ils retiennent 16 monstres."], fini: ["Les remparts ferment l’entrée du village.", "Les remparts ont leur porte de pierre.", "Les remparts sont finis, avec leurs deux tours."],
+  photos: { 1: [-5.4, 1.2, 0.6, 14, 22, 42, 0.28], 2: [-8.4, 1.4, 0.8, 15, 22, 42, 0.28], 3: [-5.4, 2.2, 0.4, 16, 22, 42, 0.28] },     // une longue muraille : on montre le pan qui cède, avec la porte
   haut: 3.4, devant: { x: 1.6, z: -31.6, zoom: 0.72 }, degage: { arbres: [[-8.4, -31.5, 1], [-2.1, -35.1, 1.5], [10.6, -35.8, 1], [7.6, -40.4, 1], [-5.6, -37.2, 1], [11.6, -32.5, 1.5]] },
   reserve: { L: 1.7, etabli: { x: 5.6, z: -33.4, n: 3 }, chevre: { x: 9.0, z: -32.6, quoi: "bois", n: 3 }, toit: { bois: [6.4, 2.8, -29.2] } },
   chantier: { d: 13, base: 0, vue: { x: 1.4, z: -30.6, zoom: 0.86 }, tour: 6.0, haut: [3.4, 4.6, 6.6], fete: [-3.6, -32.6, 4.8] },

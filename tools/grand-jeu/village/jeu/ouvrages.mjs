@@ -13,10 +13,13 @@ export class Ouvrages {
   fabriquer(n) { return (this.la[n] ||= FICHES[n].gestes && new Atelier(this.jeu, n, FICHES[n])); }
   // un bâtiment va être fini : ce qui bouge avec lui (les ailes du moulin) doit être prêt
   annoncer(n) { const f = FICHES[n]; if (f.vit?.avant) (this.la[n] ||= new Atelier(this.jeu, n, f)).vit ||= new f.vit(this.jeu); }
-  de(qui) { return (this.roles[qui] || []).filter((x) => !this.jeu.l.sites[x.n].chantier).map((x) => x.nom); }
+  // on n'y travaille ni pendant un chantier, ni quand il est ravagé
+  ouvert(n) { const s = this.jeu.l.sites[n]; return !s.chantier && !s.abime && !this.jeu.vague?.toits?.reps[n]?.rangement; }
+  casser(n, murs) { this.la[n]?.casser(murs); }
+  de(qui) { return (this.roles[qui] || []).filter((x) => this.ouvert(x.n)).map((x) => x.nom); }
   // ce qui n'attend pas (presse, dans la fiche) : on y va dès que l'on a fini ce que l'on faisait
-  presse(qui) { return (this.roles[qui] || []).filter((x) => FICHES[x.n].gestes[x.nom].presse && !this.jeu.l.sites[x.n].chantier).map((x) => x.nom); }
-  plan(nom, p) { for (const [n, o] of Object.entries(this.la)) { const g = FICHES[n].gestes[nom]; if (g) { o.p = p; o.nom = nom; return this.jeu.l.sites[n].chantier ? null : g.f(o, p, nom); } } return null; }
+  presse(qui) { return (this.roles[qui] || []).filter((x) => FICHES[x.n].gestes[x.nom].presse && this.ouvert(x.n)).map((x) => x.nom); }
+  plan(nom, p) { for (const [n, o] of Object.entries(this.la)) { const g = FICHES[n].gestes[nom]; if (g) { o.p = p; o.nom = nom; return this.ouvert(n) ? g.f(o, p, nom) : null; } } return null; }
   get lots() { return Object.values(this.la).map((o) => o.c); }
 }
 class Atelier {
@@ -31,7 +34,14 @@ class Atelier {
     if (this.f.balai && !this.c.vus[this.P.balai_main[0]] && !this.prisBalai) this.c.mettre(this.P.balai_main[0], this.ouBalai());
     for (const b of this.clos || []) ch.bloquer(b, -1); this.clos = (this.f.clos?.(this.niveau) || []); for (const b of this.clos) ch.bloquer(b, 1);
   }
-  montrer(...I) { for (const i of I) if (!this.c.vus[i]) this.c.mettre(i, this.place(this.par[i])); }
+  montrer(...I) { for (const i of I) { const M = this.place(this.par[i]); if (this.brise?.has(i)) this.brise.set(i, M); else if (!this.c.vus[i]) this.c.mettre(i, M); } }
+  // le bâtiment tombe : ce qui était posé dessus disparaît avec lui ; ce qui est par terre reste. murs : ses triangles, et s'ils tombent (degats.mjs). Sans murs : tout revient
+  casser(murs) {
+    const { c } = this; if (this.brise) for (const [i, M] of this.brise) if (M && !c.vus[i]) c.mettre(i, M); this.brise = null; if (!murs) return; const B = this.brise = new Map(), L_ = this.L.filter((q) => c.vus[q.i]).map((q) => ({ i: q.i, b: c.boite(q.i), en: 0 })).filter(({ b }) => b.min.y - this.sol((b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2) > 0.12);
+    for (const o of L_) { const b = o.b.clone().expandByScalar(0.05); let part = 0, tient = 0; for (const m of murs) if (m.intersectsBox(b)) m.tombe ? part++ : tient++; o.part = part > tient; o.seul = !part && !tient; }
+    // ce qui est posé sur un objet qui disparaît disparaît aussi
+    for (let k = 0; k < 3; k++) for (const o of L_) if (o.seul && !o.part) o.part = L_.some((q) => q.part && q.b.clone().expandByScalar(0.05).intersectsBox(o.b)); for (const o of L_) if (o.part) { B.set(o.i, c.ou[o.i].clone()); c.cacher(o.i); }
+  }
   placer(nom, o) { for (const i of this.P[nom]) this.c.mettre(i, this.place(this.par[i], o)); }
   anime(d, f) { this.m.pousse.push({ t: 0, d, f }); }
   // quand personne ne regarde

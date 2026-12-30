@@ -27,9 +27,9 @@ export class Habitants {
   alleger(c) { const n = this.m.mesures?.triangles || 0; if (c.aspect <= 1.1) this.trop = 0; else if (n > 146000) this.trop = Math.min(3, (this.trop || 0) + 1); else if (n < 130000 && this.trop) this.trop--; this.m.lourd = this.trop === 3; return this.trop; }
   avance(dt) {
     const c = this.m.camera, trop = this.alleger(c); for (const h of this.tous) { V.set(h.x, h.y, h.z); h.loinDe = c.position.distanceTo(V) + (this.dedans(h) ? 0 : 50) - (h.plein ? 0.8 : 0); } this.rang = [...this.tous].sort((a, b) => a.loinDe - b.loinDe); this.rang.forEach((h, i) => (h.plein = i < (this.m.peu ? 1 : PLEINS - trop - (c.position.y > 16 || c.aspect > 1.1 ? 1 : 0)) && h.loinDe < PRES));
-    for (const h of this.tous) {
-      h.racine.position.set(h.x, h.y, h.z); h.racine.rotation.y = h.cap; const vu = h.vu = this.dedans(h), t0 = h.tg; if (h.geste) h.tg += (dt * h.tv) / this.duree(h, h.geste); const maj = vu || !h.lods[0].pose; if (h.membres && maj) rendre(h.membres);
-      for (const l of h.lods) { if (maj) { if (h.membres && l.act) l.act.time = (t0 % 1) * l.act.getClip().duration; l.mx.update(dt); l.pose = true; } for (const o of l.pres) o.visible = h.plein && vu; }
+    for (const h of this.tous) {                                                                 // qui entre dans l’image y est déjà dans son geste : les fondus en retard sont finis (update(1))
+      h.racine.position.set(h.x, h.y, h.z); h.racine.rotation.y = h.cap; const vu = h.vu = this.dedans(h), t0 = h.tg, revient = vu && !h.vuAv; h.vuAv = vu; if (h.geste) h.tg += (dt * h.tv) / this.duree(h, h.geste); const maj = vu || !h.lods[0].pose; if (h.membres && maj) rendre(h.membres);
+      for (const l of h.lods) { if (maj) { if (revient && l.pose) l.mx.update(1); if (h.membres && l.act) l.act.time = (t0 % 1) * l.act.getClip().duration; l.mx.update(dt); l.pose = true; } for (const o of l.pres) o.visible = h.plein && vu; }
       if (h.tenus.length) { h.racine.updateWorldMatrix(true, true); for (const q of h.tenus) this.outils.suivre(q, h, V, W); }
       if (h.membres) { const g = vu && h.gel?.k > 0.001 ? h.gel : null; if (maj) garder(h.membres); if (g?.torsion) tordre(h.membres, g.torsion * g.k); this.prises.suivre(h, t0, h.tg, dt); if (g) regarder(h.membres, c.position, g.k, h.cap + g.torsion * g.k, 1.15); }
     }

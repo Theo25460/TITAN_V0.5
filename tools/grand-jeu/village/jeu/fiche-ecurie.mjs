@@ -6,7 +6,7 @@ export default {
   reserve: { L: 1.7, etabli: { x: 8.4, z: -26.3, n: 3 }, chevre: { x: 11.6, z: -26.2, quoi: "bois", n: 3 }, toit: { bois: [9.0, 3.6, -20.0] } },
   chantier: { d: 11, base: 0.1, vue: { x: 8.6, z: -21.6, zoom: 0.66 }, tour: 3.6, haut: [3.6, 5.5, 5.5], fete: [4.2, -24.6, 5.2] },
   lampes: { 1: [{ x: 7.6, z: -22.6, h: 1.9, f: 2 }] },                                       // une lanterne sous le toit, au-dessus des bêtes
-  trou: { L: 1.7, monte: [3.3, -18.2], sol: [[9.2, -25.2, 0.10], [7.9, -25.0, -0.30], [8.7, -25.8, 0.25]], attend: [6.9, -26.8], vue: { x: 8.4, z: -22.2, zoom: 0.60 }, haut: 0.5 },
+  trou: { L: 1.7, monte: [3.3, -18.2], sol: [[9.2, -25.2, 0.10], [7.9, -25.0, -0.30], [8.7, -25.8, 0.25]], attend: [8.6, -27.2], recul: [7.4, -26.9], chevre: { x: 5.6, z: -24.0, quoi: "bois", n: 3 }, vue: { x: 7.8, z: -22.2, zoom: 0.60 }, haut: 0.5 },
   // autour : des gerbes dressées, du foin tombé, un bout de clôture sur le pré. Le dernier carré est le bout de la barrière, au bord de la cour : on en fait le tour
   clos: () => [[12.6, -23.0, 13.7, -21.9], [6.5, -24.5, 7.1, -23.9], [8.85, -24.5, 9.1, -24.3]],
   abords(f) {

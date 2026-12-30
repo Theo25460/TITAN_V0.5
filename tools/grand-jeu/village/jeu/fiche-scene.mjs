@@ -13,7 +13,7 @@ export default {
   haut: 3.8, devant: { x: -8.0, z: -0.6, zoom: 0.42 }, abords: (f) => meubler(f, [["tambour", "tambour", L.tambour, { y: Y, niveaux: [1], cache: 1 }]]), clos: (n) => (n ? [[-6.26, 3.2, -6.24, 3.3]] : []),       // au large d'un poteau du rideau
   reserve: { L: 1.7, etabli: { x: -10.7, z: -3.0, n: 3 }, chevre: { x: -5.15, z: 3.5, quoi: "bois", n: 3 }, toit: { bois: [-8.6, 2.6, 2.2] } },
   chantier: { d: 10, base: 0.05, vue: { x: -8.6, z: 1.0, zoom: 0.52 }, tour: 2.3, haut: [3.6], fete: [-12.9, -2.2, 3.9] },
-  trou: { L: 1.7, chevre: { x: -10.95, z: -0.6, quoi: "bois", n: 3 }, sol: [[-12.3, -1.5, 0.10], [-12.5, -2.6, -0.30], [-9.8, -3.9, 0.25]], attend: [-13.0, -3.8], vue: { x: -9.2, z: 0.2, zoom: 0.50 }, haut: 0.4 },
+  trou: { L: 1.7, chevre: { x: -10.2, z: -3.2, quoi: "bois", n: 3 }, sol: [[-8.0, -1.55, 0.10], [-8.3, -3.8, -0.30], [-8.6, -4.8, 0.25]], attend: [-8.9, -5.8], vue: { x: -9.2, z: 0.2, zoom: 0.50 }, haut: 0.4 },
   lampes: { 1: M.LAMPE.map((q) => [q.x, q.y + 0.6, q.z, 3.0]) },
   etages: { planches: { bas: [a.x, a.z], haut: [b.x, b.z, Y], d: 1.7 } },
   gestes: {

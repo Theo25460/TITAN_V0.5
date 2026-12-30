@@ -8,7 +8,7 @@ export const LIEUX = {                                                          
   guet: { x: 5.2, z: 27.2, cap: 0.1 }, guetRive: { x: -8.6, z: 28.0, cap: -0.1 }, fleurs: { x: 3.9, z: 14.6, cap: 2.4 }, bouquet: { x: -5.6, z: 15.4, cap: -2.2 }, dalles: { x: 2.9, z: 2.6, cap: -1.2 }, musique: { x: 1.95, z: -0.2, cap: -P / 2 },
 };
 // les places qui se gênent : une seule personne à la fois
-export const ZONE = { arroser: "jardin", becher: "jardin", potager: "jardin", musique: "bancEst" };
+export const ZONE = { rive: "auberge", arroser: "jardin", becher: "jardin", potager: "jardin", musique: "bancEst" };
 const pas = (cap, touches, o = {}) => ({ faire: "pencher", tours: 1, vitesse: 1.3, cap, touches, pied: 0.47, ...o });
 const seau = (f, d) => f.tour([[0.02, -0.52], [0.115, -0.52], [0.150, -0.235], [0.138, -0.235], [0.112, -0.49], [0.02, -0.49]], [[0.86, 0.68, 0.48], [0.86, 0.68, 0.48], [0.62, 0.48, 0.33], [0.40, 0.30, 0.21], [0.32, 0.24, 0.17]], { n: d, mat: "bois", lisse: false }).tour([[0.147, -0.33], [0.152, -0.315], [0.149, -0.30]], FER, { n: d }).barre([-0.147, -0.25, 0], [-0.05, 0, 0], 0.012, 0.012, FER, { mat: "uni", bout: FER }).barre([0.147, -0.25, 0], [0.05, 0, 0], 0.012, 0.012, FER, { mat: "uni", bout: FER }).barre([-0.055, 0, 0], [0.055, 0, 0], 0.026, 0.026, BOIS);
 const osier = (f, r, h, d = 12, fond = 0.03) => f.tour([[0.02, 0.02], [r * 0.74, 0], [r * 0.92, h * 0.5], [r, h], [r * 0.90, h], [r * (0.66 + fond * 0.7), fond], [0.02, fond]], [OSIER, OSIER, [0.68, 0.51, 0.32], [0.50, 0.36, 0.21], [0.40, 0.29, 0.18], [0.34, 0.25, 0.15]], { n: d, lisse: false });

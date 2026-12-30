@@ -47,11 +47,11 @@ export class Interface {
   }
   // un bâtiment abîmé : payer pour le réparer, ou laisser faire. Les deux choix et leur prix se montrent ensemble, avant tout appui
   ouvrirAbime(n, bord) {
-    const { partie: p } = this, s = this.l.sites[n], [titre, dit] = (bord ? A.bord : A.abime)[n]; this.reparation({ n, titre, dit, prix: p.vague.prix(n), bouton: bord ? A.neuf : A.reparer, laisser: bord || s.laisse ? null : A.laisserDit(s.neuf), image: `<img src="${vignette(n, s.niveau, bord ? "bord" : "abime")}" alt="${bord ? FICHES[n].nom : A.image[n]}" width="132" height="132">`, payer: () => p.reparer(n), laisse: () => p.laisser(n) });
+    const { partie: p } = this, s = this.l.sites[n], [titre, dit] = (bord ? A.bord : A.abime)[n]; this.reparation({ n, titre, dit, prix: p.vague.prix(n), bouton: bord ? A.neuf : A.reparer, laisser: bord || s.laisse ? null : A.laisserDit, image: `<img src="${vignette(n, s.niveau, bord ? "bord" : "abime")}" alt="${bord ? FICHES[n].nom : A.image[n]}" width="132" height="132">`, payer: () => p.reparer(n), laisse: () => p.laisser(n) });
   }
   // après une attaque : ce qui s'est passé, et un seul bouton, son prix dessus : tout réparer ou, s'il manque des pièces, le premier bâtiment que l'on peut payer
   ouvrirBilan(titre, dit) {
-    const { partie: p } = this, tous = p.abimes, { L, prix } = p.payables, tout = L.length === tous.length, n = L[0] || tous[0], plus = tous.reduce((a, n) => a + this.l.sites[n].neuf, 0); this.reparation({ n: tous[0], titre, dit, prix: tout ? prix : p.vague.prix(n), bouton: D.reparer(tout ? L : [n]), laisser: tous.length > 1 ? A.laisserTous(Math.ceil(tous.length / EQUIPE), plus) : A.laisserDit(plus), payer: () => (tout ? p.reparerTout() : p.reparer(n)), laisse: () => p.laisserTout() });
+    const { partie: p } = this, tous = p.abimes, { L, prix } = p.payables, tout = L.length === tous.length, n = L[0] || tous[0]; this.reparation({ n: tous[0], titre, dit, prix: tout ? prix : p.vague.prix(n), bouton: D.reparer(tout ? L : [n]), laisser: tous.length > 1 ? A.laisserTous(Math.ceil(tous.length / EQUIPE)) : A.laisserDit, payer: () => (tout ? p.reparerTout() : p.reparer(n)), laisse: () => p.laisserTout() });
   }
   reparation({ n, titre, dit, prix, bouton, laisser, image, payer, laisse }) {
     const reste = this.partie.pieces - prix, f = this.fiche; this.ouverte = n; this.qui = null; this.annonce.hidden = true; this.r.classList.add("fiche-ouverte"); f.className = image ? "fiche" : "fiche petite bilan";

@@ -60,6 +60,8 @@ export class Choses {
   mettre(i, m) { const e = m.elements, d = this.d, k = i * 12; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) d[k + r * 4 + c] = e[c * 4 + r]; this.ou[i].copy(m); if (!this.vus[i]) { this.vus[i] = 1; this.trie = true; } this.tex.needsUpdate = true; return i; }
   poser(i, x, y, z, ry = 0, rx = 0, rz = 0, s = 1) { return this.mettre(i, M.compose(W.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), S.set(s, s, s))); }
   cacher(...L_) { for (const i of L_) { this.d.fill(0, i * 12, i * 12 + 12); if (this.vus[i]) { this.vus[i] = 0; this.trie = true; } } this.tex.needsUpdate = true; }
+  // la boîte d'une pièce, là où elle est
+  boite(i) { const { P, I } = this.moule, a = new T.Box3(); for (let k = this.debut[i]; k < this.debut[i + 1]; k++) a.expandByPoint(W.fromArray(P, I[k] * 3).applyMatrix4(this.ou[i])); return a; }
   taille(i) { const { P, I } = this.moule, a = new T.Box3(); for (let k = this.debut[i]; k < this.debut[i + 1]; k++) a.expandByPoint(W.fromArray(P, I[k] * 3)); return a.isEmpty() ? 0 : a.getSize(W).length(); }
   // une pièce cachée ne coûte rien : on ne garde dans le dessin que les triangles des pièces montrées, les grandes d'abord. De loin, les petites ne font plus d'ombre (moteur.mjs).
   trier() { if (!this.trie) return; this.trie = false; const g = this.o.geometry, a = g.index.array, L_ = this.index, D = this.debut, C = (this.classe ||= Array.from({ length: this.n }, (_, i) => this.taille(i)).map((t) => (t > 0.62 ? 0 : t > 0.36 ? 1 : 2))), F = []; let n = 0; for (const k of [0, 1, 2]) { for (let i = 0; i < this.n; i++) if (this.vus[i] && C[i] === k) { a.set(L_.subarray(D[i], D[i + 1]), n); n += D[i + 1] - D[i]; } F.push(n); } this.o.userData.tailles = F; g.index.needsUpdate = true; g.setDrawRange(0, n); }

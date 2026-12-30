@@ -13,7 +13,7 @@ export class Partie {
   commencer(mode) { const { v, i } = this; if (mode === "fixe") { v.poser(DEPART.x, DEPART.z, DEPART.zoom); return; } this.etat = "ouverture"; v.poser(LARGE.x, LARGE.z, LARGE.zoom); i.annoncer(T.ouverture[0], T.ouverture[1]); this.t = 0; }
   avance(dt) {
     if (this.etat === "ouverture") { this.t += dt; if (this.t > 1.5 && !this.descend) { this.descend = 1; this.v.aller(DEPART, 3.4, () => this.ouvert()); } }
-    this.chantier?.avance(dt); if (this.treuil.g.visible && !this.chantier) this.puiser(dt); if ((this.regard -= dt) < 0) { this.regard = 0.25; this.soir.pres(this.v.x, this.v.z); }
+    this.chantier?.avance(dt); if (this.treuil.g.visible && !this.chantier) this.puiser(dt); if ((this.regard -= dt) < 0) { this.regard = 0.25; const q = this.vague.regard || this.v; this.soir.pres(q.x, q.z); }
     // ceux qui viennent d'arriver, dès que l'on ne lit rien d'autre
     if (this.nouveaux.length && this.libre && !this.nuit && !this.vague.enCours && this.i.annonce.hidden) this.i.annoncer(T.arrive(this.nouveaux.splice(0, 3).map((n) => NOMS[n])), "", 4200);
     // un chantier fini, on laisse regarder, puis la caméra recule et montre les ruines qui restent ; un doigt posé et elle ne bouge plus
@@ -109,9 +109,11 @@ export class Partie {
   // un bâtiment est debout, ou plus grand : sa fumée, son feu du soir, ses gestes ; puis ce qui n'appartient qu'à lui
   apres(n, vite) {
     const f = FICHES[n], s = this.l.sites[n], q = f.fumees?.[s.niveau]; this.ouvrages.ouvrir(n, s.niveau); this.soir.maisons[n] = (f.lampes?.[s.niveau] || f.lampes?.[1] || []).map((o) => (Array.isArray(o) ? o : [o.x, this.ch.sol(o.x, o.z) + o.h, o.z, o.f]));
-    if (q) { const L = (Array.isArray(q) ? q : [q]).map((o) => ({ x: o.x ?? s.x + o.dx, y: o.h !== undefined ? this.ch.sol(o.x, o.z) + o.h : o.x === undefined ? s.y + o.y : o.y, z: o.z ?? s.z + o.dz, force: o.force })); vite ? this.f.fumer(n, L) : this.metiers.pousse.push({ t: 0, d: 2.5, f: (e) => this.f.fumer(n, L, e) }); }
+    if (q) { const L = (Array.isArray(q) ? q : [q]).map((o) => ({ x: o.x ?? s.x + o.dx, y: o.h !== undefined ? this.ch.sol(o.x, o.z) + o.h : o.x === undefined ? s.y + o.y : o.y, z: o.z ?? s.z + o.dz, force: o.force })); (this.fumees ||= {})[n] = L; vite ? this.f.fumer(n, L) : this.metiers.pousse.push({ t: 0, d: 2.5, f: (e) => this.f.fumer(n, L, e) }); }
     this.f.brasier(n, f.flamme?.[s.niveau]); if (n === "tour") this.piegesPrets(vite); if (n !== "puits" || this.metiers.puits) return; this.treuil.montrer(true); this.vie.puits(s.x + PLACE.dx, s.z + PLACE.dz, this.treuil); if (!vite) { this.vie.donner("joren", this.vie.tirerEau()); this.v.aller({ x: 7.0, z: 6.0, zoom: 0.26 }, 2.2); }
   }
+  // un bâtiment ravagé : son feu est éteint, et ce qui était posé dessus n'y est plus. Sans murs : il est réparé, tout revient
+  ravager(n, murs, vite) { const L = this.fumees?.[n]; this.ouvrages.casser(n, murs); if (L) this.metiers.pousse.push({ t: 0, d: vite ? 0.01 : 2.5, f: (e) => this.f.fumer(n, L, murs ? 1 - e : e) }); }
   // les trois pièges se posent sur le chemin du lac quand on ne le regarde pas, bien avant la première vague
   piegesPrets(vite) { const q = this.vague.pieges, f = () => q.la || q.poser(); vite ? f() : this.metiers.perdus.push({ x: -2, z: 17.5, r: 5, f }); }
   // Qui arrive, et quand : l'ordre des règles. On vient par la route du sud. Les formes de quelqu'un se chargent à ce moment-là, pas à l'ouverture du jeu
