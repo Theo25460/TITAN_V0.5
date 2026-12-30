@@ -37,6 +37,7 @@ NOMS = ('puits', 'auberge', 'tour', 'remparts', 'forge', 'ecurie', 'infirmerie',
 def couvert(n, k):
     m = couvre(f'{n}-{k}', marge=.16 if n == 'marche' else 0)
     if n == 'ecurie': m &= ~((XX > 9.25) & (XX < 9.9) & (ZZ < -22.4) & (ZZ > -25))                # l'entrée de l'enclos : 70 cm entre le portillon ouvert et l'abreuvoir
+    if n == 'scene' and not k: m |= (abs(XX + 6.75) < .2) & (abs(ZZ - 2.25) < .2)                 # une pierre de la ruine, haute de 33 cm
     if n == 'remparts': m &= ~((XX > 1.6) & (XX < 3.3))                               # la porte reste un passage, quel que soit son seuil
     return m
 sites = {n: L for n in NOMS if (L := [[int(q) for q in np.flatnonzero(couvert(n, k).ravel())] for k in range(4) if os.path.exists(os.path.join(T, f'{n}-{k}.glb'))])}
