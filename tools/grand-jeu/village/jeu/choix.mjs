@@ -40,7 +40,7 @@ export function frappables(L, sol, libre) {
 }
 // Du trou jusqu'à ce qui s'effondre, quand il y a du mur entre les deux : les pièces qui cèdent l'une après l'autre, de la griffe vers le toit (des croix de bois, des pierres, une plaque d'enduit d'un demi-mètre).
 // c : 0 debout, 1 déjà parti, 2 va tomber ; trou : les triangles partis. Rend des listes de triangles, dans l'ordre ; vide si l'effondrement touche déjà le trou, ou si rien ne les relie
-export const LIENS = 8, LIEN = 100;
+export const LIENS = 8, LIEN = 160;
 const ecartBoites = (A, B) => Math.hypot(...[0, 1, 2].map((k) => Math.max(0, A.a[k] - B.b[k], B.a[k] - A.b[k])));
 // la distance entre deux pièces ; au-delà de max, celle de leurs boîtes suffit
 export function espace(A, B, max = 0.5) {
@@ -54,8 +54,11 @@ export function relier(P, I, c, trou) {
   // de proche en proche : un vide coûte cher, une pièce de plus coûte un peu
   let ici = null; for (const q of N) { q.d = Math.min(...debut.map((o) => espace(o, q))) * 6 + 0.4; } const R = new Set(N); while (R.size) { ici = null; for (const q of R) if (!ici || q.d < ici.d) ici = q; R.delete(ici); if (ici.fin) break; for (const q of R) { if (ecartBoites(ici, q) * 6 + ici.d + 0.4 >= q.d) continue; const d = ici.d + espace(ici, q) * 6 + 0.4; if (d < q.d) { q.d = d; q.av = ici; } } }
   const S = []; for (let q = ici?.fin ? ici.av : null; q; q = q.av) S.unshift(q); if (S.length > LIENS) return [];
-  // ce qui est fixé dessus part avec : la porte et ses montants devant le mur, l'autre branche d'une croix
-  const pris = new Set(S.map((q) => q.L)); return S.map((q) => { const L = [...q.L]; for (const o of N.filter((o) => !o.fin && U.has(o.L[0].p) && !pris.has(o.L)).map((o) => ({ o, e: loin(o.m, q.m) })).filter(({ e }) => e < 0.95).sort((x, y) => x.e - y.e)) if (L.length + o.o.L.length <= LIEN) { L.push(...o.o.L); pris.add(o.o.L); } return L; });
+  // l'enduit n'a pas de pièces : il s'ouvre le long du chemin, en fissure irrégulière. Ce qui y est fixé (une fenêtre et ses volets, une porte et son cadre, l'autre branche d'une croix) tombe en entier, ou reste en entier
+  if (!S.length) return []; const pres = (L, m) => L.reduce((a, t) => { const p = proche(m, ...t.v), d = loin(p, m); return d < a.d ? { d, p } : a; }, { d: Infinity }).p, X = [pres(trou, S[0].m), ...S.map((q) => q.m), pres(ici.L, S.at(-1).m)], R_ = S.map((q) => (U.has(q.L[0].p) ? [...q.L] : [])), pris = new Set(S.map((q) => q.L)), hasard = (t) => (Math.sin(t * 12.9898) * 43758.5453) % 1;
+  for (const t of seuls) { let d = Infinity, k = 0; for (let i = 1; i < X.length; i++) { const e = loin(proche(t.m, X[i - 1], X[i], X[i]), t.m); if (e < d) { d = e; k = Math.min(S.length - 1, i - 1); } } if (d < 0.19 + 0.13 * hasard(t.t) && R_[k].length < LIEN) R_[k].push(t); }
+  const reste = N.filter((o) => !o.fin && U.has(o.L[0].p) && !pris.has(o.L)); S.forEach((q, k) => { const G = [], vus = new Set(), base = R_[k].length ? [noeud(R_[k])] : [q]; for (let F_ = base; F_.length;) { const n = reste.filter((o) => !pris.has(o.L) && !vus.has(o) && loin(o.m, q.m) < 1.3 && F_.some((f) => espace(f, o, 0.06) < 0.06)); n.forEach((o) => vus.add(o)); G.push(...n); F_ = n; } if (R_[k].length + G.reduce((s, o) => s + o.L.length, 0) <= LIEN) for (const o of G) { R_[k].push(...o.L); pris.add(o.L); } });
+  return R_.filter((L) => L.length);
 }
 // l'effondrement part du trou h : d'abord ce qui le touche, puis de proche en proche ; monter coûte un peu plus que s'étendre. M : les milieux ; rend un tour, de 0 à n - 1, pour chacun
 export const ecart = (m, h) => Math.hypot(m[0] - h[0], (m[1] - h[1]) * 1.25, m[2] - h[2]);

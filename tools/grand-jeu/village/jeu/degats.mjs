@@ -67,6 +67,8 @@ export class Degats {
     const av = this.etat; if (etat <= av) return []; if (ou && !av && !this.choix) this.viser(ou); const B = etat === 2 && !vite && this.trou ? this.partir() : null; this.montrer(etat); const L_ = this.E.filter((q) => q.etat > av && q.etat <= etat); if (B) L_.sort((a, b) => this.part[a.piece] - this.part[b.piece]); if (vite) { this.vols = []; this.poser(); return L_; }
     for (const q of L_) { const vy = q.axe ? 1.0 + Math.random() * 0.5 : 2.6 + Math.random() * 1.6, h = Math.max(0.1, q.de[1] - q.vers[1]), v = { q, t: B ? -this.part[q.piece] * PAS_ONDE : 0, vy, d: (vy + Math.sqrt(vy * vy + 2 * G * h)) / G, axe: q.axe || new V3(Math.random() - 0.5, (Math.random() - 0.5) * 0.4, Math.random() - 0.5).normalize(), a: q.axe ? q.a : (Math.random() < 0.5 ? -1 : 1) * (2.4 + Math.random() * 2.6), M: new T.Matrix4(), Q: new T.Quaternion() }; this.vols.push(v); this.voler(v); } return L_;
   }
+  // dans combien de secondes ce morceau se détache
+  quand(q) { return this.onde === null || this.onde === undefined ? 0 : (this.part?.[q.piece] ?? 0) * PAS_ONDE; }
   // l'effondrement gagne depuis le trou : à chaque triangle son tour, le même pour toute une planche. Rend les distances qui séparent les tours
   partir() {
     const D0 = this.la.userData.degats, v = new V3(), m = new V3(), A0 = this.la.geometry.attributes.position; D0.c0 ||= D0.c.slice(); const P0 = Array.from({ length: A0.count }, (_, i) => v.fromBufferAttribute(A0, i).applyMatrix4(this.la.matrixWorld).toArray()), I0 = D0.sain.array, parti = []; D0.c.forEach((c, t) => { if (c === 1) { const V = [0, 1, 2].map((j) => P0[I0[t * 3 + j]]); parti.push({ t, v: V, m: [0, 1, 2].map((k) => (V[0][k] + V[1][k] + V[2][k]) / 3) }); } });

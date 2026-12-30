@@ -11,7 +11,7 @@ const SORTES = {
 };
 export class Fracas {
   constructor(jeu) {
-    this.jeu = jeu; this.fumee = new Poussiere(jeu.m); this.S = {}; this.eclairs = []; const f = new Moule(11); this.lots = Object.fromEntries(Object.entries(SORTES).map(([n, [k, fait]]) => [n, { L: Array.from({ length: k }, (_, i) => { const q = f.piece(); fait(f, i); return q; }), i: 0 }])); this.E = new Map();
+    this.jeu = jeu; this.fumee = new Poussiere(jeu.m); this.S = {}; this.eclairs = []; this.file = []; const f = new Moule(11); this.lots = Object.fromEntries(Object.entries(SORTES).map(([n, [k, fait]]) => [n, { L: Array.from({ length: k }, (_, i) => { const q = f.piece(); fait(f, i); return q; }), i: 0 }])); this.E = new Map();
     // un seul dessin, sans ombre : ils sont petits, et ils bougent vite
     this.c = new Choses(jeu.m, jeu.l.im, f); jeu.m.mobiles.splice(jeu.m.mobiles.indexOf(this.c.o), 1); this.o = this.c.o; this.o.visible = false; this.q = new T.Quaternion(); this.v = new T.Vector3(); this.w = new T.Vector3(); this.M = new T.Matrix4();
   }
@@ -38,7 +38,10 @@ export class Fracas {
   eclair(x, y, z, force, d = 0.16) { this.eclairs.push({ x, y, z, f: force, t: 0, d }); }
   // les morceaux restent par terre jusqu'à ce que le village soit rangé
   ranger() { for (const e of this.E.values()) e.va = 1; }
+  // f se fait dans s secondes : la poussière d'un morceau part quand il se détache
+  apres(s, f) { s > 0 ? this.file.push({ s, f }) : f(); }
   avance(dt, halos) {
+    if (this.file.length) { const F = this.file; this.file = []; for (const e of F) (e.s -= dt) > 0 ? this.file.push(e) : e.f(); }
     for (const [n, s] of Object.entries(this.S)) { s.t += dt; s.f *= Math.exp(-dt * 7); const k = s.f * Math.sin(s.t * 46), j = s.f * Math.sin(s.t * 39 + 1); if (s.f < 0.02) { s.o.position.copy(s.p); s.o.rotation.copy(s.r); delete this.S[n]; } else { s.o.position.set(s.p.x + (s.dx * k) * 0.06 + j * 0.02, s.p.y + Math.abs(j) * 0.02, s.p.z + (s.dz * k) * 0.06); } s.o.updateMatrix(); s.o.updateMatrixWorld(true); }
     if (this.choc) { const c = this.choc, k = -c.f * Math.exp(-(c.t += dt) * 8) * Math.cos(c.t * 55); L.U.uChoc.value.set(c.x, c.y, c.z, c.r); L.U.uChocD.value.set(c.dx * k, Math.abs(k) * 0.25, c.dz * k); if (c.t > 0.6) { this.choc = null; L.U.uChocD.value.set(0, 0, 0); } }
     this.eclairs = this.eclairs.filter((e) => (e.t += dt) < e.d); if (halos) for (const e of this.eclairs) halos.push([e.x, e.y, e.z, e.f * (1 - e.t / e.d)]);

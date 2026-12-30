@@ -20,8 +20,9 @@ export class Toits {
   // où une griffe peut frapper ce bâtiment et le voir céder : [x, y, z, hauteur au-dessus du sol], les plus larges d'abord, rien au-dessus de 2,60 m ; vide si tout est trop haut
   frappables(n) { return this.trous[n]?.casse?.frappables || []; }
   // le bâtiment cède, et des morceaux tombent devant. etat : 1, il tient encore ; 2, il s'effondre
+  // trous[n].cede : [x, y, z, secondes] de chaque morceau, dans l'ordre où ils se détachent ; ses éclats et sa poussière partent à cet instant-là (fracas.apres)
   // vite : on ne regarde pas, les morceaux sont déjà par terre
-  abimer(n, vite, etat = 2, ou) { const s = this.jeu.l.sites[n], t = this.trous[n]; if (s.abime) return false; s.abime = true; s.bord = s.laisse = false; if (t.casse) { this.peindre(n, t.sain); t.cede = t.casse.frapper(etat, vite, ou).map((q) => q.de); if (ou) t.cede.pres = t.casse.pres; if (etat > 1) this.jeu.ravager(n, t.casse.tombent(etat), vite); } else { t.uRefait.value.set(0, 0); this.peindre(n, t.perce); } this.reps[n].tomber(vite); return true; }
+  abimer(n, vite, etat = 2, ou) { const s = this.jeu.l.sites[n], t = this.trous[n]; if (s.abime) return false; s.abime = true; s.bord = s.laisse = false; if (t.casse) { this.peindre(n, t.sain); t.cede = t.casse.frapper(etat, vite, ou).map((q) => [...q.de, t.casse.quand(q)]); if (ou) t.cede.pres = t.casse.pres; if (etat > 1) this.jeu.ravager(n, t.casse.tombent(etat), vite); } else { t.uRefait.value.set(0, 0); this.peindre(n, t.perce); } this.reps[n].tomber(vite); return true; }
   // où en est la réparation, de 0 à 1 ; bord : on refait à neuf ce que les habitants avaient seulement bouché
   refaire(n, k, bord) { const t = this.trous[n]; if (t.casse && !bord) t.casse.refaire(k); else t.uRefait.value.set(bord ? 1 : k, bord ? 1 - k : 0); }
   peindre(n, mat) { const o = this.jeu.l.sites[n].la; o.material = mat; for (const q of o.children) if (q.isMesh) q.material = mat; }
