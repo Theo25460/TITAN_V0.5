@@ -122,3 +122,20 @@ test("par-dessus le jeu : le village s'arrête derrière l'arbre, puis repart l�
   assert.equal(await page.locator(".vi-cadre[data-pret]").count(), 1, "le jeu n'a pas été rechargé");
   assert.equal(new URL(page.url()).pathname, "/adventure");
 });
+
+for (const [cas, liste] of [["depuis la liste", true], ["par-dessus le jeu", false]]) test(`l'arbre ne se dessine pas, ${cas} : les mêmes souvenirs en liste, puis le village`, async (t) => {
+  const f = await pret(t, { mouvement: "no-preference", liste }), { page, arbre, rang } = f;
+  if (!liste) await page.locator(".vi-cadre[data-pret]").waitFor({ timeout: 60000 });
+  // Dans tout cadre, la carte graphique refuse l'arbre (lui seul demande une toile sans profondeur) ; le jeu, lui, l'obtient.
+  const refuser = () => { const vrai = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (quoi, o) { if (quoi === "webgl2" && o?.depth === false) throw new Error("carte graphique refusée"); return vrai.call(this, quoi, o); }; };
+  await page.addInitScript(refuser);
+  f.erreurs.length = 0;
+  if (liste) await rang.click();
+  else { const cadre = await page.locator(".vi-cadre").elementHandle().then((e) => e.contentFrame()); await cadre.evaluate(refuser); await cadre.evaluate(() => window.TitanPont.dire("ouvrir", { quoi: "souvenirs" })); }
+  await arbre.locator('[data-r="liste"] ol button').first().waitFor();
+  assert.equal(await page.locator(".toast").getByText("L’arbre ne s’ouvre pas").count(), 0);
+  assert.equal(await arbre.getByRole("button", { name: "Voir les bulles" }).count(), 0, "rien ne propose un dessin impossible");
+  f.erreurs.splice(0, f.erreurs.length, ...f.erreurs.filter((e) => !String(e).includes("carte graphique refusée")));
+  await arbre.getByRole("button", { name: "Sortir de l’arbre" }).click();
+  if (liste) await rang.waitFor(); else await page.locator(".vi-cadre[data-pret]").waitFor({ timeout: 60000 });
+});

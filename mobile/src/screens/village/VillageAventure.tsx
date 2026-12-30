@@ -18,7 +18,8 @@ import { getLocale, t, useLocale } from "../../i18n";
 import { ouvrirPageDeTitan } from "../../lib/pageDeTitan";
 import { useReducedMotion } from "../../lib/motion";
 import { offreVisible } from "../../lib/offreVisible";
-import { readJSON, writeJSON } from "../../lib/storage";
+import { versionLine } from "../../lib/appVersion";
+import { readJSON, remove, writeJSON } from "../../lib/storage";
 import { SpaceProvider } from "../../theme/space";
 import { colors, layout } from "../../theme/tokens";
 import { Button, IconButton, TARGET } from "../../ui/Button";
@@ -37,6 +38,8 @@ type Paiement = { titre: string; prix: number; action: VillageAction; dit?: stri
 /** The tree alone receives nothing of the village. */
 const VIDE = {};
 const CHOIX = "titan.village-liste.v1";
+/** Written before the tree is drawn, erased once it is there: still written, this phone could not open it with this version. */
+const ESSAI = "titan.village-arbre.v1";
 const refusDit = (e: unknown) => t((e as { code?: string })?.code === "PIECES" ? "village.non.PIECES" : "village.non.autre");
 
 /** true: the list was chosen on this phone, or a screen reader is on. null while the phone has not said. */
@@ -98,20 +101,27 @@ export function VillageAventure({ after }: { after?: ReactNode }) {
   }
   const versSeance = (id: string) => { const log = VillageArbre.seance(active, id); if (log) { setFeuille(null); navigation.navigate("SessionDetail", { id: log.id }); } };
   /* The memory tree: over the game, or alone from the list. The bubbles are for everybody. It opens nothing by itself: it says what was touched. */
-  const [arbre, setArbre] = useState<{ seul: boolean; liste: boolean; la?: boolean } | null>(null), demande = useRef(false), { lireArbre, entreeArbre } = village;
+  const [arbre, setArbre] = useState<{ seul: boolean; liste: boolean; /** Its list only: nothing is drawn. */ simple: boolean; la?: boolean } | null>(null), demande = useRef(false), essai = useRef(false), { lireArbre, entreeArbre } = village;
   useEffect(() => { if (!focused) { demande.current = false; setArbre(null); } }, [focused]);
+  const fini = !arbre || !!arbre.la, passe = () => { if (essai.current) { essai.current = false; void remove(ESSAI); } };
+  useEffect(() => { if (fini) passe(); }, [fini]);
+  useEffect(() => passe, []);
   async function entrerDansArbre() {
     if (demande.current || arbre) return;
     demande.current = true;
     try {
-      const [, lecteur] = await Promise.all([lireArbre(), AccessibilityInfo.isScreenReaderEnabled().catch(() => false)]);
-      if (demande.current) setArbre({ seul: la, liste: lecteur });
+      const [, lecteur, tombe] = await Promise.all([lireArbre(), AccessibilityInfo.isScreenReaderEnabled().catch(() => false), readJSON<string | null>(ESSAI, null)]), simple = calme || tombe === versionLine();
+      if (!simple) { await writeJSON(ESSAI, versionLine()).catch(() => undefined); essai.current = true; }
+      if (demande.current) setArbre({ seul: la, liste: lecteur || simple, simple }); else passe();
     } catch { if (demande.current) say({ text: t("village.arbre.non") }); }
     demande.current = false;
   }
-  const arbreRate = () => { setArbre(null); say({ text: t("village.arbre.non") }); };
-  const dedans = !!arbre, enListe = !!arbre?.liste, seul = !!arbre?.seul;
-  const entree = useMemo(() => (dedans ? entreeArbre() : null), [dedans, entreeArbre]), plante = useMemo(() => (entree ? { entree, calme, liste: enListe, seul } : null), [entree, calme, enListe, seul]);
+  /** Not drawn: the same memories as a list, in a new view and without the graphics card. If that fails too, or if the person went back, one sentence. */
+  const arbreRate = (retour?: boolean) => {
+    if (arbre && !arbre.simple && !retour) { essai.current = false; setArbre({ seul: true, liste: true, simple: true }); } else { setArbre(null); say({ text: t("village.arbre.non") }); }
+  };
+  const dedans = !!arbre, enListe = !!arbre?.liste, seul = !!arbre?.seul, simple = calme || !!arbre?.simple;
+  const entree = useMemo(() => (dedans ? entreeArbre() : null), [dedans, entreeArbre]), plante = useMemo(() => (entree ? { entree, calme: simple, liste: enListe, seul } : null), [entree, simple, enListe, seul]);
   /** true when the message came from the tree. */
   function entendreArbre(m: JeuDit): boolean {
     if (m.type === "arbre") { if (arbre) { if (m.ouvert) setArbre({ ...arbre, la: true }); else if (m.echec) arbreRate(); else setArbre(null); } return true; }
@@ -175,10 +185,10 @@ export function VillageAventure({ after }: { after?: ReactNode }) {
           <AnnonceBanner />
         </View>
         {!vue ? <Absent statut={statut} relire={relire} />
-          : seul && plante && focused ? <JeuVillage key="arbre" titre={t("village.arbre.titre")} etat={VIDE} arbre={plante} onDit={entendre} onPanne={arbreRate} onArbreRate={arbreRate} />
+          : seul && plante && focused ? <JeuVillage key={arbre?.simple ? "arbre-liste" : "arbre"} titre={t("village.arbre.titre")} etat={VIDE} arbre={plante} onDit={entendre} onPanne={() => arbreRate()} onArbreRate={arbreRate} />
           : la || voulue === null ? <Liste village={village} vue={vue} vers={aller} ouvrir={(nom) => setFeuille({ nom })} arbre={() => void entrerDansArbre()} taniere={taniere} boite={() => void ouvrirBoite()} faire={raconter} rouvrir={casse ? () => { setCasse(false); setVoulue(false); } : null} />
           // The coins are counted in the game: once on the screen. Leaving the tab takes the view away: its memory goes back to the phone. The village itself is not in it.
-          : focused ? <JeuVillage titre={t("village.cadre")} etat={etat!} onDit={entendre} arbre={plante} onArbreRate={arbreRate} onPanne={() => { setArbre(null); setCasse(true); }} onDebout={(ids) => { dessine.current = ids; }} /> : null}
+          : focused ? <JeuVillage titre={t("village.cadre")} etat={etat!} onDit={entendre} arbre={plante} onArbreRate={arbreRate} onPanne={() => { setCasse(true); if (arbre) arbreRate(); }} onDebout={(ids) => { dessine.current = ids; }} /> : null}
         <MessagePlace active={focused} />
         {vue && feuille ? <Feuilles key={feuille.nom} feuille={feuille} village={village} vue={vue} page={ouvrirPage} versSeance={versSeance} versPlus={() => { setFeuille(null); navigation.navigate("TitanPlus"); }} versLien={(href) => { setFeuille(null); ouvrirPageDeTitan(navigation, href); }} fermer={() => setFeuille(null)} faire={raconter} parler={parler} ouvrir={(nom, id) => setFeuille({ nom, id })} taniere={taniere} /> : null}
       </View>

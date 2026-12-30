@@ -283,7 +283,7 @@
     const fin = new AbortController();
     let pret = false, charges = 0;
     // seul : le cadre ne porte que l'arbre à souvenirs. Il ne reçoit alors ni les données du jeu, ni l'état du village.
-    const abandonner = () => { if (seul) return finArbre(true); quitterCadre(); arbre?.sortir(); arbre = null; casse = arret = true; dessiner(); };
+    const abandonner = () => { if (seul) return finArbre(true); casse = arret = true; if (sansDessin()) return; quitterCadre(); arbre?.sortir(); arbre = null; dessiner(); };
     let minuterie = setTimeout(abandonner, ATTENTE);
     const attendre = (ms) => { clearTimeout(minuterie); minuterie = setTimeout(abandonner, ms); };
     const dire = (type, corps, dons) => f.contentWindow?.postMessage(M().ecrire(type, corps), "*", dons); // une origine isolée n'a pas de nom ; seul ce cadre reçoit
@@ -363,12 +363,21 @@
     const entree = E().entreeArbre(), dit = entree && JSON.stringify([entree.souvenirs, entree.attend, entree.masques]);
     if (!entree || !cadre?.pret() || dit === arbre.dernier) return; // avant « pret », personne n'écoute : le message serait perdu
     arbre.dernier = dit;
-    cadre.dire("souvenirs", { entree, calme: calme() });
+    cadre.dire("souvenirs", { entree, calme: calme() || arbre.simple === true });
+  }
+  /** L'arbre dessiné n'a pas pu s'ouvrir : les mêmes souvenirs en liste, dans un cadre neuf et sans carte graphique. Une seule fois. */
+  function sansDessin() {
+    if (!arbre || arbre.simple || calme()) return false;
+    clearTimeout(arbre.minuterie);
+    Object.assign(arbre, { simple: true, seul: true, la: false, dernier: "" });
+    quitterCadre();
+    dessiner();
+    return true;
   }
   /** rate : il ne s'est pas ouvert. */
   function finArbre(rate = false) {
     const a = arbre;
-    if (!a) return;
+    if (!a || (rate && sansDessin())) return;
     arbre = null;
     clearTimeout(a.minuterie);
     a.sortir();

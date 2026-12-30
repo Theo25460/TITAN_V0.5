@@ -27,7 +27,8 @@ jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-nav
 jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a", useAuth: () => ({ status: "signedIn", owner: "owner-a" }) }));
 jest.mock("../src/data/queue", () => ({ ...jest.requireActual("../src/data/queue"), queueSnapshot: () => ({ items: [] }) }));
 jest.mock("../src/lib/network", () => ({ useOnline: () => mockOnline, isOnline: () => mockOnline, onReconnect: () => () => undefined }));
-jest.mock("../src/lib/motion", () => ({ useReducedMotion: () => true, reducedMotion: () => true }));
+let mockCalme = true;
+jest.mock("../src/lib/motion", () => ({ useReducedMotion: () => mockCalme, reducedMotion: () => true }));
 let mockLogs: unknown[] = [];
 jest.mock("../src/data/hooks", () => { const actual = jest.requireActual("../src/data/hooks"); return { ...actual, useLogs: () => ({ data: mockLogs, logs: mockLogs, active: mockLogs, archived: [], pending: [], confirmed: mockLogs, coverage: { complete: true }, isError: false, isFetching: false, refetch: jest.fn() }), usePrefs: () => actual.prefsOf(null), useGoals: () => ({ data: [] }) }; });
 // The real page and the start of the real data, read from this computer instead of the phone.
@@ -62,7 +63,7 @@ const touch = (id: string) => act(async () => { fireEvent.press(screen.getByTest
 beforeEach(async () => {
   await AsyncStorage.clear();
   data.oublierVillagePourLesEssais();
-  mockOnline = true; mockFocused = true; mockFichiers = ""; injecte.length = 0; mockNav.navigate.mockClear(); setLocaleForTests("fr");
+  mockCalme = true; mockOnline = true; mockFocused = true; mockFichiers = ""; injecte.length = 0; mockNav.navigate.mockClear(); setLocaleForTests("fr");
   jest.spyOn(AccessibilityInfo, "isScreenReaderEnabled").mockResolvedValue(false);
 });
 afterEach(() => { jest.useRealTimers(); });
@@ -451,6 +452,64 @@ describe("the memory tree", () => {
     expect(retire).toHaveBeenCalled();
     expect(screen.getByTestId("village-titre")).toHaveTextContent("Ton village");
     expect(jeu()).toBeTruthy();
+  });
+  describe("when it cannot be drawn", () => {
+    const ESSAI = "titan.village-arbre.v1", essai = () => AsyncStorage.getItem(ESSAI);
+    const vues = () => envois("souvenirs").map((e) => [(e as unknown as { calme: boolean }).calme, e.liste]);
+    beforeEach(() => { mockCalme = false; });
+    test("the same memories open as a list, once; if that fails too, one sentence", async () => {
+      await entrer();
+      await dit("pret");
+      expect(vues()).toEqual([[false, false]]);
+      await dit("arbre", { ouvert: false, echec: true });
+      await dit("pret");
+      expect(vues()).toEqual([[false, false], [true, true]]);
+      expect(envois("souvenirs")[1]!.entree!.souvenirs).toEqual(envois("souvenirs")[0]!.entree!.souvenirs);
+      await dit("arbre", { ouvert: false, echec: true });
+      expect(screen.queryByTestId("village-jeu")).toBeNull();
+      expect(screen.getByText("L’arbre ne s’ouvre pas. Réessaie dans un moment.")).toBeTruthy();
+      await liste();
+    });
+    test("over the game, its page stopped by the phone: the list of memories, then the village as a list", async () => {
+      await ouvrir();
+      await dit("pret"); await dit("debout", { dessine: ["tour"] }); await dit("ouvrir", { quoi: "souvenirs" });
+      expect(vues()).toEqual([[false, false]]);
+      await act(async () => { jeu().props.onRenderProcessGone(); });
+      await dit("pret");
+      expect(vues()).toEqual([[false, false], [true, true]]);
+      await dit("arbre", { ouvert: true }); await dit("arbre", { ouvert: false });
+      await liste();
+    });
+    test("a phone that fell while drawing it gets the list next time, until the next version; once open, nothing is remembered", async () => {
+      const v = await entrer();
+      await dit("pret");
+      const garde = await essai();
+      expect(garde).not.toBeNull();
+      await dit("arbre", { ouvert: true });
+      expect(await essai()).toBeNull();
+      await v.unmount();
+      await AsyncStorage.setItem(ESSAI, garde!);
+      injecte.length = 0;
+      const w = await entrer();
+      await dit("pret");
+      expect(vues()).toEqual([[true, true]]);
+      expect(await essai()).toBe(garde);
+      await w.unmount();
+      await AsyncStorage.setItem(ESSAI, JSON.stringify("0.0.1 (1)"));
+      injecte.length = 0;
+      await entrer();
+      await dit("pret");
+      expect(vues()).toEqual([[false, false]]);
+    });
+    test("left before it is there, by the person: neither a list nor a trace", async () => {
+      const appuis: Parameters<typeof BackHandler.addEventListener>[1][] = [];
+      jest.spyOn(BackHandler, "addEventListener").mockImplementation((_, f) => { appuis.push(f); return { remove: jest.fn() }; });
+      await entrer();
+      await dit("pret");
+      await act(async () => { appuis.at(-1)!({} as never); });
+      expect(screen.queryByTestId("village-jeu")).toBeNull();
+      expect(await essai()).toBeNull();
+    });
   });
   test("a screen reader gets the list of memories at once", async () => {
     jest.spyOn(AccessibilityInfo, "isScreenReaderEnabled").mockResolvedValue(true);

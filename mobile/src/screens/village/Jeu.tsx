@@ -20,7 +20,7 @@ export type Dire = (type: "etat" | "refus" | "parole", corps: object) => void;
 
 /** The memory tree in the same view: over the game, or alone (`seul`), and then the view receives neither the game's data nor the village. */
 export type Arbre = { entree: VillageSouvenirs; calme: boolean; /** With a screen reader: its list at once. */ liste: boolean; seul: boolean };
-export function JeuVillage({ titre, etat, arbre = null, onDit, onPanne, onArbreRate, onDebout, page }: { arbre?: Arbre | null; /** The tree did not open in time; the game itself is fine. */ onArbreRate?: () => void; /** Tests only: a page that tries to get out (demo/village.ts). */ page?: string; titre: string; /** What the game shows. The same object is not sent twice. */ etat: object; onDit: (m: JeuDit, dire: Dire) => void; onPanne: () => void; /** The village is on the screen, with the buildings this version draws. */ onDebout?: (dessine: string[]) => void }) {
+export function JeuVillage({ titre, etat, arbre = null, onDit, onPanne, onArbreRate, onDebout, page }: { arbre?: Arbre | null; /** The tree did not open in time, or the person went back before (`retour`); the game itself is fine. */ onArbreRate?: (retour?: boolean) => void; /** Tests only: a page that tries to get out (demo/village.ts). */ page?: string; titre: string; /** What the game shows. The same object is not sent twice. */ etat: object; onDit: (m: JeuDit, dire: Dire) => void; onPanne: () => void; /** The village is on the screen, with the buildings this version draws. */ onDebout?: (dessine: string[]) => void }) {
   const vue = useRef<WebView>(null), pret = useRef(false), passe = useRef(VillageMessages.debit()), dernier = useRef(etat), panne = useRef(onPanne);
   const [html, setHtml] = useState(page), source = useMemo(() => ({ html: html ?? "" }), [html]), minuterie = useRef<ReturnType<typeof setTimeout>>(undefined), la = useRef(true);
   const seul = arbre?.seul === true, porte = useRef(arbre), rate = useRef(onArbreRate), arbreLa = useRef(false), plante = useRef(false), attente = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -61,7 +61,7 @@ export function JeuVillage({ titre, etat, arbre = null, onDit, onPanne, onArbreR
     arbreLa.current = false;
     if (!seul) attente.current = setTimeout(() => rate.current?.(), ATTENTE);
     // Android's back button closes the open memory, then the tree. Before it is there, it gives up.
-    const back = BackHandler.addEventListener("hardwareBackPress", () => { if (arbreLa.current) envoyer("retour", {}); else rate.current?.(); return true; });
+    const back = BackHandler.addEventListener("hardwareBackPress", () => { if (arbreLa.current) envoyer("retour", {}); else rate.current?.(true); return true; });
     return () => { clearTimeout(attente.current); back.remove(); };
   }, [ouvert, seul, envoyer]);
   function entendre({ nativeEvent: { data, url } }: WebViewMessageEvent) {
