@@ -20,7 +20,7 @@ export function lireJournal(lignes) {
   return out;
 }
 
-/** Une vague de monstres vient chaque semaine : on ne raconte que la première, la premier grand monstre, la première casse, la première fois que tout tient ensuite,
+/** Une vague de monstres vient chaque semaine : on ne raconte que la première, le premier grand monstre, la première casse, la première fois que tout tient ensuite,
     puis un grand monstre de temps en temps. avant : les vagues déjà passées. */
 function marquante(avant, a) {
   const casse = (x) => x.crans > 0 && !x.grande, derniere = avant.findLast((x) => x.marquante);

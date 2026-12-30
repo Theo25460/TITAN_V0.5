@@ -37,7 +37,7 @@ export const COMPLET = ["Everything is built", "Someone was sweeping up wood sha
 export const ATTAQUE = {
   tient: ["The first wave of monsters", "It came out of the fog. We waited in the shelter, and the rampart held."], tientSans: ["The first wave of monsters", "It came out of the fog. We waited in the shelter, and nothing broke."],
   casse: ["The first wave of monsters", "It came out of the fog. We waited in the shelter, then everyone picked up a hammer."],
-  geant: ["The big monster", "A whole wave was following it. In the shelter, we counted ourselves three times. We were all there."],
+  geant: ["The big monster", "It came last, after all the others. In the shelter, we counted ourselves three times. We were all there."],
 };
 export const AN = [["One year", "A year ago, there was nothing here but a broken well. Today, {n} people come to drink from it."], ["Two years", "Nobody remembers the silence."], ["Three years", "The children of the first seeds are giving shade."], ["Four years", "We no longer say “the village”. We say “home”."]];
 export const SAISON = { hiver: "It’s winter", printemps: "It’s spring", ete: "It’s summer", automne: "It’s autumn" };

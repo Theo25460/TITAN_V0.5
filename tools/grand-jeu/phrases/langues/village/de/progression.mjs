@@ -40,7 +40,7 @@ export function prevue(s) {
 export const piege = (id) => `${grand(NOMS_PIEGES[id])}: ${pieces(C.prixPiege(id))}. Die Monster werden langsamer, und der Turm hat mehr Zeit.`;
 const enListe = (L) => liste(L.map(([p, n]) => `${["", "", "zweimal ", "dreimal "][n]}${NOMS_PIEGES[p]}`));
 export function parer(s) { const p = C.pare(s); return p && `Damit nichts durchkommt: ${enListe(p.pieges)}. Das kostet ${pieces(p.prix)}.`; }
-export function pasEnVente(s, id) { const n = C.manqueForge(s, id); return n === null ? null : n ? `Thaïs verkauft ${NOMS_PIEGES[id]}, sobald die Schmiede Stufe ${n} hat.` : "Thaïs verkauft Fallen, sobald ihre Schmiede steht."; }
+export function pasEnVente(s, id) { const n = C.manqueForge(s, id); return n === null ? null : n ? `Thaïs verkauft ${NOMS_PIEGES[id]}, sobald die Schmiede Level ${n} hat.` : "Thaïs verkauft Fallen, sobald ihre Schmiede steht."; }
 export function conseiller(s) {
   const c = C.conseille(s);
   return c && `Am günstigsten: ${enListe(c.pieges)}, für ${pieces(c.prix)}. ${c.reste ? "Es bleibt etwas zu reparieren." : "Nichts käme durch."}`;
