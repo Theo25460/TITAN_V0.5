@@ -9,7 +9,8 @@
 | Les bâtiments abîmés (`donnees/*-degats.glb`, `jeu/eclats.mjs`) | Dessinés par le code de `claude/finition-visuelle` | À nous |
 | Le brouillard, le trait de la tour, les morceaux et la poussière | Dessinés par `jeu/faisceau.mjs`, `jeu/fracas.mjs` | À nous |
 | L'arbre à souvenirs (`donnees/arbre-*`, `jeu/arbre.mjs`), ses feuilles, ses lanternes, son banc | Dessiné par le code de `claude/finition-visuelle` | À nous |
-| Le refuge (`donnees/refuge.glb`) et sa butte, les pièges, les lanternes | Dessinés par `atelier/refuge.py`, `jeu/refuge.mjs`, `jeu/pieges.mjs` | À nous |
+| Le refuge (`donnees/refuge.glb`) et sa butte, les lanternes du chemin | Dessinés par `atelier/refuge.py`, `jeu/refuge.mjs`, `jeu/pieges.mjs` | À nous |
+| Les trois pièges et le râtelier de la forge (`donnees/pieges.glb`, `donnees/pieges*.ktx2`), leurs formes, leurs matières et leurs gestes | Dessinés par `atelier/pieges.py` dans Blender et animés par `jeu/pieges-forges.mjs`. Aucune texture ni aucun modèle venu d'ailleurs | À nous |
 | Les sons de l'attaque (`sons-attaque/`) | Assemblés par `claude/village-sons` à partir de Freedoom, MuseScore General et des paquets CC0 de Kenney : la liste entière est dans `sons-attaque/REGISTRE.md` | BSD-3, MIT et CC0. **`sons-attaque/LICENCES.txt` doit suivre les sons partout où ils sont servis** |
 | Les sons | Ceux du chapitre 1 (`../chapitre-1/sons/`), lus à leur place | Voir `../chapitre-1/LICENCES.md` |
 | Les matières, la flamme, les montagnes | Ceux du chapitre 1, lus à leur place | Voir `../chapitre-1/LICENCES.md` |

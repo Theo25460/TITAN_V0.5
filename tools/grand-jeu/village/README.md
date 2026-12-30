@@ -263,6 +263,7 @@ node atelier/photo.mjs "village/index.html?pas" /tmp/vues "J.v.poser(0,2,1); J.m
 | Le refuge seul | `python refuge.py`, puis `node emballer.mjs` ; sa butte d'herbe est faite par `jeu/refuge.mjs` |
 | Les monstres | Livrés par `claude/village-personnages` : copier `jeu/monstres.mjs` et `donnees/monstres/` sans changement |
 | Les images des fiches | `node vignettes.mjs [forge,ecurie] [niveau]` |
+| Les trois pièges et le râtelier de Thaïs | `python pieges.py /tmp/jeu/pieges 1024` (avec `bpy`, une minute), puis `node pieges-emballer.mjs /tmp/jeu/pieges` ; leurs images : `node vignettes-pieges.mjs` ; pour les regarder posés, en action et usés : `node planche-pieges.mjs dossier` |
 
 Deux parties jouées par la machine, sans réseau : `node atelier/essai.mjs` (normale, au doigt : la première attaque, puis 12 monstres et tout réparer, 12 encore
 et laisser faire les habitants, la remise à neuf, un piège, 38 monstres et « Passer », puis 38 en entier) et `node atelier/maladroit.mjs` (gestes au hasard, écran tourné, page cachée, puis à
