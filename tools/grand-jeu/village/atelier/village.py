@@ -1,7 +1,7 @@
 """Le village de la vallée de l'Aube, vu de haut : sol, ruines, puits, auberge, tour, ponton, arbres, objets de la vie.
 usage : village.py       écrit $JEU_TRAVAIL/village/*.glb (bruts) et donnees/village.json, sol-carte.png
 Tout est dessiné par le code. Chaque sommet porte : sa matière, son tour de pose (pour voir la construction), sa teinte, l'ombre des creux."""
-import json, math, os, struct, sys
+import json, math, os, re, struct, sys
 from multiprocessing import get_context
 import bpy                                                                       # avant mathutils
 Pool = get_context("fork").Pool
@@ -590,4 +590,6 @@ if __name__ == '__main__':
     C, Te, A = sol_battu(X, Z, C, Te, A)
     Image.fromarray((np.dstack([C, Te, Fe * .9, A]).clip(0, 1) * 255 + .5).astype(np.uint8)).save(os.path.join(T, 'sol-carte.png'))
     gx, gz = np.meshgrid(np.linspace(-44, 44, 45), np.linspace(24, 68, 23)); json.dump(dict(eau=EAU, carte=CARTE, place=PLACE, sites={k: [*v, base(k)] for k, v in SITES.items()}, arbres=[[round(float(v), 2) for v in q] for q in L], touffes=[[round(float(v), 2) for v in q] for q in touffes(np.random.default_rng(13), L)], plantes=PL,
-              hauteurs=dict(x0=-44, z0=-44, pas=1, n=89, y=[round(float(v), 2) for v in hauteur(*np.meshgrid(np.arange(-44, 45.), np.arange(-44, 45.))).ravel()])), open(os.path.join(D, 'village.json'), 'w'), separators=(',', ':')); print('fini', round(time.time() - t0, 1), 's', len(L), 'arbres', tot)
+              hauteurs=dict(x0=-44, z0=-44, pas=1, n=89, y=[round(float(v), 2) for v in hauteur(*np.meshgrid(np.arange(-44, 45.), np.arange(-44, 45.))).ravel()])), open(os.path.join(D, 'village.json'), 'w'), separators=(',', ':'))
+f_ = os.path.join(D, 'village.json'); t_ = re.sub(r'(?<=\d)\.0(?=[,\]}])', '', open(f_).read()); open(f_, 'w').write(t_)      # « 5.0 » s'écrit « 5 » : les mêmes valeurs, 8 Ko de moins à télécharger
+print('fini', round(time.time() - t0, 1), 's', len(L), 'arbres', tot)

@@ -161,7 +161,7 @@ une forme deux fois plus légère.
 
 - Quand un piège ou la tour a battu tout un groupe, la caméra attend parfois le suivant devant le brouillard : deux fois une demi-seconde environ sur 38 monstres.
 - Personne n'a encore écouté les sons de l'attaque. Ce sont ceux de la proposition A, en attendant un choix.
-- Quand quelqu'un se retourne ou se relève, ses pieds glissent encore un peu, surtout ceux de Tomaz. De très près, les feuilles des choux restent simples et quelques pierres du four dépassent.
+- Quand quelqu'un se retourne en marchant, ses pieds glissent encore un peu. De très près, les feuilles des choux restent simples.
 - Assise et vue de loin, la jupe de Solène perce encore un peu son tablier ; sa forme complète n'a pas ce défaut. Et quand on touche quelqu'un toutes les cinq secondes pendant les réparations, Joren prend un sac à 3,1 cm de sa main, pour une limite de 3.
 - Dans un passage étroit, deux personnes bloquées face à face se serrent pour passer : on les voit à 37 cm l'une de l'autre, un court instant.
 - Un arbre du bord cache parfois le pied d'un mur abîmé quand personne n'y travaille ; il s'efface dès que les habitants réparent.

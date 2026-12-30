@@ -16,17 +16,11 @@ function coupole(a, I) {
   const J = I.array, vus = new Set(); for (let t = 0; t < J.length; t += 3) { const q = [J[t], J[t + 1], J[t + 2]], Z = q.map((i) => (a.position.getZ(i) - z0) / u), x = q.reduce((v, i) => v + a.position.getX(i) - x0, 0) / 3 / u; if (!q.every((i) => Math.round(a._m.getX(i) * 16) === 0) || Math.max(...Z) - Math.min(...Z) < 0.42 || Math.min(...Z) > -0.9 || a.normal.getX(q[0]) * x > -0.1 || Math.abs(x) > 0.75) continue; [J[t + 1], J[t + 2]] = [q[2], q[1]]; for (const i of q) if (!vus.has(i)) { vus.add(i); const p = P(i), c = Math.sign(p[0] - x0), h = (p[1] - y0) / u, n = [c * 0.62, 0.12 + 0.6 * Math.max(0, h - 0.1), -0.62], m = Math.hypot(...n); a.normal.setXYZ(i, n[0] / m, n[1] / m, n[2] / m); if ((p[2] - z0) / u < -0.8) a.position.setXYZ(i, x0 + c * u * (h > 0.45 ? 0.26 : h > 0.15 ? 0.40 : 0.42), y0 + u * (h > 0.45 ? 0.60 : h), z0 - 0.98 * u); } } if (vus.size) I.needsUpdate = true;
   for (const i of L) a._t.setXYZ(i, ...[a._t.getX(i), a._t.getY(i), a._t.getZ(i)].map((e, k) => e * 0.45 + (s[k] / L.length) * 0.55 * [1.06, 1, 0.90][k])); a.position.needsUpdate = a.normal.needsUpdate = a._m.needsUpdate = a._t.needsUpdate = true; return L.length;
 }
-// Un toit de chaume est posé par rangs. Chaque rang avait sa clarté et sa pente : on voyait des bandes au bord net, comme du papier plié. La clarté et la pente passent maintenant d'un rang à l'autre ; il reste le petit creux entre deux rangs
-function peigner(a, ech) {
-  const C = []; for (let i = 0; i < a.position.count; i++) if (Math.round(a._m.getX(i) * 16) === 4) C.push([i, a.position.getX(i) * ech, a.position.getY(i) * ech, a.position.getZ(i) * ech, a.normal.getX(i), a.normal.getY(i), a.normal.getZ(i), a._t.getX(i), a._t.getY(i), a._t.getZ(i), a._t.getW(i)]);
-  const N = C.map((p) => { const s = [0, 0, 0, 0, 0, 0, 0]; let w = 0; for (const q of C) { const d = (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2 + (p[3] - q[3]) ** 2; if (d > 4 || p[4] * q[4] + p[5] * q[5] + p[6] * q[6] < 0.75) continue; const k = (1 - d / 4) ** 2; w += k; for (let j = 0; j < 7; j++) s[j] += k * q[4 + j]; } return s.map((v) => v / w); });
-  C.forEach((p, i) => { if (p[5] < 0.25) return; const v = N[i].map((m, j) => m * 0.85 + p[4 + j] * 0.15), l = Math.hypot(v[0], v[1], v[2]); a.normal.setXYZ(p[0], v[0] / l, v[1] / l, v[2] / l); a._t.setXYZW(p[0], v[3], v[4], v[5], v[6]); }); if (C.length) a.normal.needsUpdate = a._t.needsUpdate = true;
-}
 export function ciseler(g, nom = "") {
   const compte = [0, 0, 0]; g.scene.updateMatrixWorld?.(true);
   g.scene.traverse((o) => {
     const a = o.isMesh && o.geometry.index && o.geometry.attributes; if (!a || !a._m || !a._t || !a.uv) return;
-    if (nom.startsWith("four")) coupole(a, o.geometry.index); else peigner(a, Math.hypot(...o.matrixWorld.elements.slice(0, 3)));
+    if (nom.startsWith("four")) coupole(a, o.geometry.index);
     const I = o.geometry.index.array, uni = (i) => Math.round(a._m.getX(i) * 16) === 6, pris = new Map(), P = (i) => [a.position.getX(i), a.position.getY(i), a.position.getZ(i)], clair = (i) => a._t.getX(i) + a._t.getY(i) + a._t.getZ(i), ech = Math.hypot(...o.matrixWorld.elements.slice(0, 3)), loin = (i, j) => { const p = P(i), q = P(j); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) * ech; };
     for (let t = 0; t < I.length; t += 3) if (uni(I[t])) for (let k = 0; k < 3; k++) { const v = I[t + k]; pris.has(v) ? pris.get(v).push(t) : pris.set(v, [t]); }
     const vu = new Set(), marque = (L, m) => { for (const i of L) a._m.setX(i, m / 16); a._m.needsUpdate = true; };
