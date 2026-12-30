@@ -7,8 +7,8 @@ TITAN screens; external links (legal texts, help centre) open in the browser on 
 **One exception, for the village game and nothing else** (`src/screens/village/Jeu.tsx`). The owner, 29/12/2026, relayed by the session
 that follows the missions: « oui embarque le jeu du site dans l'appli ». Its limits:
 
-- every file of the game ships in the application (`assets/village`, built by `node tools/build-village-jeu.mjs` at the root): one page without
-  an address and its data, which the screen hands over slice by slice; no network, no storage, no link, no window, no navigation;
+- every file of the game ships in the application (`assets/village`, built by `node tools/build-village-jeu.mjs` at the root): one page
+  (Android reads it inside the application, at one single address; an iPhone gets its text, without an address) and its data, which the screen hands over slice by slice; no network, no storage, no link, no window, no navigation;
 - it never receives the account, the session or a health value; what it says goes through `src/core/web/village-messages.js`;
 - the memory tree of the village (accepted 29/12/2026, relayed by the same session) lives in the same view. Only while the person is inside it, it receives
   sentences already written: the name, the day and the figures of a session (distance, time, load), never a note, a feeling, a heart rate or a place;
