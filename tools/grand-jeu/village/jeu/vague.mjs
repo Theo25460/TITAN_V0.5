@@ -43,7 +43,7 @@ export class Vague {
   pose(n) { return this.poses.includes(n) || (this.jeu.pieces >= this.cout + PRIX[n].prix && this.sert(n).affaiblit); }
   piege(n) { if (this.etape !== "fiche" || !this.pose(n)) return; this.poses = this.poses.includes(n) ? this.poses.filter((q) => q !== n) : [...this.poses, n]; this.prevu = this.calculer(this.poses); this.jeu.sons.jouer("ramasse", { g: 0.7 }); this.jeu.i.ouvrirAttaque(); }
   // ce qu'une réparation coûte, et ce qu'il reste à payer plus tard quand les habitants l'ont faite
-  prix(n) { const s = this.jeu.l.sites[n]; return s.bord ? s.neuf : s.tarif; }
+  prix(n) { const s = this.jeu.l.sites[n]; return (s.bord ? s.neuf : s.tarif) ?? (s.bord ? prixNeuf : prixReparer)(n, this.village.batiments); }
   // pendant que l'on lit la fiche, tout le monde vient déjà devant le refuge
   rassembler() {
     const { vie, h } = this.jeu, loin = (p) => entre2([p.x, p.z], SEUIL), enfant = h.par.nine, L = this.monde.filter((p) => p.nom !== "ruben").sort((a, b) => loin(a) - loin(b)), grand = enfant && L.filter((p) => p !== enfant).sort((a, b) => entre2([a.x, a.z], [enfant.x, enfant.z]) - entre2([b.x, b.z], [enfant.x, enfant.z]))[0];

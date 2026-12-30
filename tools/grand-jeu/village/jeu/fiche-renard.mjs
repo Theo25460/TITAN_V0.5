@@ -4,7 +4,7 @@ export default {
   modele: M, fichier: "taniere", nom: "La tanière du renard", le: "la tanière du renard", de: "de la tanière", e: "e", apporte: ["Le renard fait un tour pour toi.", "Le renard suit une piste.", "Le renard fait un tour avec Nine."], fini: ["Le renard a sa tanière.", "La tanière a sa butte et sa porte ronde.", "La tanière est finie, avec sa tourelle."],
   haut: 1.9, devant: { x: -4.7, z: -14.4, zoom: 0.36 }, degage: { arbres: [[-10.2, -15.6, 1]] },
   reserve: { L: 1.5, etabli: { x: -8.9, z: -14.5, n: 2 }, chevre: { x: -10.3, z: -12.0, quoi: "bois", n: 3 }, toit: { bois: [-5.2, 1.8, -12.6] } },
-  chantier: { d: 10, base: 0.1, vue: { x: -5.4, z: -13.4, zoom: 0.46 }, tour: 2.6, haut: [2, 2.2, 3.8], fete: [1.4, -13.0, 4.6] },
+  chantier: { d: 10, base: 0.1, vue: { x: -5.4, z: -13.4, zoom: 0.46 }, tour: 2.6, haut: [2, 2.2, 3.8], fete: [0.8, -12.6, 4.2] },
   lampes: { 1: [{ x: -7.0, z: -12.6, h: 0.9, f: 1.6 }] },                                     // la petite porte est éclairée
   trou: { L: 1.5, monte: [-2.4, -9.6], sol: [[-7.4, -15.0, 0.10], [-8.7, -14.9, -0.30], [-8.1, -14.2, 0.25]], attend: [-9.6, -14.6], vue: { x: -5.6, z: -13.6, zoom: 0.40 }, haut: 0.4, 2: M.TROU[1] },                       // au niveau 2, la butte est en herbe : c'est le toit de paille qui se troue
   fumees: { 2: [{ x: M.FUMEE[2][0], y: M.FUMEE[2][1], z: M.FUMEE[2][2], force: 0.45 }], 3: [{ x: M.FUMEE[3][0], y: M.FUMEE[3][1], z: M.FUMEE[3][2], force: 0.45 }] },

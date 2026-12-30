@@ -51,7 +51,7 @@ export class Interface {
   }
   // après une attaque : ce qui s'est passé, et un seul bouton, son prix dessus : tout réparer ou, s'il manque des pièces, le premier bâtiment que l'on peut payer. Quand on garde de quoi bâtir (partie.mjs, garde), il répare ce que le reste permet
   ouvrirBilan(titre, dit) {
-    const { partie: p } = this, tous = p.abimes, { L, prix } = p.payables, tout = L.length === tous.length, n = L[0] || tous[0], garde = tous.length > 1 && L.length ? p.garde : 0, lot = tout || (garde && L.length > 1); this.reparation({ n: tous[0], titre, dit, prix: lot ? prix : p.vague.prix(n), bouton: D.reparer(lot ? L : [n], tout), garde, laisser: tous.length > 1 ? A.laisserTous(Math.ceil(tous.length / EQUIPE)) : A.laisserDit, payer: () => (lot ? p.reparerTout() : p.reparer(n)), laisse: () => p.laisserTout() });
+    const { partie: p } = this, tous = p.abimes, { L, prix } = p.payables, tout = L.length === tous.length, n = L[0] || tous[0], garde = tous.length > 1 && L.length ? p.garde : 0, lot = tout || L.length > 1; this.reparation({ n: tous[0], titre, dit, prix: lot ? prix : p.vague.prix(n), bouton: D.reparer(lot ? L : [n], tout), garde, laisser: tous.length > 1 ? A.laisserTous(Math.ceil(tous.length / EQUIPE)) : A.laisserDit, payer: () => (lot ? p.reparerTout() : p.reparer(n)), laisse: () => p.laisserTout() });
   }
   reparation({ n, titre, dit, prix, bouton, garde, laisser, image, payer, laisse }) {
     const reste = this.partie.pieces - prix, f = this.fiche; this.ouverte = n; this.qui = null; this.annonce.hidden = true; this.r.classList.add("fiche-ouverte"); f.className = image ? "fiche" : "fiche petite bilan";

@@ -95,7 +95,7 @@ export class Lieu {
   // Jamais d'arbre à moitié là : ses points resteraient sur l'image
   // un grand bâtiment cache la cour de derrière quand on la regarde de près : son haut s'efface alors. Sa fiche dit pour quel endroit (voile)
   voiler(v, dt) {
-    for (const n in this.sites) { const s = this.sites[n], q = FICHES[n].voile?.[s.niveau], o = s.la; if (!o) continue; const but = q && !v.film && v.zoom < 0.56 && v.x > q[0] && v.z > q[1] && v.x < q[2] && v.z < q[3] ? 1 : 0; s.voile = s.voile || 0; s.voile += Math.sign(but - s.voile) * Math.min(Math.abs(but - s.voile), dt * 2.5); const w = o.material.uniforms.uVoile; if (w) w.value.set(s.y + 1.1, s.voile > 0.98 ? 1.01 : s.voile); }
+    for (const n in this.sites) { const s = this.sites[n], q = FICHES[n].voile?.[s.niveau], o = s.la; if (!o) continue; const but = q && !v.film && v.zoom < (q[4] || 0.56) && v.x > q[0] && v.z > q[1] && v.x < q[2] && v.z < q[3] ? 1 : 0; s.voile = s.voile || 0; s.voile += Math.sign(but - s.voile) * Math.min(Math.abs(but - s.voile), dt * 2.5); const w = o.material.uniforms.uVoile; if (w) w.value.set(s.y + 1.1, s.voile > 0.98 ? 1.01 : s.voile); }
   }
   effacer(cam, dt, points, vague) {
     this.arbre.effacer(cam, dt, points.filter((q) => !q.passant), vague);                // l'arbre du milieu garde ses feuilles quand quelqu'un ne fait que passer derrière
