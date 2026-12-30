@@ -29,7 +29,7 @@ export class Interface {
   cacherDoigt() { this.doigt.but = null; this.doigt.hidden = true; }
   regarder(v) { this.muet = v; this.r.classList.toggle("regarde", v); }
   // pendant une attaque : « Passer », et combien il en reste
-  vague(oui) { const n = oui ? this.partie.vague.horde.restent : 0; this.passe.hidden = !oui; this.encore.hidden = !n; if (n) this.encore.textContent = D.encore(n); this.r.classList.toggle("en-vague", oui); }
+  vague(oui) { const n = oui ? this.partie.vague.horde.restent : 0; this.passe.hidden = !oui; const dit = (oui && this.partie.vague.dit) || ""; this.encore.hidden = !n && !dit; const h = (n ? `<b>${D.encore(n)}</b>` : "") + (dit ? `<span>${dit}</span>` : ""); if (this.encore.lu !== h) this.encore.innerHTML = this.encore.lu = h; this.r.classList.toggle("en-vague", oui); }
   // pendant une réparation aussi, on peut passer
   passage(oui) { this.passe.hidden = !oui; }
   // qui arrive, ce que l'on risque, et les pièges que l'on peut poser avant de lancer. Chaque piège dit ce qu'il change et ce qu'il coûte ; la ligne du risque suit le choix
