@@ -75,8 +75,9 @@ if [ -n "${TITAN_E2E_ONLY:-}" ]; then
   while sleep 5; do echo "$(date -u +%T) free $(free -m | awk '/^Mem/ { print $7 }') MB, emulator $(ps -eo rss,comm | awk '/qemu-system/ { s += $1 } END { print int(s / 1024) }') MB"; done > "$OUT/machine.txt" 2>&1 &
   WATCH=$!
   case "$TITAN_E2E_ONLY" in
-    controle) timeout 1500 "$ROOT/mobile/e2e/village-android.sh" "$OUT/village" || status=$? ;;
+    controle*) timeout 1500 "$ROOT/mobile/e2e/village-android.sh" "$OUT/village" || status=$? ;;
     arbre) timeout 900 "$ROOT/mobile/e2e/village-tree.sh" "$OUT/arbre" || status=$? ;;
+    effets) timeout 2100 "$ROOT/mobile/e2e/village-tree-effects.sh" "$OUT/effets" || status=$? ;;
     comparaison) timeout 1500 "$ROOT/mobile/e2e/village-memory.sh" "$OUT/village-memory" || status=$? ;;
     navigation) timeout 1200 "$ROOT/mobile/e2e/navigation-memory.sh" "$OUT/navigation" || status=$? ;;
     *) echo "::error::unknown part: $TITAN_E2E_ONLY"; status=1 ;;

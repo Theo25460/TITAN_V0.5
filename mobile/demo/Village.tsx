@@ -48,18 +48,34 @@ function evasion(jeu: string) {
   return [...scripts, ESSAIS + fin.slice(fin.indexOf("</script>"))].join("<script>").replace(/script-src [^;]+/, "script-src 'unsafe-inline'");
 }
 
-export const VUES = ["jeu", "souvenirs", "evasion", "rien", "vide", "garde", "cache"] as const;
+/* The tree with one effect less each time, to find the one a graphics driver does not survive (e2e/village-tree-effects.sh). The game itself is not
+   changed: these lines run before it and stand between its drawing and the graphics card. « temoin » takes nothing away. */
+const EFFETS = {
+  temoin: "", liste: "",
+  vide: "P.drawArrays = P.drawArraysInstanced = () => {};",
+  fond: "P.drawArraysInstanced = () => {};",
+  bulles: "P.drawArrays = () => {};",
+  opaque: "const e = P.enable; P.enable = function (x) { if (x !== this.BLEND) e.call(this, x); };",
+  moyen: "const s = P.shaderSource; P.shaderSource = function (x, t) { s.call(this, x, t.replace('precision highp', 'precision mediump')); };",
+  petit: "Object.defineProperty(window, 'devicePixelRatio', { value: 1 });",
+  mipmap: "P.generateMipmap = () => {}; const t = P.texParameteri; P.texParameteri = function (a, b, c) { t.call(this, a, b, c === this.LINEAR_MIPMAP_LINEAR ? this.LINEAR : c); };",
+} as const;
+type Effet = keyof typeof EFFETS;
+/** The page with that prelude. Its rule of security keeps everything closed but the scripts of this test. */
+const prive = (page: string, effet: Effet) => page.replace("<script>", () => `<script>(() => { const P = WebGL2RenderingContext.prototype; ${EFFETS[effet]} })();</script>\n<script>`).replace(/script-src [^;]+/, "script-src 'unsafe-inline' 'wasm-unsafe-eval'");
+
+export const VUES = ["jeu", "souvenirs", "evasion", "rien", "vide", "garde", "cache", ...(Object.keys(EFFETS) as Effet[]).map((e) => `souvenirs${e}` as const)] as const;
 export type DemoVue = (typeof VUES)[number];
 export function DemoVillage({ vue }: { vue: DemoVue }) {
-  const evade = vue === "evasion", dedans = vue === "souvenirs";
-  const [arbre] = useState(() => (dedans ? { entree: souvenirs(), calme: false, liste: false, seul: true } : null));
+  const evade = vue === "evasion", effet = vue.startsWith("souvenirs") && vue !== "souvenirs" ? vue.slice(9) as Effet : null, dedans = vue === "souvenirs" || !!effet;
+  const [arbre] = useState(() => (dedans ? { entree: souvenirs(), calme: effet === "liste", liste: effet === "liste", seul: true } : null));
   const insets = useSafeAreaInsets(), [recu, setRecu] = useState<string[]>([]), [donnees] = useState(etat), [page, setPage] = useState<string | undefined>(vue === "vide" ? "<!doctype html><title>.</title>" : undefined);
-  useEffect(() => { if (evade) void lirePage().then((p) => setPage(evasion(p))); }, [evade]);
+  useEffect(() => { if (evade || effet) void lirePage().then((p) => setPage(effet ? prive(p, effet) : evasion(p))); }, [evade, effet]);
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top, display: vue === "cache" ? "none" : "flex" }}>
       <ScreenHead title="Village" />
       <View style={{ paddingHorizontal: layout.margin }}><Txt testID="demo-recu">{recu.join(" ") || "rien"}</Txt></View>
-      {vue === "rien" || recu.includes("panne") || recu.includes("arbre-sort") || (evade && !page) ? null : <JeuVillage titre="Le village, vu de dessus" page={page} etat={donnees} arbre={arbre} onArbreRate={() => setRecu((r) => [...r, "rate"])} onDit={(m) => setRecu((r) => [...r, m.type === "geste" ? m.action.id ?? m.action.v : m.type === "arbre" ? (m.ouvert ? "arbre-ouvre" : "arbre-sort") : m.type])} onDebout={() => setRecu((r) => [...r, "debout"])} onPanne={() => setRecu((r) => [...r, "panne"])} />}
+      {vue === "rien" || recu.includes("panne") || recu.includes("arbre-sort") || ((evade || effet) && !page) ? null : <JeuVillage titre="Le village, vu de dessus" page={page} etat={donnees} arbre={arbre} onArbreRate={() => setRecu((r) => [...r, "rate"])} onDit={(m) => setRecu((r) => [...r, m.type === "geste" ? m.action.id ?? m.action.v : m.type === "arbre" ? (m.ouvert ? "arbre-ouvre" : "arbre-sort") : m.type])} onDebout={() => setRecu((r) => [...r, "debout"])} onPanne={() => setRecu((r) => [...r, "panne"])} />}
     </View>
   );
 }

@@ -58,10 +58,15 @@ on:
         default: true
         type: boolean
       e2e_village_only:
-        description: "Émulateur : seulement le village et la mémoire, en quatre essais courts à la fois (sans effet avec signing=upload, qui exige le parcours entier)"
+        description: "Émulateur : seulement le village et la mémoire, en essais courts à la fois (sans effet avec signing=upload, qui exige le parcours entier)"
         required: false
         default: false
         type: boolean
+      e2e_village_parts:
+        description: "Avec l'option précédente, les essais voulus : controle (aussi controle-2, controle-3), arbre, effets, comparaison, navigation"
+        required: false
+        default: '["controle","arbre","comparaison","navigation"]'
+        type: string
       e2e_post_migrations:
         description: "Rejouer aussi le parcours sur une réplique avec les migrations du commit testé"
         required: false
@@ -363,7 +368,7 @@ jobs:
         # The same synthetic fixture is exercised against the deployed and candidate schemas.
         schema: ${{ fromJSON(inputs.e2e_post_migrations && '["production","after-migrations"]' || '["production"]') }}
         # Everything in a row, or the four short tests of mobile/e2e/run-emulator.sh, each on its own phone.
-        partie: ${{ fromJSON(inputs.e2e_village_only && inputs.signing != 'upload' && '["controle","arbre","comparaison","navigation"]' || '["tout"]') }}
+        partie: ${{ fromJSON(inputs.e2e_village_only && inputs.signing != 'upload' && inputs.e2e_village_parts || '["tout"]') }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
