@@ -10,7 +10,7 @@ export const EFFETS = Object.freeze({
   tour: ["sein Licht hält 4 Monster auf", "sein Licht hält 12 Monster auf", "sein Licht hält 21 Monster auf"],
   remparts: ["Holz: hält 3 Monster auf", "Stein: hält 10 Monster auf", "Stein und Eisen: hält 16 Monster auf"],
   auberge: ["der Abenteurer kommt alle zwei Wochen vorbei", "du wählst zwischen zwei Quests", "seine Quests führen an einen versteckten Ort"],
-  forge: ["Fallen bremsen 10 % stärker", "20 % stärker", "30 % stärker"],
+  forge: ["Thaïs verkauft Laternen und Glöckchen, 10 % stärker", "sie verkauft auch Glut; Fallen sind 20 % stärker", "Fallen sind 30 % stärker"],
   ecurie: ["jemand geht auf Expedition", "du wählst das Ziel", "zwei sind gleichzeitig unterwegs"],
   infirmerie: ["Reparaturen kosten 20 % weniger", "35 % weniger", "50 % weniger"],
   renard: ["ein erstes Kunststück", "er folgt einer Spur an einen vergessenen Ort", "ein Kunststück zu zweit mit jemandem aus dem Dorf"],
@@ -30,7 +30,7 @@ export function attend(s, id, jour) {
   return { FINI: "Es ist fertig, und es ist schön.", PAUSE: "Das Dorf macht Pause.", ABIME: "Zuerst wird repariert.", ATTAQUE: "Die Monster sind da. Zuerst in den Unterschlupf.", BOUGER: "Der nächste Schritt kommt, wenn du wieder aktiv bist." }[a.non] || "";
 }
 /* ---------------------------------------------------------------- les vagues de monstres */
-export const approche = (s) => { const v = C.vague(s); return `${v.ombres} Monster ${v.ombres > 1 ? "kommen" : "kommt"} am ${date(s.attaque.arrive)} aus dem Nebel.${v.grande ? " Ein großes Monster führt sie an." : ""}`; };
+export const approche = (s) => { const v = C.vague(s); return `${v.ombres} Monster ${v.ombres > 1 ? "kommen" : "kommt"} am ${date(s.attaque.arrive)}${C.parGroupes(v) ? " in kleinen Gruppen" : ""} aus dem Nebel.${v.grande ? " Ein großes Monster kommt zuletzt." : ""}`; };
 export function prevue(s) {
   const v = C.vague(s), n = v.choses.length;
   if (!v.passent) return C.avecPieges(s) ? "Das Licht des Turms und deine Fallen reichen aus." : "Der Turm und der Wall reichen aus, ohne Fallen.";
@@ -38,9 +38,12 @@ export function prevue(s) {
   return `Die Welle ist zu stark für das Dorf.${n ? ` ${LETTRES[n]} ${n > 1 ? "werden" : "wird"} zu reparieren sein, für ${pieces(v.cout)}.` : ""}`;
 }
 export const piege = (id) => `${grand(NOMS_PIEGES[id])}: ${pieces(C.prixPiege(id))}. Die Monster werden langsamer, und der Turm hat mehr Zeit.`;
+const enListe = (L) => liste(L.map(([p, n]) => `${["", "", "zweimal ", "dreimal "][n]}${NOMS_PIEGES[p]}`));
+export function parer(s) { const p = C.pare(s); return p && `Damit nichts durchkommt: ${enListe(p.pieges)}. Das kostet ${pieces(p.prix)}.`; }
+export function pasEnVente(s, id) { const n = C.manqueForge(s, id); return n === null ? null : n ? `Thaïs verkauft ${NOMS_PIEGES[id]}, sobald die Schmiede Stufe ${n} hat.` : "Thaïs verkauft Fallen, sobald ihre Schmiede steht."; }
 export function conseiller(s) {
   const c = C.conseille(s);
-  return c && `Am günstigsten: ${liste(c.pieges.map(([p, n]) => `${["", "", "zweimal ", "dreimal "][n]}${NOMS_PIEGES[p]}`))}, für ${pieces(c.prix)}. ${c.reste ? "Es bleibt etwas zu reparieren." : "Nichts käme durch."}`;
+  return c && `Am günstigsten: ${enListe(c.pieges)}, für ${pieces(c.prix)}. ${c.reste ? "Es bleibt etwas zu reparieren." : "Nichts käme durch."}`;
 }
 export function fragile(s, id = null) { const f = C.fragile(s, id); return f && `${f === "apres" ? `Nach ${dem(id)} kommt eine gewöhnliche Welle durch.` : "Eine gewöhnliche Welle kommt schon durch."} Der Turm oder der Wall könnte sie aufhalten.`; }
 export function apres(e) {
@@ -52,7 +55,7 @@ export function laisserFaire(s) { const { choses, equipe, reste } = C.laisse(s);
 export const onGarde = (s, jour) => { const n = C.garde(s, jour); return n ? `Wir behalten ${pieces(n)} für deinen nächsten Bau.` : null; };
 export const signerPacte = () => `Den Pakt schließen: Dein Wall ist ${C.MALUS.pacte.jours / 7} Wochen lang ein Level schwächer. Dafür gibt es eine seltene Seite, wenn eine Welle kommt.`;
 export const malus = (s) => (s.malus ? `Der Pakt gilt bis zum ${date(s.malus.fin)}. Ein Level weniger für den Wall, dann eine seltene Seite. Du kannst ihn brechen, ohne die Seite.` : null);
-export const RENSEIGNEMENT = "Ein Hinweis: der Weg der nächsten Welle. Laternen warten dort schon auf sie.";
+export const RENSEIGNEMENT = "Ein Hinweis und geschenkte Laternen. Sie wirken, sobald die Schmiede steht.";
 /* ---------------------------------------------------------------- le repos : jamais sa raison */
 export const avantArret = () => `Das Dorf ruht sich mit dir aus. Kein Monster kommt, und nichts geht verloren. Es kommen auch keine Taler dazu, mindestens ${C.SANS_PIECES} Tage lang. Deine Taler kannst du weiter ausgeben.`;
 export const arrete = () => "Das Dorf wartet auf dich. Nimm dir die Zeit, die du brauchst.";

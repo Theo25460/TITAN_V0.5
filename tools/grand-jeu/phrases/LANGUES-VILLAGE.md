@@ -46,6 +46,10 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
   - en : The tower and the rampart will be enough, without traps.
   - de : Der Turm und der Wall reichen aus, ohne Fallen.
 
+- Thaïs vendra des pièges quand sa forge sera debout.
+  - en : Thaïs will sell traps once her forge is standing.
+  - de : Thaïs verkauft Fallen, sobald ihre Schmiede steht.
+
 - Les monstres sont là. On va d’abord au refuge.
   - en : The monsters are here. Everyone to the shelter first.
   - de : Die Monster sind da. Zuerst in den Unterschlupf.
@@ -58,13 +62,13 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
   - en : After the market, an ordinary wave will get through. The tower or the rampart would stop it.
   - de : Nach dem Markt kommt eine gewöhnliche Welle durch. Der Turm oder der Wall könnte sie aufhalten.
 
+- 10 monstres sortiront du brouillard, par petits groupes, le 22 avril.
+  - en : 10 monsters will come out of the fog on 22 April. They come in small groups.
+  - de : 10 Monster kommen am 22. April in kleinen Gruppen aus dem Nebel.
+
 - La tour de guet, niveau 2 : les murs, étape 4 sur 8, 90 pièces.
   - en : The watchtower, level 2: the walls, step 4 of 8, 90 coins.
   - de : Der Wachturm, Level 2: die Mauern, Schritt 4 von 8, 90 Taler.
-
-- 11 monstres sortiront du brouillard le 29 avril. Un grand monstre les mène.
-  - en : 11 monsters will come out of the fog on 29 April. A big monster leads them.
-  - de : 11 Monster kommen am 29. April aus dem Nebel. Ein großes Monster führt sie an.
 
 - La vague est trop forte pour le village. Une chose sera à réparer, pour 80 pièces.
   - en : The wave is too strong for the village. One thing will need repair, for 80 coins.
@@ -78,6 +82,10 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
   - en : The watchtower, level 2: the roof, step 7 of 8, 90 coins.
   - de : Der Wachturm, Level 2: das Dach, Schritt 7 von 8, 90 Taler.
 
+- 7 monstres sortiront du brouillard, par petits groupes, le 27 mai. Un grand monstre viendra le dernier.
+  - en : 7 monsters will come out of the fog on 27 May. They come in small groups. A big monster will come last.
+  - de : 7 Monster kommen am 27. Mai in kleinen Gruppen aus dem Nebel. Ein großes Monster kommt zuletzt.
+
 - Une vague ordinaire passe déjà. La tour ou le rempart l’arrêteraient.
   - en : An ordinary wave already gets through. The tower or the rampart would stop it.
   - de : Eine gewöhnliche Welle kommt schon durch. Der Turm oder der Wall könnte sie aufhalten.
@@ -89,6 +97,10 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
 - Le moins cher : deux fois des clochettes, pour 170 pièces. Rien ne passerait.
   - en : Cheapest choice: two sets of little bells, for 170 coins. Nothing would get through.
   - de : Am günstigsten: zweimal Glöckchen, für 170 Taler. Nichts käme durch.
+
+- Thaïs vendra des braises avec la forge au niveau 2.
+  - en : Thaïs will sell embers once the forge is at level 2.
+  - de : Thaïs verkauft Glut, sobald die Schmiede Stufe 2 hat.
 
 - Laisser faire les habitants : gratuit. Ils réparent une chose par semaine où tu bouges. Avant le niveau suivant, il restera 180 pièces à payer.
   - en : Let the villagers do it: free. They repair one thing for each week you’re active. Before the next level, 180 coins will be left to pay.
@@ -142,9 +154,9 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
   - en : Let the villagers do it: free. They repair one thing for each week you’re active.
   - de : Die Bewohner machen lassen: kostenlos. Sie schaffen eine Reparatur für jede aktive Woche.
 
-- 15 monstres sortiront du brouillard le 1er juillet.
-  - en : 15 monsters will come out of the fog on 1 July.
-  - de : 15 Monster kommen am 1. Juli aus dem Nebel.
+- 15 monstres sortiront du brouillard, par petits groupes, le 1er juillet.
+  - en : 15 monsters will come out of the fog on 1 July. They come in small groups.
+  - de : 15 Monster kommen am 1. Juli in kleinen Gruppen aus dem Nebel.
 
 - La vague est trop forte pour le village. Tout sera à réparer, pour 370 pièces.
   - en : The wave is too strong for the village. Everything will need repair, for 370 coins.
@@ -182,9 +194,17 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
   - en : Repair only the forge: 90 coins.
   - de : Nur die Schmiede reparieren: 90 Taler.
 
+- Pour que rien ne passe : des lanternes et deux fois des clochettes. Cela coûte 220 pièces.
+  - en : To let nothing through: lanterns and two sets of little bells. That costs 220 coins.
+  - de : Damit nichts durchkommt: Laternen und zweimal Glöckchen. Das kostet 220 Taler.
+
 - Le moins cher : des lanternes, pour 50 pièces. Il restera un peu à réparer.
   - en : Cheapest choice: lanterns, for 50 coins. A little will be left to repair.
   - de : Am günstigsten: Laternen, für 50 Taler. Es bleibt etwas zu reparieren.
+
+- Pour que rien ne passe : trois fois des clochettes. Cela coûte 255 pièces.
+  - en : To let nothing through: three sets of little bells. That costs 255 coins.
+  - de : Damit nichts durchkommt: dreimal Glöckchen. Das kostet 255 Taler.
 
 - Réparer l'écurie seulement : 72 pièces ; les habitants s'occupent du reste.
   - en : Repair only the stable: 72 coins. The villagers see to the rest.
@@ -262,9 +282,9 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
   - en : The village is back. The monsters were waiting in the fog. They are here.
   - de : Das Dorf macht weiter. Die Monster haben im Nebel gewartet. Sie sind da.
 
-- Un renseignement : la route de la prochaine vague. Des lanternes l’attendent déjà.
-  - en : A tip: the road the next wave will take. Lanterns are already waiting for it.
-  - de : Ein Hinweis: der Weg der nächsten Welle. Laternen warten dort schon auf sie.
+- Un renseignement, et des lanternes offertes. Elles servent dès que la forge est debout.
+  - en : A tip, and free lanterns. They work as soon as the forge is standing.
+  - de : Ein Hinweis und geschenkte Laternen. Sie wirken, sobald die Schmiede steht.
 
 - Des planches : 25 pièces de moins sur ta prochaine réparation.
   - en : Planks: 25 coins off your next repair.
@@ -324,17 +344,17 @@ Pour changer un mot : `langues/village/en/` ou `langues/village/de/`. **À faire
   - en : the inn: the quests lead to a hidden place
   - de : das Gasthaus: seine Quests führen an einen versteckten Ort
 
-- la forge, niveau 1 : les pièges ralentissent 10 % de plus
-  - en : the forge: traps slow monsters 10% more
-  - de : die Schmiede: Fallen bremsen 10 % stärker
+- la forge, niveau 1 : Thaïs vend des lanternes et des clochettes, 10 % plus fortes
+  - en : the forge: Thaïs sells lanterns and little bells, 10% stronger
+  - de : die Schmiede: Thaïs verkauft Laternen und Glöckchen, 10 % stärker
 
-- la forge, niveau 2 : 20 % de plus
-  - en : the forge: 20% more
-  - de : die Schmiede: 20 % stärker
+- la forge, niveau 2 : elle vend aussi des braises ; pièges 20 % plus forts
+  - en : the forge: she also sells embers; traps are 20% stronger
+  - de : die Schmiede: sie verkauft auch Glut; Fallen sind 20 % stärker
 
-- la forge, niveau 3 : 30 % de plus
-  - en : the forge: 30% more
-  - de : die Schmiede: 30 % stärker
+- la forge, niveau 3 : pièges 30 % plus forts
+  - en : the forge: traps are 30% stronger
+  - de : die Schmiede: Fallen sind 30 % stärker
 
 - l'écurie, niveau 1 : un habitant part en expédition
   - en : the stable: one villager leaves on an expedition

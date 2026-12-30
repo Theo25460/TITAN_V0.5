@@ -25,7 +25,7 @@ function progression() {
     dire("enMain", [s]); dire("malus", [s]); dire("fragile", [s]); dire("fragile", [s, "marche"]);
     for (const id of ["tour", "forge", "scene", "moulin"]) dire("attend", [s, id, jour]);
     dire("etape", [s, "tour"]);
-    if (s.attaque.arrive) { for (const quoi of ["approche", "prevue", "conseiller"]) dire(quoi, [s]); faire({ v: "regarder" }); }
+    if (s.attaque.arrive) { for (const quoi of ["approche", "prevue", "conseiller", "parer"]) dire(quoi, [s]); for (const id of ["clochettes", "braises"]) dire("pasEnVente", [s, id]); faire({ v: "regarder" }); }
     if (s.degats) { dire("laisserFaire", [s]); if (FR.onGarde) dire("onGarde", [s, jour]); if (n > 60) { dire("reparerTout", [s], ECO); dire("reparerUne", [s, s.degats.choses[0]], ECO); } }
     if (n % 9 === 0) faire({ v: "reparer" });
     if (n === 90) faire({ v: "pactiser" });

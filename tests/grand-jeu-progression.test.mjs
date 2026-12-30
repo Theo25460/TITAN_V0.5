@@ -146,7 +146,7 @@ test("deux, quatre ou sept mois d'absence : rien de cassé, personne de parti, e
   }
 });
 test("un piège se pose de l'annonce jusqu'au lancement de l'attaque, jamais avant ni après : un seul calcul, à ce moment", () => {
-  const s = prete({ attaque: { faites: 7 }, pieces: 5000 }), tard = agir(s, { v: "poser", piege: "lanternes" }, { jour: jour(0) }).etat; // le jour même, avant de lancer
+  const s = prete({ attaque: { faites: 7 }, pieces: 5000, batiments: { forge: 1 } }), tard = agir(s, { v: "poser", piege: "lanternes" }, { jour: jour(0) }).etat; // le jour même, avant de lancer
   assert.equal(s.attaque.arrive, jour(0));
   for (const i of [-4, -3]) assert.throws(() => agir(s, { v: "poser", piege: "lanternes" }, { jour: jour(i) }), { code: "PAS_ENCORE" });
   for (const i of [-2, -1]) {
@@ -185,12 +185,12 @@ test("la première vague : trois ombres, après quatre jours actifs, gagnée san
   assert.equal(s.attaque.arrive, null);
   assert.equal(avancer(s, [...L, seance(3)], jour(3)).etat.attaque.arrive, jour(3 + R.PREAVIS));
 });
-test("la taille suit les travaux finis, jamais le sport : de trois à quarante, une grande ombre une fois sur quatre", () => {
+test("la taille suit les travaux finis, jamais le sport : de trois à quarante, une grande ombre une fois sur quatre, à partir de la huitième vague", () => {
   assert.equal(V.taille({}), 3);
   assert.equal(V.taille(PLEIN), 40);
   let avant = 0; const b = {};
   for (const id of Object.keys(PLEIN)) for (let n = 1; n <= PLEIN[id]; n++) { b[id] = n; assert.ok(V.taille(b) >= avant); avant = V.taille(b); }
-  for (let n = 1; n <= 80; n++) { const s = { graine: 9, batiments: PLEIN }, v = V.vague(s, n); assert.ok(v.ombres >= 3 && v.ombres <= 40); assert.equal(v.grande, n % 4 === 0); assert.deepEqual(V.vague({ ...s, comptes: { x: 5 }, avance: 900 }, n), v); }
+  for (let n = 1; n <= 80; n++) { const s = { graine: 9, batiments: PLEIN }, v = V.vague(s, n); assert.ok(v.ombres >= 3 && v.ombres <= 40); assert.equal(v.grande, n % 4 === 0 && n >= 8); assert.deepEqual(V.vague({ ...s, comptes: { x: 5 }, avance: 900 }, n), v); }
 });
 test("la tour et le rempart finis arrêtent les quarante ombres sans piège, et la plupart des vagues passent sans piège", () => {
   assert.ok(V.arret(prete({ batiments: PLEIN })) >= 40);
@@ -232,6 +232,48 @@ test("trois pièges, à usage unique : payés en pièces, rendus à leur prix, t
   assert.equal(code(() => fait(nu, "retirer", "braises")), "PAS_POSE");
   const c = V.conseil(nu), total = (L) => L.reduce((t, p) => t + R.PIEGES[p].prix, 0) + V.prevision(nu, L).cout;
   for (const L of [[], ["lanternes"], ["braises"], ["braises", "braises"], ["braises", "braises", "braises"]]) assert.ok(c.prix + c.reste <= total(L), "le conseil est le moins cher");
+});
+test("les pièges s'achètent à la forge de Thaïs : aucun avant, deux au niveau 1, le troisième au niveau 2", () => {
+  const o = { jour: jour(0) }, a = (forge, plus = {}) => prete({ batiments: { auberge: 3, tour: 1, remparts: 1, ecurie: 2, ...(forge && { forge }) }, ...plus }), code = (s, piege) => { try { agir(s, { v: "poser", piege }, o); } catch (e) { return e.code; } return null; };
+  for (const [forge, L] of [[0, []], [1, ["lanternes", "clochettes"]], [2, ["lanternes", "clochettes", "braises"]], [3, ["lanternes", "clochettes", "braises"]]]) {
+    const s = a(forge);
+    assert.ok(V.prevision(s).passent > 0);
+    assert.deepEqual(V.vendus(s), L);
+    for (const id of Object.keys(R.PIEGES)) { assert.equal(code(s, id) === "FORGE", !L.includes(id), `${id}, forge ${forge}`); assert.equal(P.pasEnVente(s, id) === null, L.includes(id)); }
+    for (const x of [V.conseil(s), V.parade(s)]) for (const p of x?.pieges || []) assert.ok(L.includes(p), "le conseil ne parle que de ce qui se vend");
+  }
+  assert.equal(code({ ...a(1), degats: { choses: ["forge"], semaine: E.lundi(jour(0)), reste: 1, ferme: false } }, "clochettes"), null, "une forge abîmée vend toujours");
+  // Les lanternes offertes par la caravane attendent la forge.
+  const offertes = a(0, { caravane: { ...a(0).caravane, renseigne: true } });
+  assert.deepEqual(V.poses(offertes), []);
+  assert.equal(agir(offertes, { v: "regarder" }, o).etat.caravane.renseigne, true);
+  assert.deepEqual(V.poses({ ...offertes, batiments: { ...offertes.batiments, forge: 1 } }), ["lanternes"]);
+});
+test("qui bâtit sa défense et garde de quoi acheter les bons pièges s'en sort sans dégât le plus souvent, grands monstres compris ; sans piège, l'attaque garde un enjeu", () => {
+  const part = (L, f = () => true) => { const x = L.filter(f); return x.filter((v) => !v.passent).length / x.length; };
+  for (const [n, grands] of [[2, 0.55], [3, 0.85], [5, 0.85]]) {
+    const joue = (o) => Array.from({ length: 12 }, (_, i) => S.partie(personne(n, o), { graine: S.GRAINE + i * 101, quotidien: false })), avec = joue({ defend: true }).flatMap((p) => p.vagues), sans = joue({ soin: 0 }).flatMap((p) => p.vagues);
+    for (const [quoi, f] of [["début", (v) => v.finis <= 8], ["milieu", (v) => v.finis > 8 && v.finis < 18], ["fin", (v) => v.finis >= 18], ["trente monstres ou plus", (v) => v.ombres >= 30]]) assert.ok(part(avec, f) >= 0.8, `${n} séances, ${quoi} : ${part(avec, f)}`);
+    assert.ok(part(avec, (v) => v.grande) >= grands, `${n} séances, grands monstres : ${part(avec, (v) => v.grande)}`);
+    assert.ok(avec.filter((v) => v.parade === null).length / avec.length <= 0.03, "presque jamais une vague que rien n'arrête");
+    assert.ok(part(sans) >= 0.55 && part(sans) <= 0.75 && part(sans, (v) => v.grande) <= 0.1, `${n} séances, sans piège : ${part(sans)}`);
+  }
+});
+test("à l'écran, des petits groupes de cinq au plus, le grand seul à la fin ; qui passe et ce qu'il abîme ne changent pas", () => {
+  let vus = 0;
+  for (let g = 1; g <= 40; g++) for (const batiments of [{}, { tour: 1, auberge: 2, ecurie: 1 }, { ...PLEIN, tour: 1, remparts: 1 }, { ...PLEIN, tour: 2, remparts: 0 }, PLEIN]) for (const faites of [4, 5, 6, 7]) {
+    const s = { ...prete({ attaque: { faites } }), graine: g, batiments }, v = V.prevision(s), L = V.groupes(v), petits = L.filter((x) => !x.geant), dedans = L.flatMap((x) => x.passent);
+    assert.equal(L.reduce((t, x) => t + x.nombre, 0), v.ombres);
+    for (const x of petits) assert.ok(x.nombre <= R.GROUPE_MAX && x.nombre >= Math.min(3, v.ombres - Number(v.grande)) && x.passent.length <= x.nombre, `${v.ombres} : ${petits.map((y) => y.nombre)}`);
+    assert.deepEqual(L.map((x) => x.geant), [...petits.map(() => false), ...(v.grande ? [true] : [])]);
+    assert.deepEqual(dedans.map((x) => x.ombre), Array.from({ length: v.entrent }, (_, i) => v.entrent - i), "chacun une fois, le grand le dernier");
+    for (const x of dedans) assert.deepEqual(x.choses, v.coups.filter((c) => c.ombre === x.ombre).map((c) => c.chose));
+    assert.deepEqual(dedans.map((x) => x.fuit), dedans.map((_, i) => i >= dedans.length - v.fuient), "ceux qui s'enfuient sont les derniers");
+    assert.deepEqual(V.groupes(agir(s, { v: "regarder" }, { jour: jour(0) }).evenements[0]), L, "l'événement suffit");
+    vus += v.entrent;
+  }
+  assert.ok(vus > 500);
+  assert.deepEqual(V.groupes({ ombres: 38, grande: false, entrent: 0, coups: [], fuient: 0 }).map((x) => x.nombre), [4, 5, 5, 5, 4, 5, 5, 5]);
 });
 const RUINE = { tour: 2, remparts: 2, auberge: 2, forge: 1, ecurie: 1, renard: 2, infirmerie: 1 }, deja = (s) => ({ ...s, progres: { ...s.progres, abime: true } });
 test("l'assaut : chaque ombre qui passe abîme une chose, puis une autre, jusqu'à ce que la tour l'arrête ou que tout soit abîmé ; la grande tombe la dernière", () => {
@@ -574,7 +616,7 @@ test("les phrases des vagues et de l'arrêt : courtes, sans reproche, avec les v
   const T = new Set([P.avantArret(), P.arrete(), P.rouvert({ pieces: jour(0) }, jour(0)), P.rouvert({ pieces: jour(5), vague: jour(8) }, jour(3)), P.rouvert({ pieces: jour(5), vague: jour(5) }, jour(5)), P.signerPacte(), P.RENSEIGNEMENT, ...Object.keys(R.PIEGES).map(P.piege)]);
   for (let g = 1; g <= 40; g++) for (const batiments of [{}, { tour: 1, auberge: 2, ecurie: 1, forge: 1 }, { ...PLEIN, tour: 1 }, PLEIN]) for (const faites of [3, 5, 7]) {
     const s = { ...prete({ attaque: { faites } }), graine: g, batiments }, r = agir(s, { v: "regarder" }, { jour: jour(0) });
-    for (const t of [P.approche(s), P.prevue(s), P.conseiller(s), P.fragile(s), P.fragile(s, "marche"), P.apres(r.evenements[0]), r.etat.degats && P.laisserFaire(r.etat), P.malus({ ...s, malus: { quoi: "pacte", fin: jour(9) } })]) if (t) T.add(t);
+    for (const t of [P.approche(s), P.prevue(s), P.conseiller(s), P.parer(s), ...Object.keys(R.PIEGES).map((id) => P.pasEnVente(s, id)), P.fragile(s), P.fragile(s, "marche"), P.apres(r.evenements[0]), r.etat.degats && P.laisserFaire(r.etat), P.malus({ ...s, malus: { quoi: "pacte", fin: jour(9) } })]) if (t) T.add(t);
   }
   assert.ok(T.size > 40);
   for (const t of T) { assert.equal(phrasesLongues(t).length, 0, t); for (const [nom, motif] of BANNIES) assert.equal(t.match(motif), null, `${nom} : ${t}`); assert.doesNotMatch(t, /undefined|NaN|Effacé|géant|défense|dois|faut que|retard|perdu/, t); }

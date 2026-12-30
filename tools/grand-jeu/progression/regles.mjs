@@ -51,10 +51,14 @@ export const REPIT = 2; // jours laissés au retour
 export const OMBRES = Object.freeze({ debut: 3, fin: 40, des: 3, courbe: 0.6 });
 export const VARIE = 0.25; // une vague ordinaire fait jusqu'à un quart de plus ou de moins
 export const GRANDE_TOUTES = 4, GRANDE_FORCE = 2.3; // une fois sur quatre, un grand monstre : la vague pèse 2,3 fois plus
+export const GRANDE_DES = 8; // le premier à la huitième vague : la forge a eu le temps d'être rebâtie
+/** À l'écran, les monstres viennent par petits groupes : cinq au plus. Le suivant entre quand il n'en reste qu'un du précédent ; le grand vient seul, à la fin. Le résultat n'en dépend pas. */
+export const GROUPE_MAX = 5, GROUPE_RESTE = 1;
 /** Ce que le village arrête sans piège : le feu de la place, la tour et le rempart selon leur niveau. Finis, ils arrêtent à eux seuls les quarante monstres d'une vague ordinaire. */
 export const FEU = 3, TOUR = [0, 4, 12, 21], REMPART = [0, 3, 10, 16];
-/** Les pièges : un usage. Ils ralentissent les monstres, donc la tour a plus de temps. part : ce que le feu et la tour arrêtent en plus. */
-export const PIEGES = Object.freeze({ lanternes: { prix: 50, part: 0.4 }, clochettes: { prix: 85, part: 0.7 }, braises: { prix: 140, part: 1.1 } });
+/** Les pièges : un usage. Ils ralentissent les monstres, donc la tour a plus de temps. part : ce que le feu et la tour arrêtent en plus.
+    forge : le niveau de forge à partir duquel Thaïs le vend. Un piège par niveau laissait un grand monstre sur six ou sept, ou plus, impossible à arrêter au milieu du jeu. */
+export const PIEGES = Object.freeze({ lanternes: { prix: 50, part: 0.4, forge: 1 }, clochettes: { prix: 85, part: 0.7, forge: 1 }, braises: { prix: 140, part: 1.1, forge: 2 } });
 export const PIEGES_MAX = 3; // par vague
 export const FORGE = [1, 1.1, 1.2, 1.3]; // la forge prépare de meilleurs pièges
 export const GAGNEE = 10; // pièces pour une vague arrêtée

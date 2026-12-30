@@ -6,8 +6,8 @@ import { PLANCHES } from "../../../economie/caravane.mjs";
 import { empeche, etapesEnMain, ouvert, prochain } from "../../../progression/partie.mjs";
 import * as PARTIE from "../../../progression/partie.mjs";
 import * as REGLES from "../../../progression/regles.mjs";
-import { DETTE, NIVEAUX_AVANT, OUVRE, PHASES, PIEGES, niveaux } from "../../../progression/regles.mjs";
-import { conseil, debord, poses, prevision } from "../../../progression/vagues.mjs";
+import { DETTE, GROUPE_MAX, NIVEAUX_AVANT, OUVRE, PHASES, PIEGES, niveaux } from "../../../progression/regles.mjs";
+import { conseil, debord, parade, poses, prevision, vendus } from "../../../progression/vagues.mjs";
 
 export { MALUS } from "../../../economie/malus.mjs";
 export { SANS_PIECES } from "../../../progression/regles.mjs";
@@ -23,7 +23,14 @@ export function attend(s, id, jour) {
   return !(s.batiments[id] || ouvert(s, id)) ? { non: "OUVRE", ...OUVRE[id] } : { non, n: NIVEAUX_AVANT[s.batiments[id]] - niveaux(s.batiments) };
 }
 /** { pieges: [[id, combien]], prix, reste }, ou null. */
-export function conseille(s) { const c = conseil(s), L = Object.entries(c.pieges.reduce((o, p) => ({ ...o, [p]: (o[p] || 0) + 1 }), {})); return L.length ? { ...c, pieges: L } : null; }
+const ensemble = (c) => { const L = Object.entries(c.pieges.reduce((o, p) => ({ ...o, [p]: (o[p] || 0) + 1 }), {})); return L.length ? { ...c, pieges: L } : null; };
+export const conseille = (s) => ensemble(conseil(s));
+/** De même, pour que rien ne passe. null : rien à dire, ou rien n'y suffirait. */
+export function pare(s) { const p = parade(s); return p?.prix && conseil(s).passent ? ensemble(p) : null; }
+/** null : le piège est en vente. 0 : il faut d'abord la forge. Sinon, le niveau qu'il demande. */
+export const manqueForge = (s, id) => (vendus(s).includes(id) ? null : s.batiments.forge ? PIEGES[id].forge : 0);
+/** La vague vient-elle par petits groupes ? */
+export const parGroupes = (v) => v.ombres > GROUPE_MAX;
 /** null, "deja" ou "apres" : une vague ordinaire passe-t-elle ? */
 export const fragile = (s, id = null) => (!debord(s, id) ? null : id && !debord(s) ? "apres" : "deja");
 /* « EQUIPE », « fuient » et « aGarder » viennent des règles 754151eed de claude/grand-jeu-progression. Sans elles, les phrases sont celles d'avant. */

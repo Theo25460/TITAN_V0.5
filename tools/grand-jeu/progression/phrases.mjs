@@ -4,8 +4,8 @@ import { note } from "../economie/partie.mjs";
 import { CLOTURE, prixPlusTard } from "../economie/regles.mjs";
 import { MALUS } from "../economie/malus.mjs";
 import { aGarder, empeche, etapesEnMain, ouvert, prochain } from "./partie.mjs";
-import { DETTE, EQUIPE, NIVEAUX_AVANT, OUVRE, PIEGES, SANS_PIECES, niveaux } from "./regles.mjs";
-import { conseil, debord, poses, prevision } from "./vagues.mjs";
+import { DETTE, EQUIPE, GROUPE_MAX, NIVEAUX_AVANT, OUVRE, PIEGES, SANS_PIECES, niveaux } from "./regles.mjs";
+import { conseil, debord, parade, poses, prevision, vendus } from "./vagues.mjs";
 import { HABITANTS } from "./habitants.mjs";
 
 export const NOMS = Object.freeze({ ...HUIT, four: "le four", moulin: "le moulin", scene: "la petite scène" });
@@ -34,7 +34,7 @@ const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", 
 const date = (j) => `${j.endsWith("-01") ? "1er" : Number(j.slice(8))} ${MOIS[Number(j.slice(5, 7)) - 1]}`, monstres = (n) => `${n} monstre${n > 1 ? "s" : ""}`, liste = (L) => (L.length > 1 ? `${L.slice(0, -1).join(", ")} et ${L.at(-1)}` : L[0]);
 export const NOMS_PIEGES = Object.freeze({ lanternes: "des lanternes", clochettes: "des clochettes", braises: "des braises" });
 /** La vague annoncée. */
-export const approche = (s) => { const v = prevision(s); return `${grand(monstres(v.ombres))} sortiront du brouillard le ${date(s.attaque.arrive)}.${v.grande ? " Un grand monstre les mène." : ""}`; };
+export const approche = (s) => { const v = prevision(s); return `${grand(monstres(v.ombres))} sortiront du brouillard${v.ombres > GROUPE_MAX ? ", par petits groupes," : ""} le ${date(s.attaque.arrive)}.${v.grande ? " Un grand monstre viendra le dernier." : ""}`; };
 /** La prévision, à montrer dès l'annonce. Elle dit toujours vrai, avec les pièges déjà posés. */
 export function prevue(s) {
   const v = prevision(s), n = v.choses.length, avec = poses(s).length > 0;
@@ -44,11 +44,19 @@ export function prevue(s) {
 }
 /** Un piège et son prix, avant l'appui. */
 export const piege = (id) => `${grand(NOMS_PIEGES[id])} : ${pieces(PIEGES[id].prix)}. Les monstres ralentissent, et la tour a plus de temps.`;
+const enListe = (pieges) => liste(Object.entries(pieges.reduce((o, p) => ({ ...o, [p]: (o[p] || 0) + 1 }), {})).map(([p, n]) => `${["", "", "deux fois ", "trois fois "][n]}${NOMS_PIEGES[p]}`));
 /** Ce qui coûte le moins, ou null quand il n'y a rien à acheter. Jamais un ordre. */
 export function conseiller(s) {
-  const c = conseil(s), L = Object.entries(c.pieges.reduce((o, p) => ({ ...o, [p]: (o[p] || 0) + 1 }), {})).map(([p, n]) => `${["", "", "deux fois ", "trois fois "][n]}${NOMS_PIEGES[p]}`);
-  return L.length ? `Le moins cher : ${liste(L)}, pour ${pieces(c.prix)}. ${c.reste ? "Il restera un peu à réparer." : "Rien ne passerait."}` : null;
+  const c = conseil(s);
+  return c.pieges.length ? `Le moins cher : ${enListe(c.pieges)}, pour ${pieces(c.prix)}. ${c.reste ? "Il restera un peu à réparer." : "Rien ne passerait."}` : null;
 }
+/** Ce qu'il faut pour que rien ne passe, quand le moins cher laisse passer quelque chose. null : rien à dire. À montrer dès l'annonce, pour savoir ce que l'on garde. */
+export function parer(s) {
+  const p = parade(s);
+  return p?.prix && conseil(s).passent ? `Pour que rien ne passe : ${enListe(p.pieges)}. Cela coûte ${pieces(p.prix)}.` : null;
+}
+/** Avant la forge, ou quand un piège demande un niveau de plus. null : il est en vente. */
+export const pasEnVente = (s, id) => (vendus(s).includes(id) ? null : (s.batiments.forge || 0) ? `Thaïs vendra ${NOMS_PIEGES[id]} avec la forge au niveau ${PIEGES[id].forge}.` : "Thaïs vendra des pièges quand sa forge sera debout.");
 /** L'avertissement, sur la page du village et avant de bâtir autre chose. null : rien à dire. id : ce que la personne s'apprête à monter. */
 export function fragile(s, id = null) {
   const n = debord(s, id);
@@ -73,7 +81,7 @@ export function malus(s) {
   if (!m) return null;
   return `Le pacte tient jusqu’au ${fin}. Un niveau de rempart en moins, puis une page rare. Tu peux le rompre, sans la page.`;
 }
-export const RENSEIGNEMENT = "Un renseignement : la route de la prochaine vague. Des lanternes l’attendent déjà.";
+export const RENSEIGNEMENT = "Un renseignement, et des lanternes offertes. Elles servent dès que la forge est debout.";
 
 /* ---------------------------------------------------------------- l'arrêt : pause ou blessure */
 /** Avant l'appui, toujours en entier : ce qui s'arrête, et pour combien de temps. */
