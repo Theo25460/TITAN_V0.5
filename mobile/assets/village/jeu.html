@@ -2,7 +2,7 @@
 <html lang="fr">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'wasm-unsafe-eval' 'sha256-+7k3m9I+yW3+VD8GxVDpNp+K4VZ/HvPdo9K6O8X4NU4=' 'sha256-DOBJ6tL/7IyRs7++hQKtnjDn3+i6KXRIcveUA1sdq20='; style-src 'sha256-yu7NzIlPrc09KW7c/uQIDHA/AMS70FoswUJrqNU35VU='; img-src data:; font-src data:; worker-src blob:; connect-src 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'wasm-unsafe-eval' 'sha256-+7k3m9I+yW3+VD8GxVDpNp+K4VZ/HvPdo9K6O8X4NU4=' 'sha256-DOBJ6tL/7IyRs7++hQKtnjDn3+i6KXRIcveUA1sdq20='; style-src 'sha256-IN8OnvMfjQFOWppLC7ujE1W5BDU3PtYGCTNogVWXzE0='; img-src data:; font-src data:; worker-src blob:; connect-src 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="description" content="Le jeu du village de TITAN, montré dans l’onglet Aventure." />
@@ -47,6 +47,8 @@ html, body { margin: 0; height: 100%; background: #9fc3e6; overflow: hidden; } #
 .fermer { font-size: 26px !important; line-height: 1; }
 [data-calme] #jeu *, [data-calme] #jeu *::after { animation: none !important; transition: none !important; }
 #arbre { position: fixed; inset: 0; z-index: 9; }
+/* Le village et l'arbre partagent une page et un nom : les souvenirs ne prennent ni la pointe ni le fond des paroles d'habitants. */
+.arbre-souvenirs .bulle { max-width: none; border-radius: 0; background: none; box-shadow: none; padding: 0; z-index: auto; } .arbre-souvenirs .bulle::after { content: none; }
 /* La durée d'un chantier, sous le prix. */
 .temps { grid-column: 1 / -1; margin: 0; color: #AEB7BD; font-size: 16px; line-height: 1.3; }
 .fiche .alerte { color: #FFC46B; }

@@ -864,6 +864,26 @@ seoGuide({
   related: ["/motivation-sport", "/aventures-sportives", "/niveaux-et-xp", "/suivi-sportif"],
 });
 
+/* ---------------------------------------------------------------- Sons et licences du village */
+// Hors des moteurs et de tout menu tant que le village est fermé : seule la liste du village y mène. Les textes entiers sont dans licenses/village.txt.
+const lien = (url, nom) => `<a href="${url}" rel="noopener">${nom}</a>`;
+doc({
+  route: "/credits",
+  file: "credits.html",
+  title: "Sons et licences du village | TITAN",
+  h1: "Sons et licences du village",
+  description: "Les sons, les personnages et les outils libres qui servent au village de TITAN, et leurs licences.",
+  indexable: false,
+  body: `<p>Le village est dessiné et écrit par TITAN. Il s’appuie aussi sur ces travaux libres. Merci à leurs auteurs.</p>
+<h2>Sons</h2>
+<ul><li>${lien("https://freedoom.github.io/", "Freedoom")} : voix des monstres et quelques bruits, © 2001-2024 les contributeurs du projet Freedoom (BSD).</li><li>MuseScore General : instruments, © 2018-2021 S. Christian Collins, d’après Fluid (R3) de Frank Wen et Michael Cowgill (MIT).</li><li>${lien("https://kenney.nl/", "Kenney")} : pas, chocs et bois (CC0).</li></ul>
+<h2>Personnages</h2>
+<ul><li>${lien("http://www.makehumancommunity.org/", "MakeHuman")} : les corps des habitants, avant leurs vêtements et leurs gestes (CC0).</li></ul>
+<h2>Outils</h2>
+<ul><li>${lien("https://threejs.org/", "three.js")} : le dessin en relief, © 2010-2026 les auteurs de three.js (MIT).</li><li>${lien("https://github.com/BinomialLLC/basis_universal", "basis_universal")} : la lecture des images, par Binomial (Apache 2.0).</li></ul>
+<p><a href="/licenses/village.txt">Lire les licences entières</a></p>`,
+});
+
 /* ---------------------------------------------------------------- 404 */
 writeFileSync(
   "404.html",

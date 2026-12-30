@@ -39,6 +39,9 @@ test("tout ce que le jeu va lire est livré, et rien de l'essai : ni héron, ni 
 test("les licences des sons suivent le jeu", () => {
   const texte = lire("licenses/village.txt").toString(), dues = lire("tools/grand-jeu/village/sons-attaque/LICENCES.txt").toString().trim();
   assert.ok(texte.includes(dues), "licenses/village.txt : recopier tools/grand-jeu/village/sons-attaque/LICENCES.txt");
+  // La page que voient les gens nomme chaque auteur et mène aux textes entiers ; elle reste hors des moteurs tant que le village est fermé.
+  const page = lire("credits.html").toString();
+  for (const mot of ["Freedoom", "MuseScore General", "Kenney", "MakeHuman", "three.js", "basis_universal", 'href="/licenses/village.txt"', 'content="noindex']) assert.ok(page.includes(mot), `credits.html : ${mot}`);
   assert.ok(contenu(lots.attaque).includes("village/sons-attaque/LICENCES.txt"));
 });
 test("la règle de l'application n'accepte que ces scripts et ces styles, par leur empreinte, et aucun réseau", () => {

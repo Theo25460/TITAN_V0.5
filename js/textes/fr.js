@@ -10,6 +10,7 @@
       annuler: "Annuler",
       reessayer: "Réessayer",
       toutVoir: "Tout voir",
+      licences: "Sons et licences", // « crédits » désigne déjà l'ancienne monnaie
       chargement: "Chargement",
       periode: "Période",
       valeur: "Valeur",

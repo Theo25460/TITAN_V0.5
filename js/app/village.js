@@ -270,7 +270,7 @@
       x.geste.genre !== "choisir" && l({ titre: T("rang.batiments"), detail: T("rang.batimentsDetail", { n: x.batiments.filter((b) => b.niveau).length, de: x.batiments.length }), attrs: { "data-vi": "ouvrir", "data-id": "batir" } }),
       !(x.pause && x.malus?.quoi !== "pacte") && l({ titre: T("rang.autres"), detail: T(x.pacte || x.malus?.quoi === "pacte" ? "rang.autresPacte" : "rang.autresPause"), attrs: { "data-vi": "ouvrir", "data-id": "autres" } }),
     ].filter(Boolean).join("");
-    return `<div class="vi-liste"><div class="vi-colonne">${arret ? `<div role="status">${l({ titre: T("rang.rouvrir"), detail: T("rang.rouvrirDetail"), attrs: { "data-vi": "basculer", "data-id": "jeu" } })}</div>` : ""}${dites?.length ? `<div class="vi-nouvelles" data-nouvelles>${dites.map((t) => `<p class="t-texte">${ecrire(t)}</p>`).join("")}</div>` : ""}${gesteHtml(x)}<div class="vi-rangs">${lignes}</div>${v.attend ? `<p class="t-legende" role="status" data-attend="${v.attend}">${ecrire(T("attend", { n: v.attend }))}</p>` : ""}</div></div>`;
+    return `<div class="vi-liste"><div class="vi-colonne">${arret ? `<div role="status">${l({ titre: T("rang.rouvrir"), detail: T("rang.rouvrirDetail"), attrs: { "data-vi": "basculer", "data-id": "jeu" } })}</div>` : ""}${dites?.length ? `<div class="vi-nouvelles" data-nouvelles>${dites.map((t) => `<p class="t-texte">${ecrire(t)}</p>`).join("")}</div>` : ""}${gesteHtml(x)}<div class="vi-rangs">${lignes}</div>${v.attend ? `<p class="t-legende" role="status" data-attend="${v.attend}">${ecrire(T("attend", { n: v.attend }))}</p>` : ""}<p class="t-legende"><a href="/credits">${ecrire(UI.texte("commun.licences"))}</a></p></div></div>`;
   }
 
   /* ---------- Le cadre isolé ---------- */

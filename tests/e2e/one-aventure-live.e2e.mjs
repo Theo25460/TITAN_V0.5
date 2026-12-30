@@ -121,14 +121,14 @@ test("aventure: a world walked to its end seals its notebook, and its last beaco
     await page.evaluate(() => window.TitanAdventureMoment.celebrate("aube", 9));
     await moment.waitFor();
     assert.match(await moment.innerText(), /^Balise\s9\sallumée[\s\S]*La vallée de l’Aube\s: monde\sterminé[\s\S]*tu as construit un rythme qui t’appartient[\s\S]*Insigne gagné\s: Veilleur de l’Aube/);
-    assert.doesNotMatch(await moment.innerText(), /Prochaine balise/);
+    assert.doesNotMatch(await moment.innerText(), /te rapproche de la prochaine/);
     // Mouvement réduit : tout est à sa place en moins d'une milliseconde, attente comprise.
     assert.deepEqual(await moment.evaluate((d) => d.getAnimations({ subtree: true }).map((a) => a.effect.getComputedTiming().endTime).filter((ms) => !(ms < 1))), []);
     await moment.getByRole("button", { name: "Continuer" }).click();
     await moment.waitFor({ state: "detached" });
     // A beacon of the trail names the next one and does not close the world.
     await page.evaluate(() => window.TitanAdventureMoment.celebrate("aube", 4));
-    assert.match(await moment.innerText(), /Balise\s4\sallumée[\s\S]*Prochaine balise\s: Les échos du lac/);
+    assert.match(await moment.innerText(), /Balise\s4\sallumée[\s\S]*Chaque jour de sport te rapproche de la prochaine\s: Les échos du lac\./);
     assert.doesNotMatch(await moment.innerText(), /monde\sterminé/);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
