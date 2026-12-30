@@ -272,6 +272,32 @@ begin
   delete from auth.users where id = u;
   assert not exists (select 1 from private.village_state where user_id = u) and not exists (select 1 from private.village_events where user_id = u), 'nothing stays after the account';
 end $$;
+-- A trap that changes nothing is not for sale, alone or with one more that the coins still allow. The great shadow damages one thing here: the lanterns alone, or
+-- the bells alone, change nothing; both together stop it, for 135 coins.
+do $$
+declare r jsonb := (select rules from private.village_rules order by version desc limit 1); s jsonb; one jsonb; two jsonb;
+begin
+  s := (r -> 'neuve') || '{"graine":1,"pieces":140,"ouvert":"2027-01-04","jour":"2027-06-01","batiments":{"tour":3,"remparts":3,"ecurie":3,"infirmerie":3,"renard":3,"marche":2}}';
+  s := jsonb_set(s, '{attaque}', (s -> 'attaque') || '{"faites":3,"arrive":"2027-06-01"}');
+  s := jsonb_set(s, '{progres}', (s -> 'progres') || '{"dit":"2027-05-30","abime":true}');
+  assert (select array_agg(jsonb_array_length(private.titan_village_wave(r, s, t.traps::jsonb) -> 'choses') order by t.n)
+    from (values (1, '[]'), (2, '["lanternes"]'), (3, '["clochettes"]'), (4, '["lanternes","clochettes"]')) t(n, traps)) = '{1,1,1,0}', 'only the two together';
+  one := private.titan_village_apply(r, s, '{"v":"poser","piege":"lanternes"}') -> 'etat';
+  assert one ->> 'pieces' = '90', 'weak alone, useful with the bells: still for sale';
+  begin
+    perform private.titan_village_apply(r, one, '{"v":"poser","piege":"lanternes"}');
+    raise exception 'more lanterns were sold';
+  exception when invalid_parameter_value then assert sqlerrm = 'VILLAGE_INUTILE', sqlerrm; end;
+  two := private.titan_village_apply(r, one, '{"v":"poser","piege":"clochettes"}') -> 'etat';
+  assert two ->> 'pieces' = '5' and jsonb_array_length(private.titan_village_wave(r, two, two #> '{progres,pieges}') -> 'choses') = 0, 'the bells finish the work';
+  -- One coin less than both: neither can change anything any more. A trap already laid is still taken back at its price.
+  begin
+    perform private.titan_village_apply(r, s || '{"pieces":134}', '{"v":"poser","piege":"clochettes"}');
+    raise exception 'a useless trap was sold';
+  exception when invalid_parameter_value then assert sqlerrm = 'VILLAGE_INUTILE', sqlerrm; end;
+  assert private.titan_village_apply(r, one || '{"pieces":0}', '{"v":"retirer","piege":"lanternes"}') #>> '{etat,pieces}' = '50', 'taken back';
+end $$;
+
 -- Convalescence: one date, for the person alone, erased when they come back. The village rests by its ordinary rule, and its journal does not say why.
 do $$
 declare u uuid := pg_temp.player(); w uuid := pg_temp.player(); v jsonb; n integer;

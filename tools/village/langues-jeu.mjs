@@ -4,11 +4,11 @@
 import * as en from "../grand-jeu/phrases/langues/village/en/jeu.mjs";
 import * as de from "../grand-jeu/phrases/langues/village/de/jeu.mjs";
 
-/** Ce qu'un piège change quand il n'arrête aucun monstre de plus : des réparations de moins contre le géant, ou rien à lui seul. Les autres phrases sont celles du jeu. */
+/** Ce qu'un piège change quand il n'arrête aucun monstre de plus : des réparations de moins contre le géant, rien sans un autre piège, ou rien du tout. Les autres phrases sont celles du jeu. */
 export const PIEGE = {
-  fr: { sauve: (n) => (n > 1 ? `${n} réparations de moins` : "1 réparation de moins"), peu: "Ne suffit pas" },
-  en: { sauve: (n) => (n > 1 ? `${n} fewer repairs` : "1 fewer repair"), peu: "Not enough" },
-  de: { sauve: (n) => (n > 1 ? `${n} Reparaturen weniger` : "1 Reparatur weniger"), peu: "Reicht nicht" },
+  fr: { sauve: (n) => (n > 1 ? `${n} réparations de moins` : "1 réparation de moins"), avec: "Utile avec un autre piège", peu: "Ne suffit pas" },
+  en: { sauve: (n) => (n > 1 ? `${n} fewer repairs` : "1 fewer repair"), avec: "Useful with another trap", peu: "Not enough" },
+  de: { sauve: (n) => (n > 1 ? `${n} Reparaturen weniger` : "1 Reparatur weniger"), avec: "Hilft mit einer weiteren Falle", peu: "Reicht nicht" },
 };
 export const LANGUES = { en: { ...en, voile: ["The village", "Loading"] }, de: { ...de, voile: ["Das Dorf", "Wird geladen"] } };
 /** sera : avant une attaque. abime : après. fini : une fois payée. */

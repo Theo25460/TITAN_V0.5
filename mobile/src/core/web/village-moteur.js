@@ -755,13 +755,24 @@ function conseil(s) {
   return essais.map((pieges) => ({ pieges, prix: pieges.reduce((t, p) => t + PIEGES[p].prix, 0), reste: prevision(s, [...la, ...pieges]).cout }))
     .sort((a, b) => a.prix + a.reste - b.prix - b.reste || a.pieges.length - b.pieges.length)[0];
 }
+/** Ce que ce piège de plus change encore : « seul », « avec » (seulement si l'on en pose un autre après lui), ou null. On ne compte que les combinaisons encore
+    possibles : avec ceux qui sont posés, dans la limite des places et des pièces. Changer quelque chose : moins de monstres aux maisons, ou moins de choses abîmées. */
+function utile(s, piege, la = poses(s), pieces = s.pieces) {
+  const noms = Object.keys(PIEGES), suites = [[], ...noms.map((a) => [a]), ...noms.flatMap((a, i) => noms.slice(i).map((b) => [a, b]))];
+  for (const suite of suites) {
+    if (la.length + 1 + suite.length > PIEGES_MAX || [piege, ...suite].reduce((t, p) => t + PIEGES[p].prix, 0) > pieces) continue;
+    const sans = prevision(s, [...la, ...suite]), avec = prevision(s, [...la, piege, ...suite]);
+    if (avec.entrent < sans.entrent || avec.choses.length < sans.choses.length) return suite.length ? "avec" : "seul";
+  }
+  return null;
+}
 /** Ce qu'une vague ordinaire laisserait passer sans piège. id : après avoir fini le prochain niveau de ce bâtiment. */
 const debord = (s, id = null) => {
   const b = id ? { ...s.batiments, [id]: (s.batiments[id] || 0) + 1 } : s.batiments;
   return Math.max(0, Math.round(taille(b)) - arret({ ...s, batiments: b }));
 };
 const jours = (a, b) => nombre(b) - nombre(a);
-return { taille, vague, arret, poses, cibles, assaut, prevision, conseil, debord, jours };
+return { taille, vague, arret, poses, cibles, assaut, prevision, conseil, utile, debord, jours };
   })();
   M["progression/partie.mjs"] = (() => {
 /* LE GRAND JEU, la progression : une partie. Les deux mêmes fonctions pures que ../economie/partie.mjs, avec les règles de regles.mjs.
@@ -771,7 +782,7 @@ const Eco = M["economie/partie.mjs"];
 const { Atlas, PREMIERE_ATTAQUE, lundi, plus, prixPlusTard, prixReparation } = M["economie/regles.mjs"];
 const { actif } = M["economie/malus.mjs"];
 const { ABSENCE, ARRIVEES, BATIMENTS, CHANTIER_DABORD, DABORD, DETTE, ENTRAIDE, EQUIPE, GAGNEE, LONG, NIVEAUX_AVANT, NIVEAUX_TOTAL, OUVRE, PIEGES, PIEGES_MAX, PREAVIS, PREMIERE, REPARER, REPIT, REPORT, REPORT_LONG, PAR_JOUR, SANS_PIECES, SOUFFLE, SUITE, compte, etapesDe, niveaux, phase, prixEtape } = M["progression/regles.mjs"];
-const { jours, poses, prevision } = M["progression/vagues.mjs"];
+const { jours, poses, prevision, utile } = M["progression/vagues.mjs"];
 
 const refus = (code) => Object.assign(new Error(code), { code });
 const copie = (x) => JSON.parse(JSON.stringify(x));
@@ -992,6 +1003,7 @@ function pieger(etat, { v, piege }, jour) {
   if (!prevision(s).passent) throw refus("INUTILE"); // jamais une pièce pour rien
   if (poses(s).length >= PIEGES_MAX) throw refus("COMPLET");
   if (s.pieces < prix) throw refus("PIECES");
+  if (!utile(s, piege)) throw refus("INUTILE"); // ni seul, ni avec un autre que l'on peut encore payer
   p.pieges.push(piege);
   s.pieces -= prix;
   s.dernier = null;

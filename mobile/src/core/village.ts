@@ -41,8 +41,10 @@ export type VillageLigne = { day: string; told: unknown[] };
 /** What the tree receives: sentences already written. No note, no feeling, no heart rate, no place. */
 export type VillageSouvenirs = { langue: string; attend: boolean; souvenirs: { id: string; jour: string; nom: string; seance: string | null; page: boolean }[]; masques: string[] };
 export type VillageBatiment = { id: string; niveau: number; vers: number | null; etape: number; sur: number; phase: number; prix: number; manque: number; commence: boolean; fragile: boolean; non: string | null; attend: { habitant?: boolean; batiment?: string; niveaux?: number } | null };
+/** What a trap changes: fewer repairs, fewer monsters, something only with one more trap, or nothing at all (it is not for sale). */
+export type VillageEffetPiege = { cle: "sauve" | "plus" | "avec" | "peu"; n: number };
 /** The wave announced, as it will go if nothing changes. offres: the traps, only when they would help. */
-export type VillageVague = { arrive: string; la: boolean; grande: boolean; ombres: number; arretees: number; passent: number; fuient: number; choses: string[]; cout: number; pieges: string[]; offres: { id: string; prix: number; manque: number; plus: number; non: string | null }[]; conseil: { pieges: string[]; prix: number } | null; sert: Record<string, { arrete: number; affaiblit: boolean; sauve: number; effet: { cle: "sauve" | "plus" | "peu"; n: number } }> };
+export type VillageVague = { arrive: string; la: boolean; grande: boolean; ombres: number; arretees: number; passent: number; fuient: number; choses: string[]; cout: number; pieges: string[]; offres: { id: string; prix: number; manque: number; plus: number; effet: VillageEffetPiege; non: string | null }[]; conseil: { pieges: string[]; prix: number } | null; sert: Record<string, { arrete: number; affaiblit: boolean; sauve: number; effet: VillageEffetPiege }> };
 export type VillagePhrase = { cle: string; n?: number; jour?: string };
 export type VillageVerbe = "geste.construire" | "geste.continuer";
 export type VillageEcran = {

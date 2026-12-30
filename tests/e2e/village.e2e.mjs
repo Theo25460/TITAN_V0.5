@@ -153,7 +153,7 @@ test("une attaque dans le jeu : la fiche, un piège posé puis repris, le combat
   const { sert } = await cadre.evaluate(() => window.J.p.vague.poses && Object.fromEntries([["sert", Object.fromEntries(["clochettes", "lanternes", "braises"].map((n) => [n, window.J.p.vague.sert(n)]))]]));
   for (const [i, n] of ["clochettes", "lanternes", "braises"].entries()) {
     const { cle, n: k } = sert[n].effet, dit = plat(await pieges.nth(i).innerText());
-    assert.ok(dit.includes({ sauve: k > 1 ? `${k} réparations de moins` : "1 réparation de moins", plus: k > 1 ? `Arrête ${k} monstres` : "Arrête 1 monstre", peu: "Ne suffit pas" }[cle]), `${n} : ${dit}`);
+    assert.ok(dit.includes({ sauve: k > 1 ? `${k} réparations de moins` : "1 réparation de moins", plus: k > 1 ? `Arrête ${k} monstres` : "Arrête 1 monstre", avec: "Utile avec un autre piège", peu: "Ne suffit pas" }[cle]), `${n} : ${dit}`);
   }
   await pieges.first().click();
   await jeu.locator(".piege[aria-pressed='true']").first().waitFor();
@@ -372,6 +372,26 @@ test("le jour de la vague : un piège se paie en deux touches, et se rend à son
   await refermee(page);
   assert.equal(await compte(page), "300 pièces");
   assert.deepEqual(await gestes(f, 2), [{ v: "poser", piege: "lanternes" }, { v: "retirer", piege: "lanternes" }]);
+});
+
+test("un piège qui ne change rien se voit mais ne s'achète pas ; utile avec un autre, il le dit, et tout se recalcule", async (t) => {
+  // Le géant casse une chose : les lanternes seules n'y changent rien, les clochettes non plus, les deux ensemble l'arrêtent.
+  const depart = await partie({ il_y_a: 60, actifs: [0, 2, 4, 58], fin: (s, { jour, V }) => ({ ...s, graine: 1, pieces: 140, degats: null, malus: null, batiments: { tour: 3, remparts: 3, ecurie: 3, infirmerie: 3, renard: 3, marche: 2 }, attaque: { ...s.attaque, faites: 3, finie: V.plus(jour, -6), arrive: jour }, progres: { ...s.progres, dit: jour, pieges: [], poses: {}, abime: true } }) });
+  const f = await village(t, { liste: true, reglesDuSite: false, depart }), { page } = f, offre = (nom) => feuille(page).locator(".lig", { hasText: nom }).first(), achat = (id) => feuille(page).locator(`[data-id="poser.${id}"]`);
+  await page.locator('[data-rang="vague"]').click();
+  assert.match(plat(await achat("lanternes").innerText()), /Utile avec un autre piège/);
+  assert.match(plat(await achat("clochettes").innerText()), /Utile avec un autre piège/);
+  assert.match(plat(await achat("braises").innerText()), /1 réparation de moins/);
+  await achat("lanternes").click();
+  await feuille(page).getByText("Utile avec un autre piège").waitFor();
+  await feuille(page).getByRole("button", { name: "Payer 50 pièces" }).click();
+  await refermee(page);
+  await page.locator('[data-rang="vague"]').click();
+  assert.match(plat(await achat("clochettes").innerText()), /1 réparation de moins/);
+  assert.match(plat(await offre("Des lanternes").innerText()), /Ne suffit pas/);
+  assert.equal(await achat("lanternes").count(), 0, "visible, mais rien à toucher");
+  await axe(page, "village, un piège inutile");
+  assert.deepEqual(await gestes(f, 1), [{ v: "poser", piege: "lanternes" }]);
 });
 
 test("les monstres sont là : un seul bouton, et ce qu'ils font est ce qui était prévu", async (t) => {

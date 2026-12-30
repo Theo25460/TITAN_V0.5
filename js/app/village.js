@@ -98,7 +98,7 @@
     };
   }
   /** Ce qu'un piège change, comme sous son image dans le jeu. */
-  const effet = (a, id) => { const { cle, n } = a.sert[id].effet; return T(`vague.${cle}`, { n }); };
+  const effet = ({ effet: { cle, n } }) => T(`vague.${cle}`, { n });
   const FEUILLES = {
     batir: () => ouvrir("batir", T("rang.batiments"), () => {
       const { ecran: x } = lire(), rang = (b) => (b.non === null ? 0 : b.attend ? 2 : b.vers ? 1 : 3);
@@ -116,7 +116,7 @@
     /** Une réparation se paie en deux touches : la ligne, puis ce bouton qui redit le prix. quoi : « finir.tour », « reparer.tour », « reparer. » pour tout, ou « poser.lanternes ». */
     payer: (quoi) => {
       const [v, id] = quoi.split("."), { ecran: x } = lire(), offre = v === "poser" && x.attaque?.offres.find((o) => o.id === id);
-      if (offre) return ouvrir("payer", piege(id), () => `<p class="t-titre">${ecrire(effet(x.attaque, id))}</p><p class="t-secondaire">${ecrire(T("geste.restera", { n: x.pieces - offre.prix }))}</p><div class="vi-gestes">${bouton({ libelle: T("geste.payer", { n: offre.prix }), attrs: { "data-vi": "poser", "data-id": id } })}</div>`);
+      if (offre) return ouvrir("payer", piege(id), () => `<p class="t-titre">${ecrire(effet(offre))}</p><p class="t-secondaire">${ecrire(T("geste.restera", { n: x.pieces - offre.prix }))}</p><div class="vi-gestes">${bouton({ libelle: T("geste.payer", { n: offre.prix }), attrs: { "data-vi": "poser", "data-id": id } })}</div>`);
       const prix = v === "finir" ? x.finir.find((r) => r.id === id).prix : id ? x.degats.choses.find((c) => c.id === id).prix : x.degats.tout.prix;
       return ouvrir("payer", id ? nom(id) : T(x.degats.tout.n < x.degats.choses.length ? "reparer.peux" : "reparer.tout"), () => `<p class="t-titre">${ecrire(T(v === "finir" ? "bati.finir" : "reparer.titre"))}</p><p class="t-secondaire">${ecrire(T("geste.restera", { n: x.pieces - prix }))}</p><div class="vi-gestes">${bouton({ libelle: T("geste.payer", { n: prix }), attrs: { "data-vi": v, ...(id && { "data-id": id }) } })}</div>`);
     },
@@ -126,7 +126,7 @@
       if (!a) return `<p class="t-texte">${ecrire(T("non.autre"))}</p>`;
       const complet = a.offres.some((o) => o.non === "COMPLET"), conseil = a.conseil && T("vague.conseil", { pieges: a.conseil.pieges.map((id) => piege(id).toLocaleLowerCase("fr-FR")).join(", "), n: a.conseil.prix });
       return `<p class="t-titre">${ecrire(presage(a))}</p><p class="t-secondaire">${ecrire([T("vague.nombre", { n: a.ombres }), a.cout && T("vague.cout", { n: a.cout }), complet ? T("vague.complet") : conseil].filter(Boolean).join(" "))}</p><div>${complet ? "" : a.offres.map((o) => rangee({
-        titre: piege(o.id), detail: o.manque ? T("bati.manque", { n: o.manque }) : effet(a, o.id), complement: T("pieces", { n: o.prix }), action: !o.non, attrs: o.non ? {} : { "data-vi": "payer", "data-id": `poser.${o.id}` },
+        titre: piege(o.id), detail: o.manque && o.effet.cle !== "peu" ? T("bati.manque", { n: o.manque }) : effet(o), complement: T("pieces", { n: o.prix }), action: !o.non, attrs: o.non ? {} : { "data-vi": "payer", "data-id": `poser.${o.id}` },
       })).join("")}${a.pieges.map((id) => rangee({ titre: T("vague.reprendre", { nom: piege(id).toLocaleLowerCase("fr-FR") }), complement: T("pieces", { n: root.TitanVillageMoteur.PIEGES[id].prix }), action: true, chevron: false, attrs: { "data-vi": "retirer", "data-id": id } })).join("")}</div>`;
     }),
     reparer: () => ouvrir("reparer", T("reparer.titre"), () => {

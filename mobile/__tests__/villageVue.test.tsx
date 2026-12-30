@@ -318,6 +318,20 @@ describe("the list", () => {
     expect(screen.getByTestId("village-pieces")).toHaveTextContent("300 pièces");
     await waitFor(() => expect(mockServer.gestes()).toEqual([{ v: "poser", piege: "lanternes" }, { v: "retirer", piege: "lanternes" }]));
   });
+  test("a trap that changes nothing is shown, not sold; useful with another one, it says so, and everything is worked out again", async () => {
+    // The giant breaks one thing: the lanterns alone change nothing, nor the bells; both together stop it.
+    await ouvrir(partieVillage({ il_y_a: 60, actifs: [0, 2, 4, 58], fin: (e) => { const v = VAGUE(e, 0); return { ...e, ...v, graine: 1, pieces: 140, batiments: { tour: 3, remparts: 3, ecurie: 3, infirmerie: 3, renard: 3, marche: 2 }, attaque: { ...(v.attaque as object), faites: 3 }, progres: { ...v.progres!, abime: true } } as VillageEtatJeu; } }), { liste: true });
+    await liste();
+    await touch("village-rang-vague");
+    expect(screen.getAllByText("Utile avec un autre piège")).toHaveLength(2);
+    await touch("village-piege-lanternes"); await touch("village-payer");
+    await touch("village-rang-vague");
+    expect(screen.getByTestId("village-piege-lanternes")).toHaveTextContent(/Ne suffit pas/);
+    expect(screen.getByTestId("village-piege-clochettes")).toHaveTextContent(/1 réparation de moins/);
+    await touch("village-piege-lanternes");
+    expect(screen.queryByTestId("village-payer")).toBeNull();
+    await waitFor(() => expect(mockServer.gestes()).toEqual([{ v: "poser", piege: "lanternes" }]));
+  });
   test("the monsters are there: one button, and what they did is what the forecast said", async () => {
     await ouvrir(partieVillage({ il_y_a: 20, actifs: [0, 2, 4, 7, 9, 11, 18], fin: (e) => ({ ...e, ...VAGUE(e, 0), pieces: 300 }) }), { liste: true });
     await liste();

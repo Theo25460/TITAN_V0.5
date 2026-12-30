@@ -679,6 +679,17 @@ begin
     if jsonb_array_length(s #> '{progres,pieges}') >= (r ->> 'piegesMax')::integer then perform private.titan_village_refuse('COMPLET'); end if;
     v_price := (r #>> array['pieges', v_id, 'prix'])::integer;
     if v_coins < v_price then perform private.titan_village_refuse('PIECES'); end if;
+    -- Nor for a trap that changes nothing, alone or with one more that the coins and the places still allow: as many shadows at the houses, as much damage. Mirror of utile().
+    if not exists (
+      with k as (select t.key as id, (t.value ->> 'prix')::integer as price from jsonb_each(r -> 'pieges') t),
+      more as (select '[]'::jsonb as ids, 0 as n, 0 as price union all select jsonb_build_array(a.id), 1, a.price from k a
+        union all select jsonb_build_array(a.id, b.id), 2, a.price + b.price from k a join k b on b.price >= a.price)
+      select 1 from more m
+        cross join lateral (select private.titan_village_wave(r, s, (s #> '{progres,pieges}') || m.ids) as w) without_it
+        cross join lateral (select private.titan_village_wave(r, s, (s #> '{progres,pieges}') || to_jsonb(v_id) || m.ids) as w) with_it
+      where jsonb_array_length(s #> '{progres,pieges}') + 1 + m.n <= (r ->> 'piegesMax')::integer and v_price + m.price <= v_coins
+        and ((with_it.w ->> 'entrent')::integer < (without_it.w ->> 'entrent')::integer or jsonb_array_length(with_it.w -> 'choses') < jsonb_array_length(without_it.w -> 'choses'))
+    ) then perform private.titan_village_refuse('INUTILE'); end if;
     return jsonb_build_object('etat', jsonb_set(s, '{progres,pieges}', (s #> '{progres,pieges}') || to_jsonb(v_id)) || jsonb_build_object('dernier', null, 'pieces', v_coins - v_price),
       'evenements', jsonb_build_array(jsonb_build_object('type', 'poser', 'piege', v_id, 'prix', v_price)));
   end if;

@@ -21,7 +21,7 @@ export const nomDe = (id: string) => calcule(`village.nom.${id}`);
 export const sert = (id: string) => calcule(`village.sert.${id}`);
 export const piege = (id: string) => calcule(`village.piege.${id}`);
 /** Ce qu'un piège change : des réparations de moins, des monstres arrêtés, ou rien à lui seul. */
-export const effetPiege = (a: NonNullable<VillageEcran["attaque"]>, id: string) => calcule(`village.vague.${a.sert[id]!.effet.cle}`, { count: a.sert[id]!.effet.n });
+export const effetPiege = ({ effet }: NonNullable<VillageEcran["attaque"]>["offres"][number]) => calcule(`village.vague.${effet.cle}`, { count: effet.n });
 export const effet = (id: string, niveau: number) => calcule(`village.${VillageListe.effet(id, niveau)}`);
 export const construire = (id: string, verbe: string, prix: number) => calcule(`village.${verbe}`, { le: calcule(`village.le.${id}`), count: prix });
 export const metier = (id: string) => { const m = metierDit(id); return m.charAt(0).toLocaleUpperCase(getLocale()) + m.slice(1); };

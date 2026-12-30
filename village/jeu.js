@@ -15498,9 +15498,9 @@ exports.CLOTURE = exports.LANGUES = exports.PIEGE = void 0;
 const en = prendre("phrases/langues/village/en/jeu.mjs");
 const de = prendre("phrases/langues/village/de/jeu.mjs");
 exports.PIEGE = {
-    fr: { sauve: (n) => (n > 1 ? `${n} réparations de moins` : "1 réparation de moins"), peu: "Ne suffit pas" },
-    en: { sauve: (n) => (n > 1 ? `${n} fewer repairs` : "1 fewer repair"), peu: "Not enough" },
-    de: { sauve: (n) => (n > 1 ? `${n} Reparaturen weniger` : "1 Reparatur weniger"), peu: "Reicht nicht" },
+    fr: { sauve: (n) => (n > 1 ? `${n} réparations de moins` : "1 réparation de moins"), avec: "Utile avec un autre piège", peu: "Ne suffit pas" },
+    en: { sauve: (n) => (n > 1 ? `${n} fewer repairs` : "1 fewer repair"), avec: "Useful with another trap", peu: "Not enough" },
+    de: { sauve: (n) => (n > 1 ? `${n} Reparaturen weniger` : "1 Reparatur weniger"), avec: "Hilft mit einer weiteren Falle", peu: "Reicht nicht" },
 };
 exports.LANGUES = { en: { ...en, voile: ["The village", "Loading"] }, de: { ...de, voile: ["Das Dorf", "Wird geladen"] } };
 exports.CLOTURE = {
@@ -15631,7 +15631,7 @@ function brancher({ paquet, base, lots, reserve, lancer }) {
     }
     function direPieges() {
         const dit = Textes.VAGUE.arrete, p = langues_jeu_mjs_1.PIEGE[S.langue] || langues_jeu_mjs_1.PIEGE.fr;
-        Textes.VAGUE.arrete = (x) => (x.effet?.cle === "sauve" ? p.sauve(x.effet.n) : x.effet?.cle === "peu" && x.affaiblit ? p.peu : dit(x));
+        Textes.VAGUE.arrete = (x) => (x.effet?.cle === "sauve" ? p.sauve(x.effet.n) : x.effet?.cle === "avec" ? p.avec : x.effet?.cle === "peu" && x.affaiblit ? p.peu : dit(x));
     }
     const cloture = () => langues_jeu_mjs_1.CLOTURE[S.langue] || langues_jeu_mjs_1.CLOTURE.fr;
     const P = partie_mjs_1.Partie.prototype, I = interface_mjs_1.Interface.prototype, V = vague_mjs_1.Vague.prototype, K = camera_mjs_1.Vue.prototype;
