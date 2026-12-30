@@ -1,0 +1,27 @@
+// Comprend-on ce qui casse, et pourquoi ? Une attaque de 38, arrêtée à chaque dégât : la patte touche-t-elle ce qui cède, et voit-on le monstre à l'écran ?
+// usage : node atelier/coups.mjs [dossier des photos] [niveaux : 3 ou 1,2,3]      TAILLE=390x844, DPR=1, SEUL=forge,ecurie : photos de ceux-là
+// au premier coup (« fendu ») et quand le bâtiment cède (« tombe ») : patte → bord le plus proche de ce qui casse ; patte → mur ; combien de points du monstre sont dans l'image, sans rien devant
+import fs from "node:fs"; import { ouvrir } from "./photo.mjs"; import { FICHES } from "../jeu/batiments.mjs";
+export const LOIN = 1.0, VU = 0.5; const D = process.argv[2], NIV = (process.argv[3] || "3").split(",").map(Number), [l, h] = (process.env.TAILLE || "390x844").split("x").map(Number), SEUL = process.env.SEUL?.split(","); if (D) fs.mkdirSync(D, { recursive: true }); let rate = 0, vus = 0;
+for (const k of NIV) {
+  const { p, fin } = await ouvrir((process.env.PAGE || "village/index.html") + "?pas&arbre=4&semaine=44&etat=" + Object.entries(FICHES).map(([n, q]) => n + ":" + Math.min(k, q.max)).join(), { l, h, dpr: +(process.env.DPR || 1) }); await p.waitForFunction(() => window.PRET, null, { timeout: 60000 });
+  await p.evaluate(async (k) => {
+    const A = J.p.vague, E = (await import(new URL("jeu/vague.mjs", location.href).href)).ESSAIS[38], T = await import(new URL("../chapitre-1/lib/three.mjs", location.href).href); for (const n in E.batiments) E.batiments[n] = Math.min(k, E.batiments[n]); J.p.etat = "libre"; J.i.r.classList.remove("ouvre"); J.v.poser(1.5, 6, 0.5); for (let i = 0; i < 40; i++) J.m.avance(1 / 30);
+    let ok = 0; J.p.essayer(38).then(() => (ok = 1)); while (!ok) { J.m.avance(1 / 30); await new Promise((f) => setTimeout(f, 20)); } for (let n = 0; A.etape !== "fiche" && n < 200; n++) J.m.avance(1 / 30); for (let i = 0; i < 90; i++) J.m.avance(1 / 30);
+    window.VUS = []; const ray = new T.Raycaster(), v = new T.Vector3(), dir = new T.Vector3();
+    // ce qui casse : les triangles du bâtiment qui tombent à cet état et qui tenaient encore
+    const casse = (n, av, etat, [x, y, z]) => { const c = A.toits.trous[n].casse; if (!c) return null; const L = c.tombent(etat).filter((b) => b.tombe), M = c.tombent(av), q = v.set(x, y, z).clone(); let m = 99, mur = 99, S = 0, C = new T.Vector3(); c.tombent(etat).forEach((b, i) => { const d = b.distanceToPoint(q); mur = Math.min(mur, d); if (b.tombe && !M[i].tombe) { m = Math.min(m, d); S++; C.add(b.getCenter(new T.Vector3())); } }); return S ? { loin: m, mur, centre: C.divideScalar(S).distanceTo(q), tri: S } : null; };
+    // le monstre à l'écran : cinq points de son corps, et sa patte ; rien devant, sauf lui
+    const voir = (o, ou) => { const cam = J.m.camera, a = o.q.cap, s = o.haut, P = [[0, 0.35], [0, 0.6], [0, 0.85], [-0.35, 0.55], [0.35, 0.55]].map(([d, y]) => [o.q.x + Math.sin(a) * d * s, o.q.y + y * s, o.q.z + Math.cos(a) * d * s]), dur = J.m.porteurs.filter((x) => x.visible && x.isMesh); const un = ([x, y, z]) => { v.set(x, y, z); const e = v.clone().project(cam); if (Math.abs(e.x) > 0.96 || e.y > 0.86 || e.y < -0.98) return 0; dir.subVectors(v, cam.position); const d = dir.length(); ray.set(cam.position, dir.normalize()); ray.far = d - 0.25; return ray.intersectObjects(dur, false).length ? 0 : 1; }; return { corps: P.map(un).reduce((a, b) => a + b, 0) / P.length, patte: un(ou) }; };
+    let etats = {}; const c0 = A.coup, k0 = A.casser; let dernier = null; A.coup = function (o, ou, premier) { dernier = ou; const n = o.n, av = this.toits.trous[n]?.casse?.etat || 0, r = premier && !av ? casse(n, 0, 1, ou) : null; c0.call(this, o, ou, premier); if (r) VUS.push({ n, quoi: "fendu", o, ou, r }); };
+    A.casser = function (n, o) { const av = this.toits.trous[n]?.casse?.etat || 0, r = casse(n, av, n === "tour" && !this.plan.fuient ? 1 : 2, dernier); k0.call(this, n, o); VUS.push({ n, quoi: "tombe", o, ou: dernier, r }); };
+    window.SUITE = () => { VUS.length = 0; for (let i = 0; i < 900 && !VUS.length && A.etape === "attaque"; i++) J.m.avance(1 / 30); return VUS.map((e) => ({ n: e.n, quoi: e.quoi, sorte: e.o.m.sorte, t: +A.horde.t.toFixed(1), ...(e.r || { loin: 99, mur: 99, centre: 99, tri: 0 }), ...voir(e.o, e.ou) })); };
+  }, k);
+  await p.click(".lancer"); console.log("niveau " + k + "      patte → ce qui casse | → mur | → milieu de ce qui casse | corps vu | patte vue"); let i = 0;
+  for (;;) {
+    const R = await p.evaluate(() => SUITE()); if (!R.length) break; for (const e of R) { vus++; const ok = e.loin <= LOIN && e.corps >= VU && e.mur <= 0.8; if (!ok) rate++; console.log(ok ? "  oui " : "  NON ", `${e.n} ${e.quoi}`.padEnd(18), e.sorte.padEnd(8), (e.t + " s").padStart(7), e.loin.toFixed(2).padStart(6) + " m", e.mur.toFixed(2).padStart(6) + " m", e.centre.toFixed(1).padStart(5) + " m", (Math.round(e.corps * 100) + " %").padStart(6), e.patte ? "oui" : "NON"); }
+    if (D && (!SEUL || R.some((e) => SEUL.includes(e.n)))) for (const [s, a] of [["a", 0], ["b", 5], ["c", 8]]) { await p.evaluate((a) => { const V = VUS.slice(); for (let i = 0; i < a; i++) J.m.avance(1 / 30); J.m.image(1e-6); if (VUS.length > V.length) VUS.length = V.length; }, a); await p.screenshot({ path: `${D}/${k}-${String(i).padStart(2, "0")}-${R[0].n}-${R[0].quoi}-${s}.png` }); } i++;
+  }
+  await fin();
+}
+console.log(vus + " dégâts regardés, " + rate + " à reprendre"); process.exit(rate || !vus ? 1 : 0);

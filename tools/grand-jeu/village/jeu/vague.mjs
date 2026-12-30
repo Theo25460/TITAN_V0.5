@@ -1,6 +1,6 @@
 // Une attaque. Une fiche dit qui arrive, ce que l'on risque et, une fois la forge rebâtie, ce qu'il faut acheter à Thaïs pour que rien ne passe ; on lance. Ruben sonne, tout le monde rentre au refuge, les monstres viennent par petits groupes, du lac ou des bois : la tour et le rempart en battent, celui qui passe casse un bâtiment, puis le groupe suivant entre ; le géant vient seul, à la fin. Puis ils s'enfuient dans la forêt, le jour revient et l'on répare. Personne n'est blessé.
 // Tout est décidé au moment où l'on lance (attaque.mjs) : ce que l'on regarde et ce que montre « Passer » sont la même chose.
-import { PIEGES_MAX, combinaisons, essais, parade, prevision, prixPieges, prixReparer, prixNeuf, vendus } from "./vagues.mjs"; import { FICHES } from "./batiments.mjs"; import { Toits } from "./toits.mjs"; import { Refuge, REFUGE, dansRefuge } from "./refuge.mjs"; import { Pieges, PIEGES } from "./pieges.mjs"; import { Monstres } from "./monstres.mjs"; import { Faisceau } from "./faisceau.mjs"; import { Horde } from "./horde.mjs"; import { plan } from "./attaque.mjs"; import { PORTE } from "./remparts.mjs"; import { Fracas } from "./fracas.mjs"; import { Bruits } from "./bruits.mjs"; import { calme, options } from "./moteur.mjs"; import { VAGUE } from "./textes.mjs"; import { Vector3 } from "../../chapitre-1/lib/three.mjs";
+import { PIEGES_MAX, combinaisons, essais, parade, prevision, prixPieges, prixReparer, prixNeuf, vendus } from "./vagues.mjs"; import { FICHES } from "./batiments.mjs"; import { Toits } from "./toits.mjs"; import { Refuge, REFUGE, dansRefuge } from "./refuge.mjs"; import { Pieges, PIEGES } from "./pieges.mjs"; import { Monstres } from "./monstres.mjs"; import { Faisceau } from "./faisceau.mjs"; import { Horde } from "./horde.mjs"; import { plan } from "./attaque.mjs"; import { Oeil } from "./oeil.mjs"; import { PORTE } from "./remparts.mjs"; import { Fracas } from "./fracas.mjs"; import { Bruits } from "./bruits.mjs"; import { calme, options } from "./moteur.mjs"; import { VAGUE } from "./textes.mjs";
 const P = Math.PI, borne = (x, a, b) => Math.min(b, Math.max(a, x)), doux = (a, b, x) => { const t = borne((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, entre2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), vers2 = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]);
 // là où Ruben sonne : sur la place, tourné vers le lac ; la fenêtre de l'auberge ; la nuit la plus noire
 const SONNE = [-1.5, -3.4], FENETRE = [-9.6, 1.5, 6.0, 1.2], NUIT = 0.62;
@@ -14,7 +14,7 @@ const FILES = [-1, 1].map((s) => [[0.80, -2.75], [1.28, -3.35], [0.78, -3.95], [
 export const ESSAIS = essais(Object.fromEntries(Object.entries(FICHES).map(([n, f]) => [n, f.max])));
 export class Vague {
   constructor(jeu) {
-    this.jeu = jeu; this.toits = new Toits(jeu); this.refuge = new Refuge(jeu.metiers, jeu.ch); this.pieges = new Pieges(jeu.metiers, jeu.ch); this.soir = jeu.soir; this.bruits = new Bruits(jeu.sons); this.etape = "loin"; this.t = 0; this.k = 0; this.n = Math.max(1, options.vague || 1); this.achats = []; this.touches = []; this.monde = []; this.regard = null;
+    this.jeu = jeu; this.toits = new Toits(jeu); this.refuge = new Refuge(jeu.metiers, jeu.ch); this.pieges = new Pieges(jeu.metiers, jeu.ch); this.soir = jeu.soir; this.oeil = new Oeil(jeu, this); this.bruits = new Bruits(jeu.sons); this.etape = "loin"; this.t = 0; this.k = 0; this.n = Math.max(1, options.vague || 1); this.achats = []; this.touches = []; this.monde = [];
     this.lampes = this.pieges.lampes; this.soir.poser([...this.lampes.map((l) => [l.x, l.y, l.z, 1]), FENETRE, [...this.seuil(0.45), 1.5], [0, -60, 0, 0], [0, -60, 0, 0]]);
   }
   seuil(y) { const [x, z] = dansRefuge(0, -1.75); return [x, REFUGE.y + y, z]; }
@@ -75,19 +75,24 @@ export class Vague {
   cacher(p) { p.absent = true; p.etage = null; p.x = DEDANS[0]; p.z = DEDANS[1]; this.dedans++; }
   // ce qu'ils visent : les bâtiments qui casseront ; ceux que la tour ou un piège arrêtera courent aussi vers un bâtiment, ou vers la place
   reperer() {
-    const L = this.vil.dessines, l = this.jeu.l, tour = (n) => { const o = this.toits.trous[n].o, g = o.geometry; g.boundingBox || g.computeBoundingBox(); const { min, max } = g.boundingBox.clone().applyMatrix4(o.matrixWorld); return [n, min.x, max.x, min.z, max.z, max.y - this.jeu.ch.sol((min.x + max.x) / 2, min.z)]; };
-    this.repere = true; this.toits.preparer(L); this.horde.poser(Object.fromEntries(L.map((n) => [n, { fichier: FICHES[n].fichier, trou: this.toits.trous[n].vise, z: l.sites[n].z }])), L.filter((n) => n !== "remparts").map(tour));
+    const L = this.vil.dessines, S = this.jeu.l.sites; this.repere = true; this.toits.preparer(L);
+    this.horde.poser(Object.fromEntries(L.map((n) => [n, { fichier: FICHES[n].fichier, trou: this.toits.trous[n].vise, bas: this.basses(n) }])), L.map((n) => S[n].la));
+  }
+  // les morceaux qui cèderont et qu'une patte atteint ; s'ils sont tous trop hauts, les plus bas
+  basses(n) {
+    const t = this.toits.trous[n], y0 = this.jeu.ch.sol(t.vise[0], t.vise[2]); if (!t.casse) return [[t.vise[0], y0 + 1.5, t.vise[2]]]; const G = {}, B = t.casse.tombent(2).filter((b) => b.tombe).map((b) => [(b.min.x + b.max.x) / 2, borne(y0 + 1.2, b.min.y, b.max.y), (b.min.z + b.max.z) / 2]), min = Math.min(...B.map((b) => b[1])), h = Math.max(y0 + 2.6, min + 0.5);
+    for (const b of B) if (b[1] < h) { const k = Math.round(b[0] * 2) + "," + Math.round(b[2] * 2); (G[k] ||= [...b, 0])[3]++; if (b[1] < G[k][1]) G[k][1] = b[1]; } return Object.values(G);
   }
   // ------------------------------------------------------------------ on lance
   lancer() {
-    if (this.etape !== "fiche") return; const j = this.jeu, { i, vie, h } = j, pr = this.prevu; if (this.aPoser) this.installer(true); this.touches = []; this.dedans = 0; this.claque = this.sorti = this.ombres = this.sec = this.coupee = false; this.sur = null; for (const q of this.achats.keys()) this.pieges.allumer(q); this.dite = false; this.sale = true;
+    if (this.etape !== "fiche") return; const j = this.jeu, { i, vie, h } = j, pr = this.prevu; if (this.aPoser) this.installer(true); this.touches = []; this.dedans = 0; this.claque = this.sorti = this.ombres = false; for (const q of this.achats.keys()) this.pieges.allumer(q); this.dite = false; this.sale = true;
     // ceux qui n'étaient pas encore arrivés sont à leur place : derrière la caméra, personne ne les voit
     for (const n of this.ordre) this.mettre(h.par[n], this.places[n], 0); const r = h.par.ruben; if (r && !r.absent) this.mettre(r, SONNE, 0.12); const s = j.l.sites.tour; this.feux = s.bati ? FICHES.tour.faisceau[s.niveau] : [{ x: 0, y: 1.1, z: 0 }]; this.murs = j.l.sites.remparts.bati ? PORTE.x.map((x) => ({ x, y: j.ch.sol(x, PORTE.z) + 3.1, z: PORTE.z + 0.4 })) : null;
     if (!this.repere) this.reperer(); const vises = this.vil.dessines.filter((n) => n !== "tour");
     // les pièges : combien chacun en arrête, dans l'ordre où on les a achetés
     let av = this.calculer([]).entrent; const pieges = this.achats.map((n, q) => { const v = this.calculer(this.achats.slice(0, q + 1)).entrent, k = av - v; av = v; return { n, q, k, ou: this.lieu(q) }; });
     this.plan = plan({ ombres: pr.ombres, entrent: pr.entrent, fuient: pr.fuient, coups: pr.coups, ...this.horde.reperer(), pieges, tentes: vises, grand: pr.grande, n: this.vil.n }); this.horde.lancer(this.plan); this.aller("attaque");
-    i.fermer(); i.regarder(true); j.m.peu = true; this.vue = null; this.dit = null; this.vers = -1; if (r && !r.absent) j.v.filmer(COR, 0.3); this.bruits.jouer("cor"); this.bruits.fond(true); this.cote = 1; this.cris = this.souffles = this.foulee = 0; this.tirs = []; i.vague(true);
+    i.fermer(); i.regarder(true); j.m.peu = true; this.vue = null; this.dit = null; this.oeil.debut(r && !r.absent ? [COR.vers[0], COR.vers[2]] : null); if (r && !r.absent) j.v.filmer(COR, 0.3); this.bruits.jouer("cor"); this.bruits.fond(true); this.cote = 1; this.cris = this.souffles = this.foulee = 0; this.tirs = []; i.vague(true);
   }
   // ------------------------------------------------------------------ ce qui répond aux monstres
   // un groupe sort : une bouffée de brouillard, là où il apparaît
@@ -99,7 +104,7 @@ export class Vague {
   coup(o, [px, py, pz], premier) {
     const { x, z } = o.q, [mx, mz] = o.place.mur, a = Math.atan2(mx - x, mz - z), dx = Math.sin(a), dz = Math.cos(a), k = o.m.grand ? 2 : o.m.sorte === "massif" ? 1.4 : 1, { mur } = this.fait(o.n), F = this.fracas, d = { x: px, z: pz };
     this.bruits.jouer(mur, { ...d, haut: k > 1 ? 0.7 : 1 }); F.eclater(px, py, pz, mur, Math.round(4 * k), 0.75 * k, -dx, -dz); F.poudrer(px, py - 0.2, pz, mur, { n: Math.round(5 * k), r: 0.4, t: 1.2 * k, v: 1.2, d: 0.6 }); F.secouer(o.n, 0.55 * k, dx, dz); this.trembler(0.16 * k);
-    if (premier) for (const [x, y, z] of this.toits.entamer(o.n)) { F.eclater(x, y, z, this.fait(o.n).tombe, 5, 1.1, 0, -0.8); F.poudrer(x, y, z, this.fait(o.n).toit, { n: 4, r: 0.7, t: 1.5, v: 1.6, d: 0.8 }); }
+    const ou = [mx, py, mz]; if (premier) for (const [x, y, z] of this.toits.entamer(o.n, ou)) { F.eclater(x, y, z, this.fait(o.n).tombe, 5, 1.1, 0, -0.8); F.poudrer(x, y, z, this.fait(o.n).toit, { n: 4, r: 0.7, t: 1.5, v: 1.6, d: 0.8 }); }
   }
   fait(n) { return this.toits.trous[n]?.casse || EN_BOIS; }
   // le toit cède sous ce coup-là
@@ -127,41 +132,9 @@ export class Vague {
   fuite(o) { if (this.cris < 2) this.bruits.jouer("fuite", { x: o.q.x, z: o.q.z, g: 1.5, retard: this.cris++ * 0.35, haut: o.m.grand ? 0.6 : 1 }); }
   // l'image tremble un peu : jamais quand on a demandé moins de mouvement
   trembler(f) { const F = this.jeu.v.film; if (calme() || !F) return; const h = () => (Math.random() - 0.5) * f; F.r.x += h(); F.r.y += h(); F.r.z += h(); }
-  // ------------------------------------------------------------------ la caméra : toujours du sud vers le nord, on ne perd jamais le sens du village
-  // la moitié de la hauteur que l'on voit, quand l'image fait « large » mètres de large sur un téléphone
-  demi(large) { return Math.max((large * innerHeight) / innerWidth, large * 1.1) / 2; }
-  viser(x, y, z, large, vif, pente = 44) { const a = innerWidth / innerHeight, f = 42, D = this.demi(large) / (Math.tan((f * P) / 360)), r = (pente * P) / 180, bas = a < 1 ? -D * 0.06 : 0; this.regard = { x, y: y + 1, z }; this.jeu.v.filmer({ de: [x, y + Math.sin(r) * D, z - bas - Math.cos(r) * D], vers: [x, y, z - bas], f, vif }); if (this.sec) { const F = this.jeu.v.film; F.p.copy(F.w.p); F.r.copy(F.w.r); F.f = F.w.f; this.sec = false; this.saute = 3; } }
-  // l'image coupe : on est tout de suite devant ce bâtiment (horde.mjs, couper)
-  coupe(n) { this.sur = n; this.coupee = true; }
-  voit(x, z) { const p = (this.pv ||= new Vector3()).set(x, 1, z).project(this.jeu.m.camera); return p.z < 1 && Math.abs(p.x) < 1.15 && Math.abs(p.y) < 1.15; }
-  // le morceau de bâtiment que l'on regarde, autour de ce qui cède
-  boite(n) { const t = this.toits.trous[n]; if (!t.boite) { const g = t.o.geometry; g.boundingBox || g.computeBoundingBox(); const { min, max } = g.boundingBox.clone().applyMatrix4(t.o.matrixWorld), [x, , z] = t.vise; t.boite = [Math.max(min.x, x - 5.5), Math.min(max.x, x + 5.5), Math.max(min.z, z - 4), Math.min(max.z, z + 4), min.y, max.y]; } return t.boite; }
-  // assez près pour que le bâtiment et ceux qui le frappent remplissent l'image, ni plus haut ni plus bas ; un peu moins près quand toute une meute est dessus
-  devant(n, A, k, vif) {
-    const [x0, x1, z0, z1, y0, y1] = this.boite(n), c = Math.cos((44 * P) / 180), s = Math.sin((44 * P) / 180), T = this.toits.trous[n].vise; let large = borne(Math.max((x1 - x0) * 1.15 + 2.6, (y1 - y0) * 0.85), 8.2, 11.8), a = x0, b = x1, bas = y0 * c + z0 * s, haut = y1 * c + ((z0 + z1) / 2) * s; for (const [x, z, r] of A) { a = Math.min(a, x - r); b = Math.max(b, x + r); bas = Math.min(bas, (y0 - 0.3) * c + z * s); haut = Math.max(haut, (y0 + 2) * c + z * s); }
-    // celui qui frappe et le mur qui cède sont tous les deux dans l'image, même quand le géant frappe de loin
-    if (A.length) large = borne(Math.max(large, Math.max(A[0][0] + A[0][2], T[0] + 2.2) - Math.min(A[0][0] - A[0][2], T[0] - 2.2) + 0.6), 8.2, 13);
-    let x = borne((a + b) / 2, T[0] - large / 2 + 1.6, T[0] + large / 2 - 1.6); if (A.length) { const r = Math.max(1.9, A[0][2] + 0.5); x = borne(x, A[0][0] - large / 2 + r, A[0][0] + large / 2 - r); } let v = borne((bas + haut) / 2, T[1] * c + T[2] * s - 5, T[1] * c + T[2] * s + 5); if (A.length) { const q = (y0 + 0.8) * c + A[0][1] * s, m = (this.demi(large) - 1.9); v = borne(v, q - m, q + m); } return this.viser(x, 1.2, (v - 1.2 * c) / s, large, vif);
-  }
-  // un autre groupe : tout près, la caméra glisse ; plus loin, l'image coupe. On ne traverse pas le village en un éclair
-  passer(k, x, z, n = null) { const v = n === null ? k : k + n; if (this.vers === v) return; this.vers = v; const F = this.jeu.v.film, net = this.coupee && n === this.sur; if (net) this.coupee = false; if (F && (calme() || net || entre2([F.r.x, F.r.z], [x, z]) > 12)) this.sec = true; }
-  cadrer() {
-    const H = this.horde, t = H.t, C = this.plan.casses, D = this.plan.groupes, moy = (M) => [M.reduce((a, o) => a + o.q.x, 0) / M.length, M.reduce((a, o) => a + o.q.z, 0) / M.length], vu = (o) => o.q.presence > 0.2 && o.etat !== "attend"; if (this.t < 0.75 && this.jeu.h.par.ruben && !this.jeu.h.par.ruben.absent) return;
-    // le groupe que l'on regarde : on reste sur le bâtiment qui vient de céder le temps de voir ce qui tombe, même si le suivant est déjà sorti, et un peu plus tant que personne n'est sorti ; quand un groupe est fini, on regarde là d'où le suivant va sortir
-    let k = Math.max(0, H.g - 1); const de = (k) => D[k].L.map((i) => H.L[i]), encore = (k) => (D[k + 1] && !de(k + 1).some(vu) ? 1.3 : 0.62), reste = (k) => k >= 0 && D[k].casses.length && !(t > C[D[k].casses.at(-1)].quand + encore(k)); if (k && reste(k - 1)) k--; else if (H.g && !reste(k) && D[k + 1] && !de(k).some((o) => o.etat === "attend" || (o.etat === "battu" ? o.tb < 0.6 : !["fini", "fuit"].includes(o.etat)))) k++;
-    const G = D[k], L = de(k).filter(vu), V = L.filter((o) => (o.etat === "battu" ? o.tb < 0.7 : !["fini", "fuit"].includes(o.etat)));
-    // le bâtiment frappé : on y est avant le coup qui casse
-    const j = G.casses.find((j) => !C[j].fait || t < C[j].quand + (j === G.casses.at(-1) ? encore(k) : 0.62)), c = C[j], pres = c ? L.filter((o) => o.n === c.n && !["fuit", "battu", "fini"].includes(o.etat)) : [];
-    if (c && k < H.g && (c.fait || pres.some((o) => o.etat === "frappe" || o.R.length < 2) || t > c.t - 1.15 || this.sur === c.n)) { const T = this.toits.trous[c.n].vise, K = pres.filter((o) => o.etat === "frappe"); this.passer(k, T[0], T[2], c.n); return this.devant(c.n, [...(K.length ? K.sort((o, q) => q.m.casse.includes(j) - o.m.casse.includes(j)) : pres.filter((o) => o.R.length < 3)), ...L.filter((o) => o.etat === "battu" && o.tb < 0.9 && entre2([o.q.x, o.q.z], [T[0], T[2]]) < 8)].map((o) => [o.q.x, o.q.z, o.m.grand ? 2.6 : 1.2]), pres.length, !c.fait && c.t - t < 0.8 ? 6.5 : 4.2); }
-    // le piège : on le voit de près quand ils arrivent dessus, et le temps qu'il agisse
-    const agit = this.plan.pieges.find((p) => p.quand !== undefined && t - p.quand < 0.95), p = agit || (L.length && !G.pris ? this.plan.pieges[L[0].m.piege ?? L[0].m.detours?.[0]] : null); if (p) { this.passer(k, ...p.ou); return this.viser(p.ou[0], 1, p.ou[1] + (agit ? 1 : 2.5), 9, 5); }
-    // le groupe qui court : celui que la lumière va frapper, et un peu du bâtiment vers lequel ils vont
-    const but = this.toits.trous[c?.n ?? G.but]?.vise; if (V.length) { const v = V.filter((o) => o.m.meurt !== null).sort((a, b) => a.m.meurt - b.m.meurt)[0] || V[0], [ax, az] = moy(V), x = v.q.x * 0.5 + ax * 0.5, z = v.q.z * 0.5 + az * 0.5, e = but ? Math.min(0.3, 2.6 / Math.max(1, entre2([x, z], [but[0], but[2]]))) : 0, X = borne(x + (but ? (but[0] - x) * e : 0), -19.5, 19.5), Z = borne(z + (but ? (but[2] - z) * e : 0) - 0.4, -32, 27.5); this.fin = [x, z]; this.passer(k, X, Z); return this.viser(X, 0.8, Z, V.length > 3 || V[0].m.grand ? 10 : 8.8, 5); }
-    // pas encore sorti : l'endroit d'où il va sortir
-    if (k >= H.g || de(k).some((o) => o.etat === "attend" || !vu(o))) { const x = borne(G.ou[0], -18.5, 18.5), z = borne(G.ou[1] - 0.8, -32, 27); this.passer(k, x, z); return this.viser(x, 0.8, z, 9.5, 5); }
-    // tout est fini : la lisière, où les survivants se retournent ; ou l'endroit où le dernier est tombé
-    const B = H.L.filter((o) => o.coin && o.etat !== "fini"); if (B.length) { const [x, z] = moy(B); return this.viser(x - Math.sign(x) * 1.2, 1.2, z, 10, 5, 34); } if (this.fin) this.viser(borne(this.fin[0], -19, 19), 0.8, this.fin[1], 10.5, 4);
-  }
+  // ce que la horde demande à l'image (oeil.mjs)
+  voit(x, z) { return this.oeil.voit(x, z); }
+  get regard() { return this.enCours ? this.oeil.regard : null; }
   // ------------------------------------------------------------------ le temps qui passe
   avance(dt) {
     this.refuge.avance(dt); if (this.aPoser) this.installer(); this.pieges.avance(dt); this.toits.avance(dt, this.etape === "reste"); if (this.sorti && !this.monde.some((p) => p.absent)) { this.sorti = false; this.refuge.ouvrir(false); } if (!this.pret) return; if (this.etape === "fiche" && this.repere) this.horde.preparer(); if (this.enCours) { this.t += dt; this["e_" + this.etape](dt); } else if (this.k > 0) this.k = Math.max(0, this.k - dt * 0.8); this.lumiere(dt);
@@ -174,7 +147,7 @@ export class Vague {
     this.monstres.ranger(); F.ranger(n + 1); if (!this.enCours && this.k <= 0) { this.sale = false; F.h.visible = false; }
   }
   e_attaque(dt) {
-    this.k = NUIT * doux(0, 1.5, this.t); this.horde.avance(dt, this); this.cadrer(); if (this.restaient !== this.horde.restent) { this.restaient = this.horde.restent; this.jeu.i.vague(true); }
+    this.k = NUIT * doux(0, 1.5, this.t); this.horde.avance(dt, this); if (this.t >= 0.75 || !this.jeu.h.par.ruben || this.jeu.h.par.ruben.absent) this.oeil.suivre(dt); if (this.restaient !== this.horde.restent) { this.restaient = this.horde.restent; this.jeu.i.vague(true); }
     if (!this.claque && this.dedans >= this.monde.length) { this.claque = true; this.refuge.ouvrir(false); this.jeu.sons.jouer("planche", { g: 1.0, x: REFUGE.x, z: REFUGE.z, vitesse: 0.75 }); }
     // les ombres des bâtiments ravagés se refont pendant que l'on regarde la lisière : il reste de la place dans l'image
     if (!this.ombres && this.horde.t > this.horde.fuite && this.touches.length === this.plan.casses.length) { this.ombres = true; if (this.touches.some((n) => this.toits.trous[n].casse)) this.jeu.m.refaire(); }
@@ -183,7 +156,7 @@ export class Vague {
     else if (H.t > this.plan.duree + 8) { console.warn("attaque trop longue : passée", Math.round(H.t)); this.sauter(); }
   }
   // c'est fini : le jour revient, la fiche du bilan vient tout de suite, et l'on ressort pendant qu'on la lit
-  calmer(vite) { const j = this.jeu; this.aller("calme"); this.regard = null; this.noir = this.k; j.i.vague(false); this.monstres.vider(); this.horde.L = []; for (const q of this.achats.keys()) this.pieges.user(q); if (vite) this.bruits.silence(); else { this.bruits.fond(false); this.sortir(); } this.bruits.jouer(this.touches.length ? "abime" : "gagne"); if (!this.ombres && this.touches.some((n) => this.toits.trous[n].casse)) j.m.refaire(); j.devantTout(this.touches); j.v.filmer(null, vite ? 0.01 : 1.1); }
+  calmer(vite) { const j = this.jeu; this.aller("calme"); this.oeil.regard = null; this.noir = this.k; j.i.vague(false); this.monstres.vider(); this.horde.L = []; for (const q of this.achats.keys()) this.pieges.user(q); if (vite) this.bruits.silence(); else { this.bruits.fond(false); this.sortir(); } this.bruits.jouer(this.touches.length ? "abime" : "gagne"); if (!this.ombres && this.touches.some((n) => this.toits.trous[n].casse)) j.m.refaire(); j.devantTout(this.touches); j.v.filmer(null, vite ? 0.01 : 1.1); }
   e_calme(dt) { this.k = this.noir * (1 - doux(0, 1.1, this.t)); if (this.t > 0.55) this.finir(); }
   finir() { this.aller("reste"); this.retour = this.k; if (this.abima) this.dejaAbime = true; this.jeu.m.peu = false; this.jeu.apresVague(this.touches); }
   // où l'on va en sortant : des places libres en éventail devant la porte, les plus loin d'abord

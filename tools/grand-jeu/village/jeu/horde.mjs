@@ -1,32 +1,49 @@
 // Les monstres d'une attaque : par petits groupes, ils sortent du brouillard du lac ou d'entre les arbres, vont droit sur un bâtiment et le frappent. Battus, ils partent en fumée ; sinon ils filent dans la forêt. Les derniers se retournent un instant à la lisière. Qui fait quoi vient du plan (attaque.mjs), à quoi ils ressemblent de monstres.mjs ; ici, seulement comment ils bougent.
 // Jamais plus de cinq vivants à la fois (A_LA_FOIS) : personne ne sort tant qu'il n'y a pas de place, et un groupe attend que le bâtiment du précédent ait cédé.
-import { A_LA_FOIS, LISIERE, RESTENT, RIVE, SORTES, sorties } from "./attaque.mjs";
+import { A_LA_FOIS, BOND, LISIERE, RESTENT, RIVE, SORTES, sorties } from "./attaque.mjs";
 const borne = (a) => Math.atan2(Math.sin(a), Math.cos(a)), loin = (a, b, c, d) => Math.hypot(a - c, b - d), FORET = 22.4, presse = ({ sorte, hate = 1 }) => { const s = SORTES[sorte]; return { ...s, vite: s.vite * hate, vif: s.vif * hate, cogne: s.cogne / hate }; }, PRESENT = ["court", "attente", "fuit", "frappe", "recule", "pris"];
 export class Horde {
   constructor(monstres, ch) { this.o = monstres; this.ch = ch; this.L = []; this.coins = {}; }
   // les cases d'où l'on peut marcher jusqu'à la place : pas un bout de rive fermé par les barques et les roseaux
   relier() { const ch = this.ch, { nx, nz } = ch.d, ok = (this.ok = new Uint8Array(nx * nz)), [i0, j0] = ch.case(0.5, 18), F = [[i0, j0]]; ok[j0 * nx + i0] = 1; while (F.length) { const [i, j] = F.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = (j + b) * nx + i + a; if (ch.libre(i + a, j + b) && !ok[n]) { ok[n] = 1; F.push([i + a, j + b]); } } } }
   libre(x, z) { const c = this.ch.case(x, z, (k) => this.ok[k]); return c ? [this.ch.X(c[0]), this.ch.Z(c[1])] : [x, z]; }
-  // où l'on se met pour frapper un bâtiment : à portée de griffes de ses murs, du côté du toit qui cèdera, et plutôt sur le côté : on les voit de profil, et non de dos
+  // où l'on se met pour frapper un bâtiment : collé au mur, devant un morceau assez bas pour que sa patte l'atteigne, pas trop loin du toit qui tombera, là où l'image le montre en entier, devant le bâtiment plutôt que derrière, et plutôt sur le côté : on les voit de profil, et non de dos
+  // rend des places { x, z, mur : le point du mur qu'il touche, saut : de combien il bondit pour l'atteindre, pres : ce qu'il frappe cèdera vraiment }
   autour(n, sorte) {
-    if (this.coins[n + sorte]) return this.coins[n + sorte]; const { fichier, trou, z: z0 } = this.sites[n], ch = this.ch, D = this.o.portee(sorte).devant * SORTES[sorte].taille, E = D + 1, { x0, z0: w0, pas, nx } = ch.d, C = [], L = []; for (let i = 0; i < (ch.murs[fichier] || []).length; i += 2) for (let k = 0; k < ch.murs[fichier][i + 1]; k++) { const q = ch.murs[fichier][i] + k; C.push([x0 + ((q % nx) + 0.5) * pas, w0 + (Math.floor(q / nx) + 0.5) * pas]); } if (!C.length) return [];
-    const X = C.map((c) => c[0]), Z = C.map((c) => c[1]), X0 = Math.min(...X), X1 = Math.max(...X), Z0 = Math.min(...Z), Z1 = Math.max(...Z); for (let x = X0 - E; x <= X1 + E; x += pas) for (let z = Z0 - E; z <= Z1 + E; z += pas) { const i = Math.floor((x - x0) / pas), j = Math.floor((z - w0) / pas); if (!this.ok[j * nx + i]) continue; let d = 9, m = null; for (const c of C) { const e = loin(x, z, c[0], c[1]); if (e < d) { d = e; m = c; } } if (d > D - 0.45 && d < D + 0.3 && !(x > X0 + 0.4 && x < X1 - 0.4 && z > Z0 + 0.4 && z < Z1 - 0.4)) L.push({ x, z, mur: m, pres: loin(x, z, trou[0], trou[2]) < 5.4 + D * 0.8, c: loin(m[0], m[1], trou[0], trou[2]) + (z > z0 + 1 ? 4 : 0) + 2.2 * Math.max(0, (m[1] - z) / d) ** 2 + Math.abs(d - D + 0.1) + (this.masque(x, z, n) ? 7 : 0) + (loin(x, z, trou[0], trou[2]) < 5.4 + D * 0.8 ? 0 : 7) }); }
-    L.sort((a, b) => a.c - b.c); const P = [], l = SORTES[sorte].large * 1.8; for (const q of L) if (P.length < 14 && !P.some((p) => loin(p.x, p.z, q.x, q.z) < l)) P.push(q); return (this.coins[n + sorte] = P);
+    if (this.coins[n + sorte]) return this.coins[n + sorte]; const ch = this.ch, [tx, , tz] = this.sites[n].trou, F = this.o.portee(sorte), { taille, large } = SORTES[sorte], D = F.devant * taille, haut = F.haut * taille, corps = this.o.F[sorte].haut * taille, E = D + 1, { x0, z0: w0, pas, nx } = ch.d, M = this.mur(n), L = []; if (!M.length) return [];
+    const X = M.map((c) => c.x), Z = M.map((c) => c.z), X0 = Math.min(...X), X1 = Math.max(...X), Z0 = Math.min(...Z), Z1 = Math.max(...Z), Zm = (Z0 + Z1) / 2, dz = Math.max(1, (Z1 - Z0) / 2); for (let x = X0 - E; x <= X1 + E; x += pas) for (let z = Z0 - E; z <= Z1 + E; z += pas) {
+      const i = Math.floor((x - x0) / pas), j = Math.floor((z - w0) / pas); if (!this.ok[j * nx + i] || (x > X0 + 0.4 && x < X1 - 0.4 && z > Z0 + 0.4 && z < Z1 - 0.4)) continue; let d = 9; for (const c of M) d = Math.min(d, (c.l = loin(x, z, c.x, c.z))); if (d < D - 0.45 || d > D + 0.3) continue; let m = null; for (const c of M) if (c.l < d + 0.4 && (!m || c.e < m.e)) m = c;
+      const sol = ch.sol(x, z), saut = Math.min(BOND[sorte], Math.max(0, m.y - sol - haut - 0.25)), y = sol + haut + saut, k = 0.8 * D / m.l, vu = [[x, sol + corps * 0.35, z], [x, sol + corps * 0.8 + saut, z], [x + (m.x - x) * k, y, z + (m.z - z) * k]].filter((q) => this.cache(...q)).length;
+      L.push({ x, z, mur: [m.x, m.z], saut, pres: m.e < 0.9, c: 2 * m.e + 0.35 * Math.max(0, loin(m.x, m.z, tx, tz) - 2.5) + 0.5 * Math.max(0, m.y - y - 0.3) + 1.6 * Math.max(0, (m.z - z) / m.l) ** 2 + Math.abs(d - D + 0.1) + 3 * Math.min(1.5, Math.max(0, (z - Zm) / dz)) + vu * 5 });
+    }
+    L.sort((a, b) => a.c - b.c); const P = [], l = large * 1.8; for (const q of L) if (P.length < 14 && !P.some((p) => loin(p.x, p.z, q.x, q.z) < l)) P.push(q); if (P[0]) P[0].pres = true; return (this.coins[n + sorte] = P);
   }
-  // caché, vu du sud, par un autre bâtiment plus haut que le regard : on ne verrait pas le coup
-  masque(x, z, n) { for (const [m, x0, x1, z0, z1, h] of this.tours) if (m !== n && x > x0 - 0.8 && x < x1 + 0.8 && z > z0 + 0.6 && 0.8 + Math.max(0, z - z1) * 0.97 < h) return true; return false; }
+  // le pied des murs d'un bâtiment, point par point. e : à quelle distance est le premier morceau qui cèdera, y : à quelle hauteur
+  mur(n) {
+    if (this.pieds[n]) return this.pieds[n]; const { fichier, bas } = this.sites[n], { x0, z0, pas, nx } = this.ch.d, Q = this.ch.murs[fichier] || [], M = []; for (let i = 0; i < Q.length; i += 2) for (let k = 0; k < Q[i + 1]; k++) { const q = Q[i] + k, c = { x: x0 + ((q % nx) + 0.5) * pas, z: z0 + (Math.floor(q / nx) + 0.5) * pas, e: 99, y: 0, l: 0 }; for (const [x, y, z] of bas) { const e = Math.max(0, loin(c.x, c.z, x, z) - 0.35); if (e < c.e - 0.05 || (e < c.e + 0.05 && y < c.y)) { c.e = e; c.y = y; } } M.push(c); } return (this.pieds[n] = M);
+  }
+  // la hauteur de ce qui est bâti, case par case : pour savoir ce que l'image cache. La caméra regarde du sud, d'un mètre plus haut à chaque mètre
+  dresser(o) {
+    const { x0, z0, pas, nx, nz } = this.ch.d, H = this.toit, g = o.geometry, A = g.attributes.position, I = g.index, e = o.matrixWorld.elements, p = [0, 0, 0, 0, 0, 0, 0, 0, 0]; o.updateWorldMatrix(true, false); for (let i = 0; i < I.count; i += 3) {
+      for (let k = 0; k < 3; k++) { const v = I.getX(i + k), x = A.getX(v), y = A.getY(v), z = A.getZ(v); for (let r = 0; r < 3; r++) p[k * 3 + r] = e[r] * x + e[4 + r] * y + e[8 + r] * z + e[12 + r]; }
+      const n = Math.min(40, Math.ceil(Math.max(loin(p[0], p[2], p[3], p[5]), loin(p[0], p[2], p[6], p[8]), loin(p[3], p[5], p[6], p[8])) / 0.35)) || 1; for (let a = 0; a <= n; a++) for (let b = 0; b <= n - a; b++) { const u = a / n, v = b / n, w = 1 - u - v, c = Math.floor((p[0] * w + p[3] * u + p[6] * v - x0) / pas), f = Math.floor((p[2] * w + p[5] * u + p[8] * v - z0) / pas), y = p[1] * w + p[4] * u + p[7] * v; if (c >= 0 && f >= 0 && c < nx && f < nz && y > H[f * nx + c]) H[f * nx + c] = y; }
+    }
+  }
+  cache(x, y, z) { while (this.formes.length) this.dresser(this.formes.pop()); const { x0, z0, pas, nx } = this.ch.d, i = Math.floor((x - x0) / pas); for (let s = 0.75; s < 14; s += 0.5) { const j = Math.floor((z - s - z0) / pas); if (j < 0) return false; if (this.toit[j * nx + i] > y + s * 0.966) return true; } return false; }
+  // caché, vu du sud, par un bâtiment : on ne le verrait pas sortir
+  masque(x, z) { return this.cache(x, this.ch.sol(x, z) + 0.8, z); }
   // la place libre la plus proche de l'endroit qui cèdera ; rang : plus loin, pour celui qui ne fait qu'aider
   prendre(o, n, rang) { const P = n === "place" ? this.cercle : this.autour(n, o.m.sorte), r = SORTES[o.m.sorte].large, L = P.filter((p) => !this.L.some((b) => b !== o && b.place && ["court", "frappe", "recule"].includes(b.etat) && loin(b.place.x, b.place.z, p.x, p.z) < (r + SORTES[b.m.sorte].large) * 0.9)); return L[Math.min(L.length - 1, rang)] || P[o.i % P.length]; }
-  // sites : { nom: { fichier, trou: [x, y, z], z } } pour tous les bâtiments debout ; tours : [nom, x0, x1, z0, z1, hauteur], la place que prend chacun.
+  // sites : { nom: { fichier, trou: [x, y, z], bas: [[x, y, z]…] } } pour tous les bâtiments debout ; trou : le milieu de ce qui cède ; bas : les morceaux qui cèdent et qu'une patte atteint ; formes : leurs dessins.
   // Chercher où l'on frappe et par où l'on vient prend du temps : on commence dès la fiche, un peu à chaque image (preparer), et reperer finit ce qui manque
-  poser(sites, tours = []) {
-    const R = {}; this.relier(); this.sites = sites; this.tours = tours; this.coins = {}; this.route = (a, b) => (R[a.join() + b.join()] ??= this.ch.aller(...this.libre(...a), ...this.libre(...b)).reduce(([l, x, z], [u, v]) => [l + loin(x, z, u, v), u, v], [0, ...a])[0]);
-    const S = {}; this.sortir = (a) => (S[a.join()] ||= sorties(a, this.route, (x, z) => this.libre(x, z), (x, z) => this.masque(x, z))); const N = Object.keys(sites); this.afaire = [...N.flatMap((n) => Object.keys(SORTES).map((s) => () => this.autour(n, s))), ...["griffu", "colosse"].flatMap((s) => N.map((n) => () => this.sortir(this.ou(n, s))))];
+  poser(sites, formes = []) {
+    const R = {}, { nx, nz } = this.ch.d; this.relier(); this.sites = sites; this.formes = [...formes]; this.toit = new Float32Array(nx * nz).fill(-99); this.coins = {}; this.pieds = {}; this.route = (a, b) => (R[a.join() + b.join()] ??= this.ch.aller(...this.libre(...a), ...this.libre(...b)).reduce(([l, x, z], [u, v]) => [l + loin(x, z, u, v), u, v], [0, ...a])[0]);
+    const S = {}; this.sortir = (a) => (S[a.join()] ||= sorties(a, this.route, (x, z) => this.libre(x, z), (x, z) => this.masque(x, z))); const N = Object.keys(sites); this.afaire = [...formes.map(() => () => this.formes.length && this.dresser(this.formes.pop())), ...N.map((n) => () => this.mur(n)), ...N.flatMap((n) => Object.keys(SORTES).map((s) => () => this.autour(n, s))), ...["rodeur", "colosse"].flatMap((s) => N.map((n) => () => this.sortir(this.ou(n, s))))];
   }
   preparer(ms = 3) { const t = performance.now(); while (this.afaire?.length && performance.now() - t < ms) this.afaire.shift()(); }
   ou(n, sorte) { const p = this.autour(n, sorte)[0], t = this.sites[n].trou; return p ? [p.x, p.z] : [t[0], t[2]]; }
   // pour le plan : où l'on frappe chacun, par où l'on vient, et la vraie longueur du chemin d'un endroit à l'autre
-  reperer() { const L = (sorte) => Object.fromEntries(Object.keys(this.sites).map((n) => [n, this.ou(n, sorte)])); return { lieux: L("griffu"), grands: L("colosse"), route: this.route, sortir: this.sortir }; }
+  reperer() { const L = (sorte) => Object.fromEntries(Object.keys(this.sites).map((n) => [n, this.ou(n, sorte)])); return { lieux: L("rodeur"), grands: L("colosse"), route: this.route, sortir: this.sortir }; }
   // on refait la carte des passages : un piège posé avant la fiche y était encore fermé, et ils se seraient arrêtés au bord sans jamais y entrer
   lancer(plan) {
     this.relier(); this.plan = plan; this.t = 0; this.fait = 0; this.dernier = 0; this.g = 0; this.fuite = Infinity; this.o.vider(); this.L = [];
@@ -63,12 +80,13 @@ export class Horde {
   }
   // il règle sa course sur le moment où son bâtiment doit céder : ni à attendre devant, ni en retard
   presser(o) { const c = this.plan.casses[o.m.suite[o.j]]; if (!c) return; let l = 0, x = o.q.x, z = o.q.z; for (const [u, v] of o.R) { l += loin(x, z, u, v); x = u; z = v; } o.va = Math.min(o.s.vite * 1.3, Math.max(o.s.vite * 0.55, (l + 0.8) / Math.max(0.2, c.t - o.s.cogne - this.t - 0.15))); }
-  // un seul monstre pour tout un village : on ne le regarde pas traverser, l'image coupe et le voilà qui arrive. Vrai tant qu'il court sans se presser
-  // Quand on regarde encore ailleurs, il passe hors de l'image ; sinon il attend que ce soit son tour
+  // un seul monstre pour tout un village : on ne le regarde pas traverser. L'image glisse jusqu'au bâtiment suivant, plus vite que lui ; dès qu'il est hors de l'image, il finit le trajet d'un coup et l'on voit arriver ses derniers mètres. Vrai tant qu'il court sans se presser
   couper(o) {
-    const { saut } = o.m, j = o.m.suite[o.j], c = this.plan.casses[j]; if (!saut || !(o.j || o.m.loin) || !c || o.saute === j || !o.m.casse.includes(j)) return false; let l = 0, x = o.q.x, z = o.q.z; for (const [u, v] of o.R) { l += loin(x, z, u, v); x = u; z = v; } if (l < saut + 1.5) { o.saute = j; return false; } o.va = o.s.vite;
-    if (this.t < c.t - o.s.cogne - saut / o.s.vite - 0.1) return true; let k = o.R.length - 1, r = saut; for (; k > 0; k--) { const d = loin(...o.R[k], ...o.R[k - 1]); if (d >= r) break; r -= d; } const b = o.R[k], a = k ? o.R[k - 1] : [o.q.x, o.q.z], d = loin(...a, ...b) || 1, X = b[0] + ((a[0] - b[0]) * r) / d, Z = b[1] + ((a[1] - b[1]) * r) / d, tour = this.fait === j; if (!tour && (this.jeu.voit(o.q.x, o.q.z) || this.jeu.voit(X, Z))) return true;
-    o.saute = j; Object.assign(o.q, { x: X, z: Z, y: this.ch.sol(X, Z), cap: Math.atan2(b[0] - X, b[1] - Z) }); o.R = o.R.slice(k); o.v = o.s.vite; if (tour) this.jeu.coupe(c.n); return false;
+    const { saut } = o.m, j = o.m.suite[o.j], c = this.plan.casses[j]; if (!saut || !(o.j || o.m.loin) || !c || o.saute === j || !o.m.casse.includes(j)) return false; let l = 0, x = o.q.x, z = o.q.z; for (const [u, v] of o.R) { l += loin(x, z, u, v); x = u; z = v; } if (l < saut + 1.5 || this.t > c.t + 0.6) { o.saute = j; return false; } o.va = o.s.vite;
+    // à r mètres de sa place, sur son chemin
+    const la = (r) => { let k = o.R.length - 1; for (; k > 0; k--) { const d = loin(...o.R[k], ...o.R[k - 1]); if (d >= r) break; r -= d; } const b = o.R[k], a = k ? o.R[k - 1] : [o.q.x, o.q.z], d = loin(...a, ...b) || 1; return [k, b[0] + ((a[0] - b[0]) * r) / d, b[1] + ((a[1] - b[1]) * r) / d]; };
+    if (this.jeu.voit(o.q.x, o.q.z)) return true; let r = saut - 2.5, q = la(r); while (r < l - 1 && this.jeu.voit(q[1], q[2])) q = la((r += 1)); if (r >= l - 1 || this.t < c.t - o.s.cogne - r / o.s.vite - 0.1) return true;
+    const [k, X, Z] = q, b = o.R[k]; o.saute = j; Object.assign(o.q, { x: X, z: Z, y: this.ch.sol(X, Z), cap: Math.atan2(b[0] - X, b[1] - Z) }); o.R = o.R.slice(k); o.v = o.s.vite; return false;
   }
   // plus rien à casser pour lui : il file. Ceux du dernier groupe vont d'abord à la lisière, où ils se retournent
   rejoindre(o) { const b = this.g >= this.plan.groupes.length && this.plan.casses.length && this.bord.find((q) => !q.o); o.n = null; o.place = null; if (!b) return this.fuir(o, true); this.aller(o, b[0], b[1]); if (o.L > (o.m.grand ? 16 : 24)) return this.fuir(o, true); b.o = o; o.coin = b; o.va = o.s.vite * 1.1; }
@@ -103,7 +121,7 @@ export class Horde {
     this.o.avance(dt); for (const o of this.L) if (o.etat === "attente" && o.tc > 0) o.q.presence = 1 + Math.min(1.1, o.tc * 5);                       // plus que présents : leurs yeux s'allument (monstres.mjs)
   }
   // projeté : il glisse en arrière, sans traverser un mur
-  jeter(o, dt) { const q = o.q, x = q.x + o.rx * dt, z = q.z + o.rz * dt; if (!this.ch.ferme(x, z)) { q.x = x; q.z = z; } o.rx *= Math.exp(-dt * 6); o.rz *= Math.exp(-dt * 6); }
+  jeter(o, dt) { const q = o.q, x = q.x + o.rx * dt, z = q.z + o.rz * dt; if (!this.ch.ferme(x, z)) { q.x = x; q.z = z; } o.rx *= Math.exp(-dt * 6); o.rz *= Math.exp(-dt * 6); if (q.saut) { q.saut = Math.max(0, q.saut - dt * 7); q.y = this.ch.sol(q.x, q.z) + q.saut; } }
   // un piège se déclenche quand le groupe y est : ils trébuchent et partent en fumée l'un après l'autre. Le géant, lui, est jeté en arrière, puis repart
   pieger(jeu) {
     const G = this.groupe; if (!G || G.pris) return; const V = G.L.map((i) => this.L[i]).filter((o) => o.m.piege !== undefined || o.m.detours?.length); if (!V.length) return; const q = V[0].m.piege ?? V[0].m.detours[0], p = this.plan.pieges[q], R = (o) => loin(o.q.x, o.q.z, ...p.ou), la = (o, r) => ["court", "recule"].includes(o.etat) && R(o) < r;
@@ -119,8 +137,10 @@ export class Horde {
     const q = o.q, c = this.plan.casses[o.m.suite[o.j]], a = Math.atan2(o.place.mur[0] - q.x, o.place.mur[1] - q.z); q.cap += borne(a - q.cap) * Math.min(1, dt * 14); if (c?.fait) { if (o.m.apres === o.m.suite[o.j]) { if (o.m.meurt === null) o.m.meurt = this.t + 0.05; } else if (q.geste !== "frappe" || q.t > 0.75 * this.o.portee(q.nom).dure) { o.j++; return this.viser(o); } }
     // celui qui ne casse rien frappe deux fois, puis la lumière le bat, ou il file
     if (!c && o.m.frappes && o.frappes >= o.m.frappes && o.m.meurt === null && (q.geste !== "frappe" || q.t > 0.75 * this.o.portee(q.nom).dure)) { if (o.m.apres === undefined) return this.rejoindre(o); o.m.meurt = this.t + 0.05; }
-    if (q.geste !== "frappe") this.o.jouer(q, "frappe", { fondu: 0.08, vitesse: o.s.vif, choc: (ou) => this.choc(o, ou) }); o.tc += dt;
+    this.bondir(o); if (q.geste !== "frappe") this.o.jouer(q, "frappe", { fondu: 0.08, vitesse: o.s.vif, choc: (ou) => this.choc(o, ou) }); o.tc += dt;
   }
+  // ce qui cède est plus haut que sa patte : il bondit, et la patte touche au plus haut du bond
+  bondir(o) { const q = o.q, g = this.o.portee(q.nom), t = o.place?.saut && q.geste === "frappe" ? 1 - ((q.t - g.quand) / g.quand) ** 2 : 0; q.saut = t > 0 ? o.place.saut * t : 0; q.y = this.ch.sol(q.x, q.z) + q.saut; }
   // un coup porte. Le bâtiment cède sous un coup de celui qui doit le casser (ou d'un autre, s'il n'est pas arrivé), jamais tout seul. Si la tour doit battre le coupable, c'est juste après, sous nos yeux
   choc(o, ou) {
     if (o.etat !== "frappe") return; const j = o.m.suite[o.j], c = this.plan.casses[j], sien = o.m.casse.includes(j), dure = (o.frappes++, this.o.portee(o.m.sorte).dure / o.s.vif); this.jeu.coup(o, ou, sien && !c.fait);

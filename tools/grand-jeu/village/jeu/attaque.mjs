@@ -1,13 +1,15 @@
 // Le plan d'une attaque : par petits groupes. Chacun sort d'un côté du village, la tour en bat, un piège en prend, celui qui passe casse un bâtiment ; puis le groupe suivant entre. Le géant vient seul, à la fin. Un calcul pur, fait une seule fois avant le premier cri : ce que l'on regarde et ce que montre « Passer » viennent du même plan.
 // Avis de Théo, 30 décembre 2026 : trop de monstres en même temps. Jamais plus de cinq vivants à la fois ; trois monstres en huit secondes environ, trente-huit en quarante au plus.
 import { hasard } from "./hasard.mjs";
-// A_LA_FOIS : combien de vivants au plus ; RESTENT : le groupe suivant entre quand il n’en reste pas plus à attaquer ; GROUPE : la taille d'un groupe ; VIF : la course de celui qui passe ; SAUT : le géant qui a plusieurs bâtiments à casser, l'image coupe et l'on ne voit que ses derniers mètres
-export const SORTIE = 1.0, A_LA_FOIS = 5, RESTENT = 1, GROUPE = 4, VIF = 1.15, SAUT = 4.5, RIVE = [-1.0, 30], LISIERE = 20.6, BORD = 21.5;
+// A_LA_FOIS : combien de vivants au plus ; RESTENT : le groupe suivant entre quand il n’en reste pas plus à attaquer ; GROUPE : la taille d'un groupe ; VIF : la course de celui qui passe ; SAUT : un seul monstre pour plusieurs bâtiments, l'image arrive avant lui et l'on ne voit que ses derniers mètres
+export const SORTIE = 1.0, A_LA_FOIS = 5, RESTENT = 1, GROUPE = 4, VIF = 1.15, SAUT = 7, RIVE = [-1.0, 30], LISIERE = 20.6, BORD = 21.5;
 // les quatre monstres (monstres.mjs). taille : à côté du modèle ; vite : sa course, en mètres par seconde ; vif : ses coups, à côté du modèle ; coups : combien il en faut pour casser ; cogne : de l'arrivée au coup qui casse ; large : sa place
 export const SORTES = {
   rodeur: { taille: 1.7, vite: 10.5, vif: 1.5, coups: 2, cogne: 1.04, large: 1.0 }, griffu: { taille: 1.4, vite: 6.6, vif: 1.6, coups: 2, cogne: 1.25, large: 1.0 },
   massif: { taille: 1.32, vite: 5.4, vif: 1.7, coups: 2, cogne: 1.7, large: 1.25 }, colosse: { taille: 1.12, vite: 4.0, vif: 1.5, coups: 1, cogne: 1.12, large: 1.9 },
 };
+// de combien chacun peut bondir pour atteindre ce qu'il casse, en mètres : les gros gardent les pattes par terre
+export const BOND = { rodeur: 2.1, griffu: 1.7, massif: 0, colosse: 0 };
 const loin = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), droit = (a, b) => loin(a, b) * 1.14, parts = (n, k) => Array.from({ length: k }, (_, i) => Math.floor(((i + 1) * n) / k) - Math.floor((i * n) / k));
 // l'ordre dans lequel on les voit casser : le tour du village, en commençant par le côté le plus proche du lac ; la caméra tourne sans sauter. La tour cède la dernière : tant qu'elle tient, elle se bat
 export function ronde(choses, lieux, p = RIVE) { const a = (n) => (Math.atan2(lieux[n][0], lieux[n][1]) + 2 * Math.PI) % (2 * Math.PI), L = choses.filter((n) => n !== "tour").sort((x, y) => a(x) - a(y)); if (L.length > 1 && loin(lieux[L.at(-1)], p) < loin(lieux[L[0]], p)) L.reverse(); return choses.includes("tour") ? [...L, "tour"] : L; }
