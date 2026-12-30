@@ -1,6 +1,6 @@
 // Une seule nappe de bouffées pour tout le village : poussière des chantiers, éclaboussures, fumée d'un coup de bec.
 import * as T from "../../chapitre-1/lib/three.mjs"; import * as L from "./lumiere.mjs";
-const N = 90, TERRE = [0.42, 0.34, 0.24];
+const N = 120, TERRE = [0.42, 0.34, 0.24];
 export class Poussiere {
   constructor(m) { this.m = m; const g = new T.InstancedBufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); this.A = ["aOu", "aVie", "aTon"].map((n) => { const k = n === "aTon" ? 3 : 4, a = new T.InstancedBufferAttribute(new Float32Array(N * k).fill(n === "aVie" ? -99 : 0), k); g.setAttribute(n, a); return a; }); g.instanceCount = N; const o = (this.o = new T.Mesh(g, L.bouffees())); o.frustumCulled = false; o.renderOrder = 8; o.visible = false; m.scene.add(o); this.i = 0; this.fin = 0; m.boucles.push(() => (o.visible = m.t < this.fin)); }
   // trois traits qui s'ouvrent : un bruit se voit aussi, même sans le son

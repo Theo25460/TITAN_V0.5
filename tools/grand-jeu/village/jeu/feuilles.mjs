@@ -1,10 +1,13 @@
 // La vigne et les fleurs des fenêtres. Dans les modèles, une feuille ou une corolle est un losange de deux triangles : de près, des bouts de carton. À la lecture, on dit à chaque coin où il est dans la feuille ; la matière (lumiere.mjs, 7 à 9) la découpe. Pas un triangle de plus.
+import { classe } from "./places.mjs";
 const FEUILLE = 7, FLEUR = 8, TOUFFE = 9, TERRE = 10;
+// changer de matière sans perdre ce que le même nombre dit aussi : si ce triangle tombe avec son mur (places.mjs, classe). Sans cela, les fleurs restent en l'air quand la façade est partie
+const devenir = (a, i, m) => a.setX(i, m / 16 + classe(a.getX(i)) / 255);
 // La coupole du four : ses pierres plates sont posées un peu de travers, et chacune prenait le soleil à sa façon, comme des éclats. Elles gardent leur place mais suivent la rondeur du four ; la terre entre elles n'est plus de la toile
 const GALBE = [[0, 0.97], [0.26, 0.975], [0.5, 0.9], [0.7, 0.74], [0.84, 0.52], [0.93, 0.27], [0.955, 0.01]], galbe = (h) => { for (let k = 1; k < 7; k++) if (h <= GALBE[k][0]) { const [a, b] = [GALBE[k - 1], GALBE[k]]; return a[1] + ((b[1] - a[1]) * (h - a[0])) / (b[0] - a[0]); } return 0; };
 function coupole(a, I) {
   const P = (i) => [a.position.getX(i), a.position.getY(i), a.position.getZ(i)], T = []; for (let i = 0; i < a.position.count; i++) if (Math.round(a._m.getX(i) * 16) === 5) T.push(P(i)); if (T.length < 60) return 0;
-  for (let i = 0; i < a.position.count; i++) if (Math.round(a._m.getX(i) * 16) === 5) a._m.setX(i, TERRE / 16);
+  for (let i = 0; i < a.position.count; i++) if (Math.round(a._m.getX(i) * 16) === 5) devenir(a._m, i, TERRE);
   // le vrai milieu et la vraie largeur : le cercle qui passe au plus près du bas de la terre (la façade en cache un morceau)
   const y0 = Math.min(...T.map((q) => q[1])), X = T.map((q) => q[0]); let R = (Math.max(...X) - Math.min(...X)) / 2, x0 = (Math.max(...X) + Math.min(...X)) / 2, z0 = Math.max(...T.map((q) => q[2])) - R; const B = T.filter((q) => q[1] < y0 + R * 0.43); for (let n = 0; n < 150; n++) { let gx = 0, gz = 0, gr = 0; for (const q of B) { const dx = q[0] - x0, dz = q[2] - z0, d = Math.hypot(dx, dz) || 1, e = (d - R) / B.length; gx += (e * dx) / d; gz += (e * dz) / d; gr += e; } x0 += gx; z0 += gz; R += gr; }
   const u = R / 0.975, L = [], s = [0, 0, 0]; for (let i = 0; i < a.position.count; i++) {
@@ -23,7 +26,7 @@ export function ciseler(g, nom = "") {
     if (nom.startsWith("four")) coupole(a, o.geometry.index);
     const I = o.geometry.index.array, uni = (i) => Math.round(a._m.getX(i) * 16) === 6, pris = new Map(), P = (i) => [a.position.getX(i), a.position.getY(i), a.position.getZ(i)], clair = (i) => a._t.getX(i) + a._t.getY(i) + a._t.getZ(i), ech = Math.hypot(...o.matrixWorld.elements.slice(0, 3)), loin = (i, j) => { const p = P(i), q = P(j); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) * ech; };
     for (let t = 0; t < I.length; t += 3) if (uni(I[t])) for (let k = 0; k < 3; k++) { const v = I[t + k]; pris.has(v) ? pris.get(v).push(t) : pris.set(v, [t]); }
-    const vu = new Set(), marque = (L, m) => { for (const i of L) a._m.setX(i, m / 16); a._m.needsUpdate = true; };
+    const vu = new Set(), marque = (L, m) => { for (const i of L) devenir(a._m, i, m); a._m.needsUpdate = true; };
     // agrandir autour du milieu, et écrire la place du coin dans la feuille (de -2 à 2, rangé de 0 à 4)
     const placer = (L, lieux, fois) => { const Q = L.map(P), c = [0, 1, 2].map((k) => (Q[0][k] + Q[1][k] + Q[2][k] + Q[3][k]) / 4), l = [0, 1].map((k) => lieux.reduce((s, q) => s + q[k], 0) / 4); L.forEach((i, j) => { a.position.setXYZ(i, ...Q[j].map((v, k) => Math.max(-1, Math.min(1, c[k] + (v - c[k]) * fois)))); a.uv.setXY(i, (2 + l[0] + (lieux[j][0] - l[0]) * fois) / 24, (2 + l[1] + (lieux[j][1] - l[1]) * fois) / 24); }); a.position.needsUpdate = a.uv.needsUpdate = true; };
     for (const [v0, T0] of pris) {

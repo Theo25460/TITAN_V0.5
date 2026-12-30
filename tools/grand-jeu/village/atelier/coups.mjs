@@ -1,13 +1,14 @@
-// Comprend-on ce qui casse, et pourquoi ? Une attaque de 38, arrêtée à chaque dégât : la patte touche-t-elle ce qui cède, et voit-on le monstre à l'écran ?
+// Comprend-on ce qui casse, et pourquoi ? Une attaque, arrêtée à chaque dégât : la patte touche-t-elle ce qui cède, et voit-on le monstre à l'écran ?
 // usage : node atelier/coups.mjs [dossier des photos] [niveaux : 3 ou 1,2,3]      TAILLE=390x844, DPR=1, SEUL=forge,ecurie : photos de ceux-là      PIEGES=conseil ou lanternes,clochettes,braises : l'attaque avec ces pièges
+//         ATTAQUE=12 : 3, 12 ou 38 monstres      VILLAGE=40 : un autre tirage (la semaine et le hasard ; les bâtiments restent), pour ne pas toujours regarder la même attaque
 // au premier coup (« fendu ») et quand le bâtiment cède (« tombe ») : patte → bord le plus proche de ce qui casse ; patte → mur ; combien de points du monstre sont dans l'image, sans rien devant
 import fs from "node:fs"; import { ouvrir } from "./photo.mjs"; import { FICHES } from "../jeu/batiments.mjs";
 export const LOIN = 1.0, BORD = 0.35, VU = 0.5, FILE = 0.15, VIDE = 1.5; const D = process.argv[2], NIV = (process.argv[3] || "3").split(",").map(Number), [l, h] = (process.env.TAILLE || "390x844").split("x").map(Number), SEUL = process.env.SEUL?.split(","); if (D) fs.mkdirSync(D, { recursive: true }); let rate = 0, vus = 0;
 for (const k of NIV) {
   const { p, fin } = await ouvrir((process.env.PAGE || "village/index.html") + "?pas&arbre=4&semaine=44&etat=" + Object.entries(FICHES).map(([n, q]) => n + ":" + Math.min(k, q.max)).join(), { l, h, dpr: +(process.env.DPR || 1) }); await p.waitForFunction(() => window.PRET, null, { timeout: 60000 });
-  await p.evaluate(async (k) => {
-    const A = J.p.vague, E = (await import(new URL("jeu/vague.mjs", location.href).href)).ESSAIS[38], T = await import(new URL("../chapitre-1/lib/three.mjs", location.href).href); for (const n in E.batiments) E.batiments[n] = Math.min(k, E.batiments[n]); J.p.etat = "libre"; J.i.r.classList.remove("ouvre"); J.v.poser(1.5, 6, 0.5); for (let i = 0; i < 40; i++) J.m.avance(1 / 30);
-    let ok = 0; J.p.essayer(38).then(() => (ok = 1)); while (!ok) { J.m.avance(1 / 30); await new Promise((f) => setTimeout(f, 20)); } for (let n = 0; A.etape !== "fiche" && n < 200; n++) J.m.avance(1 / 30); for (let i = 0; i < 90; i++) J.m.avance(1 / 30);
+  await p.evaluate(async ([k, A0, V0]) => {
+    const A = J.p.vague, E = (await import(new URL("jeu/vague.mjs", location.href).href)).ESSAIS[A0], T = await import(new URL("../chapitre-1/lib/three.mjs", location.href).href); for (const n in E.batiments) E.batiments[n] = Math.min(k, E.batiments[n]); if (V0) { E.graine = V0 * 7919 + 13; E.n = V0; } J.p.etat = "libre"; J.i.r.classList.remove("ouvre"); J.v.poser(1.5, 6, 0.5); for (let i = 0; i < 40; i++) J.m.avance(1 / 30);
+    let ok = 0; J.p.essayer(A0).then(() => (ok = 1)); while (!ok) { J.m.avance(1 / 30); await new Promise((f) => setTimeout(f, 20)); } for (let n = 0; A.etape !== "fiche" && n < 200; n++) J.m.avance(1 / 30); for (let i = 0; i < 90; i++) J.m.avance(1 / 30);
     window.VUS = []; const ray = new T.Raycaster(), v = new T.Vector3(), dir = new T.Vector3();
     // ce qui casse : les triangles du bâtiment qui tombent à cet état et qui tenaient encore. On regarde juste après le coup : c'est lui qui choisit les morceaux
     // au deuxième coup, le morceau que la patte touche est déjà tombé : trou, de la patte au trou ouvert par le premier coup ; bord, du trou à ce qui tombe maintenant
@@ -23,7 +24,7 @@ for (const k of NIV) {
     window.OEIL = { pas: 0, a: 0, quand: 0, total: 0, t: 0, long: 0 }; const avant = new T.Vector3(); let debut = true, vide = 0;
     window.PAS = () => { J.m.avance(1 / 30); if (A.etape !== "attaque") return false; const c = J.m.camera, O = OEIL; if (!debut) { v.copy(avant).project(c); const d = Math.max(Math.abs(v.x), Math.abs(v.y)) / 2; if (d > O.pas) { O.pas = d; O.a = A.horde.t; } } debut = false; c.getWorldDirection(dir); avant.copy(c.position).addScaledVector(dir, dir.y < -0.1 ? Math.min(60, c.position.y / -dir.y) : 20); if (A.horde.t > 0 && !A.horde.finie) { O.t++; const la = A.horde.L.some((o) => { if (o.q.presence < 0.5 || o.etat === "fini" || o.etat === "attend") return false; v.set(o.q.x, o.q.y + 1, o.q.z).project(c); return Math.abs(v.x) < 0.85 && Math.abs(v.y) < 0.8; }); vide = la ? 0 : vide + 1; if (!la) O.total++; if (vide > O.long) { O.long = vide; O.quand = A.horde.t; } } return true; };
     window.SUITE = () => { for (let i = 0; i < 900 && !VUS.length && A.etape === "attaque"; i++) PAS(); return VUS.splice(0); };
-  }, k);
+  }, [k, +(process.env.ATTAQUE || 38), +(process.env.VILLAGE || 0)]);
   const G = (process.env.PIEGES || null)?.split(","); if (G && !(await p.evaluate((L) => { const A = J.p.vague; J.p.pieces = 900; const ok = A.acheter(L[0] === "conseil" ? A.conseil.pieges : L); J.p.montrerPieges(); J.i.ouvrirAttaque(); for (let i = 0; i < 60; i++) J.m.avance(1 / 30); return ok; }, G))) throw Error("pièges non achetés");
   await p.click(".lancer"); console.log("niveau " + k + (G ? ", pièges : " + G.join(", ") : "") + "      patte → ce qui casse | → mur | → milieu de ce qui casse | corps vu | patte vue"); let i = 0;
   for (;;) {
@@ -33,4 +34,4 @@ for (const k of NIV) {
   const O = await p.evaluate(() => OEIL), net = O.pas <= FILE && O.long <= VIDE * 30; if (!net) rate++; console.log(net ? "  oui " : "  NON ", `caméra : ${Math.round(O.pas * 100)} % de l'image défile au plus d'un trentième de seconde au suivant (à ${O.a.toFixed(1)} s) ; sans monstre à l'écran ${(O.long / 30).toFixed(1)} s de suite au plus (à ${O.quand.toFixed(1)} s), ${Math.round((100 * O.total) / O.t)} % du temps`);
   await fin();
 }
-console.log(vus + " dégâts regardés, " + rate + " à reprendre"); process.exit(rate || !vus ? 1 : 0);
+console.log(vus + " dégâts regardés, " + rate + " à reprendre"); process.exit(rate || (!vus && !process.env.PIEGES && !process.env.VILLAGE && process.env.ATTAQUE !== "3") ? 1 : 0);

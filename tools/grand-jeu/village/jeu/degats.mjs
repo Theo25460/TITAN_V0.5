@@ -1,7 +1,7 @@
 // Les bâtiments que la finition visuelle a dessinés abîmés, puis ravagés (nom-N-degats.glb, eclats.mjs, « degats » de places.mjs) : au premier coup, des planches partent et le toit s'ouvre ; si l'on s'acharne, il s'effondre. Des morceaux volent jusqu'à leur place par terre. Réparer remet les pièces une à une.
 // Un seul dessin de plus pour tout le village (Gravats), et seulement tant qu'il est abîmé.
 import * as T from "../../chapitre-1/lib/three.mjs"; import * as L from "./lumiere.mjs"; import { degats } from "./places.mjs"; import { ECLATS } from "./eclats.mjs"; import { FICHES } from "./batiments.mjs"; import { modele } from "./charge.mjs"; import { LIEN, LIENS, MAX, auPied, choisir, coucher, decouper, ecart, frappables, relier, tour, tours } from "./choix.mjs";
-const SORTE = ["pierre", "bois", "pierre", "bois", "paille", "toile"], LIGNES = 8 + LIENS, ONDES = 5, PAS_ONDE = 0.07, CASE = [0, MAX[0], ...Array.from({ length: LIENS }, (_, i) => MAX[0] + MAX[1] + i * LIEN)], RESERVE = MAX[0] + MAX[1] + LIENS * LIEN, V3 = T.Vector3, G = 13, UN = new V3(1, 1, 1), PAS = 20;
+const SORTE = ["pierre", "bois", "pierre", "bois", "paille", "toile"], LIGNES = 8 + LIENS, ONDES = 5, PAS_ONDE = 0.07, CASE = [0, MAX[0], ...Array.from({ length: LIENS }, (_, i) => MAX[0] + MAX[1] + i * LIEN)], RESERVE = MAX[0] + MAX[1] + LIENS * LIEN, V3 = T.Vector3, G = 13, UN = new V3(1, 1, 1), PAS = 20, ELAN = 0.3;
 export const eclats = (n, niveau) => ECLATS[FICHES[n].fichier]?.[niveau];
 // de la place, au bout de la forme, pour les deux morceaux que la griffe choisira : ils s'ajoutent sans changer le nombre de dessins
 function agrandir(g) {
@@ -65,7 +65,7 @@ export class Degats {
   // ou : le point frappé ; sans lui, c'est l'ordre prévu d'avance
   frapper(etat, vite, ou) {
     const av = this.etat; if (etat <= av) return []; if (ou && !av && !this.choix) this.viser(ou); const B = etat === 2 && !vite && this.trou ? this.partir() : null; this.montrer(etat); const L_ = this.E.filter((q) => q.etat > av && q.etat <= etat); if (B) L_.sort((a, b) => this.part[a.piece] - this.part[b.piece]); if (vite) { this.vols = []; this.poser(); return L_; }
-    for (const q of L_) { const vy = q.axe ? 1.0 + Math.random() * 0.5 : 2.6 + Math.random() * 1.6, h = Math.max(0.1, q.de[1] - q.vers[1]), v = { q, t: B ? -this.part[q.piece] * PAS_ONDE : 0, vy, d: (vy + Math.sqrt(vy * vy + 2 * G * h)) / G, axe: q.axe || new V3(Math.random() - 0.5, (Math.random() - 0.5) * 0.4, Math.random() - 0.5).normalize(), a: q.axe ? q.a : (Math.random() < 0.5 ? -1 : 1) * (2.4 + Math.random() * 2.6), M: new T.Matrix4(), Q: new T.Quaternion() }; this.vols.push(v); this.voler(v); } return L_;
+    for (const q of L_) { const vy = q.pan ? ELAN : q.axe ? 1.0 + Math.random() * 0.5 : 2.6 + Math.random() * 1.6, v = { q, t: B ? -this.part[q.piece] * PAS_ONDE : 0, vy, d: this.chute(q, vy), axe: q.axe || new V3(Math.random() - 0.5, (Math.random() - 0.5) * 0.4, Math.random() - 0.5).normalize(), a: q.axe ? q.a : (Math.random() < 0.5 ? -1 : 1) * (2.4 + Math.random() * 2.6), M: new T.Matrix4(), Q: new T.Quaternion() }; this.vols.push(v); this.voler(v); } return L_;
   }
   // dans combien de secondes ce morceau se détache
   quand(q) { return this.onde === null || this.onde === undefined ? 0 : (this.part?.[q.piece] ?? 0) * PAS_ONDE; }
@@ -78,21 +78,35 @@ export class Degats {
     const loin = (x, D, i) => { const a = x.geometry.attributes.position, I = D.sain.array; m.set(0, 0, 0); for (let j = 0; j < 3; j++) m.add(v.fromBufferAttribute(a, I[i * 3 + j])); return ecart(m.divideScalar(3).applyMatrix4(x.matrixWorld).toArray(), H); };
     const d0 = Float32Array.from(D0.c, (c, i) => (c === 2 && !lien.has(i) ? E.get(i) ?? loin(this.la, D0, i) : 0)), B = tours(d0.filter((d) => d > 0), ONDES); D0.w = Uint8Array.from(d0, (d, i) => lien.get(i) ?? n0 + tour(d, B));
     for (const o of [...this.la.children, ...this.avec]) o.traverse((x) => { const D = x.userData.degats; if (D?.un) { x.updateWorldMatrix(true, false); D.w = Uint8Array.from(D.c, (_, i) => n0 + tour(loin(x, D, i), B)); } });
+    this.pans = this.pencher(lien);
     // les restes : un morceau qui vole part d'où il était ; les murs brisés, là où ils sont ; ce qui jonche le sol n'y est qu'à la fin
     const Q = this.o.userData.degats, g = this.o.geometry, a = g.attributes, I = Q.sain.array, part = (this.part = Object.fromEntries(this.E.map((q) => [q.piece, q.rang ?? n0 + tour(ecart(q.de, H), B)]))); const P = Array.from({ length: a.position.count }, (_, i) => v.fromBufferAttribute(a.position, i).applyMatrix4(this.place).toArray()), sol = (x, z) => this.jeu.ch.sol(x, z), plat = new Set(decouper(P, I, Q.c.map((c, i) => (c === 5 && !Math.round(a._piece.getX(I[i * 3])) ? 2 : 0))).filter(({ p }) => p.b[1] - sol(p.m[0], p.m[2]) < 0.7).map((t) => t.t)); Q.w = Uint8Array.from(Q.c, (_, i) => { if (plat.has(i)) return n0 + ONDES - 1; const k = Math.round(a._piece.getX(I[i * 3])); if (k) return part[k] ?? 0; m.set(0, 0, 0); for (let j = 0; j < 3; j++) m.add(v.fromBufferAttribute(a.position, I[i * 3 + j])); return n0 + tour(ecart(m.divideScalar(3).applyMatrix4(this.place).toArray(), H), B); });
     this.onde = 0; this.to = 0; return B;
   }
+  // les grands pans que rien ne montrait partir (l'enduit d'une façade, un versant de toit) : tant qu'il reste de la place, ils tombent en avant et se brisent par terre ; les autres partent en poussière
+  // pans : [x, y, z, secondes, m², matière, et, pour celui qui tombe, où il touche terre et en combien de secondes]
+  pencher(sauf) {
+    const g = this.la.geometry, A = g.attributes.position, S = g.attributes._m, D = this.la.userData.degats, I = D.sain.array, M = this.la.matrixWorld, K = new Map(), v = new V3(); for (let t = 0; t < D.c.length; t++) {
+      if (D.c[t] !== 2 || sauf.has(t)) continue; const V = [0, 1, 2].map((j) => v.fromBufferAttribute(A, I[t * 3 + j]).applyMatrix4(M).toArray()), m = [0, 1, 2].map((k) => (V[0][k] + V[1][k] + V[2][k]) / 3), [a, b] = [1, 2].map((j) => V[j].map((x, k) => x - V[0][k])), n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], s = Math.hypot(...n) / 2, k = m.map((x) => Math.floor(x / 2.2)).join() + "," + D.w[t], q = K.get(k) || K.set(k, { L: [], m: [0, 0, 0], s: 0, w: D.w[t], S: {} }).get(k), nom = SORTE[Math.floor((Math.round(S.getX(I[t * 3]) * 255) + 1) / 16)] || "pierre";
+      q.L.push({ t, v: V, m, n }); m.forEach((x, i) => (q.m[i] += x * s)); q.s += s; q.S[nom] = (q.S[nom] || 0) + s;
+    }
+    let k = this.n0 + 2; if (this.E === this.E0) this.E = [...this.E0]; return [...K.values()].filter((q) => q.s > 1).sort((a, b) => b.s - a.s).slice(0, 6).map((q) => { const m = q.m.map((x) => x / q.s), p = [...m, q.w * PAS_ONDE, q.s, Object.keys(q.S).sort((a, b) => q.S[b] - q.S[a])[0]]; if (k < 2 + LIENS && q.L.length <= LIEN) { this.detacher(k++, q.L, m); const e = this.E.at(-1); Object.assign(e, { rang: q.w, pan: 1 }); p.push(e.vers, this.chute(e, ELAN)); } return p; });
+  }
+  // combien de secondes met un morceau pour arriver par terre
+  chute(q, vy) { return (vy + Math.sqrt(vy * vy + 2 * G * Math.max(0.1, q.de[1] - q.vers[1]))) / G; }
+  // un pan a touché terre : il n'en reste que des éclats (vague.mjs)
+  briser(q) { const Q = this.o.userData.degats, t0 = Q.c.length - RESERVE + CASE[q.piece - 6]; Q.c.fill(6, t0, t0 + LIEN); if (this.etat === 2) this.montrer(2); }
   voler(v) { const { de, vers, piece } = v.q, t = Math.max(0, v.t), u = Math.min(1, t / v.d), p = new V3(de[0] + (vers[0] - de[0]) * u, u < 1 ? de[1] + v.vy * t - (G * t * t) / 2 : vers[1], de[2] + (vers[2] - de[2]) * u); v.M.compose(p, v.Q.setFromAxisAngle(v.axe, v.a * (1 - u)), UN).multiply(new T.Matrix4().makeTranslation(-vers[0], -vers[1], -vers[2])); this.poser(piece, v.M); return u >= 1; }
   // k, de 0 à 1 : où en est la réparation. Le toit que les habitants ont seulement bouché est entier : ses vieilles planches sont peintes (toits.mjs)
   refaire(k) { const q = Math.round(k * PAS) / PAS; if (q === this.q && this.etat) return; this.q = q; q >= 1 ? this.montrer(0) : this.montrer(this.etat || 2, q); }
   // le morceau du dessus, un instant après celui qui le portait
   suivre() { this.suite = 0; if (this.etat !== 1) return; this.oter(1); this.detacher(1, this.choix.deux, this.choix.zones[1].m); this.montrer(1); const q = this.E.at(-1), vy = 0.4, h = Math.max(0.1, q.de[1] - q.vers[1]), v = { q, t: 0, vy, d: (vy + Math.sqrt(vy * vy + 2 * G * h)) / G, axe: q.axe, a: q.a, M: new T.Matrix4(), Q: new T.Quaternion() }; this.vols.push(v); this.voler(v); }
   // le bâtiment est refait : le prochain coup choisira de nouveau
-  oublier() { this.suite = 0; this.trou = this.onde = null; this.cap = undefined; if (!this.choix && !this.n0) return; this.n0 = 0; this.choix = null; this.E = this.E0; for (const x of [this.o, this.la, ...this.la.children, ...this.avec]) x.traverse((y) => { const D = y.userData.degats; if (D?.c0) D.c = D.c0.slice(); }); }
+  oublier() { this.suite = 0; this.trou = this.onde = null; this.cap = undefined; if (!this.choix && !this.n0 && this.E === this.E0) return; this.n0 = 0; this.choix = null; this.E = this.E0; for (const x of [this.o, this.la, ...this.la.children, ...this.avec]) x.traverse((y) => { const D = y.userData.degats; if (D?.c0) D.c = D.c0.slice(); }); }
   guerir() { this.oublier(); this.vols = []; this.poser(); this.q = null; this.montrer(0); }
   avance(dt) {
     if (this.suite && (this.suite -= dt) <= 0) this.suivre(); if (this.onde !== null && this.onde !== undefined) { this.to += dt; const k = Math.floor(this.to / PAS_ONDE); if (k > this.onde) { this.onde = k >= this.n0 + ONDES - 1 ? null : k; this.montrer(2); } } const p = this.la.position, D = this.dec; if (this.etat && (Math.abs(p.x - this.repos.x - D.x) > 1e-4 || Math.abs(p.z - this.repos.z - D.z) > 1e-4)) { D.subVectors(p, this.repos); this.poser(); for (const v of this.vols) this.voler(v); }
-    if (this.vols.length) this.vols = this.vols.filter((v) => { v.t += dt; if (!this.voler(v)) return true; const [x, y, z] = v.q.vers; this.jeu.pou.souffler(x, y, z, { n: 3, r: 0.5, t: 0.9, v: 0.8, ton: [0.44, 0.38, 0.30] }); return false; });
+    if (this.vols.length) this.vols = this.vols.filter((v) => { v.t += dt; if (!this.voler(v)) return true; const [x, y, z] = v.q.vers; if (v.q.pan) this.briser(v.q); this.jeu.pou.souffler(x, y, z, { n: 3, r: 0.5, t: 0.9, v: 0.8, ton: [0.44, 0.38, 0.30] }); return false; });
   }
   fermer() { this.oublier(); this.montrer(0); this.o.geometry.dispose(); }
 }
