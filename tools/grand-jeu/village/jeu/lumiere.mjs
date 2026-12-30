@@ -42,7 +42,7 @@ vec3 autour(vec3 n){ return mix(uCielB, uCielH, .5 + .5 * n.y); }
 // près d'une lampe, la nuit ne prend pas les couleurs
 vec3 lueur(vec3 P, vec3 n){ vec3 f = uFeu - P, l = vec3(0.); float d2 = dot(f, f); if (uBrume.w > .001) { l = lampes(P + n * .35); gPale = min(gPale, 1. / (1. + 5. * l.r)); } return uFeuC * (.9 + .1 * sin(uTemps * 9.)) * max(dot(n, f * inversesqrt(d2)) * .7 + .3, 0.) * 1.5 / (.5 + d2) + (uBrume.w > .001 ? l * 1.2 + uPhareCouleur * phare(P) * (max(dot(n, normalize(uPhare[0].xyz - P)), 0.) * .8 + .2) : vec3(0.)); }
 // la couleur des prés : un vert profond dans les creux, un vert de sauge, et la paille par endroits ; l'herbe haute et le sol disent la même
-vec3 pre(vec2 p){ float a = textureLod(uBruit, p * .017, 1.).r, b = textureLod(uBruit, p.yx * .061 + .3, 1.).r, t = a * .62 + b * .38; return mix(mix(vec3(.064, .096, .027), vec3(.140, .144, .036), smoothstep(.26, .52, t)), vec3(.275, .196, .058), smoothstep(.48, .74, t) * .80) * (.86 + .30 * b) * mix(vec3(1.30, 1.24, 1.32), vec3(1.18), uJour.g); }
+vec3 pre(vec2 p){ float a = textureLod(uBruit, p * .017, 1.).r, b = textureLod(uBruit, p.yx * .061 + .3, 1.).r, t = a * .62 + b * .38; return mix(mix(vec3(.064, .096, .027), vec3(.140, .144, .036), smoothstep(.26, .52, t)), vec3(.262, .196, .076), smoothstep(.48, .76, t) * .74) * (.86 + .30 * b) * mix(vec3(1.30, 1.24, 1.32), vec3(1.18), uJour.g); }
 float auSol(vec2 p){ return texture2D(uSolH, (p - uSolR.xy) * uSolR.z + uSolR.w).r; }
 // x : ce qui touche le sol ici ; y : ce qui le couvre de près (creux.mjs)
 vec2 creux(vec2 p){ vec2 q = (p - uCarteR.xy) / uCarteR.zw; return max(abs(q.x - .5), abs(q.y - .5)) < .498 ? textureLod(uContact, q, 0.).rg : vec2(0.); }
@@ -100,9 +100,11 @@ void main(){
 #ifdef CHOSES
   float mousse = 0.;
 #else
-  float mousse = vM == 0 || vM == 2 && vT.r > .95 ? smoothstep(.45, .95, ng.y) * smoothstep(.42, .62, textureLod(uBruit, vP.xz * .31, 0.).r) : 0.; alb = mix(alb, pre(vP.xz) * 1.05, mousse * .8);      // la mousse sur le dessus des vieux murs
+  float mousse = vM == 0 || vM == 2 && vT.r > .95 ? smoothstep(.45, .95, ng.y) * smoothstep(.42, .62, textureLod(uBruit, vP.xz * .31, 0.).r + step(60., vP.z) * .3) : 0.; alb = mix(alb, pre(vP.xz) * 1.05, mousse * .8);      // la mousse sur le dessus des vieux murs
 #endif
   float pied = 0.; { float y = vP.y - auSol(vP.xz); pied = smoothstep(.55, -.02, y + (textureLod(uBruit, vP.xz * .9 + vP.y * .7, 0.).r - .5) * .22); alb = mix(alb, alb * .45 + pre(vP.xz) * .22 + vec3(.030, .023, .015), pied * pied * .62); ao *= 1. - .48 * pied * step(.05, abs(ng.y - 1.)); }   // le bas prend la terre et l'ombre du sol
+  if (vP.z > 60.) alb *= mix(.34, 1., smoothstep(-1.45, .15, vP.y + (textureLod(uBruit, vP.xz * .09, 0.).r - .5) * 1.4)) * vec3(.86, .90, .92);      // les rochers de l'île : mouillés et sombres au ras de l'eau
+  if (vM == 2) ao = max(ao, .80 * smoothstep(.12, .05, vP.y - auSol(vP.xz)) * (1. - .35 * creux(vP.xz).y));      // une dalle posée au ras du sol : l'ombre calculée par points la rendait noire dès qu'un coin touchait la terre
   float nl = max(dot(n, uSol), 0.), s = nl > 0. ? ombre(vP, ng, .03) : 0.;
   vec3 L = uSolC * nl * s * nuage(vP.xz) + autour(n) * ao * ao + lueur(vP, n) * ao; if (vM == 5) L += uSolC * max(-dot(n, uSol), 0.) * .22 * ao;                              // la toile laisse passer un peu de soleil
   float vitre = uBrume.w > .001 ? smoothstep(1.2, 1.4, vT.r) * step(vT.b, .3) : 0.; gPale *= 1. - vitre;      // une vitre allumée, une braise gardent leur couleur dans le brouillard
@@ -120,7 +122,8 @@ void main(){
   // le potager : de la terre retournée, quatre rangs (les mêmes places que dans atelier/village.py)
   float jar = smoothstep(.14, -.10, max(abs(p.x + 4.6) - 3.2, abs(p.y + 18.23) - 2.15) + (b2.z - .5) * .5), rang = (p.y + 16.61) * 5.818; c.g = max(c.g, jar); c.b *= 1. - jar;
   // l'herbe : la même matière à deux échelles, choisie par taches, jamais mélangée en gris
-  vec2 u = p / 3., u2 = vec2(u.y, -u.x) * .74 + .31; vec2 px = dFdx(p), py = dFdy(p); float fin = .5 * log2(abs(px.x * py.y - px.y * py.x) + 1e-9), ch = 0.; vec4 h = lire(uHerbe, u, 1., fin - 1.585, uTailles.x); float gr = textureLod(uBruit, p * .045, 0.).r;
+  // sur un flanc raide (la butte du refuge), l'image suit la pente au lieu de s'étirer en rayures
+  vec3 nf = normalize(vN); vec2 u = (p - nf.xz * inversesqrt(dot(nf.xz, nf.xz) + 1e-4) * vP.y * smoothstep(.98, .80, nf.y)) / 3., u2 = vec2(u.y, -u.x) * .74 + .31; vec2 px = dFdx(p), py = dFdy(p); float fin = .5 * log2(abs(px.x * py.y - px.y * py.x) + 1e-9), ch = 0.; vec4 h = lire(uHerbe, u, 1., fin - 1.585, uTailles.x); float gr = textureLod(uBruit, p * .045, 0.).r;
   if (uLeger < .5) { vec4 h2 = lire(uHerbe, u2, 1., fin - 2.02, uTailles.x); ch = smoothstep(-.12, .12, (textureLod(uBruit, p * .083 + .2, 0.).g - .5) * 1.6 + (h2.a - h.a) * .35); h = mix(h, h2, ch); }
   vec3 n0 = normalize(vN), n = n0; { vec2 w = (p - uSolR.xy) * uSolR.z + uSolR.w; vec3 e = textureLod(uSolH, w, 0.).rgb; n = normalize(mix(n0, normalize(vec3(e.g, 1., e.b)), smoothstep(.16, .06, abs(e.r - vP.y)) * step(max(abs(w.x - .5), abs(w.y - .5)), .49))); }
   // du milieu du chemin vers le pré : gravier tassé, terre, herbe usée, herbe
@@ -128,7 +131,9 @@ void main(){
   float coeur = smoothstep(.52, .95, c.r + (g.a - .5) * .35), ourlet = wp * smoothstep(.66, .38, v);
   // de loin le grain s'efface ; près des chemins, de la place et par grandes taches, l'herbe est rase et calme
   float loin = smoothstep(-6.7, -4.7, fin), calme = clamp(smoothstep(.02, .30, textureLod(uCarte, clamp(q, .02, .98) * vec2(1., .5), 4.6).r) * .8 + smoothstep(.46, .60, textureLod(uBruit, p.yx * .027 + .7, 1.).g) * .7, 0., 1.) * (1. - smoothstep(.10, .5, c.b)), grain = (.86 - .52 * loin) * (1. - .52 * calme); vec3 gz = mix(vec3(.41, .42, .33), h.rgb, grain); float hh = mix(.52, h.a, grain);
-  vec3 her = pre(p) * (gz * 2.05 + .16) * (.80 + .40 * hh) * mix(vec3(1.), vec3(1.06, 1.02, 1.0), calme); her = mix(her, vec3(.150, .118, .056) * (.42 + 1.35 * dot(h.rgb, vec3(.4))), use * .72);
+  // les mottes : l'herbe n'est jamais plate. Un côté au soleil, un creux plus froid ; c'est ce qui reste quand le brin ne se voit plus
+  float mo = b1.y - .5, cote = uLeger > .5 ? mo * .5 : textureLod(uBruit, p * .53, 0.).g - textureLod(uBruit, (p + uSol.xz * .075) * .53, 0.).g, bosse = clamp(cote * 1.9 + mo * .42 + (b2.x - .5) * .5 + (hh - .5) * .3, -.42, .42);
+  vec3 her = pre(p) * (1. + bosse * (1. - .45 * calme)) * mix(vec3(1.), vec3(.86, 1.0, 1.12), clamp(-bosse * 1.6, 0., .6)) * (gz * 2.05 + .16) * (.80 + .40 * hh) * mix(vec3(1.), vec3(1.06, 1.02, 1.0), calme); her = mix(her, vec3(.150, .118, .056) * (.42 + 1.35 * dot(h.rgb, vec3(.4))), use * .72);
   float rive = smoothstep(1.15, .28, vP.y - uEau + (b1.x - .5) * .35), caillou = smoothstep(.55, .80, g.a);
   vec3 ter = b.rgb * vec3(1.95, 1.60, 1.18) * (.74 + .5 * gr), che = g.rgb * vec3(1.86, 1.62, 1.31) * (.82 + .36 * gr); vec3 nue = mix(ter, che, max(coeur, caillou * .8)); nue = mix(nue, g.rgb * vec3(1.80, 1.72, 1.55), rive * .9); nue *= mix(vec3(1.), vec3(.60, .53, .48) * (1. + .16 * cos(rang) + .34 * sin(rang)), jar); nue *= 1. - .52 * ourlet;                     // au bord, l'herbe fait de l'ombre à la terre
   vec3 alb = mix(her, nue, wp); float ht = mix(h.a, g.a, wp);
@@ -151,11 +156,19 @@ const ARBRE_V = VENT + /* glsl */ `attribute vec4 aLieu, aForme; attribute float
 vec3 placer(){ float c = cos(mod(aLieu.w, 8.)), s = sin(mod(aLieu.w, 8.)); vec3 q = position * aForme.x; return vec3(q.x * c + q.z * s, q.y, -q.x * s + q.z * c) + aLieu.xyz; }
 void main(){ float c = cos(mod(aLieu.w, 8.)), s = sin(mod(aLieu.w, 8.)); vFo = floor(aLieu.w / 8.) / 16.; vec3 P = placer(); P += vent(P, aLieu.xz, max(P.y - aLieu.y - 1., 0.) * .018); vP = P; vN = vec3(normal.x * c + normal.z * s, normal.y, -normal.x * s + normal.z * c); vU = uv; vA = aCreux; vTe = aForme.yzw; gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.); }`;
 const FEUILLE_F = /* glsl */ `uniform sampler2D uC; uniform vec2 uReg; varying vec2 vU; varying vec3 vN, vTe; varying float vA, vFo;
-void main(){ vec4 t = texture2D(uC, vU, -.4); vec3 V = normalize(cameraPosition - vP), n = normalize(vN); float a = bord(t.a, vU, 512.); a *= smoothstep(.10, .34, abs(dot(normalize(cross(dFdx(vP), dFdy(vP))), V))); if (vFo > 0.) a = a * (1. - vFo) + (fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584)))) - .5) * .25 * a; if (a < .06) discard;
-  float lum = mix(.30, dot(t.rgb, vec3(.33)), smoothstep(.30, .90, t.a)); lum *= lum; float ta = textureLod(uBruit, vP.xz * .19 + vP.y * .13, 0.).r, nl = dot(n, uSol), s = ombre(vP, n, .42);
+#ifdef TROUEE
+uniform vec4 uTrouee[3]; uniform float uRayon[3];                                       // une trouée dans le feuillage, devant ceux qui passent derrière : les feuilles y rétrécissent, l'arbre garde le reste (souvenirs.mjs)
+float trouee(){ float h = 0., b = textureLod(uBruit, vP.xz * .31 + vP.y * .23, 0.).r - .5; vec3 a = vP - cameraPosition; for (int i = 0; i < 3; i++) { vec3 D = uTrouee[i].xyz - cameraPosition; float q = dot(a, D) / dot(D, D), e = length(a / max(q, .05) - D); h = max(h, uTrouee[i].w * step(q, 1.) * smoothstep(1.15, .70, e / uRayon[i] + b * .9)); } return h; }
+#endif
+void main(){ vec4 t = texture2D(uC, vU, -.4); float vB = uReg.x > .5 ? mix(.34, 1., vA) : vA;      // les sapins : même au cœur, il reste un peu de ciel
+#ifdef TROUEE
+  t.a -= trouee() * .92;
+#endif
+  vec3 V = normalize(cameraPosition - vP), n = normalize(vN); float a = bord(t.a, vU, 512.); a *= smoothstep(.10, .34, abs(dot(normalize(cross(dFdx(vP), dFdy(vP))), V))); if (vFo > 0.) a = a * (1. - vFo) + (fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584)))) - .5) * .25 * a; if (a < .06) discard;
+  float lum = mix(.56, dot(t.rgb, vec3(.33)), smoothstep(.40, .95, t.a)); lum *= lum; float ta = textureLod(uBruit, vP.xz * .19 + vP.y * .13, 0.).r, nl = dot(n, uSol), s = ombre(vP, n, .42);
   // le haut et le côté du soleil tournent à l'or, le dedans reste plus sombre et plus vert
-  float so = smoothstep(-.35, .85, nl) * mix(.55, 1., vA); vec3 te = uReg.x > .5 ? vTe * mix(vec3(.62, .78, .98), vec3(1.42, 1.18, .74), clamp(so + (ta - .5) * .8, 0., 1.)) : mix(vTe * vec3(.56, .70, .72) + vec3(.0, .010, .003), vTe * vec3(1.06, 1.04, .92), clamp(so + (ta - .5) * .9, 0., 1.)); if (uReg.x < .5 && te.g > te.r) te = vec3(max(te.r, te.g * .62), te.g * .90, min(te.b, te.g * .24)); vec3 alb = te * (.12 + 1.45 * lum) * uReg.y; alb *= .84 + .32 * ta;
-  float d = max(nl * .80 + .20, 0.), tr = pow(max(dot(-V, uSol), 0.), 3.) * .5 + max(-nl, 0.) * .20; vec3 L = uSolC * (d * mix(.14, 1., s) * mix(.12, 1., vA) + tr * s * vA * vec3(1.15, 1., .55)) * nuage(vP.xz) + autour(n) * vA * vA * .95; if (uBrume.w > .001) L += lueur(vP, n) * vA; gl_FragColor = vec4(finir(alb * L), a); }`;
+  float so = smoothstep(-.35, .85, nl) * mix(.55, 1., vB); vec3 te = uReg.x > .5 ? vTe * mix(vec3(.62, .78, .98), vec3(1.42, 1.18, .74), clamp(so + (ta - .5) * .8, 0., 1.)) : mix(vTe * vec3(.56, .70, .72) + vec3(.0, .010, .003), vTe * vec3(1.06, 1.04, .92), clamp(so + (ta - .5) * .9, 0., 1.)); if (uReg.x < .5 && te.g > te.r) te = vec3(max(te.r, te.g * .62), te.g * .90, min(te.b, te.g * .24)); vec3 alb = te * (.12 + 1.45 * lum) * uReg.y; alb *= .84 + .32 * ta;
+  float d = max(nl * .80 + .20, 0.), tr = pow(max(dot(-V, uSol), 0.), 3.) * .5 + max(-nl, 0.) * .20; vec3 L = uSolC * (d * mix(.14, 1., s) * mix(.12, 1., vB) + tr * s * vB * vec3(1.15, 1., .55)) * nuage(vP.xz) + autour(n) * vB * vB * .95; if (uBrume.w > .001) L += lueur(vP, n) * vB; gl_FragColor = vec4(finir(alb * L), a); }`;
 export function feuilles(carte, brut) { return matiere(ARBRE_V, FEUILLE_F, { uC: u(carte), uReg: u(new T.Vector2(brut || 0, 1.0)) }, {}, { side: T.DoubleSide, alphaToCoverage: true }); }
 export function troncs(im) { return matiere(ARBRE_V, /* glsl */ `uniform sampler2D uC; varying vec2 vU; varying vec3 vN, vTe; varying float vA, vFo; void main(){ TRAME vec3 n = normalize(vN); vec3 alb = texture2D(uC, vU).rgb * vec3(2.0, 1.75, 1.5); vec3 L = uSolC * max(dot(n, uSol), 0.) * ombre(vP, n, .1) + autour(n) * vA; gl_FragColor = vec4(finir(alb * L), 1.); }`, { uC: u(im.ecorce) }); }
 // sol : 1 pour les touffes du village (matieres_sol.py), qui prennent la teinte du pré sous elles ; 0 pour les plantes du chapitre 1
@@ -179,21 +192,29 @@ vec3 ciel(vec3 d, float flou){
   { vec2 e = d.xz / (y + .10); float n = textureLod(uBruit, e * vec2(.030, .070) + uTemps * .0005, flou).r * .6 + textureLod(uBruit, e * vec2(.085, .16) - uTemps * .0004, flou).r * .4; n = smoothstep(.47, .66, n) * smoothstep(.012, .10, y); c = mix(c, vec3(1.02, .99, .95), n * .88); }
   // le tour des montagnes du chapitre 1, reculé : la Cime tient tout entière au-dessus du lac
   float az = (atan(d.z, d.x) - uCime.x) * uCime.y, s = az * .3183099; vec2 q = vec2(.5 + 1.2 * s / (1. + 1.4 * abs(s)), 1. - ((d.y + uPiedM) * uCime.z + .036) / .54);
-  if (abs(s) < 1. && q.y > 0. && q.y < 1.) { float lod = max(0., log2(length(fwidth(d)) * 2300.)) + flou; vec4 a = textureLod(uM1, q, lod), b = textureLod(uM2, q, lod); float la = smoothstep(.02, .26, a.a), loin = clamp((1. - a.a) * 1.39, 0., 1.); a.rgb *= a.rgb; b *= b;
+  if (abs(s) < 1. && q.y > 0. && q.y < 1.) { float lod = flou > 0. ? flou : max(0., log2(length(fwidth(d)) * 2300.)); vec4 a = textureLod(uM1, q, lod), b = textureLod(uM2, q, lod); float la = smoothstep(.02, .26, a.a), loin = clamp((1. - a.a) * 1.39, 0., 1.); a.rgb *= a.rgb; b *= b;
     float foret = smoothstep(.55, .30, loin) ; vec3 m = (a.r * uSolC * 1.35 + b.a * uCielH * .95 + b.r * uSolC * .25) * mix(vec3(1.), vec3(1.25, 1.05, .55), foret * .8); m = mix(m, uAir * vec3(.92, .98, 1.04), clamp(loin * .46 + .30 * exp(-max(d.y + uPiedM, 0.) * uCime.z * 13.), 0., .92)); c = mix(c, m, la); }
   return c * uJour;
 }`;
 export function voute(uC) { return matiere(/* glsl */ `varying vec3 vD; void main(){ vD = position; vP = cameraPosition; vec4 q = projectionMatrix * viewMatrix * vec4(position + cameraPosition, 1.); gl_Position = q.xyww; }`, CIEL + /* glsl */ `varying vec3 vD; void main(){ gl_FragColor = vec4(finir(ciel(normalize(vD), 0.) * 1.08), 1.); }`, uC, {}, { side: T.BackSide, depthWrite: false }); }
+// les deux barques amarrées (atelier/village.py) : milieu et sens. L'eau ne passe pas dans leur coque
+const BARQUES = /* glsl */ `float coque(vec2 p, vec2 c, float a){ p -= c; vec2 q = vec2(cos(a), sin(a)); float t = abs(dot(p, q)) / 1.75, w = .62 * pow(max(1. - pow(t, 2.6), 0.), .7) * .90; return step(t, .99) * step(abs(dot(p, vec2(-q.y, q.x))), w); }`;
 export function eau(uC) {
-  return matiere(/* glsl */ `void main(){ vec4 P = modelMatrix * vec4(position, 1.); vP = P.xyz; gl_Position = projectionMatrix * viewMatrix * P; }`, CIEL + /* glsl */ `uniform sampler2D uFond; void main(){
-    vec2 p = vP.xz; float d = distance(cameraPosition, vP), pr = exp(-d * .008), pres = exp(-d * .035); vec2 f = (p + 44.5) / 89.; float bo_ = max(abs(f.x - .5), abs(f.y - .5)), fond = mix(texture2D(uFond, clamp(f, .006, .994)).r, -7.5, smoothstep(.41, .50, bo_)), pf = max(uEau - fond, 0.);
-    // trois rides de tailles différentes, plus fortes là où le vent passe
-    float vt = smoothstep(.34, .66, textureLod(uBruit, p * .013 + uTemps * vec2(.0022, .0012), 0.).g); vec2 a = texture2D(uBruit, p * .043 + uTemps * vec2(.010, .006)).gb, b = texture2D(uBruit, p.yx * .13 - uTemps * vec2(.014, .020)).gb, e = texture2D(uBruit, p * vec2(.37, .43) + uTemps * vec2(.035, -.026)).gb; vec2 r = ((a - .5) * 1.0 + (b - .5) * .9 + (e - .5) * .8 * pres) * mix(.10, .30, pr) * (.45 + .85 * vt); vec3 n = normalize(vec3(r.x, 1., r.y)), V = normalize(cameraPosition - vP);
-    float so = ombre(vP, vec3(0., 1., 0.), .02) * nuage(p); vec2 cr = creux(p); vec3 c = mix(mix(vec3(.150, .330, .260), vec3(.040, .165, .165), 1. - exp(-pf * .75)), vec3(.012, .072, .092), smoothstep(.6, 5.2, pf)) * (uSolC * .30 * (.40 + .60 * so) + uCielH * .30);
+  return matiere(/* glsl */ `void main(){ vec4 P = modelMatrix * vec4(position, 1.); vP = P.xyz; gl_Position = projectionMatrix * viewMatrix * P; }`, CIEL + BARQUES + /* glsl */ `uniform sampler2D uFond, uOndes; void main(){
+    vec2 p = vP.xz; if (p.y < 44. && coque(p, vec2(-4.7, 39.2), 1.45) + coque(p, vec2(0., 41.2), 1.85) > .5) discard;
+    float d = distance(cameraPosition, vP), pres = exp(-d * .022); vec2 f = (p + 44.5) / 89.; float bo_ = max(abs(f.x - .5), abs(f.y - .5)), fond = mix(texture2D(uFond, clamp(f, .006, .994)).r, -7.5, smoothstep(.41, .50, bo_)), pf = max(uEau - fond, 0.);
+    // trois tailles de vagues (ondes.mjs), plus fortes là où le vent passe, couchées près du bord
+    float vt = smoothstep(.30, .70, textureLod(uBruit, p * .011 + uTemps * vec2(.0022, .0012), 0.).g); vec3 w1 = texture2D(uOndes, p * .030 + uTemps * vec2(.0028, .0040)).rgb - .5, w2 = texture2D(uOndes, vec2(p.x * .8 + p.y * .6, p.y * .8 - p.x * .6) * .105 + uTemps * vec2(-.009, .012)).rgb - .5, w3 = uLeger > .5 ? vec3(0.) : texture2D(uOndes, vec2(p.x * .9 - p.y * .44, p.y * .9 + p.x * .44) * .31 + uTemps * vec2(.024, .030)).rgb - .5;
+    vec2 r = (w1.xy * .85 + w2.xy * .95 + w3.xy * .75 * pres) * (.16 + .20 * vt) * smoothstep(-.1, .9, pf); vec3 n = normalize(vec3(r.x, 1., r.y)), V = normalize(cameraPosition - vP);
+    float so = ombre(vP, vec3(0., 1., 0.), .02) * nuage(p); vec2 cr = creux(p);
+    // la couleur de l'eau : le fond clair au bord, le vert, puis le bleu profond ; le creux des vagues est plus sombre que leur dos
+    float hv = w1.z * .5 + w2.z * .6 + w3.z * .35 * pres; vec3 c = mix(mix(vec3(.165, .320, .235), vec3(.042, .168, .158), 1. - exp(-pf * .75)), vec3(.013, .066, .084), smoothstep(.6, 5.2, pf)) * (1. + hv * .75) * (uSolC * .30 * (.40 + .60 * so) + uCielH * .30);
     // le filet de lumière qui danse sur le fond, là où l'eau est claire
-    if (uLeger < .5 && pf < 4.5) { float x = textureLod(uBruit, p * .21 + r * .8 + uTemps * vec2(.013, .009), 0.).r, y = textureLod(uBruit, p.yx * .27 - r * .8 - uTemps * vec2(.011, .015), 0.).g; c += vec3(.34, .46, .34) * pow(1. - abs(x - y), 14.) * exp(-pf * 1.1) * so * .55 * uJour; }
-    vec3 R = reflect(-V, normalize(vec3(r.x * .8, 1., r.y * .8))); R.y = abs(R.y); float fr = .05 + .95 * pow(1. - max(dot(n, V), 0.), 4.); vec3 re = ciel(R, 1.5); c = mix(c, re, clamp(fr * .92, 0., .78)); c += uCielH * uJour * max(r.x * -.55 + r.y * -.85, 0.) * .85 * (.4 + .6 * so);                       // la face des rides tournée vers le ciel
-    float et = pow(max(dot(n, normalize(vec3(-.20, .97, -.12))), 0.), 900.) * smoothstep(.50, .74, e.x * .5 + b.y * .5) * vt; c += uSolC * et * .9 * so;                                                                                      // quelques éclats, là où le vent passe
+    if (uLeger < .5 && pf < 3.5) { float x = textureLod(uBruit, p * .21 + r * .5 + uTemps * vec2(.013, .009), 0.).r, y = textureLod(uBruit, p.yx * .27 - r * .5 - uTemps * vec2(.011, .015), 0.).g; c += vec3(.34, .46, .34) * pow(1. - abs(x - y), 16.) * exp(-pf * 1.3) * so * .5 * uJour; }
+    // le reflet : le ciel et la Cime, étirés vers nous par les vagues. Un peu plus fort qu'en vrai quand on regarde loin : c'est lui qui fait un lac
+    float ri = .10 + .22 * pres; vec3 R = reflect(-V, normalize(vec3(r.x * ri, 1., r.y * ri * 1.4))); R.y = abs(R.y) - uPiedM * 2. * smoothstep(.30, .10, V.y); float fr = .035 + .965 * pow(1. - max(dot(n, V), 0.), 3.3); vec3 re = ciel(normalize(R), 2.2) * vec3(.86, .92, .95); c = mix(c, re, min(fr, .86));
+    c += uCielH * uJour * max(r.x * -.45 + r.y * -.90, 0.) * .62 * (.35 + .65 * so) * (1. - fr);                       // la face des vagues tournée vers le ciel
+    float et = smoothstep(.30, .46, w2.z * .55 + w3.z * .75) * smoothstep(.35, .9, vt) * pres; c += uSolC * et * .34 * so * uJour;                                                                                      // quelques éclats, là où le vent passe
     c *= (1. - .55 * cr.x) * (1. - .42 * cr.y);
     // le bord : deux lignes d'écume qui vont et viennent, cassées par le bruit
     float q = texture2D(uBruit, p * .33 + uTemps * .012).r, fin = texture2D(uBruit, p * 1.3 - uTemps * vec2(.03, .02)).b, va = .5 + .5 * sin(uTemps * .7 + q * 7.), e1 = smoothstep(.060, .0, abs(pf - .06 - .06 * va)), e2 = smoothstep(.05, .0, abs(pf - .24 - .12 * va)) * .60; float ec = clamp((e1 + e2) * smoothstep(.34, .60, q * .55 + fin * .5), 0., 1.) + cr.x * smoothstep(.52, .70, fin) * .35 * step(.2, pf); ec *= 1. - smoothstep(60., 110., d);
