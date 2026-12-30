@@ -42,13 +42,17 @@ test("SEA-05 : Dénivelé, Fréquence cardiaque et Note s'ajoutent d'un toucher 
   assert.doesNotMatch(ouvert, /data-ajouter="(avg_hr|note)"/);
 });
 
-test("SEA-05 : une mesure notée la dernière fois est déjà ouverte, avec sa valeur en gris", () => {
+test("SEA-05 : une mesure notée la dernière fois est déjà ouverte, et vide", () => {
   const reference = { distance: "10,2", durH: "", durM: "52", durS: "10", elevation: "120", extras: { avg_hr: 152 } };
   const html = V.formulaire(modele("trail", {}, { reference }));
-  assert.match(html, /data-k="elevation"[^>]*placeholder="120"|placeholder="120"[^>]*data-k="elevation"/);
-  assert.match(html, /placeholder="152"[^>]*data-k="extras\.avg_hr"/);
-  assert.match(html, /placeholder="10,2"[^>]*data-k="distance"/);
-  assert.match(html, /data-k="durM"[^>]*value=""[^>]*placeholder="52"/);
+  assert.match(html, /placeholder="0"[^>]*data-k="elevation"/);
+  assert.match(html, /placeholder="0"[^>]*data-k="extras\.avg_hr"/);
+  // Changé exprès : la distance et la durée restent vides. En gris, on les croyait déjà écrites ; elles sont dites au-dessus, à reprendre d'un appui.
+  assert.match(html, /placeholder="0"[^>]*data-k="distance"/);
+  assert.match(html, /data-k="durM"[^>]*value=""[^>]*placeholder="0"/);
+  assert.match(plat(html), /Dernière fois : 10,2 km, 52 min/);
+  assert.doesNotMatch(V.formulaire(modele("trail", { distance: "8" }, { reference })), /data-act="derniere-fois"/, "une mesure écrite : la ligne s'efface");
+  assert.match(plat(V.formulaire(modele("muscu_gym", { exercises: [] }, { reference: { durM: "57" } }))), /Dernière fois : 57 min/);
   assert.equal((html.match(/data-ajouter="/g) || []).length, 2, "quatre places en tout : deux ouvertes, il reste la note et « Autre »");
 });
 
@@ -74,10 +78,10 @@ test("la durée : heures et minutes ; les secondes n'existent que si elles serve
   assert.match(V.formulaire(modele("running")), /aria-label="Heures"[^]*aria-label="Minutes"[^]*aria-label="Secondes"/);
 });
 
-test("le gris de la dernière fois disparaît dès qu'une durée est tapée : 45 min ne se lit pas 1 h 45", () => {
+test("aucun chiffre gris dans une durée : 45 min ne se lit pas 1 h 45", () => {
   const reference = { durH: "1", durM: "22", durS: "" };
   const gris = (html) => [...html.matchAll(/data-k="dur[HMS]"[^>]*placeholder="([^"]*)"/g)].map((x) => x[1]);
-  assert.deepEqual(gris(V.formulaire(modele("running", {}, { reference }))), ["1", "22", "0"]);
+  assert.deepEqual(gris(V.formulaire(modele("running", {}, { reference }))), ["0", "0", "0"]);
   assert.deepEqual(gris(V.formulaire(modele("running", { durM: "45" }, { reference }))), ["0", "0", "0"]);
 });
 

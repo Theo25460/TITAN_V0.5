@@ -1,0 +1,99 @@
+/* The village game in its isolated web view: the one exception to « no web page in the application » (AGENTS.md), for the game and nothing else.
+   Everything it is made of is in the application (assets/village): we read the files and hand it their content. It cannot go anywhere, open
+   anything, store anything or reach the network, and it never receives the account, the session or a health value. What it says is held as hostile
+   and read by js/core/village-messages.js, as on the website. If it does not answer, breaks or tries to leave, `onPanne`: the list takes over. */
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { BackHandler, StyleSheet, View } from "react-native";
+import { WebView, type WebViewMessageEvent } from "react-native-webview";
+import { VillageMessages, type VillageMessage, type VillageSouvenirs } from "../../core/village";
+import { colors } from "../../theme/tokens";
+import { lireDonnees, lirePage } from "./fichiers";
+
+/** Its page must introduce itself, then the village must be on the screen: a modest phone needs time to draw it, never this much. */
+const ATTENTE = 12_000, DEBOUT = 60_000;
+/** A list, never the word alone: the library puts it in a list on iPhone only, and Android stops the whole application on a word. */
+const AUCUN: "none"[] = ["none"];
+/** A page without an address: what the two systems call a text shown from memory. Anything else is not our game. */
+const SANS_ADRESSE = /^(?:null|about:blank|data:text\/html[^/]*)?$/;
+export type JeuDit = Exclude<VillageMessage, { type: "pret" } | { type: "besoin" } | { type: "recu" } | { type: "debout" } | { type: "panne" }>;
+export type Dire = (type: "etat" | "refus" | "parole" | "souvenirs", corps: object) => void;
+
+/** The memory tree in the same view: over the game, or alone (`seul`), and then the view receives neither the game's data nor the village. */
+export type Arbre = { entree: VillageSouvenirs; calme: boolean; /** With a screen reader: its list at once. */ liste: boolean; seul: boolean };
+export function JeuVillage({ titre, etat, arbre = null, onDit, onPanne, onArbreRate, onDebout, page }: { arbre?: Arbre | null; /** The tree did not open in time, or the person went back before (`retour`); the game itself is fine. */ onArbreRate?: (retour?: boolean) => void; /** Tests only: a page that tries to get out (demo/village.ts). */ page?: string; titre: string; /** What the game shows. The same object is not sent twice. */ etat: object; onDit: (m: JeuDit, dire: Dire) => void; onPanne: () => void; /** The village is on the screen, with the buildings this version draws. */ onDebout?: (dessine: string[]) => void }) {
+  const vue = useRef<WebView>(null), pret = useRef(false), passe = useRef(VillageMessages.debit()), dernier = useRef(etat), panne = useRef(onPanne);
+  const [html, setHtml] = useState(page), source = useMemo(() => ({ html: html ?? "" }), [html]), minuterie = useRef<ReturnType<typeof setTimeout>>(undefined), la = useRef(true);
+  const seul = arbre?.seul === true, porte = useRef(arbre), rate = useRef(onArbreRate), arbreLa = useRef(false), plante = useRef(false), attente = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** Said by the game once a slice of its data has arrived. */
+  const suite = useRef<() => void>(undefined);
+  porte.current = arbre;
+  rate.current = onArbreRate;
+  panne.current = onPanne;
+  dernier.current = etat;
+  // The text is data, quoted twice: nothing in it can be read as code.
+  const envoyer = useCallback((type: string, corps: object) => vue.current?.injectJavaScript(`window.TitanPont&&TitanPont.recevoir&&TitanPont.recevoir(JSON.parse(${JSON.stringify(JSON.stringify(VillageMessages.ecrire(type, corps)))}));true;`), []), dire: Dire = envoyer;
+  /** What a gesture did is told once: a later state (the mail of the day, a calmer phone) must not play the same attack again. */
+  const dits = useRef<unknown>(undefined), direEtat = useCallback((e: { evenements?: unknown }) => { envoyer("etat", e.evenements === dits.current ? { ...e, evenements: [] } : e); dits.current = e.evenements; }, [envoyer]);
+  const attendre = useCallback((ms: number) => { clearTimeout(minuterie.current); minuterie.current = setTimeout(() => panne.current(), ms); }, []);
+  useEffect(() => {
+    la.current = true;
+    attendre(ATTENTE);
+    if (page === undefined) lirePage().then((t) => { if (la.current) { attendre(ATTENTE); setHtml(t); } }).catch(() => { if (la.current) panne.current(); });
+    return () => { la.current = false; clearTimeout(minuterie.current); suite.current?.(); };
+  }, [attendre, page]);
+  /** The web view reaches no file: its data goes to it from here, one slice at a time: the base, then the parts it asks for. Once the village stands, a missing part is only missing. */
+  const file = useRef<Promise<void>>(undefined), debout = useRef(false);
+  const lire = (lot?: string) => {
+    if (!debout.current) attendre(DEBOUT);
+    return lireDonnees((octets) => new Promise<void>((arrive) => { suite.current = arrive; envoyer("donnees", { ...(lot && { lot }), octets }); }), () => la.current, lot)
+      .then(() => { if (la.current) { if (!debout.current) attendre(DEBOUT); envoyer("donnees", { ...(lot && { lot }), fin: true }); } });
+  };
+  const nourrir = () => { file.current = lire().catch(() => { if (la.current) panne.current(); }); };
+  const apporter = (lots: string[]) => { for (const lot of lots) file.current = file.current?.then(() => (la.current ? lire(lot).catch(() => { if (la.current) envoyer("donnees", { lot, absent: true }); }) : undefined)); };
+  useEffect(() => { if (pret.current && !seul) direEtat(etat); }, [etat, direEtat, seul]);
+  /** Sent when the person enters, then at each change of the journal: the tree keeps its place and its open memory. */
+  const planter = useCallback(() => {
+    const a = porte.current;
+    if (!pret.current) return;
+    if (a) envoyer("souvenirs", { entree: a.entree, calme: a.calme, liste: a.liste }); else if (plante.current) envoyer("souvenirs", { entree: null });
+    plante.current = !!a;
+  }, [envoyer]);
+  useEffect(planter, [arbre, planter]);
+  const ouvert = !!arbre;
+  useEffect(() => {
+    if (!ouvert) return;
+    arbreLa.current = false;
+    if (!seul) attente.current = setTimeout(() => rate.current?.(), ATTENTE);
+    // Android's back button closes the open memory, then the tree. Before it is there, it gives up.
+    const back = BackHandler.addEventListener("hardwareBackPress", () => { if (arbreLa.current) envoyer("retour", {}); else rate.current?.(true); return true; });
+    return () => { clearTimeout(attente.current); back.remove(); };
+  }, [ouvert, seul, envoyer]);
+  function entendre({ nativeEvent: { data, url } }: WebViewMessageEvent) {
+    if (typeof data !== "string" || data.length > 4000 || !SANS_ADRESSE.test(url ?? "")) return;
+    let lu: unknown;
+    try { lu = JSON.parse(data); } catch { return; }
+    const m = VillageMessages.lire(lu);
+    if (m?.type === "recu") { const arrive = suite.current; suite.current = undefined; return arrive?.(); } // one per slice, nothing without a slice
+    if (!m || !passe.current(performance.now())) return;
+    if (m.type === "pret") { if (!pret.current) { pret.current = true; if (porte.current?.seul) attendre(ATTENTE); else { direEtat(dernier.current); nourrir(); } planter(); } return; }
+    if (m.type === "besoin") return apporter(m.lots);
+    if (m.type === "debout") { debout.current = true; clearTimeout(minuterie.current); onDebout?.(m.dessine); return; }
+    if (m.type === "panne") return onPanne();
+    if (!pret.current) return;
+    if (m.type === "arbre" && m.ouvert) { arbreLa.current = true; clearTimeout(attente.current); if (seul) clearTimeout(minuterie.current); }
+    onDit(m, dire);
+  }
+  const fini = () => panne.current();
+  if (html === undefined) return <View style={styles.jeu} testID="village-attente" accessibilityState={{ busy: true }} />;
+  return (
+    <WebView ref={vue} testID="village-jeu" accessibilityLabel={titre} style={styles.jeu} containerStyle={styles.jeu} source={source} onMessage={entendre}
+      // « * » on purpose: outside its list this component opens a link in the phone's browser. Here every address is asked to us, and refused.
+      originWhitelist={["*"]} onShouldStartLoadWithRequest={(r) => SANS_ADRESSE.test(r.url)} onLoadStart={(e) => { if (!SANS_ADRESSE.test(e.nativeEvent.url)) fini(); }}
+      setSupportMultipleWindows onOpenWindow={() => undefined} javaScriptCanOpenWindowsAutomatically={false} allowsLinkPreview={false} dataDetectorTypes={AUCUN}
+      incognito cacheEnabled={false} domStorageEnabled={false} sharedCookiesEnabled={false} thirdPartyCookiesEnabled={false}
+      allowFileAccess={false} allowFileAccessFromFileURLs={false} allowUniversalAccessFromFileURLs={false} mixedContentMode="never" geolocationEnabled={false} mediaCapturePermissionGrantType="deny" webviewDebuggingEnabled={false}
+      saveFormDataDisabled bounces={false} overScrollMode="never" scrollEnabled={false} setBuiltInZoomControls={false} textZoom={100} hideKeyboardAccessoryView
+      onError={fini} onHttpError={fini} onRenderProcessGone={fini} onContentProcessDidTerminate={fini} />
+  );
+}
+const styles = StyleSheet.create({ jeu: { flex: 1, backgroundColor: colors.bg } });

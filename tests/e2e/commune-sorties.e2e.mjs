@@ -25,7 +25,7 @@ test("une sortie : le secteur pour les invités, le lieu exact et le parcours se
   await lit(page, "#communaute", /Devant le ponton des pédalos/);
   await page.locator(".cv-parcours").waitFor();
   // Le départ, le sens et la distance, sans fond de carte ; ce tour de lac revient à son point de départ.
-  assert.match(await texte(page), /38 km, en boucle Départ Sens du parcours/);
+  assert.match(await texte(page), /≈ 38 km, en boucle Départ Sens du parcours/);
   assert.equal(await page.locator(".cv-parcours .depart").count(), 1);
   assert.ok(await page.locator(".cv-parcours .fleche").count() >= 2);
   assert.equal(await page.locator(".cv-plan").count(), 0, "la carte de N4 est fermée : rien d'elle ne se charge");
@@ -47,7 +47,7 @@ test("le parcours prend la carte de N4 quand elle est ouverte : le départ et le
   await page.locator(".cv-trajet.sur-carte .ct-plan .ct-repere.bout").waitFor();
   assert.ok(await page.locator(".cv-plan .ct-repere.borne").count() >= 3, "les kilomètres donnent le sens");
   assert.equal(await page.locator(".cv-parcours").isVisible(), false);
-  assert.equal(await page.locator(".cv-plan .ct-dessin").getAttribute("aria-label"), "Le dessin du parcours, le nord en haut, 38 km, en boucle");
+  assert.equal(await page.locator(".cv-plan .ct-dessin").getAttribute("aria-label"), "Le dessin du parcours, le nord en haut, ≈ 38 km, en boucle");
   await page.locator(".cv-plan.avec-fond, .cv-plan .avec-fond").waitFor();
   const lus = demandes.length;
   const [cadre, legende] = await page.locator(".cv-trajet").evaluate((f) => [f.querySelector(".ct-plan"), f.querySelector("figcaption")].map((x) => { const r = x.getBoundingClientRect(); return [r.top, r.bottom, r.height]; }));

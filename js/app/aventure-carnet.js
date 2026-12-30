@@ -31,8 +31,9 @@
     } catch { if (compte() === id) lu = ""; }
   }
   const suivre = () => root.dispatchEvent(new CustomEvent("titan:carnet-updated"));
-  /** Une rencontre prête met un point sur l'icône du Carnet. */
-  const pret = () => Boolean(root.TitanRpgPanel?.pret?.() || root.TitanQuestPanel?.pret?.());
+  const rencontrePrete = () => Boolean(root.TitanRpgPanel?.pret?.() || root.TitanQuestPanel?.pret?.());
+  /** Une rencontre prête ou une trouvaille pas encore vue (F25) met un point sur l'icône du Carnet. */
+  const pret = () => rencontrePrete() || Boolean(root.TitanTrouvaillesLigne?.().neuf);
 
   /* ---------- La page ---------- */
   const visuel = (nom) => `<span class="sp">${icone(nom)}</span>`;
@@ -63,7 +64,7 @@
   /** Les lignes du bas : une par collection, seulement quand elle existe pour ce compte. */
   function lignes() {
     const inscrit = Boolean(compte()) && !visiteur(), r = root.TitanRpgPanel?.bilan?.(monde), saison = root.TitanSeason?.brief?.() || "", faction = root.TitanFactions?.mienne?.(), lieux = root.TitanJourneyPanel?.lire?.();
-    const attend = pret();
+    const attend = rencontrePrete(), jeu = `${root.TitanPersonnageLigne?.() || ""}${root.TitanTrouvaillesLigne?.().html || ""}`;
     const rencontres = inscrit ? rangee({ visuel: visuel("compass"), titre: T("carnetVue.rencontres"), detail: attend ? "" : r?.actif ? T("carnetVue.rencontresFaites", { n: r.gardes }) : T("carnetVue.rencontresAide"), alerte: attend ? T("carnetVue.rencontrePrete") : "", href: "#rencontres", attrs: { "data-ligne": "rencontres" } }) : "";
     const bas = [
       attend ? "" : rencontres,
@@ -74,7 +75,7 @@
       faction ? rangee({ visuel: visuel("flag"), titre: T("carnetVue.faction"), detail: faction.name, action: true, attrs: { "data-carnet": "faction", "data-ligne": "faction" } }) : "",
       lieux ? rangee({ visuel: visuel("pin"), titre: T("carnetVue.lieux"), complement: F().number(lieux.earned.length), action: true, attrs: { "data-ouvrir": "sentiers", "data-ligne": "lieux" } }) : "",
     ].join("");
-    return { haut: attend ? rencontres : "", bas };
+    return { haut: `${attend ? rencontres : ""}${jeu}`, bas };
   }
 
   /** N5 : le personnage, le sac et l'histoire de l'Atlas, quand il est ouvert. */
@@ -175,7 +176,7 @@
     }).join("");
     const scenes = (root.TitanJourney?.worldStory?.(s, id, compte())?.scenes || []).filter((x) => x.earnedAt);
     const eclats = (Array.isArray(s?.quest_rewards) ? s.quest_rewards : []).filter((r) => r.world === id && root.TitanCampaignQuests?.rewardName(r.quest_id));
-    return `<img src="/assets/renaissance/${w.image}-small.webp" alt="" width="800" height="450" decoding="async">
+    return `<img src="/image/relief/${w.image}-small.webp" alt="" width="800" height="450" decoding="async">
       ${n === 9 ? `<div class="cr-sceau">${D().insigne(`${id}-9`, 88)}<div><p class="t-ligne">${ecrire(T("recit.complet"))}</p><p class="t-texte">${ecrire(w.ending)}</p></div></div>` : ""}${balises}
       ${scenes.length ? `<h3 class="t-section">${ecrire(T("recit.change"))}</h3><div data-monde-change>${scenes.map((x) => rangee({ visuel: visuel(x.icon), titre: x.name, detail: x.description })).join("")}</div>` : ""}
       ${eclats.length ? `<h3 class="t-section">${ecrire(T("recit.eclats"))}</h3><div data-eclats-gardes>${eclats.map((r) => rangee({ visuel: visuel("sparkle"), titre: root.TitanCampaignQuests.rewardName(r.quest_id), detail: T("recit.balise", { n: r.chapter }) })).join("")}</div>` : ""}`;

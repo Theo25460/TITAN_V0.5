@@ -6,6 +6,7 @@
 import { queryOptions, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 import { Commune, type Allure, type Decor, type FormatDefi, type Mot, type Motif, type OuvrageId, type Trace } from "../core/commune";
+import { Meme, type MemeSeance } from "../core/memeSeance";
 import { t } from "../i18n";
 import { useOnline } from "../lib/network";
 import { refusal } from "../screens/community/reads";
@@ -48,14 +49,14 @@ export type DefiCommun = {
 export type ProfilSportif = { sports?: string[]; level?: "debut" | "regulier" | "avance" | "" | null; seeks?: "compagnie" | "progresser" | "decouvrir" | "reprendre" | "" | null; area?: string | null; page?: string | null; visible?: boolean; regularity?: boolean };
 export type Regularite = { mine: { now: number; before: number }; list: (Qui & { days: number })[] | null };
 export type ReglagesAvis = Partial<Record<Motif, boolean>> & { perDay: number; devices: number };
-export type Attente = { invites: { crew: string; name: string; from: Qui }[]; outings: { id: string; who: Qui; sport: string; area: string; startsAt: string }[]; proposals: { id: string; who: Qui; sport: string; day: string; minutes: number }[]; defis: { id: string; who: Qui; format: FormatDefi }[] };
+export type Attente = { invites: { crew: string; name: string; from: Qui }[]; outings: { id: string; who: Qui; sport: string; area: string; startsAt: string }[]; proposals: { id: string; who: Qui; sport: string; day: string; minutes: number }[]; defis: { id: string; who: Qui; format: FormatDefi }[]; /** F18 : absent tant que ce serveur ne connaît pas la même séance, ou la garde fermée. */ shapes?: { id: string; who: Qui }[] };
 export type CairnAmi = { place: string; kind: string; word: Mot | null; who: Qui };
 
 /* ---------- Les lectures ---------- */
-export type Part = "cordee" | "fil" | "sorties" | "propositions" | "defis" | "profil" | "regularite" | "avis" | "attente" | "refuge" | "cairns" | "parcours";
+export type Part = "cordee" | "fil" | "sorties" | "propositions" | "defis" | "profil" | "regularite" | "avis" | "attente" | "refuge" | "cairns" | "parcours" | "cairn" | "memes";
 export const communeKey = (owner: string, part?: Part, ...reste: string[]) => (part ? ["commune", owner, part, ...reste] : ["commune", owner]) as unknown as QueryKey;
 /** null : ce serveur ne connaît pas encore la fonction. Ce n'est pas une panne, l'écran d'avant reste. */
-const ouRien = <V,>(owner: string, nom: string, params: Record<string, unknown> = {}) => ownerRpc<V>(owner, nom, params).then((v) => v ?? null).catch((e) => { if (rpcMissing(e)) return null; throw e; });
+export const ouRien = <V,>(owner: string, nom: string, params: Record<string, unknown> = {}) => ownerRpc<V>(owner, nom, params).then((v) => v ?? null).catch((e) => { if (rpcMissing(e)) return null; throw e; });
 const TENUE = { retry: false, staleTime: 60_000, gcTime: 10 * 60_000 } as const;
 const tableau = <V,>(v: V[] | null) => (v === null ? null : Array.isArray(v) ? v : []);
 
@@ -63,7 +64,7 @@ export const cordeeCommuneQuery = (owner: string) => queryOptions({ queryKey: co
 export const attenteQuery = (owner: string) => queryOptions({ queryKey: communeKey(owner, "attente"), queryFn: () => ouRien<Attente>(owner, "titan_waiting_v1"), ...TENUE });
 
 /** Une lecture, son attente et sa panne. Hors ligne, ce qui n'a jamais été lu manque : ce n'est pas « rien ». */
-function useLecture<V>(owner: string, cle: QueryKey, lire: () => Promise<V | null>, active = true) {
+export function useLecture<V>(owner: string, cle: QueryKey, lire: () => Promise<V | null>, active = true) {
   const online = useOnline(), open = useServerFlag(COMMUNE_FLAG) && active;
   const q = useQuery({ queryKey: cle, queryFn: lire, enabled: open && online, ...TENUE });
   return { data: open ? q.data ?? null : null, lue: open && q.data !== undefined, attend: open && online && q.isPending, panne: open && q.data === undefined && (q.isError || !online), relire: q.refetch };
@@ -103,12 +104,23 @@ export const useRefuge = (owner: string, club: string) => useLecture(owner, comm
 export const useCairns = (owner: string, region: string, active = true) => useLecture(owner, communeKey(owner, "cairns", region), () => ouRien<CairnAmi[]>(owner, "titan_friend_cairns_v1", { p_region: region }).then(tableau), active);
 /** Ce qui attend ma réponse, en une petite lecture : la cloche et l'Accueil n'en demandent pas d'autre. */
 export const useAttente = (owner: string, active = true) => useLecture(owner, communeKey(owner, "attente"), () => ouRien<Attente>(owner, "titan_waiting_v1"), active);
+export const MEME_FLAG = "screens.meme_seance";
+/** Les séances communes du compte (F18). Une séance illisible ne se montre pas ; un serveur qui n'en connaît pas n'en rend aucune. */
+export function useMemes(owner: string) {
+  const open = useServerFlag(MEME_FLAG), l = useLecture<unknown[]>(owner, communeKey(owner, "memes"), () => ouRien<unknown[]>(owner, "titan_meme_seance_v1").then(tableau), open), recu = l.data;
+  const data = useMemo(() => (Array.isArray(recu) ? recu : []).map(Meme.lire).filter((d): d is MemeSeance => !!d), [recu]);
+  /** `connue` : le drapeau est ouvert et ce serveur sait en envoyer une. */
+  return { ...l, data, active: open, connue: open && Array.isArray(recu) };
+}
 export type MonParcours = { id: string; name?: string | null; sport: string; startedAt: string; distanceM: number };
 export const useMesParcours = (owner: string, active = true) => useLecture(owner, communeKey(owner, "parcours"), () => ouRien<MonParcours[]>(owner, "titan_routes_v1", { p_limit: 100 }).then(tableau), active);
 
 /* ---------- Les gestes ---------- */
-// i18n-dynamic: "commune.refus." (une phrase par refus du serveur)
+// i18n-dynamic: "commune.refus." i18n-dynamic: "cairn.refus." (une phrase par refus du serveur)
+const REFUS_CAIRN = ["CAIRN_PERSON_GONE", "CAIRN_GONE", "CAIRN_CLOSED", "CAIRN_INVALID"] as const;
 export function refusCommune(e: unknown): string {
+  const cairn = REFUS_CAIRN.find((c) => String((e as { message?: string } | null)?.message ?? e).includes(c));
+  if (cairn) return t(`cairn.refus.${cairn}`);
   const code = Commune.refus(e);
   return code ? t(`commune.refus.${code}` as "commune.refus.CREW_FULL") : refusal(e);
 }

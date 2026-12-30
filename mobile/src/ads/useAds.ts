@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { Platform } from "react-native";
+import { Accords } from "../core";
 import { useAccords } from "../data/accords";
 import { useOwner } from "../data/auth";
 import { useDrafts } from "../data/drafts";
@@ -8,8 +9,9 @@ import { useProfile } from "../data/hooks";
 import { useGpsRecording } from "../lib/useGpsRecording";
 import { useOnline } from "../lib/network";
 import { useServerFlag } from "../data/flags";
-import { ADS_BUILD, ADS_FLAG, INTERSTITIAL_FLAG } from "./adIds";
+import { ADS_BUILD, ADS_FLAG, INTERSTITIAL_FLAG, TEENS_FLAG } from "./adIds";
 import { IOS_ADS_BUILD, IOS_ADS_FLAG, IOS_REWARDED_FLAG } from "./iosAdIds";
+import { ANDROID_REWARDED_FLAG, REWARDED_BUILD } from "./rewarded";
 import { adsManager } from "./sdk";
 import { bannerAllowed, type Context, type Verdict } from "./policy";
 
@@ -30,12 +32,19 @@ export function useAdsRemote(): { banners: boolean; interstitial: boolean } {
   return { banners: built && banners, interstitial: built && !ios && banners && interstitial };
 }
 
-/** The optional rewarded ad of the Atelier (iPhone): its own server switch, on top of ads.ios. */
-export function useIosRewardedRemote(): boolean {
-  const built = Platform.OS === "ios" && IOS_ADS_BUILD;
-  const ads = useServerFlag(IOS_ADS_FLAG, built);
-  const rewarded = useServerFlag(IOS_REWARDED_FLAG, built);
-  return built && ads && rewarded;
+/** An account of 13 or 14, once its ads are open. */
+export function useTeenAds(): boolean {
+  const { age } = useAccords();
+  return useServerFlag(TEENS_FLAG, age === "13-14" && (ADS_BUILD || IOS_ADS_BUILD));
+}
+
+/** The ad the athlete may choose (Personnaliser). iPhone: its own switch, on top of ads.ios. Android: its own switch alone, so that opening it
+    shows no other ad. */
+export function useRewardedRemote(): boolean {
+  const ios = Platform.OS === "ios";
+  const ads = useServerFlag(IOS_ADS_FLAG, REWARDED_BUILD && ios);
+  const rewarded = useServerFlag(ios ? IOS_REWARDED_FLAG : ANDROID_REWARDED_FLAG, REWARDED_BUILD);
+  return REWARDED_BUILD && rewarded && (ads || !ios);
 }
 
 /** What the advertising policy needs to know right now. Premium comes from the server-validated profile (is_elite also covers a seat included by a coach). */
@@ -48,7 +57,10 @@ export function useAdContext(): Context & { enabled: boolean; interstitial: bool
   const effort = useEffortActive();
   const state = useSyncExternalStore(adsManager.subscribe, adsManager.get);
   const remote = useAdsRemote();
-  const { adsAge } = useAccords();
+  const { age } = useAccords(), teen = useTeenAds();
+  const adsAge = Accords.publicitePermise({ age_band: age }, teen);
+  // Google is set for one account at a time: until it is set for this one, no ad.
+  const mine = state.teen === teen;
   const enabled = remote.banners;
   const interstitial = remote.interstitial;
   return useMemo(
@@ -59,22 +71,23 @@ export function useAdContext(): Context & { enabled: boolean; interstitial: bool
       premium: !!profile?.is_elite,
       profileKnown: profile !== undefined && profile !== null,
       adsAge,
-      consent: state.canRequestAds,
-      sdkReady: state.phase === "ready",
+      teen,
+      consent: mine && state.canRequestAds,
+      sdkReady: mine && state.phase === "ready",
       online,
       sessionActive: effort || tutorial || !draft.ready || draft.timer.started !== null || draft.timer.elapsed > 0,
       busy: false,
     }),
-    [enabled, interstitial, adsAge, profile, online, effort, state, tutorial, draft.ready, draft.timer.started, draft.timer.elapsed],
+    [enabled, interstitial, adsAge, teen, mine, profile, online, effort, state, tutorial, draft.ready, draft.timer.started, draft.timer.elapsed],
   );
 }
 
-/** Starts consent + SDK once a placement could be shown (free account, rights known, 15 or more, no effort). Never for Premium: they do not even see the consent form. */
+/** Starts consent + SDK once a placement could be shown (free account, rights known, age said, no effort). Never for Premium: they do not even see the consent form. */
 export function useAdsStart(c: Context & { enabled: boolean }) {
   const wanted = c.enabled && c.profileKnown && !c.premium && c.adsAge && !c.sessionActive;
   useEffect(() => {
-    if (wanted) adsManager.start().catch(() => {});
-  }, [wanted]);
+    if (wanted) adsManager.start(c.teen === true).catch(() => {});
+  }, [wanted, c.teen]);
 }
 
 export const verdictFor = (c: Context & { enabled: boolean }): Verdict => (c.enabled ? bannerAllowed(c) : { ok: false, why: "ads-off" });

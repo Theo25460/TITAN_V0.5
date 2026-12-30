@@ -88,7 +88,7 @@ test("each row says its current value", async () => {
   await show(undefined, { linked: true, enabled: true });
   expect(said("sports")).toBe("Mes sports, Course à pied et 1 de plus");
   expect(said("week-goal")).toBe("Jours visés par semaine, 4 jours");
-  expect(said("sources")).toBe("Sources, Garmin, Compteur TITAN");
+  expect(said("sources")).toBe("Montres et applis, Garmin, Compteur TITAN");
   expect(said("notifications")).toBe("Notifications, Activées");
   expect(said("language")).toBe("Langue, Français");
   expect(screen.getByText("Réduites")).toBeTruthy();
@@ -106,7 +106,7 @@ test("a value that is not known yet is not invented", async () => {
   expect(said("week-goal")).toBe("Jours visés par semaine");
   expect(said("subscription")).toBe("Abonnement");
   expect(said("privacy")).toBe("Confidentialité");
-  expect(said("sources")).toBe("Sources, Voir l’état");
+  expect(said("sources")).toBe("Montres et applis, Voir l’état");
   expect(said("notifications")).toBe("Notifications, Désactivées");
 });
 

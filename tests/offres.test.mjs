@@ -21,13 +21,23 @@ test("les nombres de la matrice sont ceux du serveur", () => {
   assert.deepEqual([...O.SEMAINES], semaines);
   assert.deepEqual(O.IDS.map((id) => O.nombre("sportifs", id)), [0, 0, 5, 15], "décision du propriétaire du 25/12/2026");
 });
+test("F38 : comparer 4 semaines est gratuit, 12 et 26 sont dans TITAN+ ; l'appareil calcule la même durée", () => {
+  globalThis.window = globalThis;
+  require("../js/core/reports.js");
+  assert.deepEqual(O.IDS.map((id) => O.nombre("semaines", id)), [4, 26, 26, 26], "décision du propriétaire du 28/12/2026");
+  assert.equal(globalThis.TitanReports.FREE_WEEKS, O.nombre("semaines", "gratuit"));
+  assert.ok(O.donne("comparer", "gratuit"));
+  // Une phrase qui vend la comparaison sans dire que 4 semaines sont gratuites ne revient pas.
+  const lieux = ["index.html", "titan-plus.html", "progression-sportive.html", "en/index.html", "de/index.html", "js/textes/fr.js", "mobile/src/i18n/messages/profil.ts", "mobile/src/i18n/messages/analyses.ts", "mobile/src/lib/playBilling.ts"];
+  for (const f of lieux) assert.doesNotMatch(lire(f).replace(/<[^>]+>/g, " "), /(comparaisons?|comparisons?|vergleiche?) (de|sur|over|of|über|von) 4, 12/i, f);
+});
 test("être suivi, la Communauté et l'XP sont les mêmes pour tous", () => {
   for (const l of O.lignes("identique")) assert.ok(O.IDS.every((id) => l.acces[id] === true), l.id);
   for (const id of ["etreSuivi", "communaute", "xp", "journal"]) assert.ok(O.lignes("identique").some((l) => l.id === id), id);
 });
 test("drapeau fermé, en retard ou inconnu : la ligne n'est pas promise", () => {
   const attente = O.LIGNES.filter((l) => l.drapeau).map((l) => l.id);
-  assert.deepEqual(attente, ["laboratoire", "series", "rapports"]);
+  assert.deepEqual(attente, ["laboratoire", "piecesDuJour", "series", "rapports"]);
   assert.deepEqual(O.lignes().filter((l) => attente.includes(l.id)), []);
   assert.deepEqual(O.lignes(null, () => undefined).length, O.lignes().length);
   assert.equal(O.donne("laboratoire", "titan_plus"), false);
@@ -72,7 +82,7 @@ test("l'application lit la même matrice, et ne propose que ce que la matrice do
   // Aucun nombre d'une offre écrit à la main dans les trois langues : ils viennent de la matrice.
   for (const [ligne, cle] of textes.matchAll(/"(profil\.offre\.avantages\.[\w]+)": .*/g)) assert.doesNotMatch(ligne.replace("TITAN+", ""), /\d/, cle);
   // Les pièces prêtées ne se comprennent pas hors du jeu : elles sont dans le tableau de /titan-plus et dans ce qui s'arrête, pas ici.
-  assert.doesNotMatch(offre, /pieces/);
+  assert.doesNotMatch(offre, /\bpieces\b/); // les pièces d'apparence prêtées, pas celles du jour
   for (const id of ["routines", "vues"]) assert.match(offre, new RegExp(`Offres\\.nombre\\("${id}", "titan_plus"\\)`), id);
   assert.match(offre, /useServerFlag\("screens\.laboratoire"\)/);
   assert.match(feuille, /Offres\.changement\(/);

@@ -78,12 +78,12 @@ async function fixture({ gps = true, v2 = true, seed = "one", guest = false, wid
     const meta = (r, full, version) => ({ id: r.id, sport: r.sport, startedAt: r.startedAt, distanceM: r.distanceM, durationS: r.durationS, ascentM: r.ascentM, points: r.points, eventId: r.eventId,
       ...(version === 2 ? { name: r.name, origin: r.origin, summary: r.summary } : {}), ...(full ? { track: r.track } : {}) });
     const V2 = new Set(["titan_routes_v2", "titan_route_get_v2", "titan_route_save_v2", "titan_route_rename_v1", "titan_places_v1", "titan_place_save_v1", "titan_place_delete_v1"]);
-    window.titanClient = { auth: { getSession: async () => ({ data: { session: { access_token: "synthetic-token-synthetic-token", user: { id: OWNER } } } }) },
+    window.titanClient = { auth: { getSession: async () => ({ data: { session: { access_token: "synthetic-token-synthetic-token", user: { id: OWNER, identities: [{ identity_id: "00000000-0000-4000-8000-000000000025", created_at: "2026-10-01T08:00:00Z" }] } } } }) },
       rpc: async (fn, a) => {
         window.rpcCalls.push({ fn, args: a });
         if (!navigator.onLine) return { data: null, error: { message: "TypeError: Failed to fetch", details: "", hint: "", code: "" }, status: 0 };
         if (V2.has(fn) && !db.v2) return unknown(fn);
-        if (fn === "titan_route_shared_v1") return unknown(fn); // N4: a server without its migration (the cut by the server: carte-sortie.e2e.mjs)
+        if (fn === "titan_route_shared_v1" || fn === "titan_my_place_key_v1") return unknown(fn); // N4: a server without its migration (the cut by the server: carte-sortie.e2e.mjs)
         const version = fn.endsWith("_v2") ? 2 : 1, sorted = () => [...db.routes].sort((x, y) => y.startedAt.localeCompare(x.startedAt));
         if (fn === "titan_routes_v1" || fn === "titan_routes_v2") return { data: sorted().filter((r) => !a.p_before || r.startedAt < a.p_before).slice(0, a.p_limit || 50).map((r) => meta(r, false, version)) };
         if (fn === "titan_route_get_v1" || fn === "titan_route_get_v2") { const r = db.routes.find((x) => x.id === a.p_id); return r ? { data: meta(r, true, version) } : refuse("ROUTE_NOT_FOUND"); }
@@ -777,6 +777,14 @@ test("discovery account: no server library — the screens say so, and what can 
     await page.locator("[data-rt-view='detail'] svg.rt-map").waitFor();
     assert.equal(await page.locator("[data-rt-follow]").isEnabled(), true, "a route kept here can be followed");
     assert.equal(await page.locator("[data-rt-rename]").count() + await page.locator("[data-rt-compare]").count(), 0, "nothing that needs the server is offered");
+    // A shared copy is cut here, twice the same way, with a secret drawn in this browser: the number of the discovery account is not one.
+    const copie = async () => { const [d] = await Promise.all([page.waitForEvent("download"), page.locator("[data-rt-share]").click()]); return readFileSync(await d.path(), "utf8"); };
+    const une = await copie(), deux = await copie(), lus = (t) => [...t.matchAll(/<trkpt lat="([\d.]+)" lon="([\d.]+)"/g)].map((m) => ({ lat: Number(m[1]), lon: Number(m[2]) }));
+    assert.equal(une, deux);
+    const tout = lus(gpxFile().buffer.toString("utf8")), loin = (a, b) => Math.hypot((a.lat - b.lat) * 111195, (a.lon - b.lon) * 111195 * Math.cos(a.lat * Math.PI / 180));
+    assert.ok(lus(une).length > 10 && lus(une).every((p) => loin(p, tout[0]) >= 298 && loin(p, tout.at(-1)) >= 298));
+    const cle = await page.evaluate((o) => localStorage.getItem(`titan.coupe.cle.v1:${o}`), owner);
+    assert.match(cle, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-/);
     await page.locator("[data-rt-back]").first().click();
     // The planner needs an account, and says what works without one.
     await page.locator("[data-rt-plan]").click();

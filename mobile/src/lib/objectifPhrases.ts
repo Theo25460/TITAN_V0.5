@@ -13,13 +13,26 @@ export function valeur(mesure: Goal["metric"], v: number, { apres = false }: { a
   return t(mesure === "days" ? (apres ? "objectifs.joursApres" : "objectifs.jours") : "objectifs.seances", { count: v });
 }
 
+/** « Dernier jour », « Encore 3 jours ». */
+const quand = (e: EtatObjectif) => (e.jours <= 1 ? t("objectifs.dernierJour") : t("objectifs.joursRestants", { count: e.jours }));
+/** « 354 km parcourus », « 6 jours actifs ». Un kilomètre et demi reste au singulier. */
+function fait(e: EtatObjectif): string {
+  const v = valeur(e.mesure, e.valeur);
+  if (e.mesure === "distance") return t("objectifs.faits.distance", { v, count: e.valeur > 0 && e.valeur < 1 ? 2 : Math.floor(e.valeur) });
+  if (e.mesure === "minutes") return t("objectifs.faits.minutes", { v });
+  return t(e.mesure === "days" ? "objectifs.faits.days" : "objectifs.faits.sessions", { count: e.valeur });
+}
+/** Le reste n'est plus raisonnable (core/web/accueil.js) : la phrase dit où on en est, sans calcul ni reproche. */
+const bilan = (e: EtatObjectif) => e.tenable === false || e.jours <= 1;
+
 /** « 72 km, encore 28 en 8 jours ». L'unité ne s'écrit qu'une fois. `seul` : sans ce qui est fait. */
 export function reste(e: EtatObjectif, { seul = false }: { seul?: boolean } = {}): string {
-  const jours = t("objectifs.joursApres", { count: e.jours }), dernier = e.jours <= 1;
-  if (seul) return t(dernier ? "objectifs.resteSeulDernier" : "objectifs.resteSeul", { reste: valeur(e.mesure, e.reste), jours });
+  if (bilan(e)) return seul ? quand(e) : `${quand(e)}, ${fait(e)}`;
+  const jours = t("objectifs.joursApres", { count: e.jours });
+  if (seul) return t("objectifs.resteSeul", { reste: valeur(e.mesure, e.reste), jours });
   const court = e.mesure === "distance" ? Format.number(e.reste, e.reste < 10 ? 1 : 0) : e.mesure === "minutes" ? Format.duration(e.reste) : Format.number(e.reste);
-  return t(dernier ? "objectifs.resteDernier" : "objectifs.reste", { fait: valeur(e.mesure, e.valeur), reste: court, jours });
+  return t("objectifs.reste", { fait: valeur(e.mesure, e.valeur), reste: court, jours });
 }
 
-/** « Encore 28 km en 8 jours : 3 séances comme d'habitude. » */
-export const resteConcret = (e: EtatObjectif): string => (e.seances ? t("objectifs.concret", { reste: reste(e, { seul: true }), seances: t("objectifs.seances", { count: e.seances }) }) : `${reste(e, { seul: true })}.`);
+/** « Encore 28 km en 8 jours : 3 séances comme d'habitude. », ou « Dernier jour. » : la page écrit déjà en grand ce qui est fait. habitude : faux quand la page montre les vraies séances. */
+export const resteConcret = (e: EtatObjectif, { habitude = true }: { habitude?: boolean } = {}): string => (bilan(e) ? `${quand(e)}.` : e.seances && habitude ? t("objectifs.concret", { reste: reste(e, { seul: true }), seances: t("objectifs.seances", { count: e.seances }) }) : `${reste(e, { seul: true })}.`);

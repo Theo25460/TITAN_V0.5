@@ -132,10 +132,13 @@ test("SEA-24 : un seul bouton plein, le partage en icône, le compte en une lign
   const log = { ...course("2026-12-23", 8.2, 45), syncStatus: "local" };
   const html = M.ecran(M.modele(log, { logs: [log], compte: "guest_1", partage: true, maintenant: MAINTENANT }));
   assert.equal((html.match(/class="bt j/g) || []).length, 1);
-  assert.match(html, /class="bt j[^"]*"[^>]*data-resultat="terminer"/);
+  // Changé exprès (29/12/2026) : sans compte la séance peut se perdre, garder la séance est donc le bouton plein et « Plus tard » ferme.
+  assert.match(html, /class="bt j[^"]*" href="\/login\?mode=signup" data-resultat="compte"/);
+  assert.match(html, /class="bt t[^"]*"[^>]*data-resultat="terminer"[^>]*>(?:<[^>]+>)*Plus tard/);
+  assert.match(M.ecran(M.modele({ ...log, syncStatus: "confirmed" }, { logs: [log], compte: "moi", maintenant: MAINTENANT })), /class="bt j[^"]*"[^>]*data-resultat="terminer"/);
   assert.match(html, /class="ib"[^>]*aria-label="Partager"/);
   assert.match(plat(html), /Crée ton compte pour garder cette séance/);
-  assert.match(html, /class="bt c[^"]*" href="\/login\?mode=signup"/);
+  assert.equal((html.match(/href="\/login\?mode=signup"/g) || []).length, 1, "une seule fois");
   assert.doesNotMatch(html, /<img/, "aucune image de décor");
   assert.doesNotMatch(plat(M.ecran(M.modele({ ...log, syncStatus: "confirmed" }, { logs: [log], compte: "moi", maintenant: MAINTENANT }))), /compte/i);
 });
@@ -216,6 +219,18 @@ test("Le journal et l'image à partager gardent les mêmes mesures qu'avant", ()
 });
 
 /* ---------- F7 : une réussite se voit ---------- */
+test("Une séance dont le tracé est montré en partie se dit avec les chiffres de cette partie", () => {
+  const course = seance("running", "2026-12-23", { val: 8.24 }, { duration: 45, elevation: 60, bio: { rpe: 7 } }), dit = (l, p) => Object.fromEntries(M.metrics(l, p));
+  assert.deepEqual(dit(course), { Distance: "8,2 km", Durée: "45 min", Allure: "5:28 /km", Dénivelé: "+60 m", Ressenti: "7/10" }, "la personne lit toujours les siens");
+  assert.deepEqual(dit(course, { m: 7100, s: 2343 }), { Distance: "7,1 km", Durée: "39:03", Allure: "5:30 /km", Dénivelé: "+60 m", Ressenti: "7/10" });
+  assert.deepEqual(dit(course, { m: 7100, s: null }), { Distance: "7,1 km", Dénivelé: "+60 m", Ressenti: "7/10" }, "sans temps connu, ni durée ni allure");
+  assert.deepEqual(dit(seance("cycling_road", "2026-12-23", { val: 40 }, { duration: 90 }), { m: 36000, s: 4500 }), { Distance: "36 km", Durée: "1 h 15", Vitesse: "28,8 km/h" });
+  // Gardée en mètres, ou en minutes : la même règle.
+  assert.equal(dit({ ...seance("running", "2026-12-23", { val: 5000, unit: "m" }, { duration: 25 }) }, { m: 4100, s: 1200 }).Distance.replace(/\s/g, " "), "4 100 m");
+  const minutes = seance("running", "2026-12-23", { val: 52, unit: "min" }, { duration: 52 });
+  assert.deepEqual([dit(minutes, { m: 7100, s: 2343 }), dit(minutes, { m: 7100, s: null })], [{ Durée: "39 min" }, {}]);
+});
+
 globalThis.TitanSommets = require("../js/core/sommets.js");
 const modele = (log, logs, o = {}) => M.modele(log, { logs, compte: "moi", maintenant: MAINTENANT, ...o });
 
@@ -267,7 +282,8 @@ test("F7 : la semaine tenue pose son sommet, sans prendre les couleurs d'un reco
   const m = modele(log, logs, { semaine: { target: 3, pauses: [] } });
   assert.equal(m.reussite, "semaine");
   assert.equal(plat(`${m.phrase.fort}${m.phrase.suite}`), "Semaine tenue : 3 jours sur 3.");
-  assert.match(m.sommets, /#D7F25A/);
+  assert.match(m.sommets, /#3DD9E8/);
+  assert.doesNotMatch(m.sommets, /#F4BB54/i, "l'ambre reste au record");
   assert.doesNotMatch(M.ecran(m), /tres-grand/);
   assert.equal(modele(log, logs, { semaine: { target: 4, pauses: [] } }).reussite, "", "pas encore atteinte");
   const record = course("2026-12-23", 21, 125);

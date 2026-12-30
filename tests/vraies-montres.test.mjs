@@ -26,6 +26,7 @@ for (const nom of noms) test(`${nom} : TITAN et la montre disent la même chose,
   const attendu = fichiers[nom], o = lire(nom), lus = titan(o);
   assert.deepEqual(lus.map((p) => p.sport), attendu.parties.map((p) => p.sport));
   assert.equal(A.lire(o).damaged, false, 'le contrôle du fichier est juste');
+  assert.equal(A.lire(o).truncated, false, 'rien ne manque');
   lus.forEach((lu, i) => {
     const p = attendu.parties[i];
     assert.deepEqual(ecarts(lu, p.montre), Object.keys(p.ecarts || {}), `${JSON.stringify(lu)} et ${JSON.stringify(p.montre)}`);
@@ -54,6 +55,14 @@ test('la même sortie en FIT et en TCX a la même durée et la même pause', () 
   assert.ok(Math.abs(a.movingMinutes - b.movingMinutes) < 0.02, `${a.movingMinutes} et ${b.movingMinutes}`);
   assert.deepEqual(b.trace.pauses, a.trace.pauses);
   assert.deepEqual(b.trace.pauses, [[53, 85]]);
+});
+
+test('F36 : les six dixièmes d’un vrai fichier FIT se lisent, et la fin qui manque est dite', () => {
+  for (const nom of noms.filter((n) => n.endsWith('.fit'))) {
+    const o = lire(nom), lu = A.lire(o.slice(0, Math.floor(o.length * 0.6)));
+    assert.equal(lu.ok, true, nom);
+    assert.equal(lu.truncated, true, nom);
+  }
 });
 
 /* ---------- Ni lieu, ni nom, ni numéro de série ---------- */

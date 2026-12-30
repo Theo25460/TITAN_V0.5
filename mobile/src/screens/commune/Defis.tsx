@@ -25,7 +25,7 @@ import { Txt } from "../../ui/Txt";
 import { Bascule } from "../planning/Commun";
 import { Mark, PartRow, type Received, useLast } from "../community/parts";
 import { capital, days, firstName } from "../community/words";
-import { heure, km, mesSeances, nomDe, prenom } from "./mots";
+import { environ, heure, mesSeances, nomDe, prenom } from "./mots";
 import { Dessin, Puces, Refus, Visage } from "./pieces";
 import { nomParcours } from "./Sorties";
 
@@ -43,7 +43,7 @@ const SEPT_JOURS = 7 * 86_400_000;
 const dedans = (d: DefiCommun) => d.members.filter((m) => m.status === "joined");
 const moi = (d: DefiCommun): Partial<MembreDefi> => d.members.find((m) => m.me) ?? {};
 const nomEpreuve = (id: string | null) => ((EPREUVES as readonly string[]).includes(id ?? "") ? t(`atlas.epreuve.${id}` as "atlas.epreuve.renard") : t("commune.defis.nom.epreuve"));
-export const nomDefi = (d: DefiCommun) => (d.format === "jours" ? t("commune.defis.nom.jours", { count: Math.round(d.target / d.weeks) }) : d.format === "parcours" ? t("commune.defis.nom.parcours", { distance: km(d.distanceM) }) : nomEpreuve(d.trial));
+export const nomDefi = (d: DefiCommun) => (d.format === "jours" ? t("commune.defis.nom.jours", { count: Math.round(d.target / d.weeks) }) : d.format === "parcours" ? t("commune.defis.nom.parcours", { distance: environ(d.distanceM) }) : nomEpreuve(d.trial));
 const joursDits = (n: number | undefined) => t("common.days", { count: Number(n) || 0 });
 /** Une personne en pause : là, sans aucun compte. */
 const cache = (m: Partial<MembreDefi>) => !m.me && m.hidden === true;

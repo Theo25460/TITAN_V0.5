@@ -260,7 +260,7 @@
   C.gestes["data-reuse"] = (b, id) => { const l = C.lien(), t = l && taches(l)?.rows.find((x) => x.id === id); b.closest("dialog")?.close(); if (t) proposer(l, t); };
   C.ouvrirTacheCoach = (_b, l, t) => {
     const enCours = ["proposed", "accepted"].includes(t.status);
-    C.feuille({ titre: t.title, contenu: `<p>${P.etat(C.mon.etatDe(t), C.mon.ETATS[t.status]?.[1])}</p>${P.valeurs([[T("seance.jour"), P.majuscule(P.jourLong(t.planned_date))], [T("seance.sport"), P.nomSport(t.sport)]])}${t.instructions ? P.texteLong(t.instructions) : ""}${C.suivi.bloc(l, t)}${C.retours.bloc(l, t)}`, pied: l.paused ? "" : enCours ? UI.bouton({ libelle: T("proposer.annuler"), genre: "danger", attrs: { "data-task": t.id, "data-status": "cancelled" } }) : UI.bouton({ libelle: T("proposer.reprendre"), genre: "second", attrs: { "data-reuse": t.id } }), attrs: { "data-feuille-tache": t.id } });
+    C.feuille({ titre: t.title, contenu: `${C.mon.etatHtml(t)}${C.mon.passeeHtml(l, t, T("proposer.jourPasse", { nom: C.autre(l, "coach") }))}${P.valeurs([[T("seance.jour"), P.majuscule(P.jourLong(t.planned_date))], [T("seance.sport"), P.nomSport(t.sport)]])}${t.instructions ? P.texteLong(t.instructions) : ""}${C.suivi.bloc(l, t)}${C.retours.bloc(l, t)}`, pied: l.paused ? "" : enCours ? UI.bouton({ libelle: T("proposer.annuler"), genre: "danger", attrs: { "data-task": t.id, "data-status": "cancelled" } }) : UI.bouton({ libelle: T("proposer.reprendre"), genre: "second", attrs: { "data-reuse": t.id } }), attrs: { "data-feuille-tache": t.id } });
   };
   C.annulerTache = (b, t) => {
     if (!t) return;
@@ -336,7 +336,7 @@
     },
     html() {
       const o = ongletVu(), l = C.lien();
-      if (C.ici().sportif && !l) return `<div role="status">${UI.vide({ phrase: T("sportif.parti"), bouton: { libelle: T("sportif.retour"), genre: "second", href: C.adresse() } })}</div>`;
+      if (C.ici().sportif && !l) return `<div role="status">${UI.vide({ vue: true, phrase: T("sportif.parti"), bouton: { libelle: T("sportif.retour"), genre: "second", href: C.adresse() } })}</div>`;
       return o === "messages" ? messagesHtml() : o === "programmes" ? programmesHtml() : l ? sportifHtml(l) : sportifsHtml();
     },
     cote() {

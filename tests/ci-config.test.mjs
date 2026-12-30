@@ -29,6 +29,36 @@ test('every delivered browser suite is included once in the CI command',()=>{
  assert.deepEqual(registered.slice().sort(),delivered.sort(),'no delivered suite may silently be absent or duplicated');
 });
 
+test('a download of the repository that freezes is given up in time for the checkout step to try again', () => {
+  // On 29 December 2026 two froze within forty minutes, one for 5 minutes and one for 25, until their job was cut. Git waits for ever by default.
+  const dossier = new URL('../.github/workflows/', import.meta.url);
+  const demandes = readdirSync(dossier).filter((f) => f.endsWith('.yml')).map((f) => [f, readFileSync(new URL(f, dossier), 'utf8')])
+    .filter(([, texte]) => /^  pull_request:/m.test(texte) && texte.includes('actions/checkout@'));
+  assert.ok(demandes.length >= 5);
+  for (const [f, texte] of demandes) {
+    const env = /\nenv:\n((?:  .*\n)+)/.exec(texte)?.[1] ?? '';
+    // Below one byte per second, nothing arrives at all: a slow but living download is never cut.
+    assert.match(env, /^  GIT_HTTP_LOW_SPEED_LIMIT: "1"$/m, f);
+    const wait = Number(/^  GIT_HTTP_LOW_SPEED_TIME: "(\d+)"$/m.exec(env)?.[1]);
+    const court = Math.min(...[...texte.matchAll(/timeout-minutes: (\d+)/g)].map((m) => Number(m[1])));
+    assert.ok(wait >= 30 && wait * 3 < court * 60, `${f}: three tries of ${wait} s fit in ${court} minutes`);
+  }
+});
+
+test('a check that runs in a container has git before it downloads the repository', () => {
+  // Without git the checkout step asks GitHub for an archive, where the limits above mean nothing: on 29 December 2026 it froze for 10 minutes.
+  const dossier = new URL('../.github/workflows/', import.meta.url);
+  const enConteneur = readdirSync(dossier).filter((f) => f.endsWith('.yml')).flatMap((f) => {
+    const texte = readFileSync(new URL(f, dossier), 'utf8');
+    return texte.slice(texte.indexOf('\njobs:\n')).split(/\n(?=  [\w-]+:\n)/).filter((job) => /^    container:/m.test(job)).map((job) => [f, job]);
+  });
+  assert.ok(enConteneur.length >= 3);
+  for (const [f, job] of enConteneur) {
+    const avant = job.slice(0, job.indexOf('actions/checkout@'));
+    assert.match(avant, /apt-get install [^\n]*\bgit ca-certificates\b/, `${f}: ${/name: (.*)/.exec(job)?.[1]}`);
+  }
+});
+
 test('one final job gives the verdict of the browser suite, under the name GitHub is told to require', () => {
   const bilan = job('e2e-bilan');
   assert.match(bilan, /\n    name: Parcours navigateur \(Playwright\)\n/);

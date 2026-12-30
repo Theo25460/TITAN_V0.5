@@ -65,6 +65,25 @@
     if (trace && !window.TitanTrace) await charger("/js/core/trace.js?v=1");
     return window.TitanActivityFile.lire(entree, { maxChars: FICHIER_MAX, trace });
   }
+  /* F27 : là où la séance a eu lieu. La table des lieux (une centaine de Ko, sur l'appareil) ne se charge que si le tracé peut en dire plus que
+     le fichier ; sans elle, le fuseau de l'appareil est supposé, et l'écran le dit. */
+  const Z = () => window.TitanFuseau;
+  async function tableDesLieux(parties) {
+    if (window.tzlookup || !parties.some((p) => p.start && Z().lieuUtile({ ms: Date.parse(p.start), decalage: p.decalage, depart: Z().depart(p), appareil: Z().appareil() }))) return;
+    try { await charger("/js/vendor/tz-lookup-11.8.0.js"); } catch { /* hors ligne : le fuseau sera supposé */ }
+  }
+  /** Le fuseau d'une séance lue dans un fichier, et ce qui le dit. */
+  const fuseauDe = (p) => Z().choisir({ ms: Date.parse(p.start), decalage: p.decalage, depart: Z().depart(p), chercher: window.tzlookup, appareil: Z().appareil() });
+  /** Le fuseau de la séance, quand la saisie en connaît un autre que « ici et maintenant ». */
+  const fuseau = () => (S.when === "other" && S.fuseau && Z()?.valide(S.fuseau.zone) ? S.fuseau : null);
+  const ailleurs = () => { const f = fuseau(); return f && f.zone !== Z().appareil() ? f : null; };
+  /** Ce qui part avec la séance : son fuseau, d'où il vient, et celui de l'appareil quand ce n'est pas le même. */
+  const ecrireFuseau = () => { const f = fuseau(); return f ? { timezone: f.zone, zoneSource: f.source, ...(ailleurs() ? { deviceZone: Z().appareil() } : {}) } : {}; };
+  /** Pose un instant et son fuseau dans la saisie : la date et l'heure se lisent à l'horloge de là-bas. */
+  function dater(cible, ms, { zone, source }) {
+    const h = Z().horloge(ms, zone);
+    Object.assign(cible, { when: "other", date: h.date, time: h.heure, fuseau: { zone, source, ms: Math.floor(ms / 60000) * 60000 } });
+  }
   /* N3 : garder le tracé du fichier. La personne le demande, sinon il n'est écrit nulle part. Il rejoint « Mes parcours », privé, relié à la séance.
      Sans porte ouverte pour le revoir et l'effacer, la question n'est pas posée. */
   const tracesOuvertes = () => drapeau("screens.traces") && (drapeau("screens.routes") || drapeau("screens.gps")) && !window.TitanData.isGuest();
@@ -124,6 +143,7 @@
       repos: null,
       rpe: null,
       note: "",
+      fuseau: null,
       gpx: null,
       prevu: null,
       efforts: [],
@@ -210,6 +230,12 @@
       d.setHours(hh, mm, 0, 0);
       return d;
     }
+    const f = fuseau();
+    if (f) {
+      // L'instant du fichier reste exact, même dans l'heure qui se répète en octobre, tant que personne n'a changé la date ni l'heure.
+      const h = Z().horloge(f.ms, f.zone), ms = h.date === S.date && h.heure === (S.time || "12:00") ? f.ms : Z().instant(S.date, S.time, f.zone);
+      return ms === null ? null : new Date(ms);
+    }
     const d = new Date(`${S.date}T${S.time || "12:00"}:00`);
     return Number.isNaN(d.getTime()) ? null : d;
   }
@@ -227,7 +253,7 @@
   }
 
   const parDate = (logs) => P().activeLogs(logs || []).slice().sort((a, b) => new Date(b.date) - new Date(a.date));
-  /** La dernière séance de ce sport : ses valeurs sont en gris dans les champs vides. */
+  /** La dernière séance de ce sport : ses valeurs se reprennent d'un appui. */
   const lastOfSport = () => (S?.sport ? parDate(window.state?.history).find((l) => l.sport === S.sport) || null : null);
 
   /* ---------- Building the payload ---------- */
@@ -288,7 +314,7 @@
     if (S.live && S.live.v === 1 && S.live.sport === sport) data.live = S.live;
     if (!at) fail(t("erreurs.date"), "date");
     else if (at.getTime() > Date.now() + 60000) fail(t("erreurs.futur"), S.when === "other" ? "date" : "time");
-    else data.performedAt = at.toISOString();
+    else Object.assign(data, { performedAt: at.toISOString() }, ecrireFuseau());
     if (dur !== null) {
       if (dur > 1440) fail(t("erreurs.jour"), "durH");
       data.val2 = Math.round(dur * 100) / 100;
@@ -311,7 +337,7 @@
         else if (!(km > 0)) fail(t("erreurs.distance"), "distance");
         else if (km > MAX_DISTANCE_KM) fail(t("erreurs.distanceMax", { n: F().number(MAX_DISTANCE_KM) }), "distance");
         else if (km > 300 && dur === null) fail(t("erreurs.dureeLongue"), "durH");
-        else if (dur !== null && dur > 0 && km / (dur / 60) > MAX_AVERAGE_KMH) fail(t("erreurs.vitesse"), "distance");
+        else if (dur !== null && dur > 0 && km / (dur / 60) > (window.TitanTraining?.maxKmhOf?.(sport) ?? MAX_AVERAGE_KMH)) fail(t("erreurs.vitesse"), "distance");
         data.val1 = km;
       }
       Object.assign(data.extras, collectExtras());
@@ -415,6 +441,7 @@
     }
     const structure = SS()?.structure(S, { cochees });
     if (structure) data.structure = structure;
+    if (S.ensemble) data.together = S.ensemble; // F18 : la séance commune qu'elle fait
     return { data, errors, fields, unit, val, at, sport };
   }
   /** Plusieurs sports, une seule ligne au journal. Le détail de chacun est dans data.structure. */
@@ -424,9 +451,10 @@
     verifierChamps((message, champ) => erreurs.push([message, champ]));
     for (const issue of (exercises.length && window.TitanTraining?.measureIssues?.({ exercises })) || []) erreurs.push([issue.message, "exercises.0.sets.0.reps"]);
     const data = { note: S.note.trim(), tags: [], bio: S.rpe ? { rpe: S.rpe } : {}, extras: { ...c.extras, ...collectExtras() }, ...(num(S.elevation) !== null ? { elevation: num(S.elevation) } : {}), ...(exercises.length ? { exercises } : {}),
-      val1: c.val, val2: c.minutes, duration: c.minutes, ...(c.unit === "min" ? { unitOverride: "min" } : {}), ...(dates.length ? {} : { performedAt: at.toISOString() }) };
+      val1: c.val, val2: c.minutes, duration: c.minutes, ...(c.unit === "min" ? { unitOverride: "min" } : {}), ...(dates.length ? {} : { performedAt: at.toISOString(), ...ecrireFuseau() }) };
     const structure = SS().structure(S, { cochees });
     if (structure) data.structure = structure;
+    if (S.ensemble) data.together = S.ensemble; // F18 : la séance commune qu'elle fait
     return { data, errors: erreurs.map(([message]) => message), fields: erreurs.map(([, champ]) => champ), unit: c.unit, val: c.val, at, sport: c.sport };
   }
 
@@ -442,12 +470,13 @@
     return out;
   }
   /* ---------- L'écran ---------- */
-  const nomCourt = (d) => d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
   const heure = (d) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
   function direQuand() {
     if (S.when === "now") return t("maintenant");
-    const d = performedAt();
-    return d ? `${S.when === "yesterday" ? t("hier") : nomCourt(d)}, ${heure(d)}` : t("autreJour");
+    const at = performedAt(), f = fuseau(), loin = ailleurs();
+    if (!at) return t("autreJour");
+    const d = f ? window.TitanTraining.at({ date: at, details: { timezone: f.zone } }) : at, dit = `${S.when === "yesterday" ? t("hier") : F().fullDay(d)}, ${heure(d)}`;
+    return loin ? `${dit} (${Z().lieu(loin.zone) || Z().libelle(loin.zone, at.getTime())})` : dit;
   }
   const ago = (ms) => {
     const min = Math.max(0, Math.round((Date.now() - ms) / 60000));
@@ -496,9 +525,11 @@
     return [t("correction"), item.reason ? t("motif", { motif: item.reason }) : ""].filter(Boolean).join(" ");
   }
   function correctionOf(log) {
-    const d = new Date(log.date);
+    const d = new Date(log.date), zone = log.details?.timezone;
     if (Number.isNaN(d.getTime())) return {};
-    const x = log.details?.extras || {}, sortie = { when: "other", date: F().dateKey(d), time: heure(d), note: String(log.details?.note || "") };
+    const x = log.details?.extras || {}, sortie = { when: "other", date: F().dateKey(d), time: heure(d), note: String(log.details?.note || ""), ...(log.details?.together ? { ensemble: String(log.details.together) } : {}) };
+    // La séance garde le fuseau où elle a été notée : corrigée de retour de voyage, elle ne change pas de jour.
+    if (Z()?.valide(zone) && (log.details.zoneSource || zone !== Z().appareil())) dater(sortie, d.getTime(), { zone, source: Z().SOURCES.includes(log.details.zoneSource) ? log.details.zoneSource : "chosen" });
     if (S_().formOf(log.sport) !== "climbing") return sortie;
     // Une séance d'escalade corrigée garde ses réussites : l'ancien formulaire les laissait vides.
     const cotes = Object.fromEntries(String(x.grades || "").split(",").map((p) => p.split("×").map((v) => v.trim())).filter(([c, n]) => c && Number(n) > 0).map(([c, n]) => [c, Number(n)]));
@@ -515,10 +546,15 @@
     if (!mesuree(g)) return t("coupureInconnue", quoi);
     return [t("coupure", quoi), c.missedKm > 0 ? t("coupureSansTrace", { km: F().distance(c.missedKm) }) : ""].filter(Boolean).join(" ");
   }
+  /** Le fuseau n'est écrit nulle part : celui de l'appareil est supposé, et la ligne de la date le dit (F27). Sûr ou choisi, il ne se commente pas. */
+  function heureSupposee() {
+    const f = fuseau();
+    return f?.source === "device" ? t("heureSupposee", { lieu: Z().duLieu(f.zone) || t("cetAppareil") }) : "";
+  }
   /** Ce que la lecture a laissé de côté ou complété se dit, comme les coupures : rien ne se corrige en silence. */
   function remarques(g) {
     return [coupures(g), g.ignoredPoints > 0 ? t("pointsEcartes", { n: g.ignoredPoints }) : "", g.filledAltitudes > 0 ? t("altitudesCompletees", { n: g.filledAltitudes }) : "",
-      g.seriesSautees > 0 ? t("seriesSautees", { n: g.seriesSautees }) : "", g.abime ? t("fichierAbime") : "", S.valeursGardees ? t("valeursGardees") : ""].filter(Boolean).join(" ");
+      g.seriesSautees > 0 ? t("seriesSautees", { n: g.seriesSautees }) : "", g.abime ? t("fichierAbime") : "", g.coupe ? t("fichierCoupe.note") : "", S.valeursGardees ? t("valeursGardees") : ""].filter(Boolean).join(" ");
   }
   const nomFichier = (g) => t("fichierNomme", { format: String(g?.format || "gpx").toUpperCase() });
   function fichier() {
@@ -535,8 +571,8 @@
     const forme = S_().formOf(S.sport), ref = reference(), at = performedAt(), seul = structuree() && !S.parties && !S.replaces && !S.gpx && !terminer, garnie = S.parties ? true : exercisesPayload().length > 0;
     return {
       structure: seul, autreSport: seul && !window.TitanStructure.MULTISPORT.includes(S.sport), garderModele: structuree() && garnie,
-      S, titre: S.routine || (S.parties && !S.epreuve ? N().titre({ sport: S.sport, details: { structure: { parts: S.parties } } }) : ""), reference: ref, optionnelles: V.optionnelles(S.sport, S, ref), modes: S.replaces || S.gpx || !avecDirect() ? null : S.parties || S.origine ? null : direct ? "direct" : "fait",
-      quand: direQuand(), ancienne: Boolean(at && E().isHistorical(at.getTime())), allure: lireAllure(), precedents: precedents(), repos: reposHtml(),
+      S, titre: S.routine || (S.parties && !S.epreuve ? N().titre({ sport: S.sport, details: { structure: { parts: S.parties } } }) : ""), reference: ref, optionnelles: V.optionnelles(S.sport, S, ref), modes: S.replaces || S.gpx || !avecDirect() ? null : S.parties || S.origine || S.ensemble ? null : direct ? "direct" : "fait",
+      quand: direQuand(), supposee: heureSupposee(), ancienne: Boolean(at && E().isHistorical(at.getTime())), allure: lireAllure(), precedents: precedents(), repos: reposHtml(),
       routines: (window.state?.user?.gymRoutines || []).length, // N2 : le modèle prend la place de la routine, sauf pour qui en a déjà : elles restent modifiables.
       garderRoutine: (!structuree() || routines().length > 0) && forme === "strength" && garnie && !S.parties, cotations: forme === "climbing" && !S.parties ? cotations() : [],
       fichier: fichier(), correction: correction(), reprise: resumed ? ago(resumed.at) : "",
@@ -566,17 +602,38 @@
     zone = root;
     const saisie = S.step === "form";
     document.body.toggleAttribute("data-en-seance", saisie);
-    if (saisie && direct && avecDirect()) D().preparer(root, { sport: S.sport, entete: V.enTete(modele()), onglets: V.onglets(modele()), attente: autreEnAttente() });
+    if (saisie && direct && avecDirect()) D().preparer(root, { sport: S.sport, entete: V.enTete(modele()), onglets: V.onglets(modele()), attente: autreEnAttente(), log: lastOfSport(), derniere: lastOfSport() ? window.TitanNouvelle?.resume?.(lastOfSport()) || "" : "" });
     else {
       dessine = saisie ? V.formulaire(modele()) : S.step === "import" ? importHtml() : choixHtml();
       UI.redessiner(root, dessine);
     }
     const page = root.querySelector(".nouvelle-page");
-    if (page) N().brancher(page, { choisir: (sport) => ouvrirSport(sport), refaire, routine: ouvrirRoutine, fichier: (f) => onGpx(f), modele: ouvrirModele, prevue: ouvrirPrevue, modeles: mesModeles });
+    if (page) N().brancher(page, { choisir: (sport, note) => ouvrirSport(sport, { note }), refaire, routine: ouvrirRoutine, fichier: (f) => onGpx(f), modele: ouvrirModele, prevue: ouvrirPrevue, modeles: mesModeles });
     root.setAttribute("aria-busy", "false"); // l'écran est là : les lecteurs d'écran peuvent dire ce qui y change
     if (garde && document.activeElement === document.body) root.querySelector(garde)?.focus({ preventScroll: true });
     window.titanShell?.refresh?.();
+    apercu();
   }
+
+  /* ---------- À côté, sur un ordinateur : la séance telle qu'elle se lira (F39, js/app/saisie-apercu.js) ---------- */
+  const large = window.matchMedia("(min-width: 1100px)");
+  const APERCU = { TitanProgres: "/js/app/progres.js?v=1", TitanFiche: "/js/app/fiche.js?v=1", TitanImage: "/js/core/image-seance.js?v=1", TitanPublication: "/js/app/publication.js?v=1", TitanApercu: "/js/app/saisie-apercu.js?v=1" };
+  let aDessiner = 0;
+  const avecApercu = () => Boolean(root && S && large.matches && S.step === "form" && !terminer && !D()?.ouverte());
+  function apercu() {
+    if (!avecApercu()) return void window.TitanApercu?.retirer();
+    document.body.toggleAttribute("data-apercu", true);
+    if (aDessiner) return;
+    aDessiner = requestAnimationFrame(async () => {
+      try { await Promise.all([N().charger(APERCU), N().style("/css/titan/publication.css?v=1")]); } catch { aDessiner = 0; document.body.removeAttribute("data-apercu"); return; }
+      aDessiner = 0;
+      if (!avecApercu()) return void window.TitanApercu.retirer();
+      let brouillon = null;
+      try { brouillon = direct ? null : build(); } catch { /* une mesure à moitié tapée */ }
+      window.TitanApercu.montrer(root.parentElement, { brouillon, avant: S.replaces ? null : lastOfSport(), qui: { nom: UI.texte("image.moi"), avatar: window.titanShell?.user?.().avatar, id: window.TitanData.isGuest() ? null : window.state?.user?.id } });
+    });
+  }
+  large.addEventListener("change", () => apercu());
   /** De quoi retrouver un champ ou un bouton après un nouveau dessin. */
   function repere(el) {
     if (!(el instanceof HTMLElement) || !(root?.contains(el) || terminer?.contains(el))) return null;
@@ -588,6 +645,7 @@
     if (S?.step === "pick" && root && choixHtml() !== dessine) render();
   }
   function updateDerived() {
+    apercu();
     const d = zone?.querySelector("#derived");
     if (d) d.innerHTML = V.allure(lireAllure());
     const total = S.parties && zone?.querySelector("[data-total-parties]");
@@ -706,7 +764,7 @@
     const replaced = replacedItem()?.payload?.details?.client_event_id;
     const history = (window.state?.history || []).filter((l) => !replaced || X_id(l) !== replaced);
     if (M?.classify) {
-      const draft = { sport, unit: b.unit, val: b.val, date: b.data.performedAt, details: { duration: minutes, hasGpx: b.data.hasGpx, gpxStats: b.data.gpxStats, gpxFingerprint: b.data.gpxFingerprint, extras: b.data.extras, live: b.data.live } };
+      const draft = { sport, unit: b.unit, val: b.val, date: b.data.performedAt, details: { timezone: b.data.timezone, duration: minutes, hasGpx: b.data.hasGpx, gpxStats: b.data.gpxStats, gpxFingerprint: b.data.gpxFingerprint, extras: b.data.extras, live: b.data.live } };
       const m = M.classify(draft, history);
       return m?.b?.raw ? { log: m.b.raw, match: m } : null;
     }
@@ -727,7 +785,7 @@
   /** « Ce sont deux séances » est la décision de la personne : elle voyage avec la séance, la même paire n'est plus jamais demandée.
       plus : ce que « Compléter la séance » ajouterait ; la réponse est alors true (compléter), "autre" (garder les deux) ou false. */
   function demanderDouble(twin, m, plus) {
-    const quand = new Date(twin.date).toLocaleString("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+    const la = window.TitanTraining.shown(twin), quand = `${F().fullDay(la)} à ${heure(la)}`; // l'heure du lieu, comme le journal (F38)
     const lignes = [...ecarts(m), ...(plus ? [UI.texte("completer.ajout", { quoi: window.TitanCompleter.dire(plus.valeurs, twin.sport) })] : [])];
     return UI.demander({
       titre: t(m?.rule?.startsWith("Même fichier") ? "double.fichier" : "double.titre"), phrase: t("double.phrase", { sport: S_().label(twin.sport), quand }), espace: "seance",
@@ -912,13 +970,24 @@
     return ext ? t("fichierRefuse.illisible", { format: ext.toUpperCase() }) : t(r.error === "format" ? "fichierRefuse.format" : "gpxIllisible");
   }
   const logsDuJournal = () => window.state?.history || [];
+  const direPartie = (p) => [p.meters ? `${F().number(p.meters)} m` : p.distanceKm > 0 ? F().distance(p.distanceKm) : "", p.movingMinutes ? F().duration(p.movingMinutes) : ""].filter(Boolean).join(", ");
   /** Plusieurs sports dans un fichier : l'épreuve entière d'abord, puis chacun. */
   async function choisirPartie(parties) {
-    const dire = (p) => [p.meters ? `${F().number(p.meters)} m` : p.distanceKm > 0 ? F().distance(p.distanceKm) : "", p.movingMinutes ? F().duration(p.movingMinutes) : ""].filter(Boolean).join(", ");
-    const id = await UI.choisir({ titre: t("fichierPlusieurs"), espace: "seance", options: parties.map((p, i) => ({ id: String(i), libelle: [S_().label(N().sportDuFichier("", { logs: logsDuJournal(), partie: p })), dire(p)].filter(Boolean).join(" : ") })) });
+    const id = await UI.choisir({ titre: t("fichierPlusieurs"), espace: "seance", options: parties.map((p, i) => ({ id: String(i), libelle: [S_().label(N().sportDuFichier("", { logs: logsDuJournal(), partie: p })), direPartie(p)].filter(Boolean).join(" : ") })) });
     return id === null ? null : parties[Number(id)];
   }
-  const demanderSport = () => new Promise((ok) => { N().tous({ choisir: ok }).addEventListener("close", () => setTimeout(() => ok(""), 0)); });
+  /** F36 : la fin du fichier manque. Rien n'entre dans la séance sans que la personne l'ait su et accepté. */
+  function garderCoupe(r) {
+    const lues = r.ensemble ? [r.ensemble] : r.parties, somme = (cle) => lues.reduce((n, p) => n + (p[cle] || 0), 0);
+    const quoi = direPartie({ meters: lues.length === 1 ? lues[0].meters : 0, distanceKm: somme("distanceKm"), movingMinutes: somme("movingMinutes") });
+    return UI.demander({ titre: t("fichierCoupe.titre"), phrase: [quoi ? t("fichierCoupe.lu", { quoi }) : "", t("fichierCoupe.phrase")].filter(Boolean).join(" "), oui: t("fichierCoupe.garder"), non: t("fichierCoupe.laisser"), espace: "seance" });
+  }
+  /** La liste des sports s'ouvre parce que le fichier ne dit pas le sien : elle commence par dire ce qui a été lu (F36). Rend { sport, note }. */
+  const demanderSport = (partie) => new Promise((ok) => {
+    const depart = partie.start ? window.TitanTraining.at({ date: partie.start, details: { timezone: fuseauDe(partie).zone } }) : null;
+    const quoi = [direPartie(partie), depart && !Number.isNaN(depart.getTime()) ? `${F().fullDay(depart)} à ${heure(depart)}` : ""].filter(Boolean).join(", ");
+    N().tous({ autre: true, phrase: [quoi ? t("fichierSansSport.lu", { quoi }) : t("fichierSansSport.luSeul"), t("fichierSansSport.phrase")].join(" "), choisir: (sport, note) => ok({ sport, note }) }).addEventListener("close", () => setTimeout(() => ok(null), 0));
+  });
 
   /** Un GPX ou un TCX se lit comme un texte. Un caractère de commande au début dit autre chose (FIT, archive, UTF-16) : là, ce sont les octets. */
   async function contenuDe(file) {
@@ -952,7 +1021,10 @@
     if (!r.ok) return dire(motif(r, file.name));
     dire("", "info");
     const original = { file, owner: requestOwner, epoch, client };
-    const toutes = [...(r.ensemble ? [r.ensemble] : []), ...r.parties].map((p) => (r.damaged ? { ...p, abime: true } : p));
+    const toutes = [...(r.ensemble ? [r.ensemble] : []), ...r.parties].map((p) => (r.damaged || r.truncated ? { ...p, ...(r.damaged ? { abime: true } : {}), ...(r.truncated ? { coupe: true } : {}) } : p));
+    if (r.truncated && (!(await garderCoupe(r)) || !current())) return;
+    await tableDesLieux(toutes);
+    if (!current()) return;
     if (S.step === "form") {
       const memes = toutes.filter((p) => p.sport === S.sport), possibles = memes.length ? memes : toutes.filter((p) => !p.sport || S_().formOf(p.sport) === "distance");
       if (!possibles.length) return dire(t("fichierAutreSport", { sport: S_().label(toutes[0].sport) }));
@@ -963,9 +1035,9 @@
     const partie = toutes.length > 1 ? await choisirPartie(toutes) : toutes[0];
     if (!partie || !current()) return;
     // Sans sport écrit ni distance, rien ne permet de deviner : la personne le dit.
-    const sport = partie.sport || partie.distanceKm > 0 ? N().sportDuFichier("", { logs: logsDuJournal(), partie }) : await demanderSport();
-    if (!sport || !current() || !(await placeLibre()) || !current()) return;
-    choose(sport);
+    const dit = partie.sport || partie.distanceKm > 0 ? { sport: N().sportDuFichier("", { logs: logsDuJournal(), partie }) } : await demanderSport(partie);
+    if (!dit?.sport || !current() || !(await placeLibre()) || !current()) return;
+    choose(dit.sport, dit.note ? { note: dit.note } : null);
     applyGpx(partie, original);
   }
 
@@ -1011,10 +1083,8 @@
     for (const nom of Object.keys(avant)) if (nom.startsWith("extras.") && !(nom.slice(7) in champs) && pareil(S.extras[nom.slice(7)], avant[nom])) delete S.extras[nom.slice(7)];
     for (const [id, valeur] of Object.entries(champs)) poser(S.extras, id, valeur, `extras.${id}`);
     if (r.start && (S.when === "now" || (avant.quand && avant.quand === `${S.date} ${S.time}`))) {
-      const d = new Date(r.start);
-      S.when = "other";
-      S.date = F().dateKey(d);
-      S.time = heure(d);
+      const ms = Date.parse(r.start);
+      dater(S, ms, fuseauDe(r));
       neuf.quand = `${S.date} ${S.time}`;
     }
     S.gpx = { ...r, exercises: undefined };
@@ -1043,6 +1113,7 @@
     }
     if (!S.gpxDurationEdited) Object.assign(S, durationFields(null));
     if (!S.duFichier) S.when = "now";
+    S.fuseau = null;
     S.gpx = null; S.duFichier = null; S.valeursGardees = false; S.garderTrace = false;
     render(); persist();
     root.querySelector('[data-k="distance"], [data-k="meters"], [data-k="durM"]')?.focus();
@@ -1098,15 +1169,30 @@
   const memeSeance = () => { const avant = S, id = owner(); return () => S === avant && !saving && owner() === id && !window.titanAccountTransition?.active; };
 
   function feuilleQuand() {
-    const meme = memeSeance(), v = { when: S.when, date: S.date, time: S.time || heure(new Date()) };
+    const meme = memeSeance(), f = fuseau(), v = { when: S.when, date: S.date, time: S.time || heure(new Date()), fuseau: f };
     const champs = () => `${v.when === "other" ? UI.champ({ id: "q-date", libelle: t("date"), type: "date", taille: "texte", valeur: v.date, attrs: { name: "date", max: F().dateKey(new Date()) } }) : ""}${v.when === "now" ? "" : UI.champ({ id: "q-heure", libelle: t("heure"), type: "time", taille: "texte", valeur: v.time, attrs: { name: "time" } })}`;
-    const d = ouvrirFeuille(t("quand"), `<div class="mots">${UI.choix({ nom: t("quand"), actif: v.when, options: [{ id: "now", libelle: t("maintenant") }, { id: "yesterday", libelle: t("hier") }, { id: "other", libelle: t("autreJour") }] })}</div><div class="quand-champs">${champs()}</div><p class="t-secondaire erreur-saisie" role="alert" data-erreur></p>`, valider());
-    d.addEventListener("titan:choix", (e) => { v.when = /** @type {CustomEvent} */ (e).detail.choix; d.querySelector(".quand-champs").innerHTML = champs(); d.querySelector("[data-erreur]").textContent = ""; });
+    // Une heure lue dans un fichier a un fuseau : il se voit et se change. Une heure écrite à la main est celle d'ici.
+    const lieu = () => (v.fuseau && v.when === "other" ? UI.rangee({ titre: t("fuseau"), detail: Z().libelle(v.fuseau.zone, v.fuseau.ms), action: true, attrs: { "data-fuseau": true, "aria-haspopup": "dialog" } }) : "");
+    const d = ouvrirFeuille(t("quand"), `<div class="mots">${UI.choix({ nom: t("quand"), actif: v.when, options: [{ id: "now", libelle: t("maintenant") }, { id: "yesterday", libelle: t("hier") }, { id: "other", libelle: t("autreJour") }] })}</div><div class="quand-champs">${champs()}</div><div class="quand-lieu">${lieu()}</div><p class="t-secondaire erreur-saisie" role="alert" data-erreur></p>`, valider());
+    const redessiner = () => { d.querySelector(".quand-champs").innerHTML = champs(); d.querySelector(".quand-lieu").innerHTML = lieu(); d.querySelector("[data-erreur]").textContent = ""; };
+    d.addEventListener("titan:choix", (e) => { v.when = /** @type {CustomEvent} */ (e).detail.choix; redessiner(); });
     d.addEventListener("input", (e) => { const c = e.target; if (c instanceof HTMLInputElement && c.name in v) v[c.name] = c.value; });
-    d.addEventListener("click", (e) => {
-      if (!(e.target instanceof Element) || !e.target.closest("[data-valider]") || !meme()) return;
-      const avant = { when: S.when, date: S.date, time: S.time };
-      Object.assign(S, v);
+    d.addEventListener("click", async (e) => {
+      if (!(e.target instanceof Element)) return;
+      if (e.target.closest("[data-fuseau]")) {
+        const ici = Z().appareil(), zones = [...new Set([v.fuseau.zone, ici, ...Z().LIEUX.map(([z]) => z)])];
+        const zone = await UI.choisir({ titre: t("fuseau"), actif: v.fuseau.zone, espace: "seance", options: zones.map((z) => ({ id: z, libelle: Z().libelle(z, v.fuseau.ms) })) });
+        if (!zone || zone === v.fuseau.zone || !meme()) return;
+        // Le même instant, à l'heure de là-bas ; une date ou une heure tapée se relit de la même façon.
+        const h = Z().horloge(v.fuseau.ms, v.fuseau.zone), touche = h.date !== v.date || h.heure !== v.time, ms = touche ? Z().instant(v.date, v.time, v.fuseau.zone) : v.fuseau.ms;
+        dater(v, ms ?? v.fuseau.ms, { zone, source: "chosen" });
+        redessiner();
+        d.querySelector("[data-fuseau]")?.focus();
+        return;
+      }
+      if (!e.target.closest("[data-valider]") || !meme()) return;
+      const avant = { when: S.when, date: S.date, time: S.time, fuseau: S.fuseau };
+      Object.assign(S, v, { fuseau: v.when === "other" ? v.fuseau : null });
       const at = performedAt(), message = !at || (S.when === "other" && !S.date) ? t("erreurs.date") : S.when !== "now" && at.getTime() > Date.now() + 60000 ? t("erreurs.futur") : "";
       if (message) { Object.assign(S, avant); d.querySelector("[data-erreur]").textContent = UI.insecables(message); d.querySelector(".quand-champs input")?.focus(); return; }
       d.close(); render(); persist();
@@ -1396,6 +1482,13 @@
     if (await placeLibre(options)) choose(prevue.sport, { prevu: Object.keys(plan).length ? plan : null }, options);
   }
 
+  /** La même séance que des relations (F18, js/app/meme-seance.js) : sa forme pour cibles, dans le sport choisi, et le lien qui la fera compter. */
+  async function ouvrirEnsemble({ id, dit, structure }, options = {}) {
+    if (!(await outils())) return;
+    const ouverte = SS().depuis(structure);
+    if (ouverte && await placeLibre(options)) choose(ouverte.sport, { ...ouverte, ensemble: String(id), ensembleDit: String(dit || "") }, options);
+  }
+
   /* ---------- Passer d'un écran à l'autre ---------- */
   // A sheet may still be closing when the page changes its own history: js/ui/retour.js removes the entry of the sheet first (PLT-01).
   const stepBack = () => UI.reculer();
@@ -1488,7 +1581,7 @@
   async function ouvrirSport(sport, options = {}) {
     const draft = window.TitanData.sessionDraft();
     if (draft?.sport === sport) return reprendre(draft, options);
-    if (await placeLibre(options)) choose(sport, null, { ...options, enDirect: etaitEnDirect(sport), relire: true });
+    if (await placeLibre(options)) choose(sport, options.note ? { note: options.note } : null, { ...options, enDirect: etaitEnDirect(sport), relire: true });
   }
   /** « Refaire » reprend les mesures, à la date d'aujourd'hui. Ce qui se juge (l'effort, la réserve, la douleur et les autres
       auto-évaluations de js/core/sport-contracts.js) est du jour : cela se redit. « Corriger » garde tout. */
@@ -1519,11 +1612,12 @@
   /** « Changer » : la date, la durée, le ressenti et la note restent ; la distance et le fichier aussi, d'un sport de distance à l'autre. */
   function changer() {
     const meme = memeSeance();
-    N().tous({ choisir: (sport) => {
+    N().tous({ autre: true, choisir: (sport, mot) => {
       if (!meme() || sport === S.sport) return;
       const avant = S, repris = resumed, forme = S_().formOf(avant.sport), autre = S_().formOf(sport);
-      const garder = ["when", "date", "time", "durH", "durM", "durS", "rpe", "note", "replaces", "gpxDurationEdited"];
+      const garder = ["when", "date", "time", "fuseau", "durH", "durM", "durS", "rpe", "note", "replaces", "gpxDurationEdited"];
       if (avant.pool !== bassinDe(avant.sport)) garder.push("pool"); // un bassin choisi, pas celui coché d'avance
+      if (avant.ensemble) garder.push("ensemble", "ensembleDit", "prevu", "efforts"); // la même séance garde sa forme d'un sport à l'autre
       if (forme === autre) garder.push("distance", "meters", "value", "exercises", "climbing", "cotes", "elevation");
       if ((forme === "distance") === (autre === "distance")) garder.push("gpx", "duFichier", "valeursGardees", "garderTrace");
       const original = localGpxOriginal;
@@ -1532,6 +1626,7 @@
       const communes = new Set(V.duContrat(sport, avant.extras).map((f) => f.id));
       reste.extras = Object.fromEntries(Object.entries(avant.extras || {}).filter(([k]) => communes.has(k)));
       reste.ouverts = (avant.ouverts || []).filter((id) => id === "note" || communes.has(id));
+      if (mot && !reste.note) reste.note = mot;
       choose(sport, reste, { step: false, enDirect: direct });
       if (original?.draft === avant && S.gpx) localGpxOriginal = { ...original, draft: S };
       persist();
@@ -1584,7 +1679,7 @@
     if (saving || !S || !(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) return;
     commencee = true;
     direct = false; // écrire dans la saisie, c'est noter une séance déjà faite
-    if (el.dataset.rpe !== undefined) { S.rpe = Number(el.value) || null; return persist(); }
+    if (el.dataset.rpe !== undefined) { S.rpe = Number(el.value) || null; apercu(); return persist(); }
     const k = el.dataset.k;
     if (!k) return;
     if (el.getAttribute("aria-invalid") === "true") { effacerErreurs(); status(""); }
@@ -1600,12 +1695,12 @@
     }
     if (["durH", "durM", "durS"].includes(k)) {
       S.gpxDurationEdited = true;
-      // Les secondes apparaissent et le gris de la dernière fois s'efface dès qu'une durée commence, sans redessiner le champ tapé.
-      const commencee = Boolean(S.durH || S.durM || S.durS), avant = commencee ? {} : reference() || {};
+      // Les secondes apparaissent dès qu'une durée commence, sans redessiner le champ tapé.
+      const commencee = Boolean(S.durH || S.durM || S.durS);
       const secondes = zone.querySelector(".duree .s");
       if (secondes instanceof HTMLElement) secondes.hidden = !commencee;
-      for (const c of zone.querySelectorAll(".duree input")) if (c instanceof HTMLInputElement) c.placeholder = String(avant[c.dataset.k] || "0");
     }
+    if (V.PRINCIPALES.includes(k) && el.value) zone.querySelector('[data-act="derniere-fois"]')?.remove();
     updateDerived();
     persist();
   }
@@ -1678,6 +1773,7 @@
     const i = Number(d.i);
     switch (d.act) {
       case "back": return S.step === "import" ? versChoix() : quitterSaisie();
+      case "derniere-fois": { const r = reference() || {}; for (const k of V.PRINCIPALES) S[k] = r[k] || ""; commencee = true; S.gpxDurationEdited = true; render(); persist(); return zone.querySelector(".principales input")?.focus({ preventScroll: true }); }
       case "comme-avant": S[d.champ] = d.v; render(); return persist();
       case "corriger-duree": S.dureeOuverte = true; render(); return zone.querySelector('[data-k="durM"]')?.focus();
       case "reprendre-direct": terminer?.close(); return D().reprendreEffort();
@@ -1891,8 +1987,9 @@
       }
     }
     try { for (const p of JSON.parse(localStorage.getItem(`titan_live_settle_v1:${id}`) || "[]").slice(0, 10)) if (Date.now() - p.addedAt < 3 * 86400000) settleLive(id, p.eventId); } catch { /* rien à relancer */ }
-    if (demande?.ownerId === id && (demande.routine || connu(demande.log?.sport) || demande.modele || connu(demande.prevue?.sport))) {
+    if (demande?.ownerId === id && (demande.routine || connu(demande.log?.sport) || demande.modele || connu(demande.prevue?.sport) || demande.ensemble?.id)) {
       if (draft) render();
+      if (demande.ensemble) { render(); return ouvrirEnsemble(demande.ensemble, { step: false }); }
       if (demande.modele) { render(); return ouvrirModele(demande.modele, { step: false }); }
       if (demande.prevue) { render(); return ouvrirPrevue(demande.prevue, { step: false }); }
       if (demande.routine) return ouvrirRoutine(demande.routine, { step: false });
@@ -1905,7 +2002,8 @@
     }
     if (connu(sport)) {
       if (draft && draft.sport !== sport) { address(() => history.replaceState(null, "", "/training")); render(); }
-      return ouvrirSport(sport, { step: false });
+      // « Autre sport », choisi depuis une autre page, arrive avec le mot cherché.
+      return ouvrirSport(sport, { step: false, note: sport === S_().OTHER ? String(params.get("note") || "").trim().slice(0, 120) : "" });
     }
     if (ouvrirVueModeles()) return;
     // Le lien de l'application Android dit « mode=hub » : la même demande que « mode=import ».

@@ -88,6 +88,8 @@ test("ce qui attend sur l'appareil passe en premier : une séance en cours, une 
 
 test("SEA-28 : trois lettres suffisent pour trouver un sport rare ; un nom mal écrit propose les plus proches", () => {
   assert.match(N.resultats("tch"), /data-sport="tchoukball"/);
+  assert.match(plat(N.resultats("footing")), /footing/, "un nom trouvé par un autre mot montre ce mot");
+  assert.equal(plat(N.resultats("krav maga")).match(/krav.maga/gi).length, 1, "un trait d'union de moins ne répète pas le nom");
   assert.match(plat(N.resultats("escalde")), /Aucun sport à ce nom exact\. Voici les plus proches\./);
   assert.match(plat(N.resultats("zzzzqq")), /Aucun sport trouvé\. Essaie un autre mot\./);
   const tous = N.resultats("");

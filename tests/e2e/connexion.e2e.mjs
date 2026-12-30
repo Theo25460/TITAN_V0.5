@@ -228,6 +228,7 @@ test("ENT-07 : l'inscription rappelle ce que la personne a noté sans compte", a
     await page.reload({ waitUntil: "load" });
     await page.locator("#auth-form").waitFor();
     assert.deepEqual(await page.locator("[data-a-garder]").allInnerTexts(), attendu ? [attendu] : [], `${compte} ${history.length}`);
+    assert.equal(await page.locator("[data-guest]").innerText(), attendu ? "Continuer sans compte" : "Essayer sans compte", "la personne qui a déjà essayé continue");
     await page.locator('[data-mode="signin"]').click();
     assert.equal(await page.locator("[data-a-garder]").count(), 0, "la connexion n'en parle pas");
   }

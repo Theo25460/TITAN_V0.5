@@ -14,7 +14,7 @@ import { t } from "../i18n";
    Dialogs queue instead of replacing each other; a button runs once even if it is tapped twice. */
 
 export type DialogButton = { text: string; style?: "default" | "cancel" | "destructive"; onPress?: () => unknown };
-type Entry = { id: number; title: string; message?: string; buttons: DialogButton[]; onDismiss?: () => void };
+type Entry = { id: number; title: string; message?: string; buttons: DialogButton[]; onDismiss?: () => void; plain?: boolean };
 
 let counter = 0;
 let queue: Entry[] = [];
@@ -24,21 +24,21 @@ const emit = () => listener?.(queue[0] ?? null);
 
 /** The dialog API: same shape as the system Alert so call sites could be migrated mechanically. Nothing here ever opens a system dialog. */
 export const Alert = {
-  alert(title: string, message?: string, buttons?: DialogButton[], options?: { /** Closed without a button, when none of them means « cancel ». */ onDismiss?: () => void }) {
+  alert(title: string, message?: string, buttons?: DialogButton[], options?: { /** Closed without a button, when none of them means « cancel ». */ onDismiss?: () => void; /** No sign above the title: a friendly question, not a notice. */ plain?: boolean }) {
     const list = buttons?.length ? buttons : [{ text: t("common.ok"), style: "default" as const }];
     // No system fallback, ever: if the host is not mounted yet (very early start), the question waits and appears the moment it is.
-    queue.push({ id: ++counter, title, message, buttons: list, onDismiss: options?.onDismiss });
+    queue.push({ id: ++counter, title, message, buttons: list, onDismiss: options?.onDismiss, plain: options?.plain });
     if (queue.length === 1) emit();
   },
 };
 
 /** A yes/no question in a TITAN dialog, as a promise: `true` only when the confirm button was chosen (back, tap outside and cancel are `false`). */
-export function ask(title: string, message: string, { confirmLabel = t("common.continue"), cancelLabel = t("common.notNow"), destructive = false }: { confirmLabel?: string; cancelLabel?: string; /** What is confirmed cannot be undone: in red. */ destructive?: boolean } = {}): Promise<boolean> {
+export function ask(title: string, message: string, { confirmLabel = t("common.continue"), cancelLabel = t("common.notNow"), destructive = false, plain }: { plain?: boolean;  confirmLabel?: string; cancelLabel?: string; /** What is confirmed cannot be undone: in red. */ destructive?: boolean } = {}): Promise<boolean> {
   return new Promise((resolve) => {
     Alert.alert(title, message, [
       { text: cancelLabel, style: "cancel", onPress: () => resolve(false) },
       { text: confirmLabel, ...(destructive ? { style: "destructive" as const } : {}), onPress: () => resolve(true) },
-    ]);
+    ], { plain });
   });
 }
 
@@ -109,9 +109,9 @@ function DialogView({ entry }: { entry: Entry }) {
           <View style={styles.scrim} />
         </Pressable>
         <View style={[styles.card, destructive && styles.cardDanger]} accessibilityViewIsModal accessibilityRole="alert">
-          <View style={[styles.badge, destructive && { backgroundColor: colors.errSoft }]}>
+          {entry.plain ? null : <View style={[styles.badge, destructive && { backgroundColor: colors.errSoft }]}>
             <Icon name={destructive ? "alert" : "info"} size={22} color={destructive ? colors.err : colors.tx2} />
-          </View>
+          </View>}
           <Txt as="section" center>{entry.title}</Txt>
           {entry.message ? (
             <ScrollView style={styles.body} contentContainerStyle={{ paddingVertical: 2 }}>
@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
   wrap: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: space.s5, paddingVertical: space.s6 },
   scrim: { flex: 1, backgroundColor: colors.scrim },
   card: { width: "100%", maxWidth: 420, maxHeight: "92%", gap: space.s3, padding: space.s5, borderRadius: radius.r3, backgroundColor: colors.bg2, borderWidth: 1, borderColor: colors.line2, elevation: 12, shadowColor: "#000", shadowOpacity: 0.4, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } },
-  cardDanger: { borderColor: "rgba(242,102,95,0.4)" },
+  cardDanger: { borderColor: colors.err },
   badge: { alignSelf: "center", width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: colors.bg3 },
   body: { flexGrow: 0 },
   actions: { gap: space.s2, marginTop: space.s2 },

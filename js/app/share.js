@@ -12,6 +12,16 @@
   const TITRE = 90, DETAIL = 140;
   let opened = null;
 
+  /* ---------- Le tracé, si la personne le veut (F41) ---------- */
+  /** Ses fichiers ne se demandent que drapeau ouvert ; null sinon, ou s'ils n'arrivent pas : la feuille reste celle d'avant. */
+  let charge = null;
+  const poser = (nom, champs) => new Promise((ok, non) => { const x = Object.assign(document.createElement(nom), champs); x.onload = ok; x.onerror = non; document.head.append(x); });
+  function traces() {
+    if (root.titanFlags?.enabled?.("screens.traces_amis", false) !== true) return Promise.resolve(null);
+    charge ||= Promise.all([poser("link", { rel: "stylesheet", href: "/css/titan/trace-amis.css?v=1" }), poser("script", { src: "/js/core/trace-amis.js?v=1" }).then(() => poser("script", { src: "/js/app/traces-amis.js?v=1" }))]);
+    return charge.then(() => root.TitanTracesAmis || null, () => { charge = null; return null; });
+  }
+
   function available() {
     return !isGuest() && Boolean(root.titanClient) && !root.titanAccountTransition?.active;
   }
@@ -58,7 +68,7 @@
       const cancelForAccount = () => d.close();
       d = UI.feuille({
         titre: t("titre"),
-        contenu: `<form class="reglages-seance" id="partage-form" data-partage-fil aria-busy="false">${UI.champ({ id: "partage-titre", libelle: t("champTitre"), valeur: couper(title, TITRE), taille: "texte", clavier: "text", attrs: { name: "title", maxlength: TITRE } })}${UI.champ({ id: "partage-detail", libelle: t("champDetail"), valeur: couper(detail, DETAIL), taille: "texte", clavier: "text", attrs: { name: "detail", maxlength: DETAIL } })}<p class="t-secondaire">${UI.ecrire(t("visible"))}</p></form>`,
+        contenu: `<form class="reglages-seance" id="partage-form" data-partage-fil aria-busy="false">${UI.champ({ id: "partage-titre", libelle: t("champTitre"), valeur: couper(title, TITRE), taille: "texte", clavier: "text", attrs: { name: "title", maxlength: TITRE } })}${UI.champ({ id: "partage-detail", libelle: t("champDetail"), valeur: couper(detail, DETAIL), taille: "texte", clavier: "text", attrs: { name: "detail", maxlength: DETAIL } })}<div data-partage-trace hidden></div><p class="t-secondaire" data-partage-visible>${UI.ecrire(t("visible"))}</p></form>`,
         // Un refus se lit au-dessus du bouton : dans le contenu, le bouton collé en bas le couvrait.
         pied: `<div role="alert" data-partage-erreur></div>${UI.bouton({ libelle: t("bouton"), envoi: true, attrs: { form: "partage-form", "data-partage-envoyer": "" } })}`,
         surFermeture: () => {
@@ -76,20 +86,48 @@
       // Partage incertain : le lien mène au Fil, où l'on voit s'il y est.
       const refus = (cle) => { err.innerHTML = cle ? UI.bandeau({ texte: t(cle), ton: "erreur" }) + (cle === "incertain" ? UI.bouton({ libelle: t("verifier"), genre: "texte", href: "/social" }) : "") : ""; };
       const live = () => !closed && d.isConnected && d.open && current(job);
+
+      /* La case : éteinte à chaque partage, là seulement si le serveur a un dessin à montrer. Allumée, elle montre exactement celui que les amis verront. Dessous,
+         « Cacher le point de départ », cochée à chaque fois ; dans un groupe ou un défi, sa phrase dit que les vrais chiffres y restent. Les mots disent la distance, la durée et l'allure de ce qui est dessiné, comme le serveur les écrira. */
+      const zone = body.querySelector("[data-partage-trace]"), champs = ["title", "detail"].map((nom) => body.querySelector(`[name=${nom}]`));
+      let montre = false, cache = true, forme = null;
+      const mots = champs.map((c) => [c.value, c.value]); // les mots de la personne, et ceux que la feuille a écrits à leur place
+      const vue = () => (cache ? forme.cache : forme.entier);
+      const redire = () => champs.forEach((c, i) => {
+        if (c.value !== mots[i][1]) mots[i][0] = c.value; // ce que la personne a changé depuis reste
+        c.value = mots[i][1] = montre ? root.TitanTraceAmis.dire(mots[i][0], vue(), forme) : mots[i][0];
+      });
+      const montrer = (oui, cacher = true) => {
+        montre = oui; cache = cacher; redire();
+        const depart = zone.querySelector("[data-partage-depart]");
+        if (!oui) depart.innerHTML = "";
+        else if (!depart.firstChild) depart.innerHTML = UI.interrupteur({ libelle: t("depart"), detail: t("departCache"), coche: true, attrs: { "data-partage-cacher": "" } });
+        if (oui) depart.querySelector(".t-secondaire").innerHTML = UI.ecrire(t(cache ? (forme.ailleurs ? "departDevine" : "departCache") : forme.entier.km ? "departZones" : "departMontre"));
+        zone.querySelector("[data-partage-dessin]").innerHTML = oui ? root.TitanTracesAmis.dessin(vue().dessin, { nom: t("traceNom") }) : "";
+        body.querySelector("[data-partage-visible]").innerHTML = UI.ecrire(t(oui ? "visibleTrace" : "visible"));
+      };
+      const oterTrace = () => { if (zone.hidden) return; montrer(false); zone.hidden = true; zone.innerHTML = ""; };
+      if (kind === "session" && UUID.test(String(logId || ""))) void traces().then(async (A) => {
+        forme = A && live() ? await A.apercu(logId) : null;
+        if (!forme || !live() || pending || done) return;
+        zone.innerHTML = `${UI.interrupteur({ libelle: t("trace"), attrs: { "data-partage-montrer": "" } })}<div data-partage-dessin></div><div data-partage-depart></div>`;
+        zone.hidden = false;
+        zone.addEventListener("change", (e) => { if (e.target.matches("[data-partage-cacher]")) montrer(true, e.target.checked); else montrer(e.target.checked); });
+      });
       body.addEventListener("submit", async (e) => {
         e.preventDefault();
         if (pending || uncertain || done || closed || !d.open || !d.isConnected) return;
         if (!current(job)) { d.close(); return; }
-        const titleField = body.querySelector("[name=title]"), texte = titleField.value.trim();
+        if (montre) redire();
+        const titleField = body.querySelector("[name=title]"), texte = titleField.value.trim(), avecTrace = montre;
         refus("");
         if (!texte) { refus("sansTitre"); titleField.focus(); return; }
         if (!navigator.onLine) { refus("horsLigne"); return; }
         const nomme = root.TitanNom.avant();
         if (nomme !== true && (!(await nomme) || pending || !live())) return;
-        const params = {
-          p_kind: kind, p_title: texte,
-          p_detail: body.querySelector("[name=detail]").value.trim() || null,
-          p_sport: sport || null,
+        const commun = { p_title: texte, p_detail: body.querySelector("[name=detail]").value.trim() || null, p_sport: sport || null };
+        const params = avecTrace ? { ...commun, p_log_id: logId, p_hide_start: cache } : {
+          p_kind: kind, ...commun,
           p_log_id: UUID.test(String(logId || "")) ? logId : null,
           p_visibility: "friends",
         };
@@ -111,7 +149,7 @@
             if (!session?.access_token || session.user?.id !== job.owner) throw failure("SHARE_SESSION_CHANGED");
             task.sent = true;
             // Le SDK relit la session au moment d'envoyer : le jeton du compte qui a écrit ce brouillon est imposé ici.
-            const { data, error, status: httpStatus } = await job.client.rpc("titan_moment_share", params)
+            const { data, error, status: httpStatus } = await job.client.rpc(avecTrace ? "titan_moment_share_trace_v1" : "titan_moment_share", params)
               .setHeader("Authorization", `Bearer ${session.access_token}`).abortSignal(task.controller.signal);
             if (error) throw Object.assign(new Error(error.message || "Share failed"), {
               code: error.code,
@@ -134,8 +172,9 @@
           if (error?.code === "SHARE_SESSION_CHANGED") { d.close(); return; }
           // Aucune clé d'unicité côté serveur : une réponse perdue ne doit pas inviter à renvoyer à l'aveugle.
           uncertain = task.sent && !error?.confirmedRejection;
-          const m = String(error?.message || "");
-          refus(uncertain ? "incertain" : m.includes("SOCIAL_RATE_LIMIT") ? "tropDePartages" : m.includes("Could not find") || error?.code === "PGRST202" ? "indisponible" : "rate");
+          const m = String(error?.message || ""), sansTrace = avecTrace && !uncertain && (/TRACE_UNAVAILABLE|TRACE_AGE|FEATURE_DISABLED|Could not find/.test(m) || error?.code === "PGRST202");
+          if (sansTrace) oterTrace();
+          refus(uncertain ? "incertain" : sansTrace ? "sansTrace" : m.includes("SOCIAL_RATE_LIMIT") ? "tropDePartages" : m.includes("Could not find") || error?.code === "PGRST202" ? "indisponible" : "rate");
         } finally {
           clearTimeout(task.timer);
           task.expired = true;
@@ -156,5 +195,5 @@
     return promise;
   }
 
-  root.TitanShare = { open, available, preparer };
+  root.TitanShare = { open, available, preparer, traces };
 })();

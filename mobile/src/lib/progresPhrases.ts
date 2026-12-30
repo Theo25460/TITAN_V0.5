@@ -69,6 +69,8 @@ function comparer(tendance: NonNullable<Tendance>, ecrit: (v: number, texte?: st
 
 /** Deux nombres qui s'écrivent pareil ne sont ni une hausse ni une baisse. */
 const sensDit = (x: NonNullable<Tendance>, ecrit: (v: number, texte?: string | null) => string) => (ecrit(x.recent, x.recentTexte) === ecrit(x.avant, x.avantTexte) ? "pareil" : x.sens);
+/** La moyenne sous la grande crête. */
+export const moyenneDite = (minutes: number) => T("moyenneCourte", { valeur: ecrireValeur("min", minutes) });
 /** Une moyenne attend une première semaine (ou un mois, ou une année) entière. D'ici là, le total de celle en cours. */
 const moyenneOuTotal = (r: Barres, pas: Pas) => (r.moyenne === null ? T(`enCours.${pas}`, { valeur: ecrireValeur(r.mesure, r.valeurs.at(-1) ?? 0) }) : T("moyenne", { valeur: ecrireValeur(r.mesure, r.moyenne), par: T(`par.${pas}`) }));
 

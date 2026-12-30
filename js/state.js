@@ -117,6 +117,8 @@ function compactLocalTrainingDetails(details = {}) {
         client_event_id: details.client_event_id,
         schemaVersion: details.schemaVersion,
         timezone: details.timezone,
+        zoneSource: details.zoneSource,
+        deviceZone: details.deviceZone,
         val1: Number(details.val1 || 0),
         val2: Number(details.val2 || 0),
         elevation: Number(details.elevation || 0),
@@ -1439,13 +1441,13 @@ function beginTitanAccountTransition(owner) {
 // The account saved on this device has no session any more (refresh token revoked, signed out elsewhere, or a confirmation link
 // opened in a browser that still held another account): nothing would ever end the transition to "no account", so every page
 // stayed on « Synchronisation du compte… ». It ends here the way « Se déconnecter » does: local copy cleared (sessions waiting to be
-// sent are kept by titanSafeClearCache), then the login page, where the person signs in with the account they just confirmed.
+// sent are kept by titanQuitterAppareil), then the login page, where the person signs in with the account they just confirmed.
 let titanSessionEndHandled = false;
 window.titanEndLostSession = function() {
     if (titanSessionEndHandled || /^\/(login|update-password)(\.html)?\/?$/.test(location.pathname)) return;
     titanSessionEndHandled = true;
-    try { window.titanSafeClearCache?.(); } catch (_) {}
-    location.replace('/login');
+    // The page waits for the copy of the journal to be gone, three seconds at most.
+    Promise.resolve().then(() => window.titanQuitterAppareil?.()).catch(() => {}).finally(() => location.replace('/login'));
 };
 // Called synchronously by auth, before deferred profile/history work can run.
 window.titanInvalidateAccountSession = function(owner) {

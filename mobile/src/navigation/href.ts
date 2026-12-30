@@ -49,6 +49,7 @@ export function navigateHref(navigation: Nav, href: string) {
       if (fragment === "histoire") return navigation.navigate("AtlasHistoire");
       if (fragment === "monde") return navigation.navigate("AtlasMonde");
       if (fragment === "hameau") return navigation.navigate("Hameau");
+      if (fragment === "trouvailles") return navigation.navigate("Trouvailles");
       if (fragment === "rencontres") return navigation.navigate("Rencontres", params.world ? { id: params.world } : undefined);
       if (fragment === "retour" || fragment === "indices" || fragment === "chroniques") return navigation.navigate("Rencontres", { ...(params.world ? { id: params.world } : {}), focus: fragment });
       if (params.world) return navigation.navigate("World", { id: params.world });

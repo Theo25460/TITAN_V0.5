@@ -140,13 +140,22 @@ test('release gate: passes a clean checkout and fails closed on anything it cann
   assert.equal(gate(map).status, 0, gate(map).stderr);
   const stray = sandbox({ ...base, 'image/fond.pmtiles': 'PMTiles\0' });
   assert.equal(gate(stray).status, 1); assert.match(gate(stray).stderr, /not scanned: image\/fond\.pmtiles/);
+  // The village game: its pack passes, a secret hidden in it does not, and the same bytes elsewhere are still refused.
+  const pack = sandbox({ ...base, 'village/donnees.bin': 'a\0b' }), packLeak = sandbox({ ...base, 'village/donnees.bin': 'a\0 k = "sb_secret_abcdefghijklmnopqrstuvwxyz012345"' }), packStray = sandbox({ ...base, 'js/donnees.bin': 'a\0b' });
+  assert.equal(gate(pack).status, 0, gate(pack).stderr);
+  assert.equal(gate(packLeak).status, 1); assert.match(gate(packLeak).stderr, /village\/donnees\.bin:1/);
+  assert.equal(gate(packStray).status, 1); assert.match(gate(packStray).stderr, /not scanned: js\/donnees\.bin/);
+  const lot = sandbox({ ...base, 'village/lots/gens-lison.bin': 'a\0b' }), lotLeak = sandbox({ ...base, 'village/lots/gens-lison.bin': 'a\0 k = "sb_secret_abcdefghijklmnopqrstuvwxyz012345"' }), lotStray = sandbox({ ...base, 'village/lots/autre/x.bin': 'a\0b' });
+  assert.equal(gate(lot).status, 0, gate(lot).stderr);
+  assert.equal(gate(lotLeak).status, 1); assert.match(gate(lotLeak).stderr, /village\/lots\/gens-lison\.bin:1/);
+  assert.equal(gate(lotStray).status, 1); assert.match(gate(lotStray).stderr, /not scanned: village\/lots\/autre\/x\.bin/);
   const adsOff = sandbox({ ...base, 'index.html': '<ins data-ad-client="ca-pub-1234567890123456"></ins>' });
   assert.equal(gate(adsOff).status, 1);
   const adsOn = sandbox({ ...base, 'js/config.js': 'window.x = { adsEnabled: true };', 'index.html': '<ins data-ad-client="ca-pub-1234567890123456"></ins>' });
   assert.equal(gate(adsOn).status, 0, 'real publisher ids are allowed once ads are enabled');
   const testAd = sandbox({ ...base, 'js/config.js': 'window.x = { adsEnabled: true, unit: "ca-app-pub-3940256099942544/6300978111" };' });
   assert.equal(gate(testAd).status, 1, 'Google test units are never allowed');
-  for (const dir of [clean, leak, noGit, shell, opaque, image, map, stray, adsOff, adsOn, testAd]) rmSync(dir, { recursive: true, force: true });
+  for (const dir of [clean, leak, noGit, shell, opaque, image, map, stray, pack, packLeak, packStray, adsOff, adsOn, testAd]) rmSync(dir, { recursive: true, force: true });
 });
 
 
@@ -154,18 +163,21 @@ test('public build excludes hidden image editor files and directories while pres
   const files={
     'tools/build-public.mjs':readFileSync(new URL('../tools/build-public.mjs',import.meta.url),'utf8'),
     'tools/lib/build-context.mjs':readFileSync(new URL('../tools/lib/build-context.mjs',import.meta.url),'utf8'),
+    'tools/lib/alleger.mjs':readFileSync(new URL('../tools/lib/alleger.mjs',import.meta.url),'utf8'),
     'index.html':'<h1>TITAN</h1>','sw.js':'const PRECACHE = [/* PRECACHE */];',
     'network-error.html':'offline','manifest.json':'{}','favicon.ico':'icon','image/logo-192.png':'logo',
     'css/fonts/archivo-latin-variable.woff2':'font',
     'js/vendor/qrcode-generator-1.4.4.js':'/* vendor fixture */',
-    'js/core/gpx-worker.js':'/* worker fixture */',
+    'js/vendor/tz-lookup-11.8.0.js':'/* vendor fixture */',
+    'js/core/gpx-worker.js':'/* worker fixture */','js/app/carnet.js':'/* carnet fixture */',
     'image/boss/guardian.webp':'real-image', 'image/boss/plain.png':'real-png',
     'image/boss/.guardian.png.editor-temp':'temporary-original', 'image/.draft/hidden.webp':'temporary-draft',
   };
-  for(const page of ['aujourdhui','training','journal','stats','records','objectifs','prevoir','sortie','adventure','profile','reglages','notifications','social','coaching','boutique','onboarding','login','service']) files[page+'.html']='<h1>Page</h1>';
+  for(const page of ['aujourdhui','training','journal','stats','records','objectifs','prevoir','sortie','adventure','profile','reglages','notifications','social','coaching','boutique','onboarding','login','service','lire-mon-carnet']) files[page+'.html']='<h1>Page</h1>';
   for(const asset of ['scout-s','ranger-s','keeper-s','artisan-s','navigator-s','sentinel-s','guardian-aube-s','guardian-marees-s','guardian-forge-s','guardian-aurores-s','valley-small','valley-xs','archipelago-xs','forge-xs','aurora-xs']) files['assets/renaissance/'+asset+'.webp']='image';
   for(const rank of ['eclaireur','explorateur','sentinelle','gardien','champion','titan','legende']) files['assets/insignes/grade-'+rank+'-256.webp']='rank-badge';
   files['assets/insignes/plats.svg']='<svg/>';
+  for(const vue of ['entree','lac']) files['image/relief/'+vue+'.webp']='relief';
   const dir=sandbox(files,{git:false});
   try{
     const result=spawnSync(process.execPath,[join(dir,'tools/build-public.mjs')],{encoding:'utf8'});

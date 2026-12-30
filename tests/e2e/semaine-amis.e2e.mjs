@@ -132,7 +132,7 @@ test("SEM-09 : vingt amis tiennent dans une bande courte ; la liste entière s'o
       assert.ok(await bande(page).evaluate((u) => { const m = u.parentElement.getBoundingClientRect(); return u.scrollWidth <= u.clientWidth && [...u.children].every((l) => { const r = l.getBoundingClientRect(); return r.left >= m.left - 5 && r.right <= m.right + 5; }); }), "des visages entiers, rien ne défile");
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= width, "la page ne défile pas de côté");
       assert.ok(await page.locator(".cm-semaine-amis").evaluate((e) => e.getBoundingClientRect().height) <= 220);
-      await page.getByRole("button", { name: "Voir les 20", exact: true }).click();
+      await page.getByRole("button", { name: /^Tous\s?, 20$/ }).click();
       assert.ok(await feuille(page).evaluate((d) => d.scrollWidth) <= width, "la feuille tient dans l'écran");
       const lignes = feuille(page).locator("li");
       assert.equal(await lignes.count(), 20);
@@ -160,7 +160,7 @@ test("SEM-16 : au téléphone, une sortie et la semaine des amis prennent chacun
   try {
     await bande(page).waitFor(); await page.locator(".cv-sortie").waitFor(); await partages.first().waitFor();
     assert.equal(await partages.count(), 1);
-    await page.getByRole("button", { name: "Voir les précédents" }).click();
+    await page.locator('[data-geste="fil-suite"]').evaluate((b) => b.click());
     await partages.nth(2).waitFor();
     assert.deepEqual(f.erreurs, []);
   } finally { await f.context.close(); }
@@ -181,7 +181,10 @@ test("SEM-12 : à côté du Fil, sur un ordinateur, les mêmes amis ne se rangen
   try {
     await bande(page).waitFor();
     assert.equal(await page.locator("#cm-cote .cm-ami").count(), 0);
-    assert.equal(await page.locator("#cm-cote").getByRole("link", { name: "Voir tes 5 amis" }).getAttribute("href"), "/social?vue=amis");
+    // F39 : la colonne de navigation porte « Amis » ; le côté ne le répète pas et garde la recherche.
+    assert.equal(await page.locator(".coq-groupes").getByRole("link", { name: "Amis", exact: true }).getAttribute("href"), "/social?vue=amis");
+    assert.equal(await page.locator("#cm-cote").getByRole("link", { name: /Voir tes/ }).count(), 0);
+    assert.ok(await page.locator("#cm-cote").getByRole("button", { name: "Chercher quelqu’un" }).isVisible());
   } finally { await context.close(); }
 });
 
@@ -207,7 +210,7 @@ test("SEM-14 : le lundi, personne n'a encore bougé : une phrase sur ce qui vien
   } finally { await context.close(); }
   const f = await ouvrir([ami(2, "Privé Durand", null), ami(3, "Calme Petit", 0)], { width: 1280 });
   try {
-    await f.page.locator("#cm-cote #cm-tes-amis").waitFor();
+    await f.page.locator("#cm-cote .cm-vues").waitFor();
     assert.doesNotMatch(await f.page.locator("#cm-cote .cm-vues").first().innerText(), /Calme|Repos/, "la colonne d'à côté ne le dit pas non plus");
   } finally { await f.context.close(); }
 });

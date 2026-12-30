@@ -25,11 +25,12 @@
   }
   /** « Décembre » ; l'année seulement quand ce n'est pas celle d'aujourd'hui. */
   const nomMois = (cle, today) => majuscule(date(`${cle}-01`).toLocaleDateString("fr-FR", { month: "long", ...(cle.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" }) }));
-  /** On voit « 2 sur 4 », sous la semaine ; on entend « 2 sur 4 faites ». Jamais un zéro : une semaine sans séance dit ce qui est prévu. */
-  function compte(s) {
+  /** « 2 sur 4 faites », sous la semaine. Jamais un zéro : une semaine sans séance dit ce qui est prévu.
+      Le lundi, « Semaine dernière : 5 sur 8 » est écrit juste au-dessus : « 1 sur 5 » se lit pareil, et « faites » reste dit au lecteur d'écran. */
+  function compte(s, sousLundi = false) {
     const de = s.prevues + s.enPlus;
     if (!s.faites) return s.prevues ? ecrire(T("prevues", { n: s.prevues })) : "";
-    return de > s.faites ? deux(T("sur", { n: s.faites, de }), T("faitesSur", { n: s.faites, de })) : ecrire(T("faites", { n: s.faites }));
+    return de > s.faites ? deux(T(sousLundi ? "sur" : "faitesSur", { n: s.faites, de }), T("faitesSur", { n: s.faites, de })) : ecrire(T("faites", { n: s.faites }));
   }
   const compteMois = (m) => ecrire([m.faites ? T("faites", { n: m.faites }) : "", m.prevues ? T("prevues", { n: m.prevues }) : ""].filter(Boolean).join(", "));
 
@@ -43,7 +44,7 @@
   const texteDe = (titre, detail, plus = "") => `<span class="c"><span class="t-ligne">${ecrire(titre)}</span>${detail ? `<span class="t-secondaire">${ecrire(detail)}</span>` : ""}${plus}</span>`;
   /** Une séance faite montre une seule mesure, la première de son sport, et sa durée quand elle n'en a pas d'autre. Tout le reste est sur sa fiche. */
   const mesureDe = (log) => N().resume(log).split(/,\s/)[0];
-  const faite = ({ log }) => `<a class="lig pl-seance faite" href="/journal?session=${encodeURIComponent(W().sessionId(log))}" data-open="${esc(W().sessionId(log))}">${visuel(log.sport)}${texteDe(S().label(log.sport), mesureDe(log), cache(T("faite")))}${UI.icone("check", "fin")}</a>`;
+  const faite = ({ log }) => `<a class="lig pl-seance faite" href="/journal?session=${encodeURIComponent(W().sessionId(log))}" data-open="${esc(W().sessionId(log))}">${visuel(log.sport, true)}${texteDe(S().label(log.sport), mesureDe(log), cache(T("faite")))}${UI.icone("check", "fin")}</a>`;
   /** « À accepter » demande un geste : il se voit. « Acceptée » n'en demande aucun : le portrait suffit à l'œil, le lecteur d'écran l'entend. */
   /** Un jour à venir où la personne a déjà ce sport, sans avoir encore choisi : une seule ligne porte les deux noms. Sa fiche propose de
       remplacer la sienne ou de garder les deux ; gardées, chacune a sa ligne. */
@@ -75,11 +76,12 @@
   /* ---------- Le mois ---------- */
   const PLACES = 2;
   const adresseSemaine = (jour, today) => `/prevoir?vue=semaine&semaine=${W().daysBetween(W().weekOf(jour), W().weekOf(today)) / 7}`;
-  const puceCoach = (s) => `<a class="pl-puce prevue" href="/coaching" data-du-coach="${esc(s.etat)}" data-seance-coach="${esc(s.id)}" data-le="${esc(s.jour)}" aria-haspopup="dialog" draggable="false">${visuel(s.sport)}<span>${ecrire(s.titre)}</span>${visage(s.coach)}</a>`;
+  const famille = (id) => ` data-famille="${esc(S().familyOf(id))}"`;
+  const puceCoach = (s) => `<a class="pl-puce prevue" href="/coaching"${famille(s.sport)} data-du-coach="${esc(s.etat)}" data-seance-coach="${esc(s.id)}" data-le="${esc(s.jour)}" aria-haspopup="dialog" draggable="false">${visuel(s.sport)}<span>${ecrire(s.titre)}</span>${visage(s.coach)}</a>`;
   function puce(x, coach = "") {
     if (x.log) {
       const m = mesureDe(x.log);
-      return `<a class="pl-puce faite" href="/journal?session=${encodeURIComponent(W().sessionId(x.log))}" data-open="${esc(W().sessionId(x.log))}" draggable="false">${visuel(x.log.sport)}<span>${ecrire(m || S().label(x.log.sport))}</span>${cache(`${S().label(x.log.sport)}, ${T("faite")}`)}</a>`;
+      return `<a class="pl-puce faite"${famille(x.log.sport)} href="/journal?session=${encodeURIComponent(W().sessionId(x.log))}" data-open="${esc(W().sessionId(x.log))}" draggable="false">${visuel(x.log.sport)}<span>${ecrire(m || S().label(x.log.sport))}</span>${cache(`${S().label(x.log.sport)}, ${T("faite")}`)}</a>`;
     }
     const manquee = x.etat === "manquee", dit = `${visuel(x.sport)}<span>${ecrire(x.note || V().mesure(x) || N().nomCourt(x.sport))}</span>${cache([S().label(x.sport), T(x.etat === "manquee" ? "manquee" : "prevue")].join(", "))}${visage(coach)}`;
     if (manquee) return `<button type="button" class="pl-puce manquee" data-manquee="${esc(x.id)}" aria-haspopup="dialog">${dit}</button>`;
@@ -242,8 +244,9 @@
       UI.poser(partie("bas"), (ici ? decide(W().weekOf(today)) : "") + basHtml({ objectifs: enCours(cetteSemaine.s), programme, perdu, illisibles }));
     } else {
       const k = lundi(), { vue: v, s } = ou.recul ? lireSemaine(k) : cetteSemaine, rien = !perdu && !ou.recul && !s.prevues && !s.faites && !programme, jours = perdu ? connus(s.jours.filter((j) => !j.passe)) : s.jours;
-      UI.poser(partie("lundi"), haut || (ou.recul ? "" : lundiHtml(semaineDerniere(today))));
-      barre(periode(), perdu ? "" : compte(s), { ici: !ou.recul, noms: [T("avant"), T("apres")], seul: !rien && !aFaire(jours) });
+      const derniere = haut || ou.recul ? "" : lundiHtml(semaineDerniere(today));
+      UI.poser(partie("lundi"), haut || derniere);
+      barre(periode(), perdu ? "" : compte(s, Boolean(derniere)), { ici: !ou.recul, noms: [T("avant"), T("apres")], seul: !rien && !aFaire(jours) });
       UI.poser(partie("jours"), `${pauseHtml(v)}${jours.length ? joursHtml({ jours }, { vide: rien }) : ""}${arrivent(k, "partielle")}${rien ? UI.bouton({ libelle: T("prevoirSeance"), attrs: { "data-prevoir": "", "aria-haspopup": "dialog" } }) : ""}`);
       UI.poser(partie("bas"), `${decide(k)}${ou.recul > 0 ? "" : basHtml({ objectifs: enCours(cetteSemaine.s), programme, perdu, illisibles, modeles: rien ? root.TitanProgramme.modelesHtml({ logs: D().logs(), favoris: root.state?.user?.favoriteSports, schedule: root.state?.user?.schedule || {}, today }) : "" })}`);
     }

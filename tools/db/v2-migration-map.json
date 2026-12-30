@@ -153,6 +153,16 @@
       ]
     },
     {
+      "name": "v2-09c",
+      "applied": null,
+      "title": "Un blocage tient partout, un compte suspendu ne gère aucun club (mission F37)",
+      "requires": "v2-09b, c'est-à-dire l'état de la production depuis le 09/12/2026, et rien d'autre : ce paquet passe en premier et peut être appliqué seul, avant le nouveau site. Le site et les applications d'aujourd'hui marchent avec et sans lui. Aucun drapeau. Aucune ligne existante n'est modifiée",
+      "out": "supabase/release-v2-09c",
+      "versions": [
+        "20261226000100"
+      ]
+    },
+    {
       "name": "v2-10",
       "applied": null,
       "title": "Moindre privilège sur les tables de réception (mission R1)",
@@ -271,7 +281,7 @@
       "name": "v2-21",
       "applied": null,
       "title": "Carte des sorties : zones privées, tracé à partager coupé par le serveur, portions suivies (mission N4)",
-      "requires": "v2-20 et les paquets qui le précèdent. Les applications marchent avec et sans ce paquet : sans lui, il n'y a pas de zone privée et chaque appareil retire lui-même les 300 m du départ et de l'arrivée, comme avant. Drapeau à créer quand la carte pourra s'ouvrir : screens.carte",
+      "requires": "v2-20 et les paquets qui le précèdent. Les applications marchent avec et sans ce paquet : sans lui, il n'y a pas de zone privée et chaque appareil coupe lui-même, avec la même règle, 300 m au moins au départ et à l'arrivée. Drapeau à créer quand la carte pourra s'ouvrir : screens.carte",
       "out": "supabase/release-v2-21",
       "versions": [
         "20270105150100"
@@ -401,6 +411,76 @@
       "out": "supabase/release-v2-35",
       "versions": [
         "20270105290100"
+      ]
+    },
+    {
+      "name": "v2-36",
+      "applied": null,
+      "title": "La même séance, chacun son sport",
+      "requires": "v2-27 (N8), dont il reprend les amis, les avis, les signalements et la réponse aux défis. Les applications marchent avec et sans ce paquet. Rien ne se voit tant que les drapeaux « screens.meme_seance » et « screens.cordee_commune » ne sont pas ouverts tous les deux",
+      "out": "supabase/release-v2-36",
+      "versions": [
+        "20270105300100"
+      ]
+    },
+    {
+      "name": "v2-37",
+      "applied": null,
+      "title": "Le bon jour pour les séances importées",
+      "requires": "v2-11 (R4), qui compte chaque séance à l'heure de son lieu. Les applications marchent avec et sans ce paquet : sans lui, un historique ou une montre s'enregistre sans fuseau, donc à l'heure de Paris. Aucun drapeau",
+      "out": "supabase/release-v2-37",
+      "versions": [
+        "20270105310100"
+      ]
+    },
+    {
+      "name": "v2-38",
+      "applied": null,
+      "title": "La mesure choisie et le cairn",
+      "requires": "v2-27 (N8), dont il lit la Cordée et la pause, et v2-34 (F11), dont il prolonge l'export du compte. Les applications marchent avec et sans ce paquet : sans lui, ou tant que le drapeau screens.cairn est fermé, rien ne se voit. Sans la Cordée ouverte, chacun a son cairn, seul",
+      "out": "supabase/release-v2-38",
+      "versions": [
+        "20270105320100"
+      ]
+    },
+    {
+      "name": "v2-39",
+      "applied": null,
+      "title": "Un carnet rend les séances qui manquent",
+      "requires": "v2-37 (F27), qui garde le fuseau d'une séance importée. Les applications marchent avec et sans ce paquet : sans lui, un carnet se relit et se réimporte comme un ancien export, sans exercices ni trente derniers jours. Drapeau : `screens.carnet`, fermé",
+      "out": "supabase/release-v2-39",
+      "versions": [
+        "20270105330100"
+      ]
+    },
+    {
+      "name": "v2-42",
+      "applied": null,
+      "title": "Le parcours des amis dans le fil",
+      "requires": "v2-21 (N4), dont il reprend les zones privées et la coupe commune des tracés, v2-27 (N8), dont il relit les sorties et les défis quand une zone change, et v2-38 (F15), dont il prolonge l'export du compte. Les applications marchent avec et sans ce paquet : sans lui, ou tant que le drapeau screens.traces_amis est fermé, aucune case ne s'affiche et aucun tracé ne se lit. Le fil et le partage d'aujourd'hui ne changent pas",
+      "out": "supabase/release-v2-42",
+      "versions": [
+        "20270105360100"
+      ]
+    },
+    {
+      "name": "v2-43",
+      "applied": null,
+      "title": "Le village",
+      "requires": "v2-42 (F41), dont il prolonge l'export du compte. Les applications marchent avec et sans ce paquet : sans lui, ou tant que le drapeau screens.village est fermé, l'onglet Aventure reste comme avant. Aucune pièce n'est donnée tant que la date de private.village_settings est vide",
+      "out": "supabase/release-v2-43",
+      "versions": [
+        "20270105370100"
+      ]
+    },
+    {
+      "name": "v2-44",
+      "applied": null,
+      "title": "Les pièces de TITAN à la date du village",
+      "requires": "v2-43 (le village), dont il lit la date des pièces. Les applications marchent avec et sans ce paquet : tant que cette date est vide, aucun montant ne change",
+      "out": "supabase/release-v2-44",
+      "versions": [
+        "20270105380100"
       ]
     }
   ],
@@ -1234,6 +1314,29 @@
       "edit": null
     },
     {
+      "lot": "F37",
+      "bundle": "v2-09c",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20261226000100_block_and_suspension.sql",
+        "version": "20261226000100",
+        "package": "supabase/release-v2-09c",
+        "present": true,
+        "sha256": "503990d911e81fd65424c89ba0597fb7f7950beb3e7bbaf3db62e11312b7716d"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by F37: two people one of whom has blocked the other do not see each other in their team, whose totals stay those of everybody; a block ends the coach follow-up between the two, as when either side ends it, and no invitation opens between them; a suspended account changes nothing in a club, can leave it, and takes over from nobody while somebody else can. No existing row read or changed by the file itself.",
+      "edit": null
+    },
+    {
       "lot": "R1",
       "bundle": "v2-10",
       "old": {
@@ -1272,7 +1375,7 @@
         "version": "20261226040100",
         "package": "supabase/release-v2-11",
         "present": true,
-        "sha256": "e85c6910dac4df2ba8c21dc4e1fb521dd2d252354af7b9d7c96276b65d8e2245"
+        "sha256": "540f1fcd74455ce23e1dd49b43483232bc3ce98a2405e077b82780280d327a2e"
       },
       "identical": null,
       "written_by_a2": true,
@@ -1594,7 +1697,7 @@
         "version": "20270105140100",
         "package": "supabase/release-v2-20",
         "present": true,
-        "sha256": "6f96b2277829c2f822509a324341aff4a023621db1f4ca76e5e8e4ffab1bb900"
+        "sha256": "767f4237eeb859b4c0be1b0d999f372d589cd4f078f2e744a70c338c6d3e50e3"
       },
       "identical": null,
       "written_by_a2": true,
@@ -1617,11 +1720,11 @@
         "version": "20270105150100",
         "package": "supabase/release-v2-21",
         "present": true,
-        "sha256": "fdf02ce0f02a7d5eb02b9321bb46fabffcd8cf9feb7abd41a8528b4056454675"
+        "sha256": "57937763de3bb2a24bd523722735af2668bbd967faaa32db43100ace1168befe"
       },
       "identical": null,
       "written_by_a2": true,
-      "note": "Written by N4: up to five private zones per account, one function that returns a trace already cut (zones, then 300 m at each end, positions only), up to thirty followed stretches and the caller's own routes that pass near one. Two more sections in the account export. The existing routes are only read.",
+      "note": "Written by N4: up to five private zones per account, one function that returns a trace already cut (private zones, then 300 m at least around the start, the end and every long stop, positions only), up to thirty followed stretches and the caller's own routes that pass near one. Two more sections in the account export. The existing routes are only read.",
       "edit": null
     },
     {
@@ -1893,7 +1996,7 @@
         "version": "20270105210100",
         "package": "supabase/release-v2-27",
         "present": true,
-        "sha256": "72ae3ed45f82b642642ff4ea45e07429cc0e5f1586ca43dfa0674a2d027728fb"
+        "sha256": "397883f620f89d0c5515e46d82f2decdaa478876b357d6b0e3d0e6566e2eff70"
       },
       "identical": null,
       "written_by_a2": true,
@@ -1985,7 +2088,7 @@
         "version": "20270105260100",
         "package": "supabase/release-v2-32",
         "present": true,
-        "sha256": "c2a7ab268abff814dca2309a49bdd298b3ced50169a580de05c58681c6f7fa13"
+        "sha256": "0f5fa671c45c518023aee8073dbb39758eb01d2cccdd492ae25e717ca594999b"
       },
       "identical": null,
       "written_by_a2": true,
@@ -2036,6 +2139,167 @@
       "identical": null,
       "written_by_a2": true,
       "note": "Written by F24. The state of the Atlas gets one more key, « hameau » (the name of the village and at most four decorations), written by the action « equiper » of titan_atlas_act_v1, for no Élan and without a line of the chronicle. titan_atlas_v1 and titan_atlas_act_v1 answer « hameau »: true. No table, no right, no existing row changed. Only the person reads it; the export and the erasure of the account already cover the whole state.",
+      "edit": null
+    },
+    {
+      "lot": "F18",
+      "bundle": "v2-36",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105300100_shared_session.sql",
+        "version": "20270105300100",
+        "package": "supabase/release-v2-36",
+        "present": true,
+        "sha256": "81e004200204b3ed002de2ff9dbd54639690916dc688107389c0b5557bc155ce"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by F18: one more kind of public.titan_challenges and one private table with the four numbers of a shape of effort (minutes, hard moments, their length, the easy time between). Sent to one to ten friends, three days to do it, seven more if late. The others read a count, the names of their own friends who did it and their sport; never the minutes, the effort, the hour or the place, and the sender never learns who declined. Three functions for players, one more list in titan_waiting_v1 once the flag is open, one more section in the account export (sharedSessions), one more retention rule (thirty days after the end). Two constraints of public.titan_challenges are written again, wider. No existing row changed. No XP, no credit, no rank.",
+      "edit": null
+    },
+    {
+      "lot": "F27",
+      "bundle": "v2-37",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105310100_import_zone.sql",
+        "version": "20270105310100",
+        "package": "supabase/release-v2-37",
+        "present": true,
+        "sha256": "1a10815a1df8b989a97018b125fae4ce5d4a145afdeae159f5de189429548ef4"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by F27: a session created by an import (history, Health Connect, Garmin) gets the zone of its place and where that zone comes from; without one, the clock of the athlete's last session, said as supposed. One nullable column on the private table of imports, one new function for Health Connect (the first version stays), the code in force otherwise. Only new sessions: no recorded session changes day, XP, credits or week, and the same file sent again is still a duplicate.",
+      "edit": null
+    },
+    {
+      "lot": "F15",
+      "bundle": "v2-38",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105320100_shared_cairn.sql",
+        "version": "20270105320100",
+        "package": "supabase/release-v2-38",
+        "present": true,
+        "sha256": "a17f02508af9be620c29c2227d756f91c4e9f1d696c15bb537f1aa553360903e"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by F15: four private tables and three functions. For four weeks, each person of a group of two to ten notes one measure of their own sport; one stone a day, the same for every result. The others read one word (noted, equalled, improved). The figure is stored and sent only while the person shows it to somebody, and only to that person; taking it back, leaving, a block or an erased account forgets it, by the tables themselves. No goal, no count per person, no order but the names, no notice, no XP, no rank. Deleted after 120 days. The account export gets one more section, cairns. Two triggers are added to the tables of groups and blocks. No existing row read or changed by the file itself.",
+      "edit": null
+    },
+    {
+      "lot": "F21",
+      "bundle": "v2-39",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105330100_carnet_scelle.sql",
+        "version": "20270105330100",
+        "package": "supabase/release-v2-39",
+        "present": true,
+        "sha256": "cf852b3a55e748cc499f60d57864ec3fb5112b9922abf282a9c88b1358035a17"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by F21: three functions bring back, whole, the sessions of a carnet that are missing from the journal. Worth nothing whatever the client sends: xp 0, historical, never counted by a quest, a rank, a challenge, a club or a guild. No double (the file, the session it came from, the same effort). 5 000 sessions and 40 MB a day, by packets, resumed after a cut. One private table: a random mark for each account, deleted with it, and a counter of the day. The two guards of a new session let these through with their own limit; three weekly reads other people see leave historical sessions out. PostgreSQL does not check the seal: the applications do, and the seal gives nothing.",
+      "edit": null
+    },
+    {
+      "lot": "F41",
+      "bundle": "v2-42",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105360100_friend_traces.sql",
+        "version": "20270105360100",
+        "package": "supabase/release-v2-42",
+        "present": true,
+        "sha256": "b28cd1b08341fc712b2b65f2016e9e235e48daf9c3ae63495b0a2509b60ff0ff"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by F41: two private tables and five functions called by the applications. Whoever is 15 or over (as declared) and shares a session with friends may show its trace, share by share, never by default. The server keeps and gives a drawing only: 120 points at most, no place, no scale, no time, no altitude. The start, the end and the stops of five minutes or more are hidden by the common cut of v2-21, unless the person takes that option off for one share; the private zones stay hidden in every case. With something hidden, the words of that session tell the distance, the time and the pace of what is drawn (a trigger on titan_moments sees to it for the shares written later). Read by accepted friends only; nothing after a block, a departure, a suspension, a removal, an age that is no longer 15 or over, or a private zone added later that changes the drawing. A drawing hidden by a change of the declared age never comes back by itself: it is shown again, share by share. A private zone added or moved later also takes back the route its owner had placed in an outing or a common challenge when it crosses it: the outing, the challenge, the distance and the results stay, and titan_private_zone_save_v1 says how many (outings, challenges). The key of the common cut is kept for the account (private.titan_place_keys), and titan_my_place_key_v1 gives it to its owner only. Deleted after 90 days. The account export gets one more section, sharedTraces. titan_moment_share, titan_social_overview and titan_feed_v1 do not change.",
+      "edit": null
+    },
+    {
+      "lot": "le village",
+      "bundle": "v2-43",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105370100_village.sql",
+        "version": "20270105370100",
+        "package": "supabase/release-v2-43",
+        "present": true,
+        "sha256": "63bfd99cb1d0721f54ef191d53e336ea0c8831d0fabea36716dd4f46a0155b86"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Six private tables, one column on public.announcements (its English and German) and six functions called by the applications. The state of a village, the names of the letters and pages received and of the memories hidden, one date of convalescence erased when the person comes back, a journal written once, the published numbers, and the Monday from which active days give coins, empty here. The rules are those of js/core/village-moteur.js, played on both sides by the same games. One balance: profiles.credits, read under its lock and written back. A gesture sent twice counts once; its day is never before the last one seen nor after today. The base refuses that Monday until a later migration takes the credits of the sessions away. What has been seen is kept as names and dates. Nothing is sold, TITAN+ changes nothing. No existing row changes.",
+      "edit": null
+    },
+    {
+      "lot": "le village, lot G",
+      "bundle": "v2-44",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105380100_coins.sql",
+        "version": "20270105380100",
+        "package": "supabase/release-v2-44",
+        "present": true,
+        "sha256": "fe33891277760524786aa09350d54de298071072c9b936eb0fbf479351c37731"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Seven functions replaced and five added. Every amount is read in one place, private.titan_gains_v1, before and from the Monday of private.village_settings. From that Monday, a session gives its XP and no credit (the village pays the active days), a level gives half, a held week gives 25, and twelve coins can be taken once a day, by an optional ad or without any for TITAN+, once in all whatever the device. The achievements stay and give no coin. While the village rests, nothing gives a coin. Balances already earned never move. One column and one unique index on private.titan_ad_rewards: the day of the person, so that the base itself refuses a second gain. No existing row changes.",
       "edit": null
     }
   ]

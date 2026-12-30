@@ -256,15 +256,10 @@ const config: ExpoConfig = {
       "expo-font",
       {
         fonts: [
-          "./assets/fonts/TitanDisplay-Heavy.ttf",
-          "./assets/fonts/TitanDisplay-Bold.ttf",
           "./assets/fonts/TitanText-Regular.ttf",
           "./assets/fonts/TitanText-Medium.ttf",
           "./assets/fonts/TitanText-SemiBold.ttf",
-          "./assets/fonts/TitanText-Bold.ttf",
-          "./assets/fonts/TitanText-ExtraBold.ttf",
-          "./assets/fonts/TitanFigure-Light.ttf",
-          "./assets/fonts/TitanFigure-Bold.ttf",
+          "./assets/fonts/TitanNumber-Medium.ttf",
         ],
       },
     ],

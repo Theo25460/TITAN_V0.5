@@ -56,7 +56,7 @@ test("a proposal to set off again: the answer that waits, a choice between two, 
   const one = D.lines({ suites: [{ id: "k1", route: "aube", waiting: 1, proposals: [
     { id: "p1", route: "marees", pace: "douce", days: 14, status: "open", by: "Léa", mine: false, myAnswer: null, yes: 1, eligible: 4, turn: ["accept", "decline"] }] }] }, NOW);
   assert.equal(one.length, 1);
-  assert.equal(one[0].text, "Léa propose à ta cordée de « Les crêtes de l’Aube » de repartir sur « La passe des Marées », allure douce, 14 jours. Accepte ou décline quand tu veux.");
+  assert.equal(one[0].text, "Léa propose à ta cordée de « Les crêtes de l’Aube » de repartir sur « La passe des Marées ». Allure douce, 14 jours. Accepte ou décline quand tu veux.");
   assert.equal(one[0].href, "#cordee");
   assert.equal(one[0].kind, "together");
   assert.ok(D.hasNews({ suites: [{ id: "k1", route: "aube", proposals: [{ id: "p1", route: "marees", pace: "douce", days: 14, status: "open", by: "Membre de la cordée", turn: ["accept", "decline"] }] }] }, NOW));
@@ -64,7 +64,7 @@ test("a proposal to set off again: the answer that waits, a choice between two, 
   const two = D.lines({ suites: [{ id: "k1", route: "aube", choice: true, proposals: [
     { id: "p1", route: "marees", pace: "douce", days: 14, status: "open", by: "Léa", turn: ["accept", "decline"] },
     { id: "p2", route: "forge", pace: "soutenue", days: 7, status: "open", by: "Sam", turn: ["accept", "decline"] }] }] }, NOW);
-  assert.deepEqual(two.map((l) => l.text), ["Ta cordée de « Les crêtes de l’Aube » propose 2 itinéraires pour repartir : choisis celui qui te va, ou aucun."]);
+  assert.deepEqual(two.map((l) => l.text), ["Ta cordée de « Les crêtes de l’Aube » propose 2 itinéraires pour repartir. Choisis celui qui te va, ou aucun."]);
   const declined = D.lines({ suites: [{ id: "k1", route: "aube", proposals: [{ id: "p1", route: "marees", pace: "douce", days: 14, status: "open", by: "Léa", myAnswer: "no", turn: ["accept"] }] }] }, NOW);
   assert.deepEqual(declined, [], "someone who declined is never reminded");
   const mine = D.lines({ suites: [{ id: "k1", route: "aube", proposals: [{ id: "p2", route: "forge", pace: "douce", days: 14, status: "open", mine: true, yes: 2, eligible: 5, turn: ["withdraw"] }] }] }, NOW);

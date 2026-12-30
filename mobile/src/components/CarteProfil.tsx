@@ -9,7 +9,7 @@ import { dist, joint, profil, PROFIL_AXE, type Echelle, type Mesure, type Suite 
 import { haptic } from "../lib/haptics";
 import { colors, layout } from "../theme/tokens";
 import { Txt } from "../ui/Txt";
-import { COULEURS, NEUTRE } from "./CartePlan";
+import { couleursEffort, neutre } from "./CartePlan";
 
 export type Curseur = "ici" | "de" | "a";
 const REGLETTE = 44, BORD = layout.margin;
@@ -76,7 +76,7 @@ const Courbe = memo(function Courbe({ suite, mesure, echelle, large, hauteur }: 
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Svg width={large} height={hauteur}>
-        <G opacity={0.82}>{p.bandes.map((b) => { const c = b.niveau < 0 ? NEUTRE : COULEURS[b.niveau]; return <Path key={b.niveau} d={b.d} fill={c} stroke={c} strokeWidth={0.6} />; })}</G>
+        <G opacity={0.82}>{p.bandes.map((b) => { const c = b.niveau < 0 ? neutre() : couleursEffort()[b.niveau]; return <Path key={b.niveau} d={b.d} fill={c} stroke={c} strokeWidth={0.6} />; })}</G>
         {p.lignes.map((l) => <Line key={l.y} x1={0} x2={large} y1={l.y} y2={l.y} stroke={colors.bg} strokeOpacity={0.5} />)}
         <Path d={p.crete} fill="none" stroke={colors.tx} strokeWidth={1.5} strokeLinejoin="round" />
       </Svg>

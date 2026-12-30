@@ -49,6 +49,8 @@ test('the privacy policy and the deletion page state the executed durations and 
   const kept = new Set(rules.map((r) => french(r)));
   // The marker of an erased account (v2-12) is purged by its own migration: its duration is read there, and compared with the six pages below.
   kept.add(`${read('supabase/migrations/20261226060200_shield_guard.sql').match(/titan_shield_erasures where deleted_at < now\(\) - interval '(\d+) days'/)[1]} jours`);
+  // The encrypted backup copies: the storage rule erases them, and its figure is compared with the six pages below.
+  kept.add(`${read('docs/TITAN_SHIELD.md').match(/\| `backups\/` \| \*Delete uploaded objects after\* \*\*(\d+) days/)[1]} jours`);
   // This is a local GA4 confirmation window, not a server retention rule. Only exempt this exact sentence.
   const marker = 'Un repère de création de compte reste dans ce navigateur pour reconnaître la confirmation pendant 24 heures au maximum.';
   assert.ok(privacy.includes(marker));
@@ -59,9 +61,12 @@ test('the privacy policy and the deletion page state the executed durations and 
   assert.match(read('js/app/invitation.js'), /DUREE = 7 \* 86400000;/);
   // R7: the age groups declared at sign-up are ages, not durations. Same rule: these exact texts, and the figures of the code.
   const { age } = JSON.parse(read('tools/content/etat-commercial.json'));
-  const ages = [`13 ou 14 ans, ou ${age.publicite} ans ou plus`, `n’a pas déclaré ${age.publicite} ans ou plus`, `Avant ${age.publicite} ans, demande l’accord d’un parent.`];
+  const ages = [`13 ou 14 ans, ou ${age.suivi} ans ou plus`, `n’a pas déclaré ${age.suivi} ans ou plus`, `Avant ${age.suivi} ans, demande l’accord d’un parent.`,
+    // F41: the track shown to friends, for the older age group only, checked by the server.
+    `réservé aux comptes qui déclarent ${age.suivi} ans ou plus`, `Il n’est plus montré si tu déclares avoir ${age.minimum} ou ${age.suivi - 1} ans`];
   for (const texte of ages) assert.ok(privacy.includes(texte), texte);
-  assert.match(read('js/core/accords.js'), new RegExp(`AGE_MIN = ${age.minimum}, AGE_PUBLICITE = ${age.publicite}\\b`));
+  assert.match(read('js/core/accords.js'), new RegExp(`AGE_MIN = ${age.minimum}, AGE_PUBLICITE = ${age.publicite}, AGE_SUIVI = ${age.suivi}\\b`));
+  assert.match(read('supabase/migrations/20270105360100_friend_traces.sql'), new RegExp(`'age_band' = '${age.suivi}\\+'`));
   const durees = [marker, suite, ...ages].reduce((t, s) => t.replaceAll(s, ""), privacy);
   for (const found of new Set([...(durees + page).matchAll(/(\d+) (mois|jours|ans?|heures?|semaines?)/g)].map((m) => m[0]))) {
     // "30 jours" (unconfirmed sign-ups), "3 ans" (inactive accounts), "72 heures" (breach notification), "13 ans" (minimum age) and "un mois" (answer time) belong to older rules and to the rights procedure
@@ -99,6 +104,23 @@ test("le repère d'un compte supprimé : la durée du code est celle que disent 
     assert.match(ligne, new RegExp(`\\b${durees[0]} ${unite}\\b`), `${page} : la durée du code`);
   }
   assert.match(read("docs/DATA_RETENTION.md"), new RegExp(`titan_shield_erasures\` garde ${durees[0]} jours`));
+});
+
+test("les copies de sauvegarde : qui les fait, où elles sont, sans la clé, et combien de temps, dans les six pages", () => {
+  const guide = read("docs/TITAN_SHIELD.md"), [, jours] = guide.match(/\| `backups\/` \| \*Delete uploaded objects after\* \*\*(\d+) days\*\* \|/);
+  assert.match(read("tools/shield/shield.mjs"), new RegExp(`planRetention\\(objects, \\{ now = Date\\.now\\(\\), days = ${jours - 1},`), "TITAN les retire la veille du jour où Cloudflare les efface");
+  assert.match(read("tools/shield/backup.sh"), /\.eu\.r2\.cloudflarestorage\.com/, "rangées dans l'Union européenne");
+  assert.doesNotMatch(read(".github/workflows/shield-backup.yml") + read(".github/workflows/shield-restore-drill.yml"), /upload-artifact/, "GitHub ne garde pas la copie");
+  const texte = (page) => read(page).replace(/&shy;|<wbr>/g, "").replace(/&nbsp;|[\u00a0\u202f]/g, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  const dit = {
+    "legal_privacy.html": ["GitHub (États-Unis)", "Cloudflare (sauvegardes)", "dans l’Union européenne", "n’a pas la clé", `Environ ${jours} jours`, `les sauvegardes chiffrées déjà faites expirent en ${jours} jours environ`],
+    "en/privacy.html": ["GitHub (United States)", "Cloudflare (backups)", "in the European Union", "does not have the key", `About ${jours} days`, `encrypted backups already made expire after about ${jours} days`],
+    "de/datenschutz.html": ["GitHub (USA)", "Cloudflare (Sicherungen)", "in der Europäischen Union", "hat den Schlüssel nicht", `Etwa ${jours} Tage`, `bereits erstellte verschlüsselte Sicherungen laufen nach etwa ${jours} Tagen ab`],
+    "supprimer-mon-compte.html": ["dans l’Union européenne", `après environ ${jours} jours`],
+    "en/delete-account.html": ["in the European Union", `after about ${jours} days`],
+    "de/konto-loeschen.html": ["in der Europäischen Union", `nach etwa ${jours} Tagen`],
+  };
+  for (const [page, mots] of Object.entries(dit)) for (const mot of mots) assert.ok(texte(page).includes(mot), `${page} ne dit pas « ${mot} »`);
 });
 
 test("ce qui reste à un groupe, un parrainage ou un tirage après une suppression : détaché du compte dans le code, et dit dans les six pages", () => {

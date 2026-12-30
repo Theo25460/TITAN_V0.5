@@ -48,8 +48,8 @@ test("PRO-16 : une séance avec tracé montre sa carte en premier, puis six mesu
     assert.equal(await fiche(page).locator("[data-trace] polyline").count() > 0, true);
     assert.match(plat(await fiche(page).innerText()), /^Course à pied \p{Lu}\p{L}+ \d+(er)? \p{L}+, \d\d:10/u);
     assert.deepEqual(await mesures(page), serre(["11,3 km Distance", "1:02:12 Durée", "5:30 /km Allure", "96 m Dénivelé", "151 Cardio moyen", "6 sur 10, soutenu Ressenti"]));
-    // Plus le point est à droite, plus le kilomètre est rapide ; le plus rapide est blanc et le lecteur d'écran l'entend.
-    const km = await fiche(page).locator("[data-km]").evaluateAll((xs) => xs.map((x) => ({ x: x.querySelector("i").getBoundingClientRect().left, dit: x.textContent.replace(/\s+/g, " ").trim(), vite: x.hasAttribute("data-rapide") })));
+    // Plus la barre est longue, plus le kilomètre est rapide ; le plus rapide est plein et le lecteur d'écran l'entend.
+    const km = await fiche(page).locator("[data-km]").evaluateAll((xs) => xs.map((x) => ({ x: x.querySelector("i").getBoundingClientRect().width, dit: x.textContent.replace(/\s+/g, " ").trim(), vite: x.hasAttribute("data-rapide") })));
     assert.equal(km.length, 7);
     const ordre = [...km.keys()].sort((a, b) => km[a].x - km[b].x);
     assert.deepEqual(ordre, [0, 1, 2, 5, 3, 4, 6]);
@@ -61,12 +61,12 @@ test("PRO-16 : une séance avec tracé montre sa carte en premier, puis six mesu
   } finally { await context.close(); }
 });
 
-test("PRO-16 : sans tracé, l'icône du sport et les chiffres ; une séance qui annonce une trace garde sa place", async () => {
+test("PRO-16 : sans tracé, le dessin de la séance et les chiffres ; une séance qui annonce une trace garde sa place", async () => {
   const { page, context } = await connu(`/journal?session=${BLOC}`);
   try {
     await pose(page);
     assert.equal(await fiche(page).locator("[data-trace]").count(), 0);
-    assert.equal(await fiche(page).locator(".sp").count(), 1);
+    assert.equal(await fiche(page).getByRole("img", { name: /11/ }).count(), 1, "le mur dessine les onze réussites (F39)");
     assert.deepEqual(await mesures(page), serre(["6C Cotation", "1 h 30 Durée", "11/20 Réussites"]));
     const lu = plat(await fiche(page).innerText());
     assert.match(lu, /Bloc, en salle(?!,)/i, "deux informations au plus sur la ligne (DES-10)");
@@ -97,7 +97,14 @@ test("PRO-19, PRO-20 : Partager et le menu sont visibles à l'ouverture, « Refa
     try {
       await pose(page);
       const haut = [page.locator('[data-action="partager"]'), page.locator('[data-action="menu"]')];
-      for (const b of haut) { const r = await b.boundingBox(); assert.ok(r.y >= 0 && r.y + r.height < 200, `${width} px : ${r.y}`); assert.ok(r.x > (width < 1100 ? width / 2 : width * 0.6)); }
+      // F39 (changé exprès, avis du 28/12) : sur ordinateur, ils ne couvrent plus l'image. Ils sont sur la ligne du titre, à sa droite, dans la fenêtre.
+      const titre = await fiche(page).locator("h1, h2").first().boundingBox();
+      for (const b of haut) {
+        const r = await b.boundingBox();
+        assert.ok(r.x > (width < 1100 ? width / 2 : width * 0.6), `${width} px : ${r.x}`);
+        if (width < 1100) assert.ok(r.y >= 0 && r.y + r.height < 200, `${width} px : ${r.y}`);
+        else { assert.ok(r.y >= 0 && r.y + r.height <= height, `${width} px : ${r.y}`); assert.ok(Math.abs(r.y + r.height / 2 - titre.y - titre.height / 2) < 30 && r.x >= titre.x + titre.width - 1, JSON.stringify({ r, titre })); }
+      }
       assert.equal(await fiche(page).locator(".bt").count(), 1);
       assert.equal(plat(await fiche(page).locator(".bt").innerText()), "Refaire cette séance");
       const r = await releve(page);
@@ -173,13 +180,13 @@ test("La force : une ligne par série, le maintien en secondes, la réserve quan
   } finally { await context.close(); }
 });
 
-test("Un record qui s'écrit comme l'ancien ne s'annonce pas : « avant 11,3 km » sous 11,3 km ne dit rien", async () => {
+test("Un record qui s'écrit comme l'ancien ne s'annonce pas : « Ancien record : 11,3 km » sous 11,3 km ne dit rien", async () => {
   const { page, context } = await connu("/journal");
   try {
     await page.evaluate((l) => { window.state.history.push(l); window.dispatchEvent(new Event("titan:history-updated")); }, course(id(51), 0, 11.31, 80));
     await page.locator(`[data-open="${id(51)}"]`).click();
     await pose(page);
-    assert.doesNotMatch(plat(await fiche(page).innerText()), /avant 11,3 km/);
+    assert.doesNotMatch(plat(await fiche(page).innerText()), /Ancien record : 11,3 km/);
   } finally { await context.close(); }
 });
 
@@ -190,7 +197,7 @@ test("Un record de cette séance se lit et mène à sa page", async () => {
     await page.locator(`[data-open="${id(50)}"]`).click();
     await pose(page);
     const r = fiche(page).locator("[data-record]").first();
-    assert.match(plat(await r.innerText()), /Plus longue distance .*avant 11,3 km.* 18\s?km/);
+    assert.match(plat(await r.innerText()), /Plus longue distance .*Ancien record : 11,3 km.* 18\s?km/);
     await r.click();
     await page.waitForURL(/\/records\?sport=running&record=distance/);
     await page.locator("[data-marque]").waitFor();

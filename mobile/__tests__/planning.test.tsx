@@ -37,7 +37,7 @@ afterEach(() => jest.useRealTimers());
 test("PLA-01, PLA-03 : sept lignes ; chaque jour dit ce qui est fait, prévu ou libre", async () => {
   await ouvrir();
   expect([dans("planning-titre"), dit("planning-titre")]).toEqual(["21–27 décembre", "du 21 au 27 décembre"]);
-  expect([dans("planning-compte"), dit("planning-compte")]).toEqual(["2 sur 5", "2 sur 5 faites"]);
+  expect([dans("planning-compte"), dit("planning-compte")]).toEqual(["2 sur 5 faites", "2 sur 5 faites"]); // Changé exprès (29/12/2026) : « 2 sur 5 » seul ne disait pas de quoi.
   for (let i = 0; i < 7; i++) expect(screen.getByTestId(`planning-jour-${WeekPlan.addDays(LUNDI, i)}`)).toBeTruthy();
   expect(dit("faite-s1")).toBe("lundi 21 décembre, Musculation en salle, 1 h 05, faite");
   // Une seule mesure, la première de son sport : la durée est sur la fiche de la séance.
@@ -177,7 +177,8 @@ test("en bas : l'objectif et ce qu'il devient avec les séances prévues, puis l
   poser({ goals: [but(), but({ id: "g2", title: "8 séances", metric: "sessions", sport: null, target: 8, end_date: "2027-01-10" })], prefs: { ...monde.prefs, schedule } });
   await ouvrir();
   // Deux objectifs : une seule rangée, qui ouvre la liste.
-  expect(dit("planning-objectif")).toBe("100 km en décembre, 11,3 km, encore 89 en 8 jours, 1 autre objectif");
+  // F20 : 89 km en huit jours ne se réclament pas, la phrase dit où on en est.
+  expect(dit("planning-objectif")).toBe("100 km en décembre, Encore 8 jours, 11,3 km parcourus, 1 autre objectif");
   expect(screen.queryByText("1 autre objectif")).toBeNull();
   expect(dit("planning-programme")).toBe("Course, 20 km, Commence lundi 28 décembre");
   fireEvent.press(screen.getByTestId("planning-objectif"));
@@ -189,9 +190,9 @@ test("en bas : l'objectif et ce qu'il devient avec les séances prévues, puis l
 });
 
 test("un seul objectif : sa rangée l'ouvre", async () => {
-  poser({ goals: [but()] });
+  poser({ goals: [but({ title: "40 km en décembre", target: 40 })] });
   await ouvrir();
-  expect(dit("planning-objectif")).toBe("100 km en décembre, 11,3 km, encore 89 en 8 jours");
+  expect(dit("planning-objectif")).toBe("40 km en décembre, 11,3 km, encore 29 en 8 jours");
   fireEvent.press(screen.getByTestId("planning-objectif"));
   expect(mockNav.navigate).toHaveBeenLastCalledWith("Goals", { objectif: "g1" });
 });

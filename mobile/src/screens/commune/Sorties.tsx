@@ -30,7 +30,7 @@ import { Answer, Failed, useLast } from "../community/parts";
 import { capital, firstName, lower } from "../community/words";
 import { Choisir, RangeeJour } from "../planning/Commun";
 import { usePlanning } from "../planning/donnees";
-import { allure, cle, dans, enumerer, heure, jourMois, km, mesSeances, nomDe, prenom, quand, seanceDe, siens, titreSortie, venus } from "./mots";
+import { allure, cle, dans, enumerer, environ, heure, jourMois, km, mesSeances, nomDe, prenom, quand, seanceDe, siens, titreSortie, venus } from "./mots";
 import { ChoixSport, Dessin, Puces, Refus, Visage } from "./pieces";
 
 type Nav = { navigate: (name: string, params?: object) => void };
@@ -53,7 +53,7 @@ export function ProchaineSortie({ owner, navigation, proposer = false, cordee = 
   const relations = !!useSocial(proposer).data?.friends.length;
   const liste = aVenir(data), s = liste.find((x) => x.me === "invited" && x.left > 0) ?? liste[0];
   if (!s) return proposer && relations && data ? <><Button kind="secondary" label={t("commune.sorties.proposer")} onPress={() => setForme(true)} testID="sortie-proposer" /><FormeSortie owner={owner} visible={forme} cordee={cordee} onClose={() => setForme(false)} onFaite={(id) => navigation.navigate("Outing", { id })} /></> : null;
-  const phrase = `${[titreSortie(s), km(s.distanceM)].filter(Boolean).join(", ")}. ${venus(s)}`.trim();
+  const phrase = `${[titreSortie(s), environ(s.distanceM)].filter(Boolean).join(", ")}. ${venus(s)}`.trim();
   return (
     <View style={styles.prochaine} testID={`prochaine-${s.id}`}>
       <Tap onPress={() => navigation.navigate("Outing", { id: s.id })} accessibilityLabel={`${quand(s)}. ${phrase}`} style={styles.mots} testID="prochaine-ouvrir"><Txt as="section">{quand(s)}</Txt><Txt>{phrase}</Txt></Tap>
@@ -108,7 +108,7 @@ export function SortieScreen({ route, navigation }: NativeStackScreenProps<RootP
 function Detail({ owner, s, cordee, navigation, onPartie }: { owner: string; s: Sortie; cordee: Cordee | null; navigation: Nav; onPartie: () => void }) {
   const { geste, busy } = useGeste(owner), safety = usePlayerSafety(), [forme, setForme] = useState(false);
   const vient = s.mine || s.me === "going", avant = !s.started && !s.cancelled, change = vient && !s.mine && avant && s.changed.length > 0 && !!s.changedAt && Date.now() - Date.parse(s.changedAt) < 7 * 86_400_000;
-  const faits = [Format.duration(s.minutes), km(s.distanceM), lower(allure(s.pace))].filter(Boolean).join(", "), gens = [...(s.host ? [s.host] : []), ...s.people], attendent = (s.guests ?? []).filter((g) => g.status === "invited");
+  const faits = [Format.duration(s.minutes), environ(s.distanceM), lower(allure(s.pace))].filter(Boolean).join(", "), gens = [...(s.host ? [s.host] : []), ...s.people], attendent = (s.guests ?? []).filter((g) => g.status === "invited");
   const refuser = async () => { if ((await agirSortie(geste, s.id, "declined", t("commune.sorties.prevenue"))).ok) onPartie(); };
   const annuler = () => Alert.alert(t("commune.sorties.annulerTitre"), t("commune.sorties.annulerPhrase"), [{ text: t("common.cancel"), style: "cancel" }, { text: t("commune.sorties.annuler"), style: "destructive", onPress: () => { void agirSortie(geste, s.id, "cancel", t("commune.sorties.annulee")); } }]);
   const cibles: SafetyTarget[] = s.mine ? [] : [{ kind: "outing", targetId: s.id, name: t("commune.signalement.outing"), where: "outing" }];

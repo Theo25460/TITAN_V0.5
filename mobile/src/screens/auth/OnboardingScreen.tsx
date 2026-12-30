@@ -73,7 +73,7 @@ export function OnboardingScreen() {
             { kind: "secondary", icon: "upload", label: t("entry.new.import"), accessibilityLabel: t("auth.onboarding.intentImport"), onPress: () => go({ name: "HistoryImport" }), testID: "onboarding-intent-import" },
           ]} />
           <Button kind="text" label={t("auth.onboarding.planned")} onPress={() => go({ name: "Plan", params: { ouvrir: "demain" } })} testID="onboarding-plan" />
-          <Button kind="text" label={t("common.later")} onPress={later} testID="onboarding-later" />
+          <Button kind="text" label={t("auth.onboarding.skip")} onPress={later} testID="onboarding-later" />
         </View>
       </Screen>
     </View>

@@ -6,10 +6,13 @@ import { useMemo } from "react";
 import { Progress, type SessionMatchRow } from "../core";
 import type { AthleteInbox } from "../core/coachFollowup";
 import type { AdventureSnapshot } from "../core/types";
+import type { Annonce } from "../core/village";
+import { useAnnonces } from "./annonces";
 import { proposalsQuery, unreadQuery } from "../screens/community/coachReads";
 import { cadenceQuery, heldWeeks } from "../screens/community/reads";
 import type { CadenceStatus, SocialOverview } from "./api";
 import { useAtlasOuvert } from "./atlas";
+import { useVillageOuvert } from "./village";
 import { useOwner } from "./auth";
 import { type FromCoach, proposedTo, type Unread, unreadOf, useCoachMemory } from "./coachMemory";
 import { attenteQuery, type Attente, COMMUNE_FLAG } from "./commune";
@@ -26,22 +29,25 @@ export type InboxItem = { id: string; waits: boolean; at: string | null } & (
   | { kind: "match"; count: number; log: string }
   | { kind: "week"; week: string; now: boolean; days: number; goal: number; reward: number }
   | { kind: "cheer"; title: string; count: number }
+  /** Written by TITAN: a maintenance first, the rest after everything else. It never puts the dot on the bell. */
+  | { kind: "annonce"; annonce: Annonce }
   /** Ce que la Cordée attend de moi (N8) : on y répond sur sa page. `nom` vide : la personne a quitté TITAN. */
-  | { kind: "cordee"; quoi: "invite" | "sortie" | "seance" | "defi"; nom: string; /** Le nom de la Cordée, ou la sortie à ouvrir. */ de: string }
+  | { kind: "cordee"; quoi: "invite" | "sortie" | "seance" | "defi" | "meme"; nom: string; /** Le nom de la Cordée, ou la sortie à ouvrir. */ de: string }
 );
-export type InboxData = { owner: string; cordee?: Attente | null; social?: SocialOverview | null; adventure?: AdventureSnapshot | null; /** The Atlas took the place of the old Adventure (N6): its beacons call nobody. */ atlas?: boolean; matches?: SessionMatchRow[] | null; coaching?: AthleteInbox | null; /** What this phone remembers, when that answer is not here. */ proposed?: readonly FromCoach[]; /** The conversations of the coaching that wait (F3). */ messages?: Unread; cadence?: CadenceStatus };
+export type InboxData = { owner: string; annonces?: Annonce[]; cordee?: Attente | null; social?: SocialOverview | null; adventure?: AdventureSnapshot | null; /** The Atlas took the place of the old Adventure (N6): its beacons call nobody. */ atlas?: boolean; matches?: SessionMatchRow[] | null; coaching?: AthleteInbox | null; /** What this phone remembers, when that answer is not here. */ proposed?: readonly FromCoach[]; /** The conversations of the coaching that wait (F3). */ messages?: Unread; cadence?: CadenceStatus };
 
 /** A cheer is news for a week, then the feed keeps it. */
 const NEWS_MS = 7 * 86_400_000;
 const later = (a: InboxItem, b: InboxItem) => (Date.parse(b.at ?? "") || 0) - (Date.parse(a.at ?? "") || 0);
 
-export function inboxItems({ owner, social, adventure, matches, coaching, proposed = [], messages, cadence, cordee, atlas }: InboxData, now = Date.now()): InboxItem[] {
+export function inboxItems({ owner, social, adventure, matches, coaching, proposed = [], messages, cadence, cordee, atlas, annonces = [] }: InboxData, now = Date.now()): InboxItem[] {
   const waiting: InboxItem[] = [];
   for (const r of social?.requests_in ?? []) waiting.push({ id: `friend-${r.id}`, waits: true, at: r.at, kind: "friend", user: r.id, name: r.name, avatar: r.avatar });
   for (const x of cordee?.invites ?? []) waiting.push({ id: `cordee-${x.crew}`, waits: true, at: null, kind: "cordee", quoi: "invite", nom: x.from?.name ?? "", de: x.name });
   for (const x of cordee?.outings ?? []) waiting.push({ id: `sortie-${x.id}`, waits: true, at: x.startsAt, kind: "cordee", quoi: "sortie", nom: x.who?.name ?? "", de: x.id });
   for (const x of cordee?.proposals ?? []) waiting.push({ id: `seance-${x.id}`, waits: true, at: x.day, kind: "cordee", quoi: "seance", nom: x.who?.name ?? "", de: "" });
   for (const x of cordee?.defis ?? []) waiting.push({ id: `defi-${x.id}`, waits: true, at: null, kind: "cordee", quoi: "defi", nom: x.who?.name ?? "", de: "" });
+  for (const x of cordee?.shapes ?? []) waiting.push({ id: `meme-${x.id}`, waits: true, at: null, kind: "cordee", quoi: "meme", nom: x.who?.name ?? "", de: "" });
   for (const c of social?.challenges ?? []) if (c.my_status === "invited" && c.status === "active") waiting.push({ id: `challenge-${c.id}`, waits: true, at: c.ends_at, kind: "challenge", title: c.title });
   if (coaching?.owner === owner) for (const r of coaching.rows) if (r.link_state === "active" && r.can_act && (r.state === "awaiting" || r.state === "reproposed")) waiting.push({ id: `coach-${r.id}`, waits: true, at: r.planned_date, kind: "coach", coach: r.coach_name ?? "", title: r.title });
   if (!coaching) for (const s of proposed) waiting.push({ id: `coach-${s.id}`, waits: true, at: s.day, kind: "coach", coach: s.coach, title: s.title });
@@ -55,7 +61,8 @@ export function inboxItems({ owner, social, adventure, matches, coaching, propos
     .map((m) => ({ id: `cheer-${m.id}`, waits: false, at: m.created_at, kind: "cheer", title: m.title, count: m.cheers }));
   // Friend requests come first: someone is waiting. Then the rest in the order above, then the good news, the latest first.
   const friends = waiting.filter((i) => i.kind === "friend").sort(later);
-  return [...friends, ...waiting.filter((i) => i.kind !== "friend"), ...news.sort(later)];
+  const dites = annonces.filter((a) => a.cloche).map((a): InboxItem => ({ id: a.id, waits: false, at: a.jour, kind: "annonce", annonce: a })), travaux = (i: InboxItem) => i.kind === "annonce" && i.annonce.maintenance;
+  return [...dites.filter(travaux), ...friends, ...waiting.filter((i) => i.kind !== "friend"), ...news.sort(later), ...dites.filter((i) => !travaux(i))];
 }
 
 /** The list as this phone knows it, without asking the server anything. */
@@ -70,9 +77,10 @@ export function useInbox(): { items: InboxItem[]; waiting: number } {
   const flags = useQuery({ ...flagsQuery(owner), enabled: false }).data?.flags;
   const coaching = flags?.["screens.coach_followup"] === true ? inbox : null, memory = useCoachMemory(owner);
   const counts = useQuery({ ...unreadQuery(owner), enabled: false }).data, unread = flags?.["screens.coachtools"] === true ? counts : null;
-  const attente = useQuery({ ...attenteQuery(owner), enabled: false }).data, cordee = flags?.[COMMUNE_FLAG] === true ? attente : null, atlas = useAtlasOuvert();
+  const attente = useQuery({ ...attenteQuery(owner), enabled: false }).data, cordee = flags?.[COMMUNE_FLAG] === true ? attente : null, atlasOuvert = useAtlasOuvert(), village = useVillageOuvert(), atlas = atlasOuvert || village;
+  const annonces = useAnnonces();
   return useMemo(() => {
-    const items = inboxItems({ owner, cordee, social, adventure, matches: Array.isArray(matches) ? matches : null, coaching, proposed: proposedTo(memory), messages: unreadOf(memory, unread), cadence, atlas });
+    const items = inboxItems({ owner, annonces, cordee, social, adventure, matches: Array.isArray(matches) ? matches : null, coaching, proposed: proposedTo(memory), messages: unreadOf(memory, unread), cadence, atlas });
     return { items, waiting: items.filter((i) => i.waits).length };
-  }, [owner, social, adventure, matches, coaching, memory, unread, cadence, cordee, atlas]);
+  }, [owner, social, adventure, matches, coaching, memory, unread, cadence, cordee, atlas, annonces]);
 }

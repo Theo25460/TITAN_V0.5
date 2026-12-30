@@ -79,15 +79,16 @@ const cesurer = (html, lang) => {
   });
 };
 /** The header of every language: brand, links, the way in. On a phone the links are in the menu. */
-const headerHtml = ({ route, nav, more = nav, home = "/", brand, skip, main, menu, login, start, attrs = "" }) => `<a class="asc-skip" href="#contenu">${skip}</a><header class="pub-header"><div class="pub-wrap">
+const headerHtml = ({ route, nav, more = nav, home = "/", brand, skip, main, menu, login, start, attrs = "", connu = "" }) => `<a class="asc-skip" href="#contenu">${skip}</a><header class="pub-header"><div class="pub-wrap">
   <a class="pub-brand" href="${home}" aria-label="${brand}">${mark()}TITAN</a>
   <nav class="pub-nav" aria-label="${main}">${nav.map(([h, l]) => `<a href="${h}"${route === h ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav>
-  <div class="pub-actions"><a class="pub-login" href="/login"${attrs}>${login}</a><a class="asc-btn asc-btn-primary" href="/onboarding"${attrs}>${start}</a>
-    <details class="pub-menu"><summary aria-label="${menu}">${icon("menu")}</summary><nav aria-label="${menu}">${more.map(([h, l]) => `<a href="${h}">${l}</a>`).join("")}<a href="/login"${attrs}>${login}</a>${LANGUES}</nav></details></div>
+  <div class="pub-actions"><a class="pub-login" href="/login"${attrs}>${login}</a><a class="asc-btn asc-btn-primary" href="/onboarding"${attrs}>${start}</a>${connu ? `<a data-avec-compte class="asc-btn asc-btn-primary" href="/aujourdhui">${connu}</a>` : ""}
+    <details class="pub-menu"><summary aria-label="${menu}">${icon("menu")}</summary><nav aria-label="${menu}">${more.map(([h, l]) => `<a href="${h}">${l}</a>`).join("")}<a href="/login"${attrs}>${login}</a>${connu ? `<a data-avec-compte href="/aujourdhui">${connu}</a>` : ""}${LANGUES}</nav></details></div>
 </div></header>`;
-const header = (route) => headerHtml({
+/** `options` : une page qui reconnaît une personne déjà connectée sur cet appareil (js/passage.js). */
+const header = (route, options = {}) => headerHtml({
   route, nav: NAV, more: [...NAV, ["/debuter-titan", "Bien démarrer"], ["/comprendre-mes-donnees", "Comprendre mes données"]],
-  brand: "TITAN, accueil", skip: "Aller au contenu", main: "Navigation principale", menu: "Menu", login: "Se connecter", start: "Commencer",
+  brand: "TITAN, accueil", skip: "Aller au contenu", main: "Navigation principale", menu: "Menu", login: "Se connecter", start: "Commencer", attrs: " data-sans-compte", connu: "Ouvrir TITAN", ...options,
 });
 const PLAY = playStoreUrl();
 // Hidden until js/play-store.js has confirmed that the visitor is not already inside the Android app and has added the tracking
@@ -200,7 +201,7 @@ const faq = (items, title = "Les questions qu’on nous pose") => ({
   schema: { "@type": "FAQPage", mainEntity: items.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a.replace(/<[^>]+>/g, "") } })) },
 });
 /** L'invitation du bas de page. `discret` : la page a déjà son bouton plein, Google Play sur celle de TITAN+ (DES-08). */
-const finalCta = ({ sport = null, visuel = "", discret = false } = {}) => `<section class="pub-section"><div class="pub-wrap"><div class="pub-final">${visuel}<h2>Essaie sans compte.</h2><p class="pub-lead">Choisis ton sport et note ta première séance, sans carte bancaire.</p>
+const finalCta = ({ sport = null, visuel = "", discret = false } = {}) => `<section class="pub-section" data-sans-compte><div class="pub-wrap"><div class="pub-final">${visuel}<h2>Essaie sans compte.</h2><p class="pub-lead">Choisis ton sport et note ta première séance, sans carte bancaire.</p>
   <div class="pub-cta"><a class="asc-btn asc-btn-${discret ? "secondary" : "primary"}" href="${sport ? `/onboarding?sport=${sport}` : "/onboarding"}">Commencer</a><a class="asc-btn asc-btn-ghost" href="/login">J’ai un compte</a></div></div></div></section>`;
 
 const cards = (list, cols = 3) => `<div class="pub-grid cols-${cols}">${list.map(([ic, t, d, link]) => `<${link ? `a href="${link}"` : "article"} class="pub-card pub-feature">${icon(ic)}<h3>${t}</h3><p>${d}</p></${link ? "a" : "article"}>`).join("")}</div>`;

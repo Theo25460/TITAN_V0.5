@@ -25,7 +25,7 @@ const GARMIN_USER = /^[A-Za-z0-9_-]{1,128}$/;
 const CODE = /^[A-Za-z0-9._~\-/+=]{4,2048}$/;
 const ACTIVITY_PERMISSION = 'ACTIVITY_EXPORT';
 const HEALTH_PERMISSION = 'HEALTH_EXPORT';
-const ACTIVITY_FIELDS = ['summaryId', 'activityType', 'startTimeInSeconds', 'durationInSeconds', 'distanceInMeters'];
+const ACTIVITY_FIELDS = ['summaryId', 'activityType', 'startTimeInSeconds', 'startTimeOffsetInSeconds', 'durationInSeconds', 'distanceInMeters'];
 const env = name => String(globalThis.Netlify?.env?.get(name) || '');
 const reply = (status, body = '', headers = {}) => new Response(typeof body === 'string' ? body : JSON.stringify(body), {
     status, headers: { ...(typeof body === 'string' ? {} : { 'content-type': 'application/json' }), 'cache-control': 'no-store',

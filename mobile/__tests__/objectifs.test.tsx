@@ -111,7 +111,7 @@ test("la liste : en cours par échéance, puis terminés, puis les archivés sur
   await ouvrir();
   expect(screen.getAllByTestId(/^objectif-(loin|g1|fini|range)$/).map((r) => r.props.testID)).toEqual(["objectif-g1", "objectif-loin", "objectif-fini"]);
   expect(dit("objectif-g1")).toMatch(/^100 km en décembre, 72 km, encore 28 en 8 jours$/);
-  expect(dit("objectif-fini")).toBe("Fini, 0 km sur 100");
+  expect(dit("objectif-fini")).toBe("Fini, Pas atteint : 0 km sur 100");
   expect(dans("objectifs-archives")).toBe("Archivés 1 objectif");
   fireEvent.press(screen.getByTestId("objectif-g1"));
   expect(mockNav.push).toHaveBeenLastCalledWith("Goals", { objectif: "g1" });

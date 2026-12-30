@@ -137,7 +137,7 @@ test("the preview stays inside a small phone and keeps the invitation separate f
   assert.equal(await sheet(page).getByRole("link", { name: "Inviter un ami" }).getAttribute("href"), "/social#amis");
   // Three styles; the week is a choice of Champ and Feuille only, and every style repaints the same 1080 × 1920 picture.
   const styles = page.locator("dialog[open] [data-style]");
-  assert.deepEqual(await styles.allTextContents(), ["Champ", "Feuille", "Carnet"]);
+  assert.deepEqual(await styles.allTextContents(), ["Cyan", "Sobre", "Cahier"]);
   for (const style of ["feuille", "carnet", "champ"]) {
     const before = await page.locator("dialog[open] .st-preview img").getAttribute("src");
     await page.locator(`dialog[open] [data-style='${style}']`).click();

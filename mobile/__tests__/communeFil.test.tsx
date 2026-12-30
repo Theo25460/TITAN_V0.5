@@ -2,9 +2,11 @@
    proposée s'écrit dans le planning de qui l'accepte ; un défi dure une à quatre semaines, cinq jours par semaine au plus. */
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
+import { StyleSheet } from "react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ToastProvider } from "../src/components/Toast";
+import { TARGET } from "../src/ui/Button";
 import { DialogHost, resetDialogs } from "../src/components/Dialog";
 import { ami, cle, defi, jour, LINA, membre, moi, NOE, partages, SACHA, serveur, sortie, type Modele, type Serveur, TOUT } from "../test-fixtures/commune";
 import { Alone, plain } from "../test-fixtures/stack";
@@ -42,6 +44,8 @@ const trouver = (id: string) => screen.findByTestId(id, undefined, lent);
 const toucher = async (id: string) => { const el = await trouver(id); await act(async () => { fireEvent.press(el); }); };
 const ecrire = async (id: string, mots: string) => { const el = await trouver(id); await act(async () => { fireEvent.changeText(el, mots); }); };
 const lire = (el: { children: unknown[] }): string => el.children.map((c) => (typeof c === "string" ? plain(c) : lire(c as never))).join(" ");
+/** Les partages ouverts. La liste ne dessine que ceux qui approchent de l'écran (F39) : son contenu se lit dans ses données. */
+const lignes = () => (screen.getByTestId("community-feed").props.data as unknown[]).length;
 const dit = async (id: string) => lire((await trouver(id)) as never);
 beforeEach(() => { jest.clearAllMocks(); resetDialogs(); mockNet.online = true; mockLogs.active = []; mockLogs.logs = []; mockEcrire.mockResolvedValue(""); });
 
@@ -53,7 +57,7 @@ test("sans la migration, le Fil d'avant reste et aucune phrase d'erreur ne se li
   await waitFor(() => expect(screen.queryByTestId("ouvrage-ligne")).toBeNull());
   expect(screen.queryByText(/réessaie|erreur/i)).toBeNull();
 });
-test("le Fil reste court : deux partages sous une sortie, puis « Voir les précédents », page par page", async () => {
+test("le Fil reste court : deux partages sous une sortie, puis « Voir la suite », page par page", async () => {
   const beaucoup = Array.from({ length: 14 }, (_, i) => ({ ...partages()[2]!, id: `x${i}`, created_at: jour(-1 - i) }));
   // Des amis qui ne montrent pas leur semaine : seule la sortie est au-dessus (avec la semaine aussi : semaineAmis.test.tsx).
   vue("fil", { moments: beaucoup, parPage: 10, amis: serveur().m.amis.map((x) => ({ ...x, week_days: null, last_active: null })) });
@@ -61,11 +65,44 @@ test("le Fil reste court : deux partages sous une sortie, puis « Voir les préc
   await trouver("prochaine-s1");
   expect(screen.getAllByTestId(/^partage-x/)).toHaveLength(2);
   await toucher("moments-more");
-  await waitFor(() => expect(screen.getAllByTestId(/^partage-x/)).toHaveLength(10));
+  await waitFor(() => expect(lignes()).toBe(10));
   await toucher("moments-more");
-  await waitFor(() => expect(screen.getAllByTestId(/^partage-x/)).toHaveLength(14));
+  await waitFor(() => expect(lignes()).toBe(14));
   expect(screen.queryByTestId("moments-more")).toBeNull();
   expect(s.vers("titan_feed_v1")).toHaveLength(2);
+});
+test("le Fil continue tout seul : descendre suffit, une page à la fois, jusqu'à « Tu as tout vu »", async () => {
+  vue("fil", { moments: Array.from({ length: 24 }, (_, i) => ({ ...partages()[2]!, id: `x${i}`, created_at: new Date(Date.now() - (i + 1) * 3600000).toISOString() })) });
+  await trouver("partage-x0");
+  const combien = lignes, premiers = combien(), defiler = (y: number, h = 3000, fois = 1) => act(async () => { for (let i = 0; i < fois; i++) fireEvent.scroll(screen.getByTestId("community-feed"), { nativeEvent: { contentOffset: { y, x: 0 }, contentSize: { height: h, width: 390 }, layoutMeasurement: { height: 800, width: 390 } } }); });
+  expect(premiers).toBeLessThanOrEqual(3);
+  await defiler(-40); // tirer pour relire
+  expect(combien()).toBe(premiers);
+  await defiler(1200); // à plus d'un écran du bas : la page déjà lue se montre
+  await waitFor(() => expect(combien()).toBe(10));
+  expect(s.vers("titan_feed_v1")).toHaveLength(1);
+  await defiler(100, 9000); // loin du bas : rien
+  expect(s.vers("titan_feed_v1")).toHaveLength(1);
+  await defiler(2000, 3000, 3); // trois mouvements pendant la même demande
+  await waitFor(() => expect(s.vers("titan_feed_v1")).toHaveLength(2));
+  await waitFor(() => expect(combien()).toBe(20));
+  // La page suivante échoue : une phrase, « Réessayer », et rien ne se redemande tout seul.
+  s.m.refus.titan_feed_v1 = "PANNE";
+  await defiler(2100);
+  await waitFor(() => expect(screen.getByTestId("moments-stopped")).toBeTruthy());
+  expect(await dit("moments-stopped")).toMatch(/La suite n’est pas arrivée/);
+  await defiler(2150);
+  expect(s.vers("titan_feed_v1")).toHaveLength(3);
+  mockNet.online = false;
+  await toucher("moments-more");
+  await waitFor(() => expect(screen.getByTestId("moments-stopped")).toHaveTextContent(/La suite revient avec le réseau/));
+  expect(s.vers("titan_feed_v1")).toHaveLength(3);
+  mockNet.online = true;
+  await toucher("moments-more");
+  await waitFor(() => expect(screen.getByTestId("moments-end")).toBeTruthy());
+  expect(await dit("moments-end")).toMatch(/Tu as tout vu/);
+  expect(screen.queryByTestId("moments-more")).toBeNull();
+  expect(combien()).toBe(24);
 });
 test("sans ami ni Cordée : le Fil garde un accueil, l'Aventure et ce qui vient ; aucun écran ne dépend de quelqu'un", async () => {
   vue("fil", { crew: null, built: [], outings: [], moments: [], amis: [] });
@@ -85,6 +122,20 @@ test("répondre : la réponse se lit sous le partage, puis se retire", async () 
   expect(await dit("partage-p1")).toContain("Bravo pour le lever !");
   await toucher("reponse-retirer-r-2-moi");
   await waitFor(() => expect(screen.queryByTestId("reponse-r-2-moi")).toBeNull());
+});
+test("les trois gestes sous un partage sont une ligne de mots, comme sur le site : aucun cadre, une cible entière, un seul en couleur", async () => {
+  vue("fil", { outings: [] });
+  await trouver("repondre-p1");
+  type Noeud = { props: { style?: unknown; children?: unknown }; children?: (Noeud | string)[] | null };
+  const styles = (n: Noeud): Record<string, unknown>[] => [StyleSheet.flatten(n.props.style as never) ?? {}, ...(n.children ?? []).flatMap((c) => (typeof c === "string" ? [] : styles(c)))];
+  const vus = ["repondre-p1", "encourager-p1", "proposer-p1"].map((id) => styles(screen.getByTestId(id) as unknown as Noeud));
+  for (const v of vus) {
+    expect(v.filter((x) => x.borderWidth || x.backgroundColor && x.backgroundColor !== "transparent")).toEqual([]);
+    expect(Number(v[0]!.minHeight)).toBeGreaterThanOrEqual(TARGET);
+  }
+  const encre = vus.map((v) => v.map((x) => x.color).filter(Boolean).at(-1));
+  expect(encre[0]).not.toBe(encre[1]);
+  expect(encre[1]).toBe(encre[2]);
 });
 test("encourager se voit tout de suite ; mon propre partage dit les encouragements reçus et ne s'encourage pas", async () => {
   vue("fil", { outings: [] });
@@ -139,7 +190,7 @@ test("le lieu et le parcours ne se lisent qu'après avoir dit « J'y vais »", a
   expect(await dit("sortie-lieu")).toContain("Devant le ponton des pédalos");
   await trouver("parcours-dessin");
   // Le départ, le sens et la distance ; ce tour de lac revient à son point de départ.
-  expect((await dit("parcours-legende")).replace(/\s+/g, " ").trim()).toBe("38 km, en boucle Départ Sens du parcours");
+  expect((await dit("parcours-legende")).replace(/\s+/g, " ").trim()).toBe("≈ 38 km, en boucle Départ Sens du parcours");
   expect(screen.queryByTestId("parcours-carte")).toBeNull();
   await trouver("sortie-moi");
   expect(s.vers("titan_outing_act_v1")).toEqual([{ p_outing: "s1", p_action: "going", p_log: null }]);
@@ -150,7 +201,7 @@ test("le parcours se pose sur la carte de N4 quand elle est ouverte, avec ses ki
     uneSortie({ outings: [sortie({ me: "going" })] });
     await trouver("parcours-carte");
     expect(screen.queryByTestId("parcours-dessin")).toBeNull();
-    expect((await dit("parcours-legende")).replace(/\s+/g, " ").trim()).toBe("38 km, en boucle Départ");
+    expect((await dit("parcours-legende")).replace(/\s+/g, " ").trim()).toBe("≈ 38 km, en boucle Départ");
     screen.unmount();
   } finally { act(() => openCarte(false)); }
   // Un aller simple, presque droit vers le nord : le dessin est étroit, les mots se posent à côté.
@@ -280,6 +331,7 @@ test("une épreuve se joue dans l'Aventure, et n'est proposée que si l'Aventure
 test("un parcours commun : j'associe ma séance, et mon temps ne se montre que si je le demande", async () => {
   mockLogs.logs = mockLogs.active = [{ id: SEANCE, sport: "running", date: jour(-1), duration: 40, details: {} }];
   vue("defis", { defis: [defi({ id: "d3", format: "parcours", target: 0, sport: "running", distanceM: 8000, members: [membre(moi, 0), membre(ami(0), 0, { day: cle(-2) })] })] });
+  expect((await dit("defi-d3")).replace(/\s+/g, " ")).toMatch(/Même parcours, ≈ 8 km/);
   await toucher("defi-d3");
   await toucher(`defi-seance-${SEANCE}`);
   await waitFor(() => expect(s.vers("titan_defi_result_v1")).toEqual([{ p_challenge: "d3", p: { log: SEANCE, showTime: false } }]));

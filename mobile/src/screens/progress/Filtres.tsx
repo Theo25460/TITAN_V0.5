@@ -1,6 +1,6 @@
 /* Les étiquettes de Progrès : le sport, la période, et ce qui se fait de la vue, à droite. Chacune ouvre une feuille (PRO-12, PRO-36). */
 import { useState, type ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { Sports } from "../../core";
 import { Reponses, type Periode } from "../../core/reponses";
 import { t } from "../../i18n";
@@ -10,13 +10,15 @@ import { layout } from "../../theme/tokens";
 import { Chip } from "../../ui/Controls";
 import { ListRow, Sport } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
+import { LARGE } from "../../ui/Txt";
 
-/** Une seule rangée : les étiquettes à gauche, deux ou trois icônes à droite. */
+/** Une seule rangée : les étiquettes à gauche, deux ou trois icônes à droite. En grand texte, les icônes passent dessous : aucun mot n'est serré. */
 export function RangeeFiltres({ children, actions }: { children: ReactNode; actions?: ReactNode }) {
+  const grand = useWindowDimensions().fontScale > LARGE;
   return (
-    <View style={styles.rangee} testID="rangee-filtres">
-      <View style={styles.etiquettes}>{children}</View>
-      {actions}
+    <View style={[styles.rangee, grand && styles.dessous]} testID="rangee-filtres">
+      <View style={grand ? styles.larges : styles.etiquettes}>{children}</View>
+      {grand ? <View style={styles.icones}>{actions}</View> : actions}
     </View>
   );
 }
@@ -60,5 +62,8 @@ export const EtiquettePeriode = ({ periode, onChange }: { periode: Periode; onCh
 
 const styles = StyleSheet.create({
   rangee: { flexDirection: "row", alignItems: "flex-start", paddingLeft: layout.margin, paddingRight: 8 },
+  dessous: { flexDirection: "column", paddingRight: layout.margin },
+  larges: { alignSelf: "stretch", flexDirection: "row", flexWrap: "wrap", columnGap: 8 },
+  icones: { flexDirection: "row", marginLeft: -10 },
   etiquettes: { flex: 1, flexDirection: "row", flexWrap: "wrap", columnGap: 8 },
 });

@@ -60,13 +60,15 @@ export const Programmes = g.TitanProgrammes as {
 export type Attente = { sport: string; status: string } | null;
 export type Aujourdhui =
   | null | { etat: "premiere" } | { etat: "reprendre"; quoi: "sortie" | "direct" | "brouillon"; statut: string; sport: string }
-  | { etat: "prevue"; prevue: Prevue } | { etat: "refaire"; log: TrainingLog } | { etat: "retour"; sport: string; minutes: number };
+  | { etat: "prevue"; prevue: Prevue } | { etat: "coach"; seance: { titre: string; sport: string; coach: string } } | { etat: "refaire"; log: TrainingLog } | { etat: "retour"; sport: string; minutes: number };
 export type Tete = { etat: "vide" | "attente" | "cible" | "pause" | "jours"; jours: number; cible: number | null; minutes: number };
-export type EtatObjectif = { etat: "atteint" | "fini" | "avenir" | "encours"; mesure: Goal["metric"]; valeur: number; cible: number; part: number; reste: number; jours: number; /** séances comme d'habitude ; null quand on ne sait pas */ seances: number | null };
+export type EtatObjectif = { etat: "atteint" | "fini" | "avenir" | "encours"; mesure: Goal["metric"]; valeur: number; cible: number; part: number; reste: number; jours: number; /** séances comme d'habitude ; null quand on ne sait pas */ seances: number | null; /** Faux : ce qu'il reste ne se dit plus, seulement ce qui est fait. */ tenable: boolean };
 export type Cumul = { jours: string[]; valeurs: (number | null)[]; attendu: number[]; aujourdhui: number; rythme: "avance" | "dedans" | "apres" };
 type Partage = { created_at: string; mine: boolean; cheered: boolean };
+/** What the device keeps of the line shown: which one, for how many active days in a row, the count of active days, and the last day of each. */
+export type JeuMemoire<T extends string = string> = { id?: T; n?: number; actifs?: number; vues?: Partial<Record<T, string>> };
 export const Accueil = g.TitanAccueil as {
-  aujourdhui(o: { logs: TrainingLog[]; semaine: SemaineLue | null; sortie?: Attente; direct?: { sport: string; statut: string } | null; brouillon?: { sport: string } | null; now?: Date }): Aujourdhui;
+  aujourdhui(o: { logs: TrainingLog[]; semaine: SemaineLue | null; sortie?: Attente; direct?: { sport: string; statut: string } | null; brouillon?: { sport: string } | null; /** les séances d'un coach acceptées pour aujourd'hui, sans ligne au planning */ coach?: { titre: string; sport: string; coach: string }[]; now?: Date }): Aujourdhui;
   /** `cible` null : les jours visés ne sont pas choisis ; `choisie` : ils le sont, même sur un compte tout neuf. */
   tete(logs: TrainingLog[], o: { cible: number | null; choisie?: boolean; pauses: string[]; now?: Date }): Tete;
   comparaison(logs: TrainingLog[], o?: { now?: Date }): { minutes: number; sur: "an" | "mois" } | null;
@@ -74,6 +76,8 @@ export const Accueil = g.TitanAccueil as {
   objectif(goal: Goal, logs: TrainingLog[], o?: { now?: Date }): EtatObjectif;
   cumul(goal: Goal, logs: TrainingLog[], o?: { now?: Date }): Cumul;
   avecPrevues(goal: Goal, e: EtatObjectif, prevues: Prevue[], logs?: TrainingLog[]): { seances: number; valeur: number } | null;
+  /** Which of the character, the finds and the hamlet Accueil shows: one line. `part`: how much of the way to its next step is done, 0 to 1. */
+  jeu<T extends string>(candidats: { id: T; neuf?: boolean; part?: number | null }[], memoire: JeuMemoire<T> | null, o: { jour: string; actifs: number }): { id: T | null; memoire: JeuMemoire<T> };
   prochainObjectif(goals: Goal[], logs: TrainingLog[], o?: { now?: Date }): { objectif: Goal; etat: EtatObjectif } | null;
   ami<M extends Partage>(partages: M[] | null | undefined, o?: { now?: Date }): M | null;
 };

@@ -55,17 +55,17 @@ test("sous une séance : répondre, encourager, proposer une séance ; une répo
   await finir(f);
 });
 
-test("« Voir les précédents » montre la suite sans perdre la place, et s'arrête à la fin", async () => {
+test("« Voir la suite » montre la suite sans perdre la place, et s'arrête à la fin", async () => {
   const moments = Array.from({ length: 13 }, (_, i) => ({ ...partages()[2], id: `s${i}`, title: `Séance ${i}`, created_at: new Date(Date.now() - (i + 1) * 3600000).toISOString() }));
   // Des amis qui ne montrent pas leur semaine : seule la sortie est au-dessus (avec la semaine aussi : SEM-16).
   const f = await ouvrir("/social", { amis: TROIS_AMIS.map((x) => ({ ...x, week_days: null, last_active: null })), modele: { moments } }), { page } = f;
   assert.equal(await page.locator("[data-partage]").count(), 2, "une sortie est au-dessus");
-  await clic(page, "Voir les précédents");
+  await page.locator('[data-geste="fil-suite"]').evaluate((b) => b.click());
   assert.equal(await page.locator("[data-partage]").count(), 10);
   assert.equal(await page.evaluate(() => document.activeElement.closest("[data-partage]")?.dataset.partage), "s2");
-  await clic(page, "Voir les précédents");
+  await page.locator('[data-geste="fil-suite"]').evaluate((b) => b.click());
   await page.waitForFunction(() => document.querySelectorAll("[data-partage]").length === 13);
-  assert.equal(await page.getByRole("button", { name: "Voir les précédents" }).count(), 0);
+  assert.equal(await page.getByRole("button", { name: "Voir la suite" }).count(), 0);
   await finir(f);
 });
 
@@ -180,8 +180,8 @@ test("bloquer quelqu'un retire tout de suite ses partages, même ceux des pages 
   const deux = [["a", SACHA, "Sacha Roux"], ["b", LINA, "Lina Moreau"]], moments = Array.from({ length: 12 }, (_, i) => { const [, id, name] = deux[i % 2]; return { id: `s${i}`, kind: "session", sport: "running", title: `Course ${i + 1}`, detail: "", created_at: jour(i + 1), mine: false, author: { id, name }, cheers: 0, cheered: false, replies: [] }; });
   const f = await ouvrir("/social", { modele: { moments, parPage: 5, outings: [] } }), page = f.page;
   await page.evaluate((id) => { window.reponses.titan_block_user = () => { window.modele.moments = window.modele.moments.filter((m) => m.author.id !== id); return true; }; }, SACHA);
-  await page.locator('[data-geste="cv-precedents"]').click();
-  await page.locator('[data-geste="cv-precedents"]').click();
+  await page.locator('[data-geste="fil-suite"]').evaluate((b) => b.click());
+  await page.locator('[data-geste="fil-suite"]').evaluate((b) => b.click());
   await page.locator('[data-partage="s8"]').waitFor();
   await page.locator('[data-partage="s8"] .cm-qui').click();
   await page.locator('dialog[open] [data-geste="bloquer"]').click();

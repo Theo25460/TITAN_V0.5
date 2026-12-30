@@ -30,14 +30,14 @@ async function fixture({ flag = true, width = 360 } = {}) {
     const t0 = Date.UTC(2026, 10, 2, 8, 0, 0);
     const long = { v: 1, t0, segs: [Array.from({ length: 400 }, (_, i) => [Math.round((48.85 + i * 0.000045) * 1e5), Math.round(2.35 * 1e5), i, 1000 + i])] };
     let routes = [{ id: "r1", sport: "running", startedAt: new Date(t0).toISOString(), distanceM: 2000, durationS: 400, ascentM: 40, points: 400, eventId: "evt-session-0001" }];
-    window.titanClient = { auth: { getSession: async () => ({ data: { session: { access_token: "x", user: { id: window.state.user.id } } } }) },
+    window.titanClient = { auth: { getSession: async () => ({ data: { session: { access_token: "x", user: { id: window.state.user.id, identities: [{ identity_id: "00000000-0000-4000-8000-000000000025", created_at: "2026-10-01T08:00:00Z" }] } } } }) },
       rpc: async (fn, args) => { window.rpcCalls.push({ fn, args });
         if (fn === "titan_routes_v1") return { data: routes };
         if (fn === "titan_route_get_v1") return { data: { ...routes[0], track: long } };
         if (fn === "titan_route_for_event_v1") return { data: args.p_event_id === "evt-session-0001" ? routes[0] : null };
         if (fn === "titan_route_delete_v1") { routes = []; return { data: true }; }
         // N4: a server without the migration of the outing map. The cut made by the server is tested in carte-sortie.e2e.mjs.
-        if (fn === "titan_route_shared_v1") return { data: null, error: { code: "PGRST202", message: `Could not find the function public.${fn} in the schema cache` }, status: 404 };
+        if (fn === "titan_route_shared_v1" || fn === "titan_my_place_key_v1") return { data: null, error: { code: "PGRST202", message: `Could not find the function public.${fn} in the schema cache` }, status: 404 };
         return { data: null }; } };
     const old = window.titanFlags.enabled;
     window.titanFlags.enabled = (k, f) => (k === "screens.routes" ? flag : old(k, f));
@@ -83,6 +83,8 @@ test("library: list, detail with map and figures, full and shareable GPX, deleti
     const text2 = (await import("node:fs")).readFileSync(await (await shared).path(), "utf8");
     assert.ok(!text2.includes("<time>") && !text2.includes("<ele>"));
     assert.ok((text2.match(/<trkpt/g) || []).length < (text1.match(/<trkpt/g) || []).length, "start and end removed");
+    const lats = (t) => [...t.matchAll(/lat="([\d.]+)"/g)].map((m) => Number(m[1])), all = lats(text1);
+    assert.ok(lats(text2).every((l) => (l - all[0]) * 111195 >= 299 && (all.at(-1) - l) * 111195 >= 299), "300 m at least at each end");
     await page.locator("[data-rt-del]").click();
     await page.getByRole("button", { name: "Supprimer", exact: true }).click();
     await page.getByText(/^Aucun parcours\./).waitFor();

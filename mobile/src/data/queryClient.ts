@@ -44,5 +44,9 @@ const NEVER = [
   "commune",
   // Les zones privées disent où la personne habite : elles restent en mémoire (screens/settings/PrivateZonesScreen.tsx).
   "private-zones",
+  // Une date de santé (lot K) : en mémoire seulement (data/convalescence.tsx).
+  "convalescence",
+  // Le tracé montré par un ami : son auteur peut le retirer à tout moment (data/tracesAmis.ts).
+  "traces-amis",
 ];
 export const shouldPersist = (key: readonly unknown[]) => !NEVER.includes(String(key[0]));

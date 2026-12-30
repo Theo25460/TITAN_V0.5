@@ -21,7 +21,7 @@ test("PRO-24 : le dernier record en grand, sans défiler, puis la liste ; les pl
     try {
       const b = await grand(page).boundingBox();
       assert.ok(b.y + b.height <= height - (width < 700 ? 64 : 0), `le dernier record est visible à ${width} px`);
-      assert.match(plat(await grand(page).innerText()), /^Nouveau, .+ 15,8\s?km Plus longue distance, \+1,6 km\. Avant : 14,2 km en \p{L}+( \d{4})?\.$/u);
+      assert.match(plat(await grand(page).innerText()), /^Nouveau, .+ 15,8\s?km Plus longue distance \+1,6 km\. Avant : 14,2 km en \p{L}+( \d{4})?\.$/u);
       assert.equal(await page.locator("main [data-filtre], main select, main input:not(.gr-lecture)").count(), 1, "un seul filtre");
       const r = await releve(page);
       assert.ok(r.mots <= 80 || width > 700, `${r.mots} mots`);
@@ -61,10 +61,12 @@ test("PRO-25, PRO-26 : 5 km et 10 km d'abord, le gain sur chaque ligne, l'histoi
   } finally { await context.close(); }
 });
 
-test("PRO-26 : un coureur sans 5 km le lit sur sa ligne, qui ne s'ouvre pas", async () => {
+// F39 (changé exprès) : une distance jamais courue ne prend plus une ligne vide.
+test("PRO-26 : un coureur sans 5 km ne voit aucune ligne vide", async () => {
   const { page, context } = await ouvrir("regulier", "/records?sport=running", { changer: (d) => { carnet(d); d.history = d.history.filter((l) => ["c5", "c6"].includes(l.id)); } });
   try {
-    for (const km of [5, 10]) assert.match(plat(await page.locator("[data-marques]").innerText()), new RegExp(`${km} km Encore aucune course sur ${km} km`));
+    assert.doesNotMatch(plat(await page.locator("[data-marques]").innerText()), /(^| )(5|10) km/);
+    assert.equal(await page.locator("[data-marques] .lig").count(), 1);
     assert.equal(await page.locator("[data-marques] a").count(), 1, "seule la plus longue durée s'ouvre");
   } finally { await context.close(); }
 });
@@ -97,7 +99,7 @@ test("PRO-27, PRO-28 : ni badge répété, ni illustration d'aventure ; rien à 
     assert.equal(await formes.evaluateAll((l) => l.length === 1 && l[0].inert && l[0].getAttribute("aria-hidden") === "true"), true);
     assert.equal(plat(await formes.innerText()), "5 km 10 km Plus longue distance Plus longue durée Plus grand dénivelé");
     await formes.evaluate((e) => { e.style.display = "none"; });
-    assert.match(plat(await vide.page.locator("#records").innerText()), /^Tes meilleures marques apparaîtront ici\. Noter une séance$/);
+    assert.match(plat(await vide.page.locator("#records").innerText()), /^Tes meilleures marques apparaîtront ici\. Nouvelle séance$/);
     assert.equal(await vide.page.locator("[data-partager]").count(), 0);
   } finally { await vide.context.close(); }
 });
@@ -116,7 +118,7 @@ test("sur ordinateur, la marque s'ouvre à droite et la liste reste ; l'adresse 
     await page.waitForFunction(() => /15,8/.test(document.querySelector("aside [data-marque]")?.textContent));
     await aller("/records?sport=running&record=time%3Arunning%3A10");
     assert.match(plat(await cote.innerText()), /51:30/);
-    assert.equal(plat(await page.locator("h1").innerText()), "Progrès");
+    assert.equal(plat(await page.locator("h1").innerText()), "Records", "la colonne et le titre disent le même mot");
   } finally { await context.close(); }
 });
 
@@ -129,13 +131,14 @@ test("Partager : une image, une carte ou ses amis, toujours avec la marque affic
     await page.waitForFunction(() => window.envois.length === 1);
     let [nom, o] = (await page.evaluate(() => window.envois))[0];
     assert.equal(nom, "TitanStory"); assert.equal(plat(o.input.value), "15,8 km"); assert.equal(plat(o.input.previous), "14,2 km");
-    // F7 : le sommet du record est peint sur l'image, puis sur la carte.
-    await feuille(page).waitFor(); await page.waitForFunction(() => window.sommets.includes(1920)); await page.keyboard.press("Escape");
+    // F7 : le sommet du record est peint sur la carte. F39 (changé exprès, avis du 28/12) : l'image « Champ » d'un record est celle d'une séance
+    // ordinaire, sans sommet ; le record y est le grand chiffre (tests/share-story.test.mjs).
+    await feuille(page).waitFor(); await page.waitForFunction(() => document.querySelector("dialog[open] .st-preview img")?.naturalWidth > 0); await page.keyboard.press("Escape");
     await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille") && document.activeElement?.hasAttribute("data-partager"));
     await partir("carte");
     await page.waitForFunction(() => document.querySelector("dialog[open] .cd-preview img")?.naturalWidth > 0);
     [nom, o] = (await page.evaluate(() => window.envois))[1];
-    assert.equal(nom, "TitanCard"); assert.equal(plat(o.value), "15,8 km"); assert.equal(plat(o.detail), "avant : 14,2 km");
+    assert.equal(nom, "TitanCard"); assert.equal(plat(o.value), "15,8 km"); assert.equal(o.rec.previous.value, 14.2); assert.equal(plat(o.detail), "Ancien record : 14,2 km");
     assert.ok((await page.evaluate(() => window.sommets)).includes(1350), "le sommet est sur la carte");
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille"));

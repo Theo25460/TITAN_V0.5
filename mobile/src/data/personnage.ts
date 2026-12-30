@@ -38,7 +38,8 @@ function keep(owner: string, next: Garde) {
   // A full phone forgets a little; the journal gives everything back.
   void writeJSON(keyOf(owner), garde).catch(() => undefined);
 }
-onAccountErased((owner) => { if (store.owner === owner) publish({ owner, garde: {} }); });
+// Erased: nothing is shown nor kept any more. An empty memory instead would let the line of Accueil, still open behind, write it again.
+onAccountErased((owner) => { if (store.owner === owner) publish({ owner, garde: null }); });
 export const oublierPersonnagePourLesEssais = () => { store = { owner: "", garde: null }; };
 
 export type Vue = {

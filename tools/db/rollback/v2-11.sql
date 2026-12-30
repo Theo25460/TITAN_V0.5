@@ -3,7 +3,7 @@
 -- Lost: which rule each expedition was announced with (titan_expeditions.day_rule). Applied again, the package gives the older rule to all of them.
 -- Kept: sessions, corrected efforts, XP, credits, claims, titles and frozen results. A day under ten minutes counts again in the challenges,
 --   seasons and meetings under way.
--- Undo first: v2-35, v2-34, v2-31, v2-27, v2-23, v2-22, v2-21, v2-20, v2-17, v2-15, v2-14. Refused as long as one of them is applied.
+-- Undo first: v2-44, v2-43, v2-42, v2-39, v2-38, v2-37, v2-36, v2-35, v2-34, v2-31, v2-27, v2-23, v2-22, v2-21, v2-20, v2-17, v2-15, v2-14. Refused as long as one of them is applied.
 -- How: this file alone, in one call. It is one transaction: refused, it changes nothing. Afterwards the package can be applied again;
 --   supabase/release-v2-11/00-check-before.sql says ok = true once every later package is undone too.
 -- Replayed by tools/db/rollback/run.sh.
@@ -63,9 +63,9 @@ do $titan_guard$ declare r record; mine oid[] := array[]::oid[]; begin
     ('public.titan_expedition_board(text)', 'aa091aaf7e3e83c8d8bda4159e9ea613'),
     ('public.titan_expedition_titles()', '65e66aa5bc4adf6e7563b4efca72beb2'),
     ('public.titan_faction_v1()', '898b61eff114f8698f142e0801fc48c6'),
-    ('public.titan_get_my_guild()', 'ac5ac05a32e2259c5dff08ee86ab0b95'),
+    ('public.titan_get_my_guild()', '8fe24fcfd9889e20543e40c12270d56f'),
     ('public.titan_guild_history_v1(integer)', 'ff9e74a340ac789b92b2f6b9d95b0d28'),
-    ('public.titan_guild_week()', '73bde62abde951761a858e3c8e5841e8'),
+    ('public.titan_guild_week()', '5d3d6310f88af90d39a1aaa3a46ea35e'),
     ('public.titan_practice_report(text,integer,text)', '85c31c9b123dc87b15033c9b1c76b3bd'),
     ('public.titan_public_card(text)', '8c7104c9dab55c29866065e74472667d'),
     ('public.titan_season_v1()', '6625770f4f428a2d72783e9824d99f28'),
@@ -1432,7 +1432,8 @@ begin
   into v_members
   from public.guild_members gm
   left join public.profiles p on p.id = gm.user_id
-  where gm.guild_id = v_guild.id;
+  where gm.guild_id = v_guild.id
+    and gm.user_id <> all (private.titan_my_blocks());
 
   select count(*)::integer into v_week_sessions
   from public.training_logs tl
@@ -1450,6 +1451,7 @@ begin
     from public.guild_messages
     where guild_id = v_guild.id
       and hidden is false
+      and sender_id <> all (private.titan_my_blocks())
     order by created_at desc
     limit 80
   ) msg;
@@ -1529,7 +1531,7 @@ begin
   if v_uid is null then raise exception 'AUTH_REQUIRED' using errcode = '42501'; end if;
   select g.* into v_guild from public.guild_members gm join public.guilds g on g.id = gm.guild_id where gm.user_id = v_uid limit 1;
   if v_guild.id is null then return null; end if;
-  select coalesce(jsonb_agg(jsonb_build_object('id', x.user_id, 'name', x.name, 'role', x.role, 'minutes', round(x.minutes), 'days', x.days) order by x.minutes desc), '[]'::jsonb),
+  select coalesce(jsonb_agg(jsonb_build_object('id', x.user_id, 'name', x.name, 'role', x.role, 'minutes', round(x.minutes), 'days', x.days) order by x.minutes desc) filter (where x.user_id <> all (private.titan_my_blocks())), '[]'::jsonb),
          coalesce(sum(x.minutes), 0)
     into v_members, v_total
     from (

@@ -507,6 +507,7 @@ async function initSystem() {
 
         // 3. Sync & Reset
         await titanFullAccountRead(window.state?.user?.id || null);
+        window.titanAvance?.finir();
         if(typeof window.flushPendingTrainingLogs === 'function') await window.flushPendingTrainingLogs({ progressionLater: true });
         if(typeof window.titanRefreshProgressionSnapshot === 'function') await window.titanRefreshProgressionSnapshot({ silent: true });
         if(typeof window.checkDailyReset === 'function') await window.checkDailyReset();
@@ -535,6 +536,7 @@ async function initSystem() {
         if (typeof window.titanHideBoot === 'function') window.titanHideBoot();
     } catch (e) { 
         console.error("ERREUR CRITIQUE MOTEUR:", e); 
+        window.titanAvance?.finir();
         if (typeof window.titanHideBoot === 'function') window.titanHideBoot(true);
     }
 }
@@ -556,7 +558,8 @@ window.logActivity = async function(sportKey, dataInput, options = {}) {
     details.client_event_id=details.client_event_id||crypto.randomUUID();details.schemaVersion=2;
     // D3 : sans compte, l'aventure démarre sur l'appareil avant la première séance, pour qu'elle compte.
     if(String(owner).startsWith('guest_'))await window.TitanDepart?.avant(owner);
-    details.timezone=Intl.DateTimeFormat().resolvedOptions().timeZone;
+    // F27 : une séance tirée d'un fichier arrive avec le fuseau de son lieu et son origine (zoneSource). Toute autre séance est notée ici.
+    if(!details.zoneSource||!details.timezone)Object.assign(details,{timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,zoneSource:undefined,deviceZone:undefined});
     const date=details.performedAt||new Date().toISOString();
     if(!details.unitOverride&&details.exercises?.length&&!details.exercises.some(e=>Number(e.volume)>0))details.unitOverride='reps';
     const payload={sport:sportKey,category:config.cat||'training',val:value,unit:details.unitOverride||config.unit||'',date,details};

@@ -163,13 +163,14 @@ test("the seat rotation limit of the server is published in the terms and explai
   assert.match(coaching, /SEAT_CHURN_LIMIT: "Trop de nouveaux suivis en 30 jours/);
 });
 
-test("no price is written by hand: Google Play shows it (Android texts, web application, every public page)", () => {
+test("no price is written by hand: Google Play shows it (Android texts, web application, every public page), except TITAN+ in France", () => {
   const amount = /\d+(?:[,.]\d{1,2})? ?(?:€|euros?\b|EUR\b)(?: ?(?:\/|par) ?(?:mois|an))?/g;
   for (const [name, text] of Object.entries({ ...PAGES, "playBilling.ts": billing.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, ""), "TitanPlusScreen.tsx": plusScreen, "Offre.tsx": offre, "atelier.js": atelier, "coaching.js": coaching })) {
-    const found = [...text.replace(NBSP, " ").matchAll(amount)].map((m) => m[0]).filter((a) => !/^0 ?€$/.test(a));
+    const found = [...text.replace(NBSP, " ").matchAll(amount)].map((m) => m[0]).filter((a) => !/^0 ?€$/.test(a) && !(/^(?:titan-plus|index|(?:en|de)\/index)\.html$/.test(name) && /^4,99 ?€(?: par mois)?$/.test(a)));
     assert.deepEqual(found, [], `${name}: a price is written (${found.join(", ")}); the only amount TITAN states is « 0 € » for the free offer`);
   }
-  // One exception, decided by the owner: TITAN+ in France, on the offer screen of the site, near the button that leads to Google Play. One constant; null
+  // One exception, decided by the owner: TITAN+ in France, on the public pages (since 29/12/2026, tools/lib/prix.mjs reads this very constant) and on the
+  // offer screen of the site, near the button that leads to Google Play. One constant; null
   // removes the amount and brings back « Prix affiché par Google Play ». The sentence next to it says where this price applies.
   const written = read("js/app/titan-plus.js").match(/const PRIX_FRANCE = ([^;]+);/g);
   assert.equal(written.length, 1);
@@ -190,13 +191,15 @@ test("TITAN+ limits: comparisons, saved views and routines are the ones the code
   const comparisons = sql(MIGRATIONS.filter((f) => /p_weeks not in \(/.test(sql(f))).at(-1)).match(/p_weeks not in \((\d+),(\d+),(\d+)\)/).slice(1).map(Number);
   assert.deepEqual(comparisons, [4, 12, 26]);
   const [a, b, c] = comparisons;
-  assert.ok(androidPlan("titan_plus").perks.some((p) => p.includes(`Comparaisons sur ${a}, ${b} ou ${c} semaines`)) && !androidPlan("titan_plus").perks.some((p) => /titan-app|\bsite\b/i.test(p)), "Android names the comparisons and sends nobody to the website");
-  for (const name of ["index.html", "titan-plus.html"]) assert.ok(page(name).includes(`Comparaisons de ${a}, ${b} ou ${c} semaines`), name);
+  assert.ok(androidPlan("titan_plus").perks.some((p) => p.includes(`Comparaisons sur ${b} ou ${c} semaines`)) && !androidPlan("titan_plus").perks.some((p) => /titan-app|\bsite\b/i.test(p)), "Android names the comparisons and sends nobody to the website");
+  for (const name of ["index.html", "titan-plus.html"]) assert.ok(page(name).includes(`Comparaisons sur ${b} ou ${c} semaines`) && page(name).includes(`Comparaison de tes ${a} dernières semaines aux ${a} d’avant`), name); // F38: four weeks are free
 
   const views = int(sql(MIGRATIONS.filter((f) => sql(f).includes("raise exception 'VIEW_LIMIT'")).at(-1)), /titan_analysis_views where user_id=u\)>=(\d+) then\s+raise exception 'VIEW_LIMIT'/, "the saved views limit");
   assert.equal(views, 10);
-  for (const name of ["index.html", "titan-plus.html"]) assert.ok(page(name).includes(`${views} vues d’analyse privées`), name);
-  assert.ok(page("titan-plus.html").includes(`Retrouve ${views} vues privées`) && page("titan-plus.html").includes(`Nomme jusqu’à ${views} vues`));
+  for (const name of ["index.html", "titan-plus.html"]) assert.ok(page(name).includes(`${views} comparaisons ou bilans gardés avec leurs réglages`), name);
+  // Changed on purpose: the offer page explains the views once, no longer three times. Every number it gives must still be the server's.
+  assert.ok(page("titan-plus.html").includes(`TITAN+ en garde ${views} pour toi`));
+  assert.deepEqual([...new Set([...page("titan-plus.html").matchAll(/(\d+) comparaisons ou bilans/g)].map((m) => Number(m[1])))], [views]);
 
   const routines = seance.match(/const limite = window\.titanIsElite\?\.\(\) \? (\d+) : (\d+);/);
   assert.ok(routines, "the routine limit moved in js/app/seance.js");
@@ -205,7 +208,7 @@ test("TITAN+ limits: comparisons, saved views and routines are the ones the code
   for (const name of ["index.html", "titan-plus.html"]) assert.ok(page(name).includes(`${plus} routines nommées au lieu de ${free}`) && page(name).includes(`${free} routines, suivi par un coach`), name);
   // N10: the offer in the Profil reads its numbers in the matrix (js/core/offres.js); the texts only keep their place.
   assert.deepEqual([OFFRES.nombre("routines", "titan_plus"), OFFRES.nombre("routines", "gratuit"), OFFRES.nombre("vues", "titan_plus"), ...OFFRES.SEMAINES], [plus, free, views, ...comparisons], "the matrix");
-  assert.ok(atelier.includes('"{n} routines, {vues} analyses enregistrées"') && atelier.includes('"{gratuit} routines en gratuit"') && atelier.includes('"Jusqu’à {n} semaines"'), "the offer in the Profil");
+  assert.ok(atelier.includes('"{n} routines, {vues} analyses enregistrées"') && atelier.includes('"{gratuit} routines en gratuit"') && atelier.includes('"Compare {long} semaines"') && atelier.includes('"{libre} semaines en gratuit"'), "the offer in the Profil");
   // Since R12 the routines are kept and filled in the application too, with the same two limits.
   assert.match(read("mobile/src/core/routines.ts"), new RegExp(`ROUTINES_MAX = \\{ free: ${free}, plus: ${plus} \\}`));
   const routinePerk = androidPlan("titan_plus").perks.find((p) => /routines/.test(p));
@@ -216,7 +219,7 @@ test("R12: every TITAN+ advantage opens in the application, none sends to the we
   const SITE = /titan-app|\bsite\b|\bwebsite\b|\bwebseite\b|https?:/i;
   assert.deepEqual(androidPlan("titan_plus").perks.filter((p) => SITE.test(p)), [], "the perks of the purchase card");
   const said = [...read("mobile/src/i18n/messages/profil.ts").matchAll(/"(profil\.offre\.avantages\.\w+)":\s*"([^"]*)"/g)];
-  assert.equal(said.length, 24, "eight advantage texts in three languages");
+  assert.equal(said.length, 27, "nine advantage texts in three languages");
   assert.deepEqual(said.filter(([, , text]) => SITE.test(text)).map(([, key, text]) => `${key} : ${text}`), []);
   // Each row of the offer has a destination in the application, and the file opens no web address.
   const screen = read("mobile/src/screens/settings/TitanPlusScreen.tsx"), offer = read("mobile/src/screens/settings/Offre.tsx");
@@ -225,6 +228,7 @@ test("R12: every TITAN+ advantage opens in the application, none sends to the we
   assert.deepEqual(listed, ids, "an advantage of the card without a destination");
   assert.match(screen, /navigate\("Routines"\)/);
   assert.match(screen, /navigate\("Laboratoire"\)/);
+  assert.match(screen, /navigate\("Atelier"\)/);
   assert.match(screen, /navigate\("Analyse", \{ kind: id === "bilans" \? "report" : "comparison" \}\)/);
   for (const [name, code] of [["Offre", offer], ["TitanPlusScreen", screen]]) assert.doesNotMatch(code, /Linking|siteUrl|openBrowser/, name);
 });
@@ -359,7 +363,7 @@ test("credits: the weekly reward of the server is the one the rules and the term
   assert.equal(frenchCatalogue()["community.events.claimCredits"], "Récupérer +{reward} crédits");
   for (const [name, text] of Object.entries(PAGES)) assert.doesNotMatch(text, /crédits se gagnent uniquement avec les séances/, `${name}: a held week also earns credits`);
   assert.ok(page("legal_cgu.html").includes("ne s’achètent pas, ne se vendent pas, ne s’échangent pas"));
-  assert.match(offre, /testID="plus-fairplay">\{"Aucun avantage dans l’aventure ni dans les défis\."\}/);
+  assert.match(offre, /testID="plus-fairplay">\{village \? "Aucun avantage dans les défis ni dans les classements\." : "Aucun avantage dans l’aventure ni dans les défis\."\}/);
   assert.ok(page("titan-plus.html").includes("Pas d’XP en plus, pas de crédits en plus, pas de plafond relevé"));
 });
 
@@ -378,6 +382,8 @@ test("privacy: every per-player table added since 17 November 2026 is erased wit
     titan_live_collection: ["trouvailles", "trouvailles"],
     titan_cordee_titles: ["cordées de la Grande Cordée et titres de route obtenus", "tes cordées et tes titres de route"],
     titan_import_batches: ["Imports d’historique : le nom et l’empreinte du fichier importé", "tes imports d’historique et leurs rapports"],
+    // F21: the random number a sealed carnet carries. The file itself is never kept.
+    titan_carnet_accounts: ["Mon carnet : un numéro au hasard propre à ton compte et sa date", "le numéro de tes carnets"],
     titan_places: ["Points personnels : le nom, la catégorie, la position et la note", "tes points personnels"],
     titan_source_runs: ["Pour Santé Connect et Garmin : la date de chaque lecture ou de chaque envoi reçu", "le suivi de leurs synchronisations"],
     // V1.8.3: a proposal keeps the group's history with no person (proposed_by on delete set null); the answers go with the account.
@@ -405,6 +411,13 @@ test("privacy: every per-player table added since 17 November 2026 is erased wit
     titan_lab_summaries: ["Résumés chiffrés de tes traces : distances, durées, pentes, puissance et, seulement avec ton accord pour les données de santé, fréquence cardiaque ; aucune position", "les résumés de tes traces"],
     // N8: the Cordée, the outings, the common challenges, the sport profile and the notices. What a person laid stays on the work as three totals.
     titan_crew_workers: ["tes jours actifs de la semaine, tes pierres posées sur l’ouvrage, tes semaines de pause", "Ta place dans une Cordée"],
+    // F15: the figure is there only while it is shown to somebody. An erased account leaves a number of stones, nobody's.
+    titan_cairn_members: ["Le sport et la mesure que tu choisis de noter pendant quatre semaines, les jours où tu l’as notée et un mot", "Tes mesures choisies pour un cairn"],
+    titan_cairn_stones: ["les jours où tu l’as notée", "les jours où tu les as notées"],
+    titan_cairn_shares: ["montré qu’aux personnes que tu choisis, une par une", "les personnes à qui tu montrais ton chiffre"],
+    // F41: a drawing without place, scale, time or altitude; the recorded trace itself is never sent to anybody.
+    titan_moment_traces: ["Seulement si tu coches « Montrer le tracé », éteint à chaque partage", "Les tracés montrés à tes amis avec tes partages"],
+    titan_place_keys: ["Une clé technique propre à ton compte sert à préparer tes tracés partagés", "la clé technique de tes tracés partagés"],
     titan_crew_invites: ["les invitations à une Cordée que tu envoies ou reçois", "tes invitations à une Cordée"],
     titan_outing_guests: ["Ta réponse à une sortie et la séance que tu choisis d’y relier", "tes réponses aux sorties et les séances que tu y as reliées"],
     titan_common_results: ["ton résultat et la séance qui le donne", "tes résultats de défis communs"],
@@ -444,9 +457,23 @@ test("privacy: every per-player table added since 17 November 2026 is erased wit
   for (const column of ["to_user", "from_user"]) assert.match(week, new RegExp(`${column} uuid not null references auth\\.users\\(id\\) on delete cascade`), `titan_week_cheers.${column} must be erased with the account`);
   assert.match(week, /'week_cheers', 'private\.titan_week_cheers', 'created_at', interval '14 days'/);
   assert.ok(privacy.includes("Moments partagés, encouragements"), "privacy policy: titan_week_cheers");
+  // F18: a shape sent to friends is a challenge between friends, deleted with its sender, thirty days after its end; the people invited with their own account.
+  const shape = sql("20270105300100_shared_session.sql");
+  assert.match(shape, /challenge_id uuid primary key references public\.titan_challenges\(id\) on delete cascade/);
+  assert.match(shape, /'shared_shapes', 'public\.titan_challenges', 'ends_at', interval '30 days', 'kind = ''shape'''/);
+  // F15: whoever was shown a figure goes with either account, and the whole cairn after the four months the policy says.
+  const cairn = sql("20270105320100_shared_cairn.sql");
+  assert.match(cairn, /viewer_id uuid not null references auth\.users\(id\) on delete cascade/);
+  assert.match(cairn, /'cairns', 'private\.titan_cairn_members', 'created_at', interval '120 days'/);
+  assert.ok(privacy.includes("Quatre mois après ton choix"), "privacy policy: titan_cairns");
+  // F41: the drawing goes with the share, the session, the route or the account, and after the 90 days the policy says.
+  assert.match(sql("20270105360100_friend_traces.sql"), /'moment_traces', 'private\.titan_moment_traces', 'created_at', interval '90 days'/);
+  assert.ok(privacy.includes("90 jours au plus. Avant, il disparaît dès que tu le retires"), "privacy policy: titan_moment_traces");
+  assert.ok(privacy.includes("il ne revient jamais tout seul : tu le montres à nouveau, séance par séance"), "privacy policy: a change of the declared age");
+  assert.ok(privacy.includes("du parcours que tu avais déjà posé dans une sortie proposée ou un défi si une nouvelle zone le croise"), "privacy policy: a zone added later");
   // They are part of « Exporter toutes mes données ».
   const exportChain = MIGRATIONS.filter((m) => m >= "20261117").map(sql).join("\n");
-  for (const key of ["cadenceWeekClaims", "timeCapsules", "lifeChapters", "places", "weekCheers"]) assert.ok(exportChain.includes(`'${key}'`), `account export: ${key}`);
+  for (const key of ["cadenceWeekClaims", "timeCapsules", "lifeChapters", "places", "weekCheers", "sharedSessions", "cairns", "sharedTraces"]) assert.ok(exportChain.includes(`'${key}'`), `account export: ${key}`);
   assert.match(sql("20261117170000_live_in_account_export.sql"), /titan_live_export/);
 });
 

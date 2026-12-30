@@ -21,9 +21,16 @@ appId: fr.titanapp.app
     id: "tab-profile-button"
 - extendedWaitUntil:
     visible:
-      id: "profile-atelier"
+      id: "profile-identity"
     timeout: 20000
 - takeScreenshot: 19-profil
+# F39 (changed on purpose): the map and the latest sessions come first, the rows of Profil are below them.
+- scrollUntilVisible:
+    element:
+      id: "profile-atelier"
+    direction: DOWN
+    timeout: 45000
+    centerElement: true
 - tapOn:
     id: "profile-atelier"
 # « Mes objets » opens on the portraits: the frames are the second view.

@@ -138,7 +138,7 @@ export function SessionEditScreen({ navigation, route }: NativeStackScreenProps<
     {
       const finalVal = patch.val !== undefined ? patch.val : Number(log.val);
       const finalMinutes = patch.duration !== undefined ? patch.duration : byTime ? finalVal : Training.duration(log);
-      const issue = Training.measureIssues({ km: unit === "km" ? finalVal : null, meters: unit === "m" ? finalVal : null, minutes: finalMinutes })[0];
+      const issue = Training.measureIssues({ sport: log.sport, km: unit === "km" ? finalVal : null, meters: unit === "m" ? finalVal : null, minutes: finalMinutes })[0];
       if (issue) return setError(issue.message);
     }
     try {
@@ -174,7 +174,7 @@ export function SessionEditScreen({ navigation, route }: NativeStackScreenProps<
     >
       <T variant="h2">{nomSeance(log)}</T>
       <View style={{ flexDirection: "row", gap: space.s2 }}>
-        <Button kind="secondary" icon="calendar" label={Format.longDate(date)} onPress={() => pick("date")} style={{ flex: 1.5 }} />
+        <Button kind="secondary" icon="calendar" label={Format.fullDay(date)} onPress={() => pick("date")} style={{ flex: 1.5 }} />
         <Button kind="secondary" icon="clock" label={Format.time(date)} onPress={() => pick("time")} style={{ flex: 1 }} />
       </View>
       {!hasExercises && unit !== "min" ? <Field label={valueLabel} value={value} onChangeText={setValue} keyboardType="decimal-pad" /> : null}

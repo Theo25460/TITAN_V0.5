@@ -33,7 +33,8 @@ async function keep(owner: string, next: Garde): Promise<boolean> {
   publish({ owner, garde });
   try { await writeJSON(keyOf(owner), garde); return true; } catch { return false; }
 }
-onAccountErased((owner) => { if (store.owner === owner) publish({ owner, garde: {} }); });
+// Erased: nothing is shown nor kept any more. An empty memory instead would let the line of Accueil, still open behind, write it again.
+onAccountErased((owner) => { if (store.owner === owner) publish({ owner, garde: null }); });
 export const oublierHameauPourLesEssais = () => { store = { owner: "", garde: null }; };
 
 export type HameauNeuf = Extract<HameauMouvement, { genre: "stade" | "habitant" }>;

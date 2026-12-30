@@ -102,6 +102,13 @@ test("B2 (C-01): the public titan://seance-live link starts nothing while screen
   expect(kept()).toBeUndefined();
 });
 
+test.each([["1"], [["1", "2"]]])("F37: only « Démarrer » starts a session; a value written in a link (%j) opens the preparation", async (start) => {
+  wrap(<LiveSessionScreen navigation={nav} route={{ params: { sport: "running", start } }} />);
+  await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("SessionForm", { sport: "running", mode: "live" }));
+  expect(screen.queryByTestId("live-toggle")).toBeNull();
+  expect(kept()).toBeUndefined();
+});
+
 test("the Android copies of the live modules are the website's, byte for byte", () => {
   for (const f of ["live-voies.js", "live-engine.js", "live-world.js", "live-prepare.js"])
     expect(readFileSync(join(__dirname, "../src/core/web", f), "utf8")).toBe(readFileSync(join(__dirname, "../../js/core", f), "utf8"));

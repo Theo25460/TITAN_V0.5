@@ -46,7 +46,7 @@ export function DeleteAccountScreen() {
   const word = t("settings.delete.confirmWord");
   return (
     <Screen keyboard>
-      <Card style={{ gap: space.s2 }}>
+      <Card tone="plain" style={{ gap: space.s2 }}>
         <T>{t("settings.delete.intro")}</T>
         <T variant="small">{t("settings.delete.item1")}</T>
         <T variant="small">{t("settings.delete.item2")}</T>
@@ -57,7 +57,7 @@ export function DeleteAccountScreen() {
       {/* E-10: deleting the account does not stop a store subscription; said before the confirmation field, never after. The plans are
           only sold outside the iPhone app. C3 (App Store rule 2.3.10): the iPhone app names no other store; it says where to cancel in
           neutral words (no purchase link, nothing to buy here). Android keeps the Google Play wording. */}
-      <Card tone="amber" style={{ gap: space.s1 }} testID="delete-subscription-warning">
+      <Card tone="default" style={{ gap: space.s1 }} testID="delete-subscription-warning">
         <T variant="bodyStrong">{t("settings.delete.subscriptionTitle")}</T>
         <T variant="small">{t(Platform.OS === "ios" ? "settings.delete.subscriptionIos" : "settings.delete.subscriptionAndroid")}</T>
         {/* E3 (E3-17; Apple's account-deletion guidance): an iPhone build that sells opens Apple's own subscription management here,

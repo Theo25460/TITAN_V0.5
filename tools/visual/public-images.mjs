@@ -101,7 +101,7 @@ try {
       if (!derriere) c.drawImage(devant, 0, -haut * D);
       else for (const [image, { x, y, l }] of [[derriere, m.derriere], [devant, m.devant]]) {
         const cadre = (marge) => { c.beginPath(); c.roundRect((x + marge) * D, (y + marge) * D, (l - 2 * marge) * D, m.hauteur * 2 * D, [(12 - marge / 2) * D, (12 - marge / 2) * D, 0, 0]); };
-        c.save(); cadre(0); c.fillStyle = "#232D39"; c.fill(); cadre(m.bord); c.clip();
+        c.save(); cadre(0); c.fillStyle = "#13242A"; c.fill(); cadre(m.bord); c.clip();
         const e = (l - 2 * m.bord) * D / image.width;
         c.drawImage(image, (x + m.bord) * D, (y + m.bord) * D, image.width * e, image.height * e); c.restore();
       }

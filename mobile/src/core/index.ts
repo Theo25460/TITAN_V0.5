@@ -2,7 +2,7 @@
    original order and exposes them with types. The server remains the authority for XP, credits and rewards: these
    modules only explain, preview and summarise, exactly as on titan-app.fr. */
 import type { ExercicesApi, ModelesApi, SchemasApi, StructureApi } from "./structureTypes";
-import type { AdventureSnapshot, Goal, TrainingLog } from "./types";
+import type { AdventureSnapshot, Goal, TrainingLog, ZoneSource } from "./types";
 import { localizeFormat, localizeSports } from "../i18n/localize";
 
 /* eslint-disable @typescript-eslint/no-require-imports */
@@ -29,6 +29,7 @@ require("./web/campaign-quests.js");
 require("./web/campaign-encounters.js");
 require("./web/sport-navigation.js");
 require("./web/gpx.js");
+require("./web/fuseau.js");
 require("./web/career.js");
 require("./web/insignes.js");
 require("./web/periodic-quests.js");
@@ -91,6 +92,8 @@ export const Format = localizeFormat(g.TitanFormat) as {
   weight(kg: number): string;
   relativeDay(date: string | Date, now?: Date): string;
   longDate(date: string | Date): string;
+  /** The long day, with its year when it is not this one. */
+  fullDay(date: string | Date, now?: Date): string;
   time(date: string | Date): string;
   daysSince(date: string | Date, now?: Date): number;
   plural(n: number, one: string, many: string): string;
@@ -120,9 +123,9 @@ export type HealthAnswer = { granted: boolean; at: string; version: number };
 type Meta = Record<string, unknown> | null | undefined;
 type AccountLike = { is_anonymous?: unknown; created_at?: unknown; user_metadata?: Meta } | null | undefined;
 export const Accords = g.TitanAccords as {
-  AGE_MIN: number; AGE_PUBLICITE: number; CONDITIONS_VERSION: number; TRANCHES: readonly AgeBand[]; AGE_DEPUIS: string; SIGNALEMENT_HEURES: number; CHAMPS_SANTE: readonly string[];
+  AGE_MIN: number; AGE_PUBLICITE: number; AGE_SUIVI: number; CONDITIONS_VERSION: number; TRANCHES: readonly AgeBand[]; AGE_DEPUIS: string; SIGNALEMENT_HEURES: number; CHAMPS_SANTE: readonly string[];
   ageDe(meta: Meta): AgeBand | null; declarerAge(band: AgeBand, at?: number): Record<string, unknown>; ageManque(account: AccountLike): boolean; ageObligatoire(account: AccountLike): boolean;
-  publicitePermise(meta: Meta): boolean; accepterConditions(at?: number): Record<string, unknown>;
+  suiviPermis(meta: Meta): boolean; publicitePermise(meta: Meta, teens?: boolean): boolean; accepterConditions(at?: number): Record<string, unknown>;
   santeDe(meta: Meta): HealthAnswer | null; santeAccordee(meta: Meta): boolean; repondreSante(agreed: boolean, at?: number): Record<string, unknown>; plusRecente(a: Meta, b: Meta): Record<string, unknown>;
   porteSante(details: unknown): boolean; sansSante<T>(details: T): T; pourEnvoi<T>(details: T, meta: Meta): T; patchPourEnvoi<T>(patch: T, meta: Meta): T; ajoutPourEnvoi<T extends object>(values: T, meta: Meta): Partial<T>; effacerSante(details: unknown): { extras: Record<string, null> } | null;
 };
@@ -136,7 +139,7 @@ export type SessionMatchRow = {
 };
 export type MatchDecision = "same" | "distinct";
 export type MatchVerdict = "same" | "ambiguous" | "distinct";
-export type MatchFacts = { kind: "log" | "import"; id: string; source: string; sport: string; start: number; minutes: number | null; km: number | null; savedAt: number | null; note: string; raw?: TrainingLog };
+export type MatchFacts = { kind: "log" | "import"; id: string; source: string; sport: string; start: number; minutes: number | null; km: number | null; savedAt: number | null; note: string; zone?: string | null; raw?: TrainingLog };
 export type MatchResult = { verdict: MatchVerdict; rule: string | null; reasons: string[]; sharedMinutes: number; overlap: number; divergences: { field: string; label: string; a: string; b: string; missing?: boolean }[]; a: MatchFacts; b: MatchFacts };
 export type MatchView = {
   state: "review" | "linked" | "split" | "imported" | "unknown"; tone?: "ok" | "warn"; title: string; text: string; rule?: string; overlap?: number; source?: string; ref?: string;
@@ -159,6 +162,8 @@ export const SessionMatch = g.TitanSessionMatch as {
   gpxFingerprint(g: { start?: string | null; distanceKm?: number | null; points?: number | null; format?: "gpx" | "tcx" | "fit" } | null | undefined): string | null;
   toKm(val: unknown, unit: unknown): number | null;
   facts(x: unknown): MatchFacts | null;
+  /** F38: the start on the clock of its place, or of the other entry's when only that one knows it. */
+  clock(f: MatchFacts, other?: MatchFacts | null): Date;
   FILL: readonly CompletionField[];
   mayComplete(log: unknown, values: Partial<Record<CompletionField, number | null>>): boolean;
   complement(gaps: string[] | null, values: Partial<Record<CompletionField, number | null>>, file: ({ format: string } & Partial<Record<CompletionField, number | null>>) | null): Completion | null;
@@ -192,20 +197,24 @@ export const Ledger = g.TitanLedger as {
 };
 
 /** V1.6.4 — Migration de l’historique: the same reader of history files as the website (src/core/web/history-migration.js). */
-export type MigrationFormat = "titan_csv" | "titan_json" | "csv_profile" | "strava_csv";
-export type MigrationItem = { id: string; sport: string; startedAt: string; minutes: number; km: number | null; value?: number; unit?: "kg" | "reps"; rpe?: number; note?: string };
-export type MigrationRow = { row: number; status: "ready" | "skip"; reason?: string; item?: MigrationItem; sport?: string | null; sportRaw?: string; dst?: "gap" | "repeated" | null };
-export type MigrationParsed = { format: MigrationFormat; head: string[]; order: "dmy" | "mdy"; tz: string; rows: MigrationRow[]; unknownSports: Record<string, number>; total: number; mapping: Record<string, unknown> | null };
-export type MigrationPlan = MigrationRow & { plan: "add" | "link" | "review" | "skip"; with?: { id: string | null; date: string; sport: string; inFile: boolean } | null; reasons?: string[] };
-export type MigrationPreview = { counts: { add: number; link: number; review: number; skip: number; total: number }; reasons: Record<string, number>; rows: MigrationPlan[] };
-export type MigrationOptions = { format?: MigrationFormat | null; name?: string; mapping?: Record<string, unknown> | null; tz?: string; order?: "dmy" | "mdy" | null; allowDateOnly?: boolean; sportMap?: Record<string, string>; now?: number };
+export type MigrationFormat = "titan_csv" | "titan_json" | "titan_carnet" | "csv_profile" | "strava_csv";
+/** F21: what a carnet can bring back to this account, decided on this phone once its seal is checked. `marque`: the number of this account, sent back only when the carnet holds it. */
+export type MigrationCarnet = { etat: "scelle" | "modifie" | "libre" | "cle_inconnue" | "cle_retiree"; le: string | null; refus: "modifie" | null; /** The server knows the carnets: exercises and measures come back too. */ rendre: boolean; /** The last thirty days as well. */ recentes: boolean; ailleurs: boolean; sansMarque: boolean; marque: string | null };
+export type MigrationCall = [name: string, args: Record<string, unknown>];
+export type MigrationItem = { id: string; sport: string; startedAt: string; /** Null: a session of a carnet that never had one. */ minutes: number | null; km: number | null; value?: number; unit?: "kg" | "reps"; rpe?: number; note?: string };
+export type MigrationRow = { row: number; status: "ready" | "skip"; reason?: string; item?: MigrationItem; sport?: string | null; sportRaw?: string; dst?: "gap" | "repeated" | null;
+  /** F27: the zone the row is counted in, how it is known, and whether the file wrote it. */ zone?: string; zoneSource?: ZoneSource; zoneWritten?: boolean; deviceZone?: string | null; /** F21: a recent session of a carnet waits. */ attente?: { ref: string | null; ms: number; zone: string | null } };
+export type MigrationParsed = { format: MigrationFormat; head: string[]; order: "dmy" | "mdy"; tz: string; rows: MigrationRow[]; unknownSports: Record<string, number>; total: number; mapping: Record<string, unknown> | null; /** F21. */ carnet?: MigrationCarnet; };
+export type MigrationPlan = MigrationRow & { plan: "add" | "link" | "review" | "skip"; with?: { id: string | null; date: string; zone?: string | null; sport: string; inFile: boolean } | null; reasons?: string[] };
+export type MigrationPreview = { counts: { add: number; link: number; review: number; skip: number; total: number }; reasons: Record<string, number>; rows: MigrationPlan[]; /** F21: when the last waiting session comes of age. */ revient?: number | null };
+export type MigrationOptions = { format?: MigrationFormat | null; name?: string; mapping?: Record<string, unknown> | null; tz?: string; order?: "dmy" | "mdy" | null; allowDateOnly?: boolean; sportMap?: Record<string, string>; now?: number; tzSource?: "device" | "chosen"; appareil?: string; carnet?: MigrationCarnet | null; /** The agreement on health data: without it, these measures stay in the file. */ sante?: boolean };
 export type ImportBatch = {
   id: string; format: MigrationFormat; file_name: string | null; total_rows: number; status: "open" | "done" | "withdrawn"; created_at: string; finished_at: string | null;
   withdrawn_at: string | null; withdraw_report: Record<string, number> | null; done_rows: number; next_row: number;
   counts: { added: number; linked: number; duplicate: number; skipped: number; review: number }; reasons: Record<string, number>;
   resumed?: boolean; processed?: number; replayed?: number; limited?: boolean; busy?: boolean;
 };
-export type ImportBatchRow = { row: number; outcome: "added" | "linked" | "duplicate" | "skipped"; reason: string | null; external_id: string | null; log_id: string | null; needs_review: boolean; withdrawn: string | null; session: { date: string; sport: string; val: number; unit: string; archived: boolean; corrected: boolean } | null };
+export type ImportBatchRow = { row: number; outcome: "added" | "linked" | "duplicate" | "skipped"; reason: string | null; external_id: string | null; log_id: string | null; needs_review: boolean; withdrawn: string | null; session: { date: string; sport: string; val: number; unit: string; archived: boolean; corrected: boolean; /** Since migration 20270105310100. */ timezone?: string | null } | null };
 export const Migration = g.TitanMigration as {
   LIMITS: { historyDays: number; batchSize: number; maxRows: number; maxBytes: number };
   FORMATS: Record<MigrationFormat, string>;
@@ -216,7 +225,16 @@ export const Migration = g.TitanMigration as {
   parse(text: string, opts?: MigrationOptions): MigrationParsed;
   preview(parsed: MigrationParsed, logs: Partial<TrainingLog>[]): MigrationPreview;
   fileHash(text: string): string;
+  /** F21: the hash of a batch; it changes with what waits, so that the same carnet can be opened again later. */
+  empreinte(parsed: MigrationParsed, text: string): string;
+  /** F21: a preview or a batch in four numbers: back, already here, waiting, left aside. */
+  bilan(source: { counts: MigrationPreview["counts"] | ImportBatch["counts"]; reasons: Record<string, number> }): { reviennent: number; la: number; attendent: number; reste: number };
   chunks(parsed: MigrationParsed, nextRow?: number, size?: number): Record<string, unknown>[][];
+  /** F21: the packets of any file, and the two calls that send them. */
+  lots(parsed: MigrationParsed, nextRow?: number): Record<string, unknown>[][];
+  appels(parsed: MigrationParsed, file: { hash: string; name: string }): { ouvrir: MigrationCall; lignes(id: string, items: Record<string, unknown>[]): MigrationCall };
+  carnet(text: string, outils: { nacl: unknown; cles: unknown[]; hacher: ((text: string) => Promise<string>) | null; marque: () => Promise<string | null> }): Promise<MigrationCarnet>;
+  CARNET: Record<string, string>;
   measure(batch: Partial<ImportBatch>): { total: number; explained: number; rate: number; duplicates: number; review: number; seconds: number | null };
   withdrawText(effects: Record<string, number> | null | undefined): string[];
 };
@@ -265,8 +283,8 @@ export const Training = g.TitanTraining as {
   sendFailure(error: unknown): { refused: boolean; stop: boolean; rate: boolean; name: string | null };
   /** A session an older version marked « refused » for a fault of the server. */
   wronglyRefused(item: unknown): boolean;
-  BOUNDS: { maxKm: number; kmWithoutDuration: number; maxKmh: number; maxMeters: number; maxMinutes: number; maxElevation: number; maxExercises: number };
-  measureIssues(m: { km?: number | null; minutes?: number | null; meters?: number | null; exercises?: unknown[] | null }): MeasureIssue[];
+  BOUNDS: { maxKm: number; kmWithoutDuration: number; maxKmh: number; maxFootKmh: number; maxMeters: number; maxMinutes: number; maxElevation: number; maxExercises: number };
+  measureIssues(m: { sport?: string | null; km?: number | null; minutes?: number | null; meters?: number | null; exercises?: unknown[] | null }): MeasureIssue[];
   /** In the journal, not archived, not held or refused by the server's checks (status rejected / flagged / pending_review). */
   counted(log: Partial<TrainingLog>): boolean;
   /** The duration given or corrected by the player, before any file. */
@@ -310,6 +328,8 @@ export const Sports = localizeSports(g.TitanSports) as {
   iconOf(id: string): import("./icons.generated").IconName;
   ICON_SHARED: Record<string, string>;
   POPULAR: string[];
+  /** F36: the sport the catalogue does not have. Recorded, never listed. */
+  OTHER: string;
   ensure(): number;
   label(id: string): string;
   profileOf(id: string): string;
@@ -369,6 +389,7 @@ export const Personnage = g.TitanPersonnage as {
   PIECES: { id: Piece; jours: number }[];
   OBJETS: Record<Family, string>;
   etat(logs: TrainingLog[], o?: PersonnageOptions): PersonnageEtat;
+  /** How much of the way from the last piece to the next is done, 0 to 1. */ part(etat: PersonnageEtat): number | null;
   etatAu(logs: TrainingLog[], jour: string, o?: PersonnageOptions): PersonnageEtat;
   comparaisons(logs: TrainingLog[], o?: PersonnageOptions): PersonnageDate[];
   rapproche(log: TrainingLog, logs: TrainingLog[], o?: PersonnageOptions): boolean;
@@ -511,6 +532,27 @@ export const CampaignEncounters = g.TitanCampaignEncounters as { describe(c: unk
 export type LongGaps = { count: number; seconds: number; missedCount: number; missedKm: number };
 export type GpxResult = { ok: true; points: number; ignoredPoints: number; distanceKm: number; movingMinutes: number | null; elapsedMinutes: number | null; ascent: number | null; descent: number | null; kind: "recorded" | "route" | "incomplete"; timing: "complete" | "invalid" | "partial" | "missing"; routeType: "track" | "planned_route"; start: string | null; longGaps?: LongGaps | null; filledAltitudes?: number } | { ok: false; error: string; points: number };
 export const Gpx = g.TitanGpx as { analyse(text: string): GpxResult };
+/** Mission F27: the zone a session read in a file is counted in, and how it is known. The website's module (src/core/web/fuseau.js). */
+export type PlaceLookup = (lat: number, lon: number) => string;
+export const Fuseau = g.TitanFuseau as {
+  LIEUX: [zone: string, french: string][];
+  valide(zone: unknown): zone is string;
+  /** The zone of this device, under a name the server accepts. */
+  appareil(): string;
+  /** The first point of a part of a file. */
+  depart(part: unknown): [number, number] | null;
+  choisir(o: { ms: number; decalage?: number | null; depart?: [number, number] | null; chercher?: PlaceLookup | null; appareil: string }): { zone: string; source: ZoneSource };
+  /** Is the table of places needed for this file? */
+  lieuUtile(o: { ms: number; decalage?: number | null; depart?: [number, number] | null; appareil: string }): boolean;
+  /** The clock of a place at an instant, and back. */
+  horloge(ms: number, zone: string): { date: string; heure: string };
+  instant(date: string, time: string, zone: string): number | null;
+  /** « Martinique (UTC−4) »; empty place when the zone is only an offset. `name`: the place in another language. */
+  libelle(zone: string, ms: number, name?: (zone: string) => string | undefined): string;
+  lieu(zone: string, name?: (zone: string) => string | undefined): string;
+  /** The place inside a French sentence: « de la Martinique »; empty when the zone is only an offset. */
+  duLieu(zone: string): string;
+};
 
 export type CareerRange = "7d" | "30d" | "year" | "all";
 export type CareerLens = "run" | "hike" | "bike" | "swim" | "strength" | "multi";
@@ -822,13 +864,13 @@ export type NavFollow = { edge: number; alongM: number; offM: number | null; mar
 export type NavEta = { seconds: number; lowS: number; highS: number; speedMs: number; basis: string; note: string };
 export type NavEffort = { id: string; date?: string; movingS: number; elapsedS?: number; missingS?: number; distanceM: number; direction?: "same" | "reverse" | "unknown" | null };
 export const GpsNav = g.TitanGpsNav as {
-  MAX_ROUTE_POINTS: number; SHARE_TRIM_M: number; SAME: { corridorM: number; stepM: number; coverage: number; length: number; text: string };
+  MAX_ROUTE_POINTS: number; SAME: { corridorM: number; stepM: number; coverage: number; length: number; text: string };
   bearing(a: NavPoint, b: NavPoint): number; cardinal(deg: number): string; simplify<T extends NavPoint>(points: T[], tolM: number): T[]; lengthOf(points: NavPoint[]): number;
   makeRoute(segs: NavPoint[][], meta?: { name?: string; sport?: string | null; origin?: NavRoute["origin"] }): NavRoute | null;
   importGpx(text: string, gpx: unknown, meta?: { name?: string; sport?: string | null }): { ok: false; error: string } | { ok: true; route: NavRoute; facts: { points: number; ignoredPoints: number; segments: number; kind: string; hasTime: boolean; hasAltitude: boolean; cut: number } };
   fit(route: NavRoute, max?: number): NavRoute; encode(route: NavRoute, t0?: number): NavEncoded; decode(doc: NavEncoded, meta?: { name?: string; sport?: string | null; origin?: NavRoute["origin"] }): NavRoute | null;
   fromFixes(segs: GpsFix[][], meta?: { name?: string; sport?: string | null }): NavRoute | null;
-  toGpx(segs: (NavPoint | GpsFix)[][], name: string, opts?: { time?: boolean; ele?: boolean }): string; trimEnds<T extends NavPoint>(segs: T[][], meters?: number): T[][] | null;
+  toGpx(segs: (NavPoint | GpsFix)[][], name: string, opts?: { time?: boolean; ele?: boolean }): string;
   course(route: NavRoute): NavCourse; startFollow(): NavFollow; follow(c: NavCourse, state: NavFollow | null, fix: { lat: number; lon: number; acc?: number | null; t: number }, opts?: { sport?: string; family?: GpsFamily }): NavFollow;
   backtrack(segs: GpsFix[][], opts?: { sport?: string; toleranceM?: number }): { route: NavRoute; start: { lat: number; lon: number } | null; holes: number; holesStraightM: number } | null;
   straight(from: NavPoint, to: NavPoint): { distanceM: number; bearing: number; cardinal: string };

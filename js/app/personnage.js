@@ -92,9 +92,9 @@
   }
 
   /* ---------- L'Accueil et le Profil ---------- */
-  function ligneHtml(e, look, neuve = null, raison = null) {
+  function ligneHtml(e, look, neuve = null, raison = null, vecu = false) {
     if (raison) return UI().rangee({ visuel: placeHtml("pn-mini"), titre: T("titre"), detail: UI().texte(`commun.journal.${raison}`), href: "/profile#personnage", attrs: { "data-personnage": "journal", "data-journal": raison } });
-    return UI().rangee({ visuel: figure(e, look, { classe: "pn-mini", muet: true }), titre: neuve ? T("gagnee", { piece: pieceDite(neuve) }) : T("titre"), detail: !e.rang && e.entier ? T("vide") : e.suivante ? T("reste", { n: e.suivante.reste }) : e.entier ? T("toutes") : "", href: "/profile#personnage", attrs: { "data-personnage": neuve ? "nouvelle" : "ligne" } });
+    return UI().rangee({ visuel: figure(e, look, { classe: "pn-mini", muet: true }), titre: neuve ? T("gagnee", { piece: pieceDite(neuve) }) : T("titre"), detail: vecu ? (e.jours ? T("jours", { n: e.jours }) : "") : !e.rang && e.entier ? T("vide") : e.suivante ? T("reste", { n: e.suivante.reste }) : e.entier ? T("toutes") : "", href: "/profile#personnage", attrs: { "data-personnage": neuve ? "nouvelle" : "ligne" } });
   }
   const nomDate = (x) => (x.id === "premier" ? T("premierJour") : T("ilYA", { n: x.mois }));
   /** passe : { x, etat } quand on compare, sinon null. */

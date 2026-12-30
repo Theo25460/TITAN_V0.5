@@ -1,8 +1,8 @@
-/* L4, l'Accueil (ACC-01 à ACC-21) : de haut en bas, la semaine en un chiffre, sa crête et ses sept jours ; une seule proposition pour
-   aujourd'hui ; un objectif ; la mission de l'aventure ; deux séances ; un ami. Les vrais écrans et les vraies règles, sur des données inventées. */
+/* L4, l'Accueil (ACC-01 à ACC-21) : de haut en bas, la semaine en un chiffre et ses sept jours ; la dernière séance racontée (F39) ; une seule
+   proposition pour aujourd'hui ; un objectif ; la mission de l'aventure ; une séance d'avant ; un ami. Les vrais écrans et les vraies règles, sur des données inventées. */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
-import { Animated, Image } from "react-native";
+import { Image } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { onlineManager, QueryClient, QueryClientProvider, QueryObserver } from "@tanstack/react-query";
 import { Format, Sports } from "../src/core";
@@ -51,7 +51,6 @@ jest.mock("../src/data/hooks", () => {
 /* eslint-disable @typescript-eslint/no-require-imports */
 const { HomeScreen } = require("../src/screens/home/HomeScreen");
 const { TabFrame } = require("../src/navigation/TabTop");
-const { Paysage } = require("../src/screens/home/Paysage");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } };
@@ -83,31 +82,32 @@ beforeEach(async () => {
 });
 afterEach(() => jest.useRealTimers());
 
-test("ACC-01, ACC-02 : la semaine en un chiffre, son temps, sa crête ; toucher le chiffre règle les jours visés", async () => {
+test("ACC-01, ACC-02 : la semaine en un chiffre, son temps, qui ouvre les Statistiques ; toucher le chiffre règle les jours visés", async () => {
   await ouvrir();
   expect(textes()).toMatch(/2 jours sur 4/);
   expect(textes()).toMatch(/2 h 07 cette semaine/);
   fireEvent.press(screen.getByTestId("accueil-jours"));
   expect(mockNav.navigate).toHaveBeenCalledWith("WeekGoal");
-  expect(dit("accueil-crete")).toBe("Tes 12 dernières semaines, voir les Statistiques");
-  fireEvent.press(screen.getByTestId("accueil-crete"));
+  expect(dit("accueil-temps")).toBe("2 h 07 cette semaine, voir les Statistiques");
+  fireEvent.press(screen.getByTestId("accueil-temps"));
   expect(mockNav.navigate).toHaveBeenCalledWith("Tabs", { screen: "Progress", params: { tab: "stats" } });
 });
 
 /** Le 24 à 20 h, avec une course finie à 18 h. */
 const ceSoir = () => { jest.setSystemTime(new Date(2026, 11, 24, 20)); return log({ id: "soir", sport: "running", unit: "km", val: 9, date: new Date(2026, 11, 24, 18).toISOString(), details: { duration: 50 } }); };
-test("ACC-01, ACC-02, ACC-06 : une séance de 18 h compte à 20 h, dans les jours, le temps, la crête et l'objectif", async () => {
+test("ACC-01, ACC-02, ACC-06 : une séance de 18 h compte à 20 h, dans les jours, le temps, l'image et l'objectif", async () => {
   mockState.logs = [ceSoir(), ...REGULIER()];
   mockState.goals = [{ id: "g1", title: "100 km en décembre", metric: "distance", sport: null, target: 100, start_date: "2026-12-01", end_date: "2026-12-31", archived_at: null } as unknown as Goal];
   await ouvrir();
   expect(textes()).toMatch(/3 jours sur 4/);
   expect(textes()).toMatch(/2 h 57 cette semaine/);
+  expect(dit("publication-soir")).toMatch(/^Course à pied, Aujourd’hui, 18:00, Distance 9 km, /);
   expect(dit("accueil-objectif")).toMatch(/, 44,3 km, encore 56 en 8 jours$/);
 });
-test("un compte neuf dont la première séance est du soir voit son premier sommet, pas « 0 jour »", async () => {
+test("un compte neuf dont la première séance est du soir voit sa première semaine, pas « 0 jour »", async () => {
   mockState.logs = [ceSoir()];
   await ouvrir();
-  expect(textes()).toMatch(/Ton premier sommet/);
+  expect(textes()).toMatch(/Ta première semaine/);
   expect(textes()).toMatch(/^\s*1 jour /);
 });
 
@@ -145,7 +145,7 @@ test("ACC-01 : rien de prévu, « Refaire » reprend la séance habituelle ; « 
   expect(refaite).toEqual({ sport: expect.any(String), duplicateOf: expect.any(String) });
   const court = within(bloc).getByTestId("accueil-court");
   expect(textes()).toMatch(/10 min/);
-  expect(plat(court.props.accessibilityLabel)).toBe(`10 minutes, ${Sports.label(refaite.sport).toLocaleLowerCase("fr-FR")}`);
+  expect(plat(court.props.accessibilityLabel)).toBe(`Juste 10 minutes, ${Sports.label(refaite.sport).toLocaleLowerCase("fr-FR")}`);
   fireEvent.press(court);
   expect(mockNav.navigate).toHaveBeenLastCalledWith("LiveSession", { sport: refaite.sport, start: expect.objectContaining({ goal: { kind: "time", value: 10 } }) });
 });
@@ -189,7 +189,7 @@ test("ACC-06, ACC-21 : un objectif, ce qui est fait et ce qu'il reste", async ()
   expect(mockNav.navigate).toHaveBeenLastCalledWith("Goals", { objectif: "g1" });
 });
 
-test("N6 : Atlas ouvert, la rangée et le paysage suivent la vallée ; refermé, l'ancienne mission revient", async () => {
+test("N6 : Atlas ouvert, la rangée suit la vallée ; refermé, l'ancienne mission revient", async () => {
   mockState.aventure = { owner: "owner-a", version: 1, level: 5, xp: 10, selected_world: "aube", campaigns: [CAMPAGNE] };
   const drapeau = (on: boolean) => act(async () => { queryClient.setQueryData(flagsKey("owner-a"), { flags: { "screens.atlas": on } }); jest.advanceTimersByTime(20); }), image = (id: string) => within(screen.getByTestId(id, { includeHiddenElements: true })).UNSAFE_getAllByType(Image)[0]!.props.source;
   await drapeau(true);
@@ -204,12 +204,19 @@ test("N6 : Atlas ouvert, la rangée et le paysage suivent la vallée ; refermé,
   expect(mockNav.navigate).toHaveBeenLastCalledWith("Tabs", { screen: "Adventure" });
   await drapeau(false);
   expect(dit("accueil-aventure")).toMatch(/pour la balise 4\.$/);
-  // Le paysage est peint par la barre du haut.
-  screen.unmount();
-  render(<QueryClientProvider client={new QueryClient()}><SafeAreaProvider initialMetrics={metrics}><Paysage scroll={new Animated.Value(0)} /></SafeAreaProvider></QueryClientProvider>);
-  expect(image("accueil-paysage")).toBe(worldImages.valley);
-  await drapeau(true);
-  expect(image("accueil-paysage")).toBe(ATLAS_IMAGES["scenes/belvedere"]);
+  // F39 (changé exprès) : plus aucune image peinte pour la mission, un signe suffit.
+  expect(within(screen.getByTestId("accueil-aventure", { includeHiddenElements: true })).UNSAFE_queryAllByType(Image)).toHaveLength(0);
+  expect(screen.UNSAFE_queryAllByType(Image).filter((x) => x.props.source === worldImages.valley || x.props.source === ATLAS_IMAGES["scenes/belvedere"])).toHaveLength(0);
+});
+
+test("Village ouvert : la rangée y mène, sans l'ancienne mission ni l'Atlas, même si son drapeau restait ouvert", async () => {
+  mockState.aventure = { owner: "owner-a", version: 1, level: 5, xp: 10, selected_world: "aube", campaigns: [CAMPAGNE] };
+  await act(async () => { queryClient.setQueryData(flagsKey("owner-a"), { flags: { "screens.village": true, "screens.atlas": true, "screens.hameau": true } }); jest.advanceTimersByTime(20); });
+  await ouvrir();
+  expect(dit("accueil-village")).toBe("Ton village, Chaque séance rapporte des pièces pour construire");
+  expect(screen.queryByTestId("accueil-aventure")).toBeNull();
+  fireEvent.press(screen.getByTestId("accueil-village"));
+  expect(mockNav.navigate).toHaveBeenLastCalledWith("Tabs", { screen: "Adventure" });
 });
 
 test("ACC-07 : la mission dit la même balise que l'Aventure", async () => {
@@ -220,14 +227,60 @@ test("ACC-07 : la mission dit la même balise que l'Aventure", async () => {
   expect(mockNav.navigate).toHaveBeenLastCalledWith("Tabs", { screen: "Adventure" });
 });
 
-test("ACC-08 : deux séances et « Tout voir »", async () => {
+test("ACC-08 : deux séances et « Toutes »", async () => {
   await ouvrir();
   const bloc = screen.getByTestId("accueil-dernieres");
-  expect(within(bloc).getAllByTestId(/^seance-/)).toHaveLength(2);
-  fireEvent.press(within(bloc).getAllByTestId(/^seance-/)[0]!);
+  // La plus récente a son image ; celle d'avant, une rangée. Deux séances en tout, jamais la même deux fois.
+  expect(screen.getAllByTestId(/^publication-/).map((x) => x.props.testID)).toEqual([`publication-${mockState.logs[0]!.id}`]);
+  fireEvent.press(screen.getByTestId(`publication-${mockState.logs[0]!.id}`));
   expect(mockNav.navigate).toHaveBeenLastCalledWith("SessionDetail", { id: mockState.logs[0]!.id });
+  expect(within(bloc).getAllByTestId(/^seance-/)).toHaveLength(1);
+  fireEvent.press(within(bloc).getAllByTestId(/^seance-/)[0]!);
+  expect(mockNav.navigate).toHaveBeenLastCalledWith("SessionDetail", { id: mockState.logs[1]!.id });
   fireEvent.press(screen.getByTestId("accueil-tout"));
   expect(mockNav.navigate).toHaveBeenLastCalledWith("Tabs", { screen: "Progress", params: { tab: "sessions" } });
+});
+
+test("F39 : la séance racontée dit qu'elle n'est pas encore partie du téléphone, puis se tait une fois confirmée", async () => {
+  const yoga = (etat: string) => log({ id: "y", sport: "yoga", unit: "min", val: 20, date: jour(0), details: { duration: 20 }, syncStatus: etat });
+  mockState.logs = [yoga("pending"), course(3)];
+  await ouvrir();
+  expect(plat(lire(screen.getByTestId("publication-envoi").props.children).join(""))).toBe("Sur cet appareil");
+  // À voix haute aussi, en dernier : e2e/flows/03-offline.yaml lit cette fin de phrase.
+  expect(dit("publication-y")).toMatch(/^Yoga, .*, Sur cet appareil$/);
+  screen.unmount();
+  mockState.logs = [yoga("confirmed"), course(3)];
+  await ouvrir();
+  expect(screen.queryByTestId("publication-envoi")).toBeNull();
+  expect(dit("publication-y")).not.toMatch(/Sur cet appareil/);
+});
+
+test("F39 : une séance notée à la main dit une phrase vraie ; un tracé en colonnes a son titre et sa valeur ; sinon rien", async () => {
+  const id = () => mockState.logs[0]!.id;
+  mockState.logs = [course(0, 5, 27), course(6, 5, 29), course(12, 5, 30)];
+  await ouvrir();
+  expect(screen.getByTestId("phrase-publiee")).toBeTruthy();
+  expect(dit(`publication-${id()}`)).toMatch(/Ton record sur 5 km : 27 min, contre 29 min avant\.$/);
+  screen.unmount();
+  mockState.logs = [course(0, 5, 29.5), course(6, 5, 29), course(12, 5, 30)];
+  await ouvrir();
+  expect(plat(lire(screen.toJSON()).join(""))).toContain("Même allure que tes 2 dernières sorties de cette distance.");
+  screen.unmount();
+  // Une note écrite raconte déjà la séance.
+  mockState.logs = [{ ...course(0, 5, 27), details: { duration: 27, note: "Footing tranquille" } } as TrainingLog, course(6, 5, 29), course(12, 5, 30)];
+  await ouvrir();
+  expect(screen.queryByTestId("phrase-publiee")).toBeNull();
+  screen.unmount();
+  // Moins bien que d'habitude : ses chiffres, sans commentaire.
+  mockState.logs = [course(0, 5, 34), course(6, 5, 29), course(12, 5, 30), course(20, 8, 50)];
+  await ouvrir();
+  expect(screen.queryByTestId("phrase-publiee")).toBeNull();
+  expect(screen.queryByTestId("titre-colonnes")).toBeNull();
+  screen.unmount();
+  mockState.logs = [log({ id: "km", sport: "running", unit: "km", val: 4, date: jour(0), details: { duration: 22, gpxStats: { splits: [330, 315, 340, 335].map((durationSeconds) => ({ distanceKm: 1, durationSeconds })) } } })];
+  await ouvrir();
+  expect(within(screen.getByTestId("titre-colonnes")).getByText(/La vitesse de chaque/)).toBeTruthy();
+  expect(dit("publication-km")).toMatch(/La vitesse de chaque kilomètre, 5:15 \/km au mieux$/);
 });
 
 test("ACC-09 : un ami, et un bravo qui part une fois", async () => {
@@ -284,21 +337,22 @@ test("sans réseau ni copie, une lecture s'arrête sans erreur : c'est une panne
   } finally { onlineManager.setOnline(true); }
 });
 
-test("ACC-17 : première visite, une phrase, un bouton, une crête en pointillé ; aucun chiffre inventé", async () => {
+test("ACC-17 : première visite, une phrase, un bouton, un relief et un point de départ ; aucun chiffre inventé", async () => {
   mockState.logs = [];
   await ouvrir();
   expect(textes()).toMatch(/Commence par ta séance d’aujourd’hui/);
-  expect(screen.getByTestId("accueil-crete-vide", { includeHiddenElements: true })).toBeTruthy();
+  expect(dit("image-depart")).toBe("Des courbes de niveau et un point de départ");
+  expect(screen.queryByTestId("publication")).toBeNull();
   expect(screen.queryByTestId("accueil-dernieres")).toBeNull();
   expect(screen.queryByTestId("accueil-semaine")).toBeNull();
   fireEvent.press(screen.getByTestId("accueil-noter"));
   expect(mockNav.navigate).toHaveBeenLastCalledWith("NewSession");
 });
 
-test("après la première séance : « Ton premier sommet », puis la suivante à prévoir", async () => {
+test("après la première séance : « Ta première semaine », puis la suivante à prévoir", async () => {
   mockState.logs = [course(0, 5, 30)];
   await ouvrir();
-  expect(textes()).toMatch(/Ton premier sommet/);
+  expect(textes()).toMatch(/Ta première semaine/);
   expect(screen.queryByTestId("accueil-tout")).toBeNull();
   // R8 (changé exprès) : la rangée « Prévoir la prochaine » est devenue une question à réponse en une touche ; « Autre jour » ouvre la même feuille.
   expect(textes()).toMatch(/Ta prochaine séance, c’est quand \?/);
@@ -348,6 +402,19 @@ test("texte à 200 % : « Bravo » passe sous le nom de l'ami, qui n'est jamais 
     const taille = jest.spyOn(natif, "useWindowDimensions").mockReturnValue({ width: 320, height: 640, scale: 2, fontScale });
     await ouvrir();
     expect(natif.StyleSheet.flatten(screen.getByTestId("accueil-ami").props.style).flexDirection).toBe(sens);
+    screen.unmount();
+    taille.mockRestore();
+  }
+});
+
+test("F38 : à 130 % sur 360 points, le temps passe sous les jours, au lieu de couper « sur 4 » ; à 115 % et sur 412, il reste à côté", async () => {
+  const natif = jest.requireActual<typeof import("react-native")>("react-native");
+  mockState.logs = [ceSoir(), ...REGULIER()];
+  for (const [width, fontScale, sens] of [[360, 1.3, "column"], [360, 1.15, "row"], [412, 1.3, "row"], [360, 1, "row"]] as const) {
+    const taille = jest.spyOn(natif, "useWindowDimensions").mockReturnValue({ width, height: 800, scale: 2, fontScale });
+    await ouvrir();
+    let n = screen.getByTestId("accueil-jours").parent; while (n && !natif.StyleSheet.flatten(n.props.style)?.flexDirection) n = n.parent;
+    expect([width, fontScale, natif.StyleSheet.flatten(n!.props.style).flexDirection]).toEqual([width, fontScale, sens]);
     screen.unmount();
     taille.mockRestore();
   }
@@ -409,4 +476,54 @@ test("F3 : sans suivi, l'Accueil demande une seule fois s'il y en a un, et jamai
   expect(mockCoach.mock.calls.filter(([, a]) => a === "snapshot")).toHaveLength(1);
   expect(mockCoach.mock.calls.filter(([n]) => n === "titan_coach_unread_v1")).toHaveLength(0);
   expect(screen.queryByTestId("accueil-messages")).toBeNull();
+});
+
+/* ---------- F36 : la séance acceptée d'un coach, et l'écart de la semaine ---------- */
+test("F36 : la séance acceptée d'un coach est celle du jour, et son jour n'est plus en repos ; une séance proposée attend", async () => {
+  const lien = { id: "l1", athlete_id: "owner-a", coach_id: "c", coach_name: "Hélène" }, tache = (id: string, status: string, sport: string, title: string, planned_date: string) => ({ id, status, sport, title, planned_date });
+  mockState.logs = REGULIER();
+  seul({ snapshot: { owner: "owner-a", plan: null, links: [lien] }, assignments: { rows: [tache("t1", "accepted", "running", "Footing en côte", "2026-12-24"), tache("t2", "accepted", "rowing", "Rameur doux", "2026-12-26"), tache("t3", "proposed", "yoga", "Yoga", "2026-12-25")] } });
+  await ouvrir();
+  await screen.findByText("Footing en côte");
+  expect(textes()).toContain("Prévue aujourd’hui par Hélène, course à pied");
+  const jours = within(screen.getByTestId("accueil-semaine")).getAllByRole("button").map((j) => plat(j.props.accessibilityLabel));
+  expect(jours[3]).toMatch(/[Cc]ourse à pied/);
+  expect(jours[4]).not.toMatch(/[Yy]oga/);
+  expect(jours[5]).toMatch(/[Rr]ameur|[Aa]viron/);
+  fireEvent.press(screen.getByTestId("accueil-deja"));
+  expect(mockNav.navigate).toHaveBeenLastCalledWith("SessionForm", expect.objectContaining({ sport: "running" }));
+  screen.unmount();
+  // Une autre séance est déjà faite aujourd'hui : rien à démarrer, mais celle du coach se dit encore.
+  mockState.logs = [muscu(0), ...REGULIER()];
+  await ouvrir();
+  fireEvent.press(await screen.findByTestId("accueil-du-coach-0"));
+  expect(screen.queryByTestId("accueil-aujourdhui")).toBeNull();
+  expect(mockNav.navigate).toHaveBeenLastCalledWith("Plan", undefined);
+});
+test("F36 : l'écart de la semaine dit qu'il compare le même moment, dans les trois langues", async () => {
+  mockState.logs = [course(0, 8, 82), ...[1, 2, 3, 4, 5].map((k) => course(k * 7 + 1))];
+  for (const [langue, dit] of [["fr", /^À ce stade de la semaine, .+ de plus que ta moyenne$/], ["en", /^.+ more than your average at this point in the week$/], ["de", /^.+ mehr als dein Schnitt zu diesem Zeitpunkt der Woche$/]] as const) {
+    setLocaleForTests(langue);
+    await ouvrir();
+    expect(plat(lire(screen.getByTestId("accueil-habitude").children).join(""))).toMatch(dit);
+    screen.unmount();
+  }
+  setLocaleForTests("fr");
+});
+
+test("lot K : pendant une convalescence, seulement ce qui est fait ; ni but, ni séance proposée, et « Je reprends » tout en haut", async () => {
+  mockState.prefs = { schedule: { thursday: { sport: "running", minutes: 90 }, saturday: { sport: "trail", minutes: 120 } } };
+  mockState.goals = [{ id: "g1", title: "100 km en décembre", metric: "distance", sport: null, target: 100, start_date: "2026-12-01", end_date: "2026-12-31", archived_at: null } as unknown as Goal];
+  queryClient.setQueryData(flagsKey("owner-a"), { flags: { "screens.village": true } });
+  queryClient.setQueryData(["convalescence", "owner-a"], { depuis: "2026-12-20" });
+  await ouvrir();
+  expect(textes()).toMatch(/^\s*Tu te reposes Je reprends 2 jours /);
+  expect(textes()).not.toMatch(/sur 4|encore \d|que ta moyenne|Prévue/);
+  for (const id of ["accueil-aujourdhui", "accueil-objectif", "accueil-habitude"]) expect(screen.queryByTestId(id)).toBeNull();
+  expect(within(screen.getByTestId("accueil-semaine")).getAllByRole("button").map((j) => plat(j.props.accessibilityLabel)).join()).not.toMatch(/prévu/);
+  // Une séance commencée reste à finir.
+  mockState.direct = { sport: "running", status: "paused" };
+  screen.unmount(); await ouvrir();
+  expect(screen.getByTestId("accueil-aujourdhui")).toBeTruthy();
+  queryClient.removeQueries({ queryKey: ["convalescence", "owner-a"] });
 });

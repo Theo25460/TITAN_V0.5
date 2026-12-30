@@ -234,12 +234,16 @@
   const versComparaison = (e) => (e ? `/stats?comparer=${e.semaines}${e.sport ? `&avec=${encodeURIComponent(e.sport)}` : ""}#analyses` : "/stats#analyses");
 
   const ouvert = (drapeau) => root.titanFlags?.enabled?.(drapeau, false) === true;
-  const AVANTAGES = [["comparer", "chart"], ["bilans", "journal"], ["routines", "weight"], ["laboratoire", "search"], ["pub", "close"]];
-  const valeurs = () => ({ comparer: { n: Math.max(...O().SEMAINES) }, routines: { n: O().nombre("routines", "titan_plus"), vues: O().nombre("vues", "titan_plus"), gratuit: O().nombre("routines", "gratuit") } });
+  const AVANTAGES = [["comparer", "chart"], ["bilans", "journal"], ["routines", "weight"], ["laboratoire", "search"], ["piecesDuJour", "sparkle"], ["pub", "check"]];
+  /** Ce qui se compare : 4 semaines en gratuit, 12 ou 26 avec TITAN+ (F38). */
+  const durees = () => { const libre = O().nombre("semaines", "gratuit"), long = Math.max(...O().SEMAINES); return { libre, long }; };
+  const valeurs = () => ({ comparer: durees(), routines: { n: O().nombre("routines", "titan_plus"), vues: O().nombre("vues", "titan_plus"), gratuit: O().nombre("routines", "gratuit") } });
   /** Une ligne dont le drapeau est fermé, ou pas encore arrivé, n'est pas promise. */
   const promis = (id) => O().donne(id === "pub" ? "sansPub" : id, "titan_plus", ouvert);
+  /** Le village ouvert, les pièces du jour sont dans l'aventure : la phrase ne parle plus que des défis et des classements. */
+  const equite = () => T(ouvert("screens.village") ? "equiteVillage" : "equite");
   /** Un abonné les a déjà : leur nom suffit. Les durées à comparer sont derrière « Comparer les offres » : le prix a pris leur place. */
-  const avantages = (detaille = true) => `<div class="pf-avantages">${AVANTAGES.filter(([id]) => promis(id)).map(([id, dessinIcone]) => { const v = valeurs()[id]; return rangee({ visuel: icone(dessinIcone), titre: T(`avantages.${id}`, v), detail: ["pub", "bilans", "comparer"].includes(id) || !detaille ? "" : T(`avantages.${id}Detail`, v), ...(id === "laboratoire" ? { href: "/stats?mesure=laboratoire" } : {}), attrs: { "data-avantage": id } }); }).join("")}</div>`;
+  const avantages = (detaille = true) => `<div class="pf-avantages">${AVANTAGES.filter(([id]) => promis(id)).map(([id, dessinIcone]) => { const v = valeurs()[id]; return rangee({ visuel: icone(dessinIcone), titre: T(`avantages.${id}`, v), detail: ["pub", "bilans", "comparer", "piecesDuJour"].includes(id) || !detaille ? "" : T(`avantages.${id}Detail`, v), ...(id === "laboratoire" ? { href: "/stats?mesure=laboratoire" } : id === "piecesDuJour" ? { href: "/boutique" } : {}), attrs: { "data-avantage": id } }); }).join("")}</div>`;
   const jour = (v) => new Date(v).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
   /** Résilier : le même nombre de gestes que s'abonner. Le bouton ouvre le magasin ; ce qui change et le remboursement sont à côté, pour qui
       veut les lire. TITAN ne sait pas dans quel magasin l'abonnement a été pris : l'autre reste à portée. */
@@ -263,10 +267,10 @@
       const p = lu() || {};
       return `<section class="pf-offre" data-plus="actif"><h2 class="t-titre">${ecrire(T("actif", { offre: { coach: "Coach", coach_pro: "Coach Ultra" }[source?.coachPlan?.plan] || "TITAN+" }))}</h2><p class="t-secondaire">${ecrire(offerte() ? T("arret.coach", { coach: source.coachName || T("arret.tonCoach") }) : p.ends_at ? T("fin", { jour: jour(p.ends_at) }) : p.renews_at ? T("renouvelle", { jour: jour(p.renews_at) }) : T("origine"))}</p>
         ${dessin(e)}<div class="pf-pied">${bouton({ libelle: T("ouvrirStats"), href: versComparaison(e) })}${resilierHtml(p)}</div>
-        ${avantages(false)}<p class="t-secondaire">${ecrire(T("equite"))}</p></section>`;
+        ${avantages(false)}<p class="t-secondaire">${ecrire(equite())}</p></section>`;
     }
     return `<section class="pf-offre" data-plus="offre"><h2 class="t-titre">${ecrire(T("titre"))}</h2>${dessin(e)}${avantages()}
-      <div class="pf-pied">${actionHtml()}</div><p class="t-secondaire" data-equite>${ecrire(T("equite"))}</p></section>`;
+      <div class="pf-pied">${actionHtml()}</div><p class="t-secondaire" data-equite>${ecrire(equite())}</p></section>`;
   }
 
   /* ---------- Ce qui change en partant : une feuille ----------

@@ -392,6 +392,17 @@ test("N10: the example is the person's own sessions, exact, and its button opens
   expect(go).toHaveBeenLastCalledWith("Analyse", { kind: "comparison", weeks: 26, sport: "running" });
 });
 
+test("F38: the offer says that comparing four weeks is free", async () => {
+  mockLogs.active = Array.from({ length: 8 }, (_, k) => course(k + 1, 60));
+  mockProfile.data = { is_elite: false };
+  fake([{ id: "titan01", price: "x" }]);
+  show();
+  await screen.findByTestId("plus-dessin");
+  const dit = plat(texts());
+  expect(dit).toContain("Compare 26 semaines");
+  expect(dit).toContain("4 semaines en gratuit");
+});
+
 test("N10: while the journal is loading or stops too early, « not enough sessions » would be false: nothing is said", async () => {
   Object.assign(mockLogs, { active: [], isLoading: true });
   fake([{ id: "titan01", price: "x" }]);
@@ -476,7 +487,7 @@ test.each([["Gratuit", null], ["TITAN+", "titan01"], ["Coach", "titan02"], ["Coa
     { getAvailablePurchases: async () => (produit ? [{ productId: produit, purchaseToken: "old-play-token-1234", purchaseState: "purchased", obfuscatedAccountIdAndroid: "owner-a" }] : []) });
   show();
   await screen.findByTestId("plus-coachs"); await act(async () => {});
-  if (!produit) { expect(screen.getByText("Prends du recul sur ton entraînement")).toBeTruthy(); expect(screen.getByTestId("subscribe-titan_plus")).toBeTruthy(); expect(screen.queryByText(/est actif|Changer d’offre/)).toBeNull(); return; }
+  if (!produit) { expect(screen.getByText("Compare six mois de séances")).toBeTruthy(); expect(screen.getByTestId("subscribe-titan_plus")).toBeTruthy(); expect(screen.queryByText(/est actif|Changer d’offre/)).toBeNull(); return; }
   expect(screen.getByText(`${offre} est actif`)).toBeTruthy();
   expect(screen.getByTestId("plus-stats")).toBeTruthy(); expect(screen.getByTestId("plus-resilier")).toBeTruthy();
   // Neither the price of TITAN+ nor « Passer à TITAN+ » on the page itself.

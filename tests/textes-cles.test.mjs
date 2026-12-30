@@ -8,8 +8,13 @@ const { TEXTES } = require("../js/textes/fr.js");
 // N5 : les textes de l'Atlas sont dans leur propre fichier, demandé avec ses écrans.
 TEXTES.atlas = require("../js/textes/atlas.js");
 TEXTES.commune = require("../js/textes/commune.js");
+TEXTES.cairn = require("../js/textes/cairn.js");
+TEXTES.village = require("../js/textes/village.js");
 // Le laboratoire (N7) a son propre fichier, chargé avec lui : ses clés se vérifient comme les autres.
 TEXTES.laboratoire = require("../js/textes/laboratoire.js").TEXTES;
+// La crête du plan (F20) aussi.
+TEXTES.crete = require("../js/textes/crete.js");
+TEXTES.convalescence = require("../js/textes/convalescence.js");
 const lire = (cle) => cle.split(".").reduce((o, k) => (o && typeof o === "object" ? o[k] : undefined), TEXTES);
 const FICHIERS = ["js/app", "js/ui"].flatMap((d) => readdirSync(new URL(`../${d}`, import.meta.url)).filter((f) => f.endsWith(".js")).map((f) => `${d}/${f}`));
 

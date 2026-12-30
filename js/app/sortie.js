@@ -379,6 +379,7 @@
   }
 
   const gateHtml = () => `<section class="gps-gate" data-gps-state="gate">
+      <div class="vue-lac" aria-hidden="true"></div>
       <p class="t-texte">L’application Android enregistre déjà tes sorties GPS. Le site, bientôt.</p>
       <p class="t-secondaire">En attendant, note ta séance ou importe la trace de ta montre.</p>
       ${window.TitanUI.bouton({ libelle: "Nouvelle séance", icone: "plus", href: "/training", attrs: { style: "width:auto" } })}
@@ -679,7 +680,7 @@
   function duplicateOf(d) {
     const M = window.TitanSessionMatch;
     if (!M?.classify) return null;
-    const mine = { sport: d.sport, unit: d.unit, val: d.val, date: d.data.performedAt, client_event_id: rec.eventId, details: { client_event_id: rec.eventId, duration: d.data.duration, hasGpx: true, gpxStats: d.data.gpxStats, extras: d.data.extras } };
+    const mine = { sport: d.sport, unit: d.unit, val: d.val, date: d.data.performedAt, client_event_id: rec.eventId, details: { client_event_id: rec.eventId, timezone: d.data.timezone, duration: d.data.duration, hasGpx: true, gpxStats: d.data.gpxStats, extras: d.data.extras } };
     const m = M.classify(mine, window.state?.history || []);
     return m?.b?.raw ? { log: m.b.raw, match: m } : null;
   }
@@ -701,7 +702,7 @@
       const found = duplicateOf(d), twin = found?.log || null;
       if (twin && duplicateAccepted !== idOf(twin)) {
         const M = window.TitanSessionMatch, m = found.match;
-        const when = new Date(twin.date).toLocaleString("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+        const when = window.TitanTraining.shown(twin).toLocaleString("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
         const diffs = (m.divergences || []).map((x) => `${x.label} : ${x.b} dans le journal, ${x.a} ici`).join(". ");
         const distinct = await window.titanShell.confirm({
           title: m.verdict === "ambiguous" ? "Même séance ? À vérifier" : "Cette sortie semble déjà dans ton journal",

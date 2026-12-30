@@ -3,7 +3,7 @@
 import { useNavigation } from "@react-navigation/native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
-import { Platform, StyleSheet, View } from "react-native";
+import { Platform, View } from "react-native";
 import { Alert } from "../../components/Dialog";
 import { Icon, type IconName } from "../../components/Icon";
 import { Screen } from "../../components/Screen";
@@ -22,9 +22,8 @@ import { loadDevicePrefs, saveDevicePrefs } from "../../lib/prefsLocal";
 import type { ReminderSettings } from "../../lib/reminders";
 import { STEPS_SYNC_SCOPE } from "../../lib/steps";
 import { ownerKey, readJSON } from "../../lib/storage";
-import { colors, radius } from "../../theme/tokens";
+import { colors } from "../../theme/tokens";
 import { ListRow, Section } from "../../ui/Rows";
-import { InsetContext } from "../../ui/Txt";
 
 type OnPhone = { reminders: boolean; counter: boolean; health: boolean; sessions: number | null };
 
@@ -49,7 +48,7 @@ function useOnPhone(owner: string): OnPhone | null {
 }
 
 function Group({ id, title, first, children }: { id: string; title: string; first?: boolean; children: ReactNode }) {
-  return <Section title={title} first={first}><InsetContext.Provider value={2 * styles.group.paddingHorizontal}><View style={styles.group} testID={`settings-${id}`}>{children}</View></InsetContext.Provider></Section>;
+  return <Section title={title} first={first}><View testID={`settings-${id}`}>{children}</View></Section>;
 }
 const mark = (icon: IconName, danger = false) => <Icon name={icon} size={22} color={danger ? colors.err : colors.tx2} />;
 
@@ -99,6 +98,8 @@ export function SettingsScreen() {
 
   return (
     <Screen>
+      {/* Un seul bloc : l'écart de l'écran s'ajoutait à celui des groupes et laissait de grands trous. */}
+      <View>
       <Group first id="sport" title={t("settings.group.sport")}>
         <ListRow visual={mark("run")} title={t("common.nav.sports")} note={!profile ? undefined : !sports.length ? t("settings.row.sportsNone") : sports.length === 1 ? sports[0] : t("settings.row.sportsMore", { first: sports[0]!, count: sports.length - 1 })} onPress={() => navigation.navigate("Sports")} testID="set-sports" />
         <ListRow visual={mark("target")} title={t("common.nav.weekGoal")} note={!profile ? undefined : prefs.weeklyGoalSessions ? t("common.days", { count: prefs.weeklyGoalSessions }) : t("settings.weekGoal.none")} onPress={() => navigation.navigate("WeekGoal")} testID="set-week-goal" />
@@ -130,10 +131,7 @@ export function SettingsScreen() {
         <ListRow visual={mark("logout")} title={t("progress.profile.logout")} chevron={false} onPress={logout} testID="set-logout" />
         <ListRow visual={mark("trash", true)} danger title={t("common.nav.deleteAccount")} onPress={() => navigation.navigate("DeleteAccount")} testID="set-delete" last />
       </Group>
+      </View>
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  group: { backgroundColor: colors.bg2, borderRadius: radius.r3, paddingHorizontal: 16 },
-});

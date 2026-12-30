@@ -53,7 +53,7 @@ Dans le code, les champs s'appellent toujours `ombre` et `ombres` : ce sont les 
 1. `s.attaque.arrive` : le jour, ou `null`. Dès l'annonce : `prevision(s)` rend `{ ombres, grande, force, arret, passent, entrent, coups, fuient, choses, premiere, cout }`. **C'est exactement ce qui arrivera.** Phrases : `approche(s)`,
    `prevue(s)`.
 2. Les pièges, **de l'annonce jusqu'au lancement de l'attaque, jamais après** ; `poser` puis `regarder` peuvent s'enchaîner au même appui. Pour montrer l'effet sans payer : `prevision(s, [...poses(s), "lanternes"])`. Poser : `agir(s, { v: "poser", piege: "lanternes" }, { jour })`, ou `clochettes`, `braises`.
-   `{ v: "retirer", piege }` rend les pièces ; le jeu n'en a plus de bouton. Refus : `INUTILE` (rien ne passerait), `COMPLET`, `PIECES`,
+   `{ v: "retirer", piege }` rend les pièces ; le jeu n'en a plus de bouton. Refus : `INUTILE` (rien ne passerait, ou ce piège ne change rien : `utile(s, piege)`, qui compte aussi ceux que l'on peut encore payer), `COMPLET`, `PIECES`,
    `PAS_ENCORE`, `PAUSE`. `poses(s)` : ce qui est posé, avec les lanternes offertes par la caravane. `conseil(s)` et `conseiller(s)` : ce qui coûte le moins en tout.
    Les lanternes offertes se montrent déjà allumées si `prevision(s, []).passent > 0`. Sinon, elles restent pour une autre vague.
 3. Quand la personne lance l'attaque, une seule fois : `agir(s, { v: "regarder" }, { jour })`. L'événement donne `id` (`ombre` ou `grande`), `ombres`, `grande`, `arretees`, `passent`, `pieges`, `entrent`, `coups`, `fuient`, `choses`, `crans`, `note`, `n` (pièces gagnées) et

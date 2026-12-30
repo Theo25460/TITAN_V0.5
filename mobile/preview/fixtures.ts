@@ -1,7 +1,8 @@
 /* Preview only: twelve weeks of a plausible multisport athlete, deterministic (no Math.random). */
 import type { TrainingLog } from "../src/core/types";
 import { adventure as baseAdventure, archived, atelier as baseAtelier, goals as baseGoals, profile as baseProfile, social as baseSocial } from "../test-fixtures/data";
-import { OWNER, previewState, REPERES } from "./state";
+import { pieces } from "./soin";
+import { JOURS, OWNER, previewState, REPERES, SPORTS_JOURS } from "./state";
 
 const at = (daysAgo: number, hour: number) => {
   const d = new Date();
@@ -47,19 +48,21 @@ list.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const huitSports = () => { const { SPORTS, journal } = require("../../tests/fixtures/reperes.cjs"); return (SPORTS as string[]).flatMap((s) => journal(s, new Date()) as TrainingLog[]).map((l) => ({ ...l, user_id: OWNER })).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()); };
-export const logs = REPERES ? huitSports() : list;
+const journees = (n: number) => Array.from({ length: n }, (_, i) => session(i, SPORTS_JOURS[(n - 1 - i) % SPORTS_JOURS.length]!, 45, "min", 45));
+export const logs = JOURS !== null ? journees(JOURS) : REPERES ? huitSports() : list;
 export { archived };
 /** Un ami a partagé une séance il y a deux heures : la dernière rangée de l'Accueil. */
 export const social = { ...baseSocial, moments: [{ id: "m9", kind: "session", title: "12 km de trail", detail: "1 h 24", sport: "trail", created_at: new Date(Date.now() - 2 * 3_600_000).toISOString(), mine: false, visibility: "friends", author: { id: "f9", name: "Hélène", avatar: "ranger" }, cheers: 0, cheered: false }, ...baseSocial.moments] };
-/* One account, the same figures on every screen: level 7 and 2 380 credits on the QG, the profile, the career and the Atelier. */
-const LEVEL = 7, CREDITS = 2380;
+/* One account, the same figures on every screen: level 7 and 2 380 credits on the QG, the profile, the career and the Atelier; with a village, its coins. */
+const LEVEL = 7, CREDITS = pieces ?? 2380;
 // One strength routine, as the website keeps it: the form opens on it with #SessionForm?sport=muscu_gym&routine=haut.
 const gymRoutines = [{ id: "haut", label: "Haut du corps", exercises: [
   { name: "Squat", kind: "weighted", setRows: Array.from({ length: 4 }, () => ({ weight: "", reps: "" })) },
   { name: "Tractions", kind: "weighted", setRows: Array.from({ length: 4 }, () => ({ weight: "", reps: "" })) },
   { name: "Rowing barre", kind: "weighted", setRows: Array.from({ length: 3 }, () => ({ weight: "", reps: "" })) },
 ] }];
-export const profile = { ...baseProfile, is_elite: previewState.params.plus === "1", username: "Camille", level: LEVEL, xp: 1850, credits: CREDITS, game_state: { ...baseProfile.game_state, user: { ...baseProfile.game_state?.user, gymRoutines } } };
+// Sans cadre acheté : le portrait des captures est celui d'un compte qui commence.
+export const profile = { ...baseProfile, appearance: { frame: "frame-standard" }, is_elite: previewState.params.plus === "1", username: "Camille", level: LEVEL, xp: 1850, credits: CREDITS, game_state: { ...baseProfile.game_state, user: { ...baseProfile.game_state?.user, gymRoutines } } };
 export const adventure = {
   ...baseAdventure, level: LEVEL, xp: 1850, next_level_xp: 6275, credits: CREDITS,
   // The archipelago is at chapter 9: its first eight beacons are lit (the test fixture only lights the valley's).

@@ -202,7 +202,7 @@ test("DES-10 : dans le texte des pages publiques, deux informations se séparent
   }
   assert.deepEqual(fautes.slice(0, 12), [], `${fautes.length} faute(s)`);
   for (const f of ["public-sports-tools", "public-volume", "public-grade"]) assert.doesNotMatch(lire(`js/${f}.js`), /·/, `${f}.js écrit aussi dans la page`);
-  assert.match(lire("titan-plus.html"), />4, 12 ou 26 <small>semaines complètes</);
+  assert.match(lire("titan-plus.html"), />Comparaisons sur 12 ou 26 semaines, tous sports ou un sport</);
 });
 
 test("TXT-03 : la dernière section dit un fait, pas un slogan", () => {

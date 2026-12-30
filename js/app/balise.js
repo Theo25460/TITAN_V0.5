@@ -1,5 +1,5 @@
 /* TITAN · Balise allumée (HUMAN DESIGN III, lot L2, SEA-22 et AVE-07) : le même moment partout où une balise s'allume.
-   Le paysage du monde, la balise qui s'allume, deux phrases d'histoire, « Continuer ». 1,2 s, une fois ; un toucher l'abrège.
+   Le relief du monde (tools/relief), la balise qui s'allume, deux phrases d'histoire, « Continuer ». 1,2 s, une fois ; un toucher l'abrège.
    Il ne montre que ce que le serveur a confirmé : l'appelant valide d'abord, puis demande ce moment. */
 (function (root) {
   "use strict";
@@ -12,15 +12,15 @@
     const w = monde(id), b = w?.chapters?.[index - 1], suivante = w?.chapters?.[index];
     if (!b) return null;
     return {
-      titre: t("titre", { n: index }), monde: b.boss ? t("mondeFini", { nom: w.name }) : w.name, image: `/assets/renaissance/${w.image}-small.webp`,
-      histoire: b.boss ? w.ending : b.story, suivante: suivante ? t("suivante", { nom: suivante.name }) : "", insigne: t("insigne", { nom: b.title }), dessin: `${id}-${index}`,
+      titre: t("titre", { n: index }), monde: b.boss ? t("mondeFini", { nom: w.name }) : w.name, image: `/image/relief/${w.image}.webp`,
+      histoire: b.boss ? w.ending : "", suivante: suivante ? t("suivante", { nom: suivante.name }) : "", insigne: t("insigne", { nom: b.title }), dessin: `${id}-${index}`,
     };
   }
   /** L'insigne gagné, dans la lumière de la balise. */
   const signe = (dessin) => `<div class="balise-signe" aria-hidden="true"><svg viewBox="0 0 220 220"><circle class="halo loin" cx="110" cy="110" r="106"/><circle class="halo" cx="110" cy="110" r="78"/></svg>${root.TitanCrest?.insigne(dessin, 160) || ""}</div>`;
   function ecran(c) {
     const { esc, ecrire, bouton } = UI();
-    return `<div class="balise-paysage"><img src="${esc(c.image)}" alt="" width="800" height="450" decoding="async">${signe(c.dessin)}</div>
+    return `<div class="balise-paysage"><img src="${esc(c.image)}" alt="" width="1600" height="900" decoding="async">${signe(c.dessin)}</div>
       <div class="balise-texte"><h2 class="t-ouverture" id="balise-titre" tabindex="-1" autofocus>${ecrire(c.titre)}</h2><p class="t-secondaire">${ecrire(c.monde)}</p>
         <p class="t-texte">${ecrire([c.histoire, c.suivante].filter(Boolean).join(" "))}</p><p class="t-ligne">${ecrire(c.insigne)}</p>
         ${bouton({ libelle: t("continuer"), attrs: { "data-continuer": true } })}</div>`;

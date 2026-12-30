@@ -20,6 +20,7 @@ import type { RootParams } from "../../navigation/types";
 import { Button, ButtonRow, IconButton } from "../../ui/Button";
 import { DurationField, FieldRow, MeasureField, TextField } from "../../ui/Controls";
 import { useMessage } from "../../ui/Message";
+import { Lac } from "../../ui/Lac";
 import { Empty } from "../../ui/Rows";
 import { Skeleton } from "../../ui/Skeleton";
 import { Txt } from "../../ui/Txt";
@@ -32,7 +33,7 @@ export function EditeurScreen({ navigation, route }: Props) {
   const ouvert = useStructure(), lib = useModeles(), { id, sport } = route.params ?? {};
   const m = lib?.templates.find((x) => x.id === id), connu = sport && Sports.conf(sport) ? sport : "";
   if (ouvert && !lib) return <Screen><Skeleton /></Screen>;
-  if (!ouvert || (id ? !m : !connu)) return <Screen><Empty sentence={t("modeles.introuvable")} /></Screen>;
+  if (!ouvert || (id ? !m : !connu)) return <Screen><Empty image={<Lac />} sentence={t("modeles.introuvable")} /></Screen>;
   return <Editeur key={id ?? connu} id={id} titre={m?.title ?? ""} structure={m?.structure ?? { v: 1, parts: [{ sport: connu }] }} navigation={navigation} />;
 }
 

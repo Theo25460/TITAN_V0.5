@@ -1,6 +1,7 @@
 import type { NavigatorScreenParams } from "@react-navigation/native";
 import type { StoryRequest } from "../core/shareStory";
 import type { MesureId, Periode } from "../core/reponses";
+import type { Structuree } from "../core/structureTypes";
 import type { TrainingPayload } from "../core/types";
 import type { DirectSettings } from "../lib/direct";
 import type { SharedFile } from "../lib/sharedFile";
@@ -9,7 +10,7 @@ import type { SharedFile } from "../lib/sharedFile";
 export type ProgressView = "sessions" | "stats" | "records";
 
 /** The three views of Communauté, and its pages, under the names of the website's addresses (/social?vue=…). */
-export type CommunityPlace = "fil" | "defis" | "clubs" | "amis" | "equipe" | "club" | "cordee" | "sortie";
+export type CommunityPlace = "fil" | "defis" | "clubs" | "amis" | "equipe" | "club" | "cordee" | "sortie" | "cairn";
 /** What an opened link or another screen asks of Communauté. `vue`: the view or the page to show, `id` its club, cordée or outing; `epreuve` a trial of the Atlas to leave as a challenge; without it, Fil. */
 export type CommunityParams = { ami?: string; guilde?: string; invitation?: string; defi?: string; rdv?: string; sheet?: "invite"; vue?: CommunityPlace; id?: string; epreuve?: string };
 
@@ -49,7 +50,7 @@ export type RootParams = {
       one: what was typed follows. `mode`: the view asked for; without it, the one of the last session of this sport.
       `follow`: a route of « Mes parcours » to follow, live. `prevue`: the measures of a planned session, « Déjà fait »; `cible`: they stay what was planned, the fields are empty (N2).
       `modele`: a template of « Mes modèles » (N2). */
-  SessionForm: { sport: string; routine?: string; from?: string; mode?: "done" | "live"; follow?: string; duplicateOf?: string; prevue?: { minutes: number | null; km: number | null; cible?: boolean }; modele?: string; replaces?: string; importGpx?: boolean; file?: SharedFile; chrono?: boolean };
+  SessionForm: { sport: string; routine?: string; from?: string; mode?: "done" | "live"; follow?: string; duplicateOf?: string; prevue?: { minutes: number | null; km: number | null; cible?: boolean }; modele?: string; /** F18 : la séance commune que l'on fait, sa forme dite et ses cibles dans ce sport. */ ensemble?: { id: string; dit: string; structure: Structuree }; replaces?: string; importGpx?: boolean; file?: SharedFile; chrono?: boolean; note?: string };
   /** `follow`: id of a route of the private library to follow during this outing (kept on the phone for offline use). */
   GpsRecord: { sport: string; follow?: string; start?: DirectSettings };
   /** `start`: the session starts at once, with these settings. Without it the screen shows the session kept on this phone. */
@@ -82,7 +83,7 @@ export type RootParams = {
   /** Une autre mesure de Progrès, en courbe et en tableau. */
   Measure: { id: MesureId };
   Compare: undefined;
-  /** Les analyses de TITAN+ : comparer sur 4, 12 ou 26 semaines, ou le bilan d'un mois ou d'une année. */
+  /** Comparer sur 4 semaines (gratuit), 12 ou 26 (TITAN+), ou le bilan d'un mois ou d'une année. */
   /** weeks et sport : une comparaison déjà réglée (N10, l'exemple de l'offre). sport null : tous les sports. */
   Analyse: { kind: "comparison" | "report"; weeks?: 4 | 12 | 26; sport?: string | null };
   Discipline: undefined;
@@ -112,6 +113,8 @@ export type RootParams = {
   AtlasMonde: undefined;
   /** The hamlet that comes alive (F24). */
   Hameau: undefined;
+  /** The notebook of finds and the companion (F25). */
+  Trouvailles: undefined;
   /** The optional stories of a world; without `id`, the world of the map. `focus`: the part a link names. */
   Rencontres: { id?: string; focus?: "retour" | "indices" | "chroniques" } | undefined;
   Atelier: undefined;
@@ -122,6 +125,8 @@ export type RootParams = {
   /** N8 : la discussion de la Cordée, et la page d'une sortie. */
   CrewTalk: undefined;
   Outing: { id: string };
+  /** F15 : « Pierre après pierre », la mesure de chacun et le cairn. */
+  Cairn: undefined;
   /** `rdv`: the code of a meeting's invitation link. */
   Club: { id: string; rdv?: string };
   Cordee: { id: string };
@@ -134,6 +139,8 @@ export type RootParams = {
   Account: undefined;
   Password: undefined;
   DataExport: undefined;
+  /** F21: the Carnet scellé. */
+  MonCarnet: undefined;
   Language: undefined;
   WeekGoal: undefined;
   Privacy: undefined;

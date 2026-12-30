@@ -5,7 +5,7 @@
 --   compute them again. Nothing empties that table any more: run the ERASE line 45 days later at most.
 -- Note: if the last message speaks of auth.users, three functions that do nothing stay in the schema private: 00-check-before.sql then counts three too
 --   many there. The package is undone all the same, and can be applied again.
--- Undo first: v2-34, v2-27, v2-23, v2-18. Refused as long as one of them is applied.
+-- Undo first: v2-44, v2-43, v2-42, v2-39, v2-38, v2-36, v2-34, v2-27, v2-23, v2-18. Refused as long as one of them is applied.
 -- How: this file alone, in one call. It is one transaction: refused, it changes nothing. Afterwards the package can be applied again;
 --   supabase/release-v2-12/00-check-before.sql says ok = true once every later package is undone too.
 -- Replayed by tools/db/rollback/run.sh.

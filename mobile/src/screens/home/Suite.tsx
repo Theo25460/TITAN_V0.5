@@ -1,12 +1,11 @@
-/* Le bas de l'Accueil (ACC-06 à ACC-09, ACC-18) : une rangée par sujet, jamais deux. L'objectif, la mission de l'aventure, les deux dernières
-   séances, un ami. Une séance d'il y a un an et une séance trouvée par la montre prennent une rangée, les jours où elles existent. */
+/* Le bas de l'Accueil (ACC-06 à ACC-09, ACC-18) : une rangée par sujet, jamais deux. L'objectif, la mission de l'aventure, une séance
+   d'avant, un ami. Une séance d'il y a un an et une séance trouvée par la montre prennent une rangée, les jours où elles existent. */
 import { useNavigation } from "@react-navigation/native";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import { Image, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Atlas, dit } from "../../core/atlas";
 import { ATLAS_IMAGES } from "../../core/atlasImages.generated";
-import { worldImages } from "../../core/images";
 import { Avatar } from "../../components/Avatar";
 import { Format, Sports } from "../../core";
 import { Accueil, type EtatObjectif } from "../../core/planning";
@@ -15,6 +14,7 @@ import { Icon, type IconName } from "../../components/Icon";
 import { Tap } from "../../components/Pressable";
 import * as api from "../../data/api";
 import { useAtlas, useAtlasOuvert } from "../../data/atlas";
+import { useVillageOuvert } from "../../data/village";
 import { useOwner } from "../../data/auth";
 import { keys, useAdventure, useSocial } from "../../data/hooks";
 import { t } from "../../i18n";
@@ -52,7 +52,18 @@ export function RangeeObjectif({ objectif, etat, seul }: { objectif: Goal; etat:
 }
 
 /** La mission de l'aventure ; Atlas ouvert (N6), la vallée et ses balises, ou « Ouvrir la carte » tant que ce téléphone n'a rien lu. */
-export const RangeeAventure = () => (useAtlasOuvert() ? <RangeeAtlas /> : <RangeeMission />);
+export function RangeeAventure() {
+  const village = useVillageOuvert(), atlas = useAtlasOuvert();
+  return village ? <RangeeVillage /> : atlas ? <RangeeAtlas /> : <RangeeMission />;
+}
+/** The village has taken the place of the old mission. What it needs is said on its own screen. */
+function RangeeVillage() {
+  const navigation = useNavigation();
+  return (
+    <ListRow visual={<View style={styles.signe}><Icon name="home" size={24} color={colors.tx} /></View>}
+      title={t("accueil.village.titre")} detail={t("accueil.village.ouvrir")} onPress={() => navigation.navigate("Tabs", { screen: "Adventure" })} last testID="accueil-village" />
+  );
+}
 function RangeeAtlas() {
   const navigation = useNavigation(), { vue } = useAtlas(), n = vue ? Atlas.balises(vue.pack, vue.etat) : 0;
   return (
@@ -66,23 +77,23 @@ function RangeeMission() {
   const a = useMemo(() => aventureEnCours(snapshot), [snapshot]), mission = a && missionDite(a);
   if (!a || !mission) return null;
   return (
-    <ListRow visual={<Image source={worldImages[a.monde.image] ?? worldImages.valley} style={styles.monde} accessible={false} accessibilityIgnoresInvertColors />} visualWidth={56}
+    <ListRow visual={<View style={styles.signe}><Icon name="compass" size={24} color={colors.tx} /></View>}
       title={mission.titre} detail={mission.phrase} onPress={() => navigation.navigate("Tabs", { screen: "Adventure" })} last testID="accueil-aventure" />
   );
 }
 
+/** Les séances d'avant : la plus récente est racontée au-dessus (F39). Une seule suffit, « Toutes » mène aux autres. */
 export function Dernieres({ logs }: { logs: TrainingLog[] }) {
   const navigation = useNavigation();
   const ouvrir = (id: string) => navigation.navigate("SessionDetail", { id });
   if (!logs.length) return null;
-  if (logs.length === 1) return <View testID="accueil-dernieres" accessibilityLabel={t("accueil.dernieres")}><RangeeSeance log={logs[0]!} last onOpen={ouvrir} /></View>;
   return (
     <View>
       <View style={styles.titre}>
         <Txt as="section" style={{ flexShrink: 1 }}>{t("accueil.dernieres")}</Txt>
         <Button kind="text" label={t("accueil.tout")} onPress={() => navigation.navigate("Tabs", { screen: "Progress", params: { tab: "sessions" } })} testID="accueil-tout" />
       </View>
-      <View testID="accueil-dernieres">{logs.slice(0, 2).map((l, i) => <RangeeSeance key={l.id} log={l} last={i === 1} onOpen={ouvrir} />)}</View>
+      <View testID="accueil-dernieres"><RangeeSeance log={logs[0]!} last onOpen={ouvrir} /></View>
     </View>
   );
 }
@@ -142,6 +153,12 @@ export function RangeeAmi({ lire }: { lire: boolean }) {
 }
 
 /** Une conversation du coaching attend (F3) : un coach voit combien de ses sportifs lui ont écrit, un sportif voit qui. */
+/** La séance d'un coach acceptée pour aujourd'hui, quand le bloc en propose une autre : une rangée la dit et mène au Planning. */
+export function RangeesCoach({ seances }: { seances: readonly { titre: string; sport: string; coach: string }[] }) {
+  const navigation = useNavigation();
+  return seances.length ? <View testID="accueil-du-coach">{seances.map((s, i) => <ListRow key={i} visual={<Sport icon={Sports.iconOf(s.sport)} family={Sports.familyOf(s.sport)} />} title={s.titre} detail={s.coach ? t("accueil.prevuePar", { nom: s.coach }) : t("accueil.prevue")} onPress={() => navigation.navigate("Plan", undefined)} last={i === seances.length - 1} testID={`accueil-du-coach-${i}`} />)}</View> : null;
+}
+
 export function RangeesMessages({ lire }: { lire: boolean }) {
   const navigation = useNavigation(), owner = useOwner(), { coaches, athletes } = useWaitingMessages(owner, lire);
   // Ce que la Cordée attend (N8) se lit au même moment : la cloche le montre, et sa liste y répond.
@@ -163,7 +180,6 @@ export function RangeeCompte() {
 const styles = StyleSheet.create({
   signe: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
   objectif: { flexDirection: "row", alignItems: "center", gap: 16, paddingVertical: 12, minHeight: 68, borderBottomWidth: 1, borderBottomColor: colors.line },
-  monde: { width: 56, height: 56, borderRadius: radius.r1 },
   vallee: { width: 56, height: 43 },
   ami: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 68 },
   quoi: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10, minHeight: 48 },

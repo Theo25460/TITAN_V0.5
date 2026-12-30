@@ -7,6 +7,8 @@
   "use strict";
   const IDS = Object.freeze(["gratuit", "titan_plus", "coach", "coach_pro"]);
   const NOMBRES = Object.freeze({
+    // La plus longue période à comparer. 4 semaines pour chaque compte : décision du propriétaire du 28/12/2026 (F38).
+    semaines: { gratuit: 4, titan_plus: 26, coach: 26, coach_pro: 26 },
     routines: { gratuit: 5, titan_plus: 20, coach: 20, coach_pro: 20 },
     vues: { gratuit: 0, titan_plus: 10, coach: 10, coach_pro: 10 },
     sportifs: { gratuit: 0, titan_plus: 0, coach: 5, coach_pro: 15 },
@@ -17,7 +19,7 @@
   const deCoach = { gratuit: false, titan_plus: false, coach: true, coach_pro: true }, ultra = { gratuit: false, titan_plus: false, coach: false, coach_pro: true };
   /** Dans l'ordre où elles se lisent. acces : oui, non, ou un nombre. */
   const LIGNES = Object.freeze([
-    { id: "comparer", groupe: "ajoute", acces: abonne },
+    { id: "comparer", groupe: "ajoute", acces: NOMBRES.semaines },
     { id: "bilans", groupe: "ajoute", acces: abonne },
     { id: "vues", groupe: "ajoute", acces: NOMBRES.vues },
     { id: "routines", groupe: "ajoute", acces: NOMBRES.routines },
@@ -26,6 +28,8 @@
     { id: "pieces", groupe: "ajoute", acces: NOMBRES.pieces },
     { id: "sansPub", groupe: "ajoute", acces: abonne },
     { id: "laboratoire", groupe: "ajoute", acces: abonne, drapeau: "screens.laboratoire" },
+    // Les mêmes pièces qu'avec une pub, une fois par jour en tout (migration v2-44, private.titan_gains_v1).
+    { id: "piecesDuJour", groupe: "ajoute", acces: abonne, drapeau: "screens.village" },
     { id: "series", groupe: "ajoute", acces: ultra, drapeau: "screens.coach_series" },
     { id: "rapports", groupe: "ajoute", acces: ultra, drapeau: "screens.coach_reports" },
     { id: "journal", groupe: "identique", acces: tous },

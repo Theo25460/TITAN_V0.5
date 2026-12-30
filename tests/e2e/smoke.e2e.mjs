@@ -635,26 +635,21 @@ test("landing: one h1, the start call to action, no horizontal scroll", async ()
   assert.deepEqual(errors, []);
 });
 
-test("Titan+ prices: concrete capacities and worlds are readable on mobile and desktop", async () => {
+test("Titan+ prices: concrete capacities are readable on mobile and desktop", async () => {
   for (const width of [360, 1280]) {
     const { page, context, errors } = await newPage(width);
     await page.goto(BASE + "/titan-plus#concret", { waitUntil: "load" });
     assert.equal(await page.locator("#concret").count(), 1);
-    for (const [kind, free] of [["routines", 5]]) {
-      const meter = page.locator(`[data-benefit="${kind}"] .pub-benefit-meter`);
-      assert.equal(await meter.locator("span").count(), 20);
-      assert.equal(await meter.locator(".is-free").count(), free);
-      assert.match(await meter.getAttribute("aria-label"), new RegExp(`${free}.*20`));
-    }
+    // Changed on purpose: one list per offer and one table say the capacities; the third telling, with its meter and painted worlds, is gone.
+    assert.match(await page.locator("#concret .is-plus ul").innerText(), /20 routines nommées au lieu de 5/);
+    assert.deepEqual(await page.locator("#comparer tr", { hasText: "Routines nommées" }).locator("td").allInnerTexts(), ["5", "20", "20"]);
     // Decision of 27/12/2026: TITAN+ gives no athlete to follow; the coach offers say how many (tests/coherence-offers.test.mjs).
     assert.equal(await page.locator('[data-benefit="coach"]').count(), 0);
     assert.match(await page.locator('[data-plan="coach"]').allInnerTexts().then((t) => t.join(" ")), /Accompagne 5 sportifs[\s\S]*Accompagne 15 sportifs/);
-    assert.equal(await page.locator('#concret a[href="/aventures-sportives#forge"]').count(), 1);
-    assert.equal(await page.locator('#concret a[href="/aventures-sportives#aurores"]').count(), 1);
-    assert.equal(await page.locator("#stats-free").isVisible(), true);
-    assert.match(await page.locator("#stats-free").innerText(), /gratuites/);
+    assert.match(await page.locator("#concret ul").first().innerText(), /Quatre campagnes complètes/);
+    assert.deepEqual(await page.locator("#comparer tr", { hasText: "Analyses de base" }).locator("td").allInnerTexts(), ["Inclus", "Inclus", "Inclus"]);
     await page.getByText("TITAN+ ajoute-t-il des analyses sportives ?", { exact: true }).click();
-    assert.match(await page.locator("details[open]").innerText(), /4, 12 ou 26 semaines/);
+    assert.match(await page.locator("details[open]").innerText(), /12 ou 26 semaines/);
     const expiry = page.locator("details").filter({ has: page.getByText("Que se passe-t-il à la fin de TITAN+ ?", { exact: true }) });
     await expiry.locator("summary").click();
     assert.match(await expiry.innerText(), /pièces acquises avec tes crédits restent à toi/);
@@ -2060,7 +2055,7 @@ async function publicContentPage({consent="granted",content="published",blocked=
     await route.fulfill({contentType:"text/html",body:html});
   });
   await page.goto(BASE+"/dynamic-page?slug=fixture-public&utm_source=private-fixture",{waitUntil:"load",referer:BASE+"/private?notes=private-fixture"});
-  await page.locator("#dynamic-page h1").filter({hasText:content==="published"?"Contenu public de test":"Ce chemin ne mène nulle part."}).waitFor();
+  await page.locator("#dynamic-page h1").filter({hasText:content==="published"?"Contenu public de test":"Page introuvable"}).waitFor();
   return fixture;
 }
 
@@ -2179,7 +2174,7 @@ test("CMS fallback: pending content is busy, announced and uses the current bran
 test("CMS fallback: a rejected client initialization clears loading and provides recovery", async () => {
   for (const width of [360, 1280]) {
     const { page, context, errors } = await cmsLoadingPage(width, true);
-    assert.equal(await page.locator("#dynamic-page h1").textContent(), "Ce chemin ne mène nulle part.");
+    assert.equal(await page.locator("#dynamic-page h1").textContent(), "Page introuvable");
     assert.equal(await page.locator("#dynamic-page").getAttribute("aria-busy"), "false");
     assert.equal(await page.locator("#dynamic-status").textContent(), "Page indisponible.");
     assert.equal(await page.locator("#dynamic-page").getByRole("link", { name: "Retour à l’accueil" }).getAttribute("href"), "/");
@@ -2379,7 +2374,7 @@ test("installed PWA: navigation and cosmetic resources bypass the previous cache
   assert.equal(await page.getByText("Ancienne aide en cache", { exact: true }).count(), 0);
   await page.goto(BASE + "/dynamic-page?slug=fixture-unavailable", { waitUntil: "load" });
   const missing = page.locator("#dynamic-page .dynamic-missing");
-  await missing.getByRole("heading", { name: "Ce chemin ne mène nulle part.", exact: true }).waitFor();
+  await missing.getByRole("heading", { name: "Page introuvable", exact: true }).waitFor();
   assert.equal(await missing.locator("strong").textContent(), "404");
   assert.equal(await page.evaluate(() => window.TitanAnalytics.EVENTS.has("dynamic_page_opened")), true, "first public visit loads the shared collector");
   assert.equal(await page.evaluate(() => Boolean(window.titanPreviousResource?.content)), false, "first public visit loads the guarded legacy entry point");

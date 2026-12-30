@@ -23,6 +23,16 @@ describe("session payload (same contract as js/app/seance.js + logActivity)", ()
     expect(b.at!.getDate()).toBe(15);
   });
 
+  test("F38: a measured file without a distance is recorded by its duration, like on the website; a route without any time is still refused", () => {
+    const file = { name: "yoga.tcx", points: 0, movingMinutes: 19.48, elapsedMinutes: 19.48, ascent: null, descent: null } as never;
+    const kept = buildSession({ ...freshDraft("running", NOW), durM: "19", durS: "29", gpx: file }, NOW);
+    expect(kept.errors).toEqual([]);
+    expect(kept.unit).toBe("min");
+    expect((kept.details.extras as Record<string, unknown>).distance_unknown).toBe(true);
+    const route = { name: "trace.gpx", points: 9, movingMinutes: null, elapsedMinutes: null, ascent: null, descent: null, kind: "route" } as never;
+    expect(buildSession({ ...freshDraft("running", NOW), durM: "19", gpx: route }, NOW).errors.map((e) => e.field)).toEqual(["duration"]);
+  });
+
   test("Lot A: shared bounds — implausible speed, ultra-distance without duration, 1000 km cap, unknown distance", () => {
     expect(buildSession({ ...freshDraft("running", NOW), distance: "21,1", durM: "7" }, NOW).errors[0].message).toMatch(/vitesse moyenne/);
     expect(buildSession({ ...freshDraft("cycling", NOW), distance: "350" }, NOW).errors[0].message).toMatch(/au-delà de 300 km/i);

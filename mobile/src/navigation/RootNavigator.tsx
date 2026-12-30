@@ -18,11 +18,13 @@ import { CarnetScreen } from "../screens/adventure/CarnetScreen";
 import { HistoireScreen } from "../screens/atlas/Histoire";
 import { MondeScreen } from "../screens/atlas/Monde";
 import { HameauScreen } from "../screens/hameau/Hameau";
+import { TrouvaillesScreen } from "../screens/trouvailles/Trouvailles";
 import { PersonnageScreen } from "../screens/atlas/Personnage";
 import { SacScreen } from "../screens/atlas/Sac";
 import { EncountersScreen } from "../screens/adventure/EncountersScreen";
 import { ClubScreen } from "../screens/community/ClubScreen";
 import { CordeeScreen } from "../screens/community/CordeeScreen";
+import { CairnScreen } from "../screens/commune/Cairn";
 import { FriendsScreen } from "../screens/community/FriendsScreen";
 import { CrewTalkScreen, TeamScreen } from "../screens/community/TeamScreen";
 import { SortieScreen } from "../screens/commune/Sorties";
@@ -73,6 +75,7 @@ import { MyCoachScreen } from "../screens/community/MyCoachScreen";
 import { InboxScreen } from "../screens/inbox/InboxScreen";
 import { ProfileScreen } from "../screens/profile/ProfileScreen";
 import { AccountScreen } from "../screens/settings/AccountScreen";
+import { MonCarnetScreen } from "../screens/settings/MonCarnetScreen";
 import { DataExportScreen } from "../screens/settings/DataExportScreen";
 import { LanguageSheet, WeekGoalSheet } from "../screens/settings/ChoiceSheets";
 import { PasswordScreen } from "../screens/settings/PasswordScreen";
@@ -104,16 +107,16 @@ const Stack = createNativeStackNavigator<RootParams>();
 
 /** The options every pushed screen shares. The stack is the native one on both platforms; on iOS a swipe from the left edge goes back
     (PLT-02), except on the result of a session, which has its own way out. */
-export const stackOptions: NativeStackNavigationOptions = {
+export const stackOptions = (): NativeStackNavigationOptions => ({
   headerStyle: { backgroundColor: colors.bg },
   headerTintColor: colors.tx,
-  headerTitleStyle: { fontFamily: fonts.display, fontSize: textStyles.section.fontSize },
+  headerTitleStyle: { fontFamily: fonts.textSemi, fontSize: textStyles.section.fontSize },
   headerShadowVisible: false,
   contentStyle: { backgroundColor: colors.bg },
   animation: "default",
   gestureEnabled: true,
   headerBackButtonDisplayMode: "minimal",
-};
+});
 
 /** There is one set of tabs. Going to a tab from a deep screen comes back to it instead of piling a second one on top. Two exceptions say
     `pop: false`: a link (linking.ts) and the guided visit, which are laid above what the person was doing and give it back. */
@@ -128,7 +131,7 @@ const oneSetOfTabs = (original: StackRouter) => ({
 export function RootNavigator() {
   const { status, owner } = useAuth();
   const reduced = useReducedMotion();
-  const options: NativeStackNavigationOptions = reduced ? { ...stackOptions, animation: "none" } : stackOptions;
+  const options: NativeStackNavigationOptions = reduced ? { ...stackOptions(), animation: "none" } : stackOptions();
   const ready = status !== "loading";
   // R7: a new account says its age before anything else. Offline nothing is blocked: the question comes back with the network.
   const { ageRequired } = useAccords(), online = useOnline(), askAge = ageRequired && online;
@@ -216,12 +219,14 @@ function SignedIn({ owner, options, reduced }: { owner: string; options: NativeS
       <Stack.Screen name="AtlasHistoire" component={HistoireScreen} options={{ title: t("atlas.histoire.titre") }} />
       <Stack.Screen name="AtlasMonde" component={MondeScreen} options={{ title: t("atlas.monde.titre") }} />
       <Stack.Screen name="Hameau" component={HameauScreen} options={{ title: t("hameau.titre") }} />
+      <Stack.Screen name="Trouvailles" component={TrouvaillesScreen} options={{ title: t("trouvailles.titre") }} />
       <Stack.Screen name="Rencontres" component={EncountersScreen} options={{ title: t("adventure.notebook.encounters") }} />
       <Stack.Screen name="Atelier" component={AtelierScreen} options={{ title: t("common.nav.atelier") }} />
       <Stack.Screen name="Friends" component={FriendsScreen} options={{ title: t("community.friends.title") }} />
       <Stack.Screen name="Team" component={TeamScreen} options={{ title: "" }} />
       <Stack.Screen name="CrewTalk" component={CrewTalkScreen} options={{ title: "" }} />
       <Stack.Screen name="Outing" component={SortieScreen} options={{ title: "" }} />
+      <Stack.Screen name="Cairn" component={CairnScreen} options={{ title: "" }} />
       <Stack.Screen name="Club" component={ClubScreen} options={{ title: "" }} />
       <Stack.Screen name="Cordee" component={CordeeScreen} options={{ title: "" }} />
       <Stack.Screen name="Retro" component={RetroScreen} options={{ title: t("common.nav.retro") }} />
@@ -233,6 +238,7 @@ function SignedIn({ owner, options, reduced }: { owner: string; options: NativeS
       <Stack.Screen name="Account" component={AccountScreen} options={{ title: t("common.nav.account") }} />
       <Stack.Screen name="Password" component={PasswordScreen} options={{ title: t("common.nav.password") }} />
       <Stack.Screen name="DataExport" component={DataExportScreen} options={{ title: t("common.nav.dataExport") }} />
+      <Stack.Screen name="MonCarnet" component={MonCarnetScreen} options={{ title: t("settings.carnet.titre") }} />
       <Stack.Screen name="Language" component={LanguageSheet} options={sheetOptions(true)} />
       <Stack.Screen name="WeekGoal" component={WeekGoalSheet} options={sheetOptions()} />
       <Stack.Screen name="Privacy" component={PrivacyScreen} options={{ title: t("common.nav.privacy") }} />

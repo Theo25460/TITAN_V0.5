@@ -38,7 +38,8 @@ r2del() { CLASS_A=$((CLASS_A + 1)); s3api delete-object --bucket "$R2_BUCKET" --
 
 WORK="$(mktemp -d "${RUNNER_TEMP:-/tmp}/titan-shield.XXXXXX")"
 OUT="${SHIELD_OUT:-$WORK/out}"
-VERIFY_BASE="${SHIELD_VERIFY_PG_URL:-postgresql://postgres@127.0.0.1:5432/postgres}"
+# The scratch Postgres of the runner has no TLS: its own sslmode wins over the PGSSLMODE=require meant for production.
+VERIFY_BASE="${SHIELD_VERIFY_PG_URL:-postgresql://postgres@127.0.0.1:5432/postgres?sslmode=disable}"
 VERIFY_DB="shield_verify_$$"
 VERIFY_URL="$(node -e 'const u=new URL(process.argv[1]);u.pathname="/"+process.argv[2];console.log(u.toString())' "$VERIFY_BASE" "$VERIFY_DB")"
 cleanup() {
@@ -68,11 +69,11 @@ ARGS=(--format=custom --compress=9 --no-sync --lock-wait-timeout=120s)
 for s in "${SCHEMAS[@]}"; do ARGS+=("--schema=$s"); done
 # Sessions, refresh tokens, one-time tokens, MFA challenges and the auth audit trail are secrets or logs, useless after a
 # restore (members sign in again); vector tables are Supabase internals.
-for t in auth.sessions auth.refresh_tokens auth.flow_state auth.one_time_tokens auth.mfa_challenges auth.audit_log_entries \
+for t in auth.sessions auth.mfa_amr_claims auth.refresh_tokens auth.flow_state auth.one_time_tokens auth.mfa_challenges auth.audit_log_entries \
          storage.s3_multipart_uploads storage.s3_multipart_uploads_parts ${SHIELD_EXCLUDE_TABLE_DATA:-}; do
   ARGS+=("--exclude-table-data=$t")
 done
-ARGS+=(--exclude-table=storage.buckets_vectors --exclude-table=storage.vectors)
+ARGS+=(--exclude-table=storage.buckets_vectors --exclude-table=storage.vector_indexes --exclude-table=storage.vectors)
 echo "schémas sauvegardés : ${SCHEMAS[*]}"
 started=$SECONDS
 if ! pg_dump "$SHIELD_DB_URL" "${ARGS[@]}" --file="$WORK/pkg/db.dump" 2>"$WORK/pg_dump.log"; then

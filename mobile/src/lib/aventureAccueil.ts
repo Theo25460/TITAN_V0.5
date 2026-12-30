@@ -16,9 +16,9 @@ export function aventureEnCours(snapshot: AdventureSnapshot | null): { monde: Wo
 }
 
 /** Le titre et la phrase de la rangée ; null quand ce monde est fermé. */
-export function missionDite({ monde, mission: m }: { monde: World; mission: Mission }): { titre: string; phrase: string } | null {
+export function missionDite({ mission: m }: { mission: Mission }): { titre: string; phrase: string } | null {
   if (m.etat === "ferme") return null;
-  const titre = ("titre" in m && m.titre) || monde.name;
+  const titre = t("common.tab.adventure"); // le nom d'une étape ne dit rien à qui ne la connaît pas
   if ("phrase" in m) return { titre, phrase: missionSentence(m) };
   return { titre, phrase: t(m.etat === "preparation" ? "adventure.mission.depart" : m.etat === "fini" ? "adventure.next.done" : "adventure.next.question") };
 }

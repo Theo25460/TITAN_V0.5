@@ -18,24 +18,26 @@
   const visiteur = (compte) => String(compte || "").startsWith("guest_");
 
   /* ---------- Les mesures ---------- */
-  function metrics(log) {
+  /** partie : { m, s }, la part d'un tracé qui se montre. Ses chiffres prennent la place de ceux de la séance ; sans temps connu, rien ne le remplace. */
+  function metrics(log, partie = null) {
     const d = log.details || {};
     const out = [];
-    const minutes = root.TitanTraining?.duration(log);
+    const minutes = partie ? (partie.s || 0) / 60 : root.TitanTraining?.duration(log);
+    const val = !partie ? log.val : log.unit === "km" ? (partie.m || 0) / 1000 : log.unit === "m" ? partie.m || 0 : log.val;
     if (log.unit === "km") {
-      out.push(["Distance", F().distance(log.val)]);
+      out.push(["Distance", F().distance(val)]);
       if (minutes) {
         out.push(["Durée", F().clock(minutes)]);
-        out.push(S().paceMode(log.sport) === "pace" ? ["Allure", F().pace(log.val, minutes)] : ["Vitesse", F().speed(log.val, minutes)]);
+        out.push(S().paceMode(log.sport) === "pace" ? ["Allure", F().pace(val, minutes)] : ["Vitesse", F().speed(val, minutes)]);
       }
       const elev = Number(d.elevation || d.gpxStats?.ascent);
       if (elev > 0) out.push(["Dénivelé", `+${F().number(elev)} m`]);
     } else if (log.unit === "m") {
-      out.push(["Distance", `${F().number(log.val)} m`]);
+      out.push(["Distance", `${F().number(val)} m`]);
       if (minutes) out.push(["Durée", F().clock(minutes)]);
       // Une allure aux 100 m est celle d'une nage : une charge portée sur 200 m n'en a pas.
       if (minutes && root.TitanInsights?.swims?.(log.sport) !== false) {
-        const sec = Math.round((minutes * 60) / (Number(log.val) / 100));
+        const sec = Math.round((minutes * 60) / (Number(val) / 100));
         out.push(["Allure", `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")} /100 m`]);
       }
     } else if (Array.isArray(d.exercises) && d.exercises.length) {
@@ -51,7 +53,7 @@
       const sauts = log.unit === "saut" && Number(log.val) > 0;
       if (sauts) out.push(["Sauts", F().number(log.val)]);
       if (minutes) out.push(["Durée", F().duration(minutes)]);
-      else if (!sauts) out.push(["Valeur", F().quantity(log.val, log.unit)]);
+      else if (!sauts && !partie) out.push(["Valeur", F().quantity(log.val, log.unit)]);
       const x = d.extras || {};
       if (x.max_done) out.push(["Meilleure", x.max_done]);
       if (Number.isFinite(Number(x.successful_routes)) && x.successful_routes !== undefined) out.push(["Réussites", x.attempts ? `${x.successful_routes}/${x.attempts}` : String(x.successful_routes)]);
@@ -271,7 +273,7 @@
     }));
     if (m.atlas) lignes.push(u.rangee({ visuel: u.icone("compass"), titre: m.atlas.titre, complement: m.atlas.note, href: "/adventure", attrs: { "data-resultat": "atlas" } }));
     if (m.sansNom) lignes.push(u.rangee({ visuel: u.icone("user"), titre: root.titanTexte("entree.nom"), href: "/reglages#identite", attrs: { "data-resultat": "nom" } }));
-    return `<div class="rangees">${lignes.join("")}</div>${m.visiteur ? `<div class="resultat-compte"><p class="t-texte">${u.ecrire(t("compte"))}</p>${u.bouton({ libelle: t("creer"), genre: "second", href: "/login?mode=signup", attrs: { "data-resultat": "compte" } })}</div>` : ""}`;
+    return `<div class="rangees">${lignes.join("")}</div>${m.visiteur ? `<div class="resultat-compte"><p class="t-texte">${u.ecrire(t("compte"))}</p></div>` : ""}`;
   }
   /** F3 : la séance que le coach attendait. c : { taches, etat: "question" | "panne" | "faite", coach }. Rien n'est relié avant un oui. */
   function htmlCoach(c) {
@@ -296,7 +298,7 @@
   }
   function ecran(m) {
     const u = UI();
-    return `<div class="resultat-corps"><div class="resultat-haut">
+    return `<div class="resultat-corps"><div class="resultat-haut" data-famille="${u.esc(m.famille || "")}">
         <header class="resultat-tete${m.trace ? " avec-trace" : ""}">${m.trace ? `<div class="trace">${m.trace}</div>` : u.sport({ icone: m.icone, famille: m.famille, cadre: true })}
           ${m.partage ? u.boutonIcone({ icone: "share", nom: t("partager"), attrs: { "data-resultat": "partager", "aria-haspopup": "dialog" } }) : ""}</header>
         <h2 class="t-secondaire" id="resultat-titre" tabindex="-1" autofocus>${u.ecrire(m.titre)}</h2>
@@ -304,14 +306,31 @@
         <div data-zone="phrase">${htmlPhrase(m)}</div>
         <div data-zone="sommets">${m.sommets}</div></div>
         <div data-zone="suite" aria-live="polite">${htmlSuite(m)}</div>
+        <div data-zone="trouvaille" aria-live="polite"></div>
         <div data-zone="hameau" aria-live="polite"></div>
         <div data-zone="personnage" aria-live="polite"></div>
         <div data-zone="coach" aria-live="polite"></div>
       </div>
-      <footer class="resultat-pied">${u.bouton({ libelle: t("terminer"), seance: true, attrs: { "data-resultat": "terminer" } })}</footer>`;
+      <footer class="resultat-pied">${m.visiteur
+    // Sans compte, la séance peut se perdre : c'est elle qu'on garde d'abord.
+    ? `${u.bouton({ libelle: t("creer"), seance: true, href: "/login?mode=signup", attrs: { "data-resultat": "compte" } })}${u.bouton({ libelle: t("creerPlusTard"), genre: "texte", attrs: { "data-resultat": "terminer" } })}`
+    : u.bouton({ libelle: t("terminer"), seance: true, attrs: { "data-resultat": "terminer" } })}</footer>`;
   }
 
-  root.TitanMoment = Object.assign(root.TitanMoment || {}, { metrics, records, recordBattu, chiffreDuRecord, reussite, mesures, propres, phrase, xp, balise, baliseProche, ligneAtlas, modele, ecran, htmlCoach });
+  /** Où partager : une image, ou ses amis. Après une séance et sur la page d'une sortie (js/app/detail-seance.js). */
+  function choisirPartage({ image, amis, surFermeture = null }) {
+    const u = UI(), rang = (icone, cle, attrs) => u.rangee({ visuel: u.icone(icone), titre: t(cle), detail: t(`${cle}Detail`), action: true, attrs });
+    const choix = u.feuille({ titre: t("partager"), espace: "seance", surFermeture, contenu: `<div class="rangees">${rang("share", "image", { "data-partage": "image" })}${rang("group", "amis", { "data-partage": "amis" })}</div>` });
+    choix.classList.add("titan");
+    choix.addEventListener("click", (e) => {
+      const quoi = /** @type {Element} */ (e.target).closest("[data-partage]")?.getAttribute("data-partage");
+      if (!quoi) return;
+      choix.close();
+      (quoi === "image" ? image : amis)();
+    });
+  }
+
+  root.TitanMoment = Object.assign(root.TitanMoment || {}, { metrics, records, recordBattu, chiffreDuRecord, reussite, mesures, propres, phrase, xp, balise, baliseProche, ligneAtlas, modele, ecran, htmlCoach, choisirPartage });
   if (typeof module !== "undefined") module.exports = root.TitanMoment;
   if (typeof document === "undefined") return;
 
@@ -332,6 +351,8 @@
   const ATTENTE_MS = 2500;
   /** L'Atlas, demandé seulement si son drapeau est ouvert. Sans lui (hors ligne, serveur pas prêt), la ligne de la balise reste. */
   const atlasOuvert = () => root.titanFlags?.enabled?.("screens.atlas", false) === true && (!root.TitanAtlasEtat || root.TitanAtlasEtat.ouvert());
+  /** L'ancienne Aventure n'avance plus toute seule quand l'Atlas ou le village a pris sa place : ni balise annoncée, ni fête. */
+  const remplacee = () => atlasOuvert() || root.titanFlags?.enabled?.("screens.village", false) === true;
   const atlas = () => module_("TitanAtlas", "/js/core/atlas-moteur.js?v=1").then(() => module_("TitanAtlasAube", "/js/core/atlas-aube.js?v=1")).then(() => module_("TitanAtlasPassage", "/js/core/atlas-passage.js?v=1")).then(() => module_("TitanAtlasPartie", "/js/core/atlas-partie.js?v=1"))
     .then(() => root.TITAN_TEXTES.atlas || script("/js/textes/atlas.js?v=1")).then(() => module_("TitanAtlasEtat", "/js/app/atlas-etat.js?v=1"));
 
@@ -363,7 +384,7 @@
     };
     const calculer = () => {
       const l = actuelle(log), la = atlasOuvert();
-      return modele(l, { compte, trace, largeur: root.innerWidth < 700 ? root.innerWidth : 480, partage: parImage() || parAmis(), logs: root.state?.history || [], entier: visiteur(compte) || Boolean(root.titanHistoryCoverageOf?.(compte)?.complete), semaine: root.TitanData?.cadenceSettings?.(), refus: refusDe(l), balise: la ? null : ligneBalise(l),
+      return modele(l, { compte, trace, largeur: root.innerWidth < 700 ? root.innerWidth : 480, partage: parImage() || parAmis(), logs: root.state?.history || [], entier: visiteur(compte) || Boolean(root.titanHistoryCoverageOf?.(compte)?.complete), semaine: root.TitanData?.cadenceSettings?.(), refus: refusDe(l), balise: remplacee() ? null : ligneBalise(l),
         atlas: la && (visiteur(compte) || l.syncStatus === "confirmed") ? root.TitanAtlasEtat?.bilan(idOf(l)) : null });
     };
 
@@ -405,6 +426,9 @@
         moment(séance, journal, compte), null ou { ligne, detail } plus ce qu'elle veut, et à montrer({ moment, compte, suite }). */
     let village = null, vie = null;
     const hameau = () => { if (!village) void source(root.titanHameau).then((v) => { if (v && !village && vivante()) { village = v; redessinerHameau(actuelle(log)); } }); };
+    /** F25 : la trouvaille du jour et ce que le compagnon y gagne. Même règle. */
+    let carnet = null, trouvee = null;
+    const trouvailles = () => { if (!carnet) void source(root.titanTrouvailles).then((v) => { if (v && !carnet && vivante()) { carnet = v; redessinerTrouvaille(actuelle(log)); } }); };
     /** Une source et le chef d'orchestre, qui choisit la seule grande scène : l'un sans l'autre ne sert à rien. */
     const source = async (demander) => { const v = await demander?.(); return v && await module_("TitanGrandeScene", "/js/core/grande-scene.js?v=1").then(() => v, () => null); };
     /** Rien ne se dit avant la réponse du serveur ; ce qui est dit reste, sauf si la séance est refusée ou supprimée. */
@@ -414,6 +438,13 @@
       if (!la || (!local && l.syncStatus === "error")) vie = null;
       else if (!vie && (local || l.syncStatus === "confirmed")) vie = village.moment(l, logs, compte) || null;
       poser("hameau", vie ? `<div class="rangees">${u.rangee({ visuel: u.icone("home"), titre: vie.ligne, detail: vie.detail || "", attrs: { "data-moment": "hameau" } })}</div>` : "");
+    }
+    function redessinerTrouvaille(l) {
+      if (!carnet) return;
+      const logs = root.state?.history || [], local = visiteur(compte), la = P().activeLogs(logs).some((x) => idOf(x) === idOf(l));
+      if (!la || (!local && l.syncStatus === "error")) trouvee = null;
+      else if (!trouvee && (local || l.syncStatus === "confirmed")) trouvee = carnet.moment(l, logs, compte);
+      poser("trouvaille", trouvee ? `<div class="rangees">${carnet.momentHtml(trouvee)}</div>` : "");
     }
     function redessinerPersonnage(l) {
       if (!perso) return;
@@ -430,7 +461,7 @@
     function redessiner() {
       if (!vivante()) return void (d.open && d.close());
       // Le journal se relit : actives et archivées sont vides jusqu'à la réponse. La séance n'est pas supprimée : l'écran reste tel quel, et la réponse le redessine.
-      if ((perso || village) && !root.state?.history?.length && !root.state?.archivedHistory?.length) return;
+      if ((perso || village || carnet) && !root.state?.history?.length && !root.state?.archivedHistory?.length) return;
       const l = actuelle(log);
       if (!confirmee && l.syncStatus === "confirmed") { confirmee = true; root.TitanAdventure?.refresh?.({ force: true }); }
       allumer(l);
@@ -442,6 +473,7 @@
       poser("sommets", m.sommets);
       poser("suite", htmlSuite(m));
       personnage(); redessinerPersonnage(l);
+      trouvailles(); redessinerTrouvaille(l);
       hameau(); redessinerHameau(l);
       if (confirmee) void demanderCoach();
     }
@@ -468,8 +500,7 @@
     }
     /** Tout est réuni : l'appel de validation existant part tout seul. Le serveur garde le dernier mot. */
     function allumer(l) {
-      // Atlas ouvert (N6) : l'ancienne Aventure est gardée telle quelle, elle n'avance plus toute seule.
-      const b = !gain && !envoi && !ratee && !atlasOuvert() ? balise(l) : null;
+      const b = !gain && !envoi && !ratee && !remplacee() ? balise(l) : null;
       if (!b?.gagnee) return;
       const promesse = root.TitanAdventure.action("claim", { world: b.monde, chapter: b.numero }).then(() => {
         gain = { monde: b.monde, index: b.numero };
@@ -496,7 +527,7 @@
       if (finit) return;
       finit = true;
       const attend = () => vivante() && (envoiCoach || attendBalise());
-      const attendBalise = () => !atlasOuvert() && !gain && !ratee && navigator.onLine && (envoi || (!visiteur(compte) && !["error"].includes(actuelle(log).syncStatus) && baliseProche(actuelle(log)) && !actuelleComptee()));
+      const attendBalise = () => !remplacee() && !gain && !ratee && navigator.onLine && (envoi || (!visiteur(compte) && !["error"].includes(actuelle(log).syncStatus) && baliseProche(actuelle(log)) && !actuelleComptee()));
       if (attend()) {
         bouton.setAttribute("aria-busy", "true");
         for (const debut = performance.now(); attend() && performance.now() - debut < ATTENTE_MS;) await new Promise((suite) => setTimeout(suite, 60));
@@ -506,11 +537,12 @@
       if (!vivante()) return;
       // F23 : une seule grande scène par séance, celle que choisit js/core/grande-scene.js ; le reste est déjà dit, une ligne chacun, sur cet écran.
       if (fetee || jouee) return partir();
-      const allumee = gain && !atlasOuvert() ? gain : null, etapeFetee = etape?.scene || null;
-      const { grande } = root.TitanGrandeScene ? root.TitanGrandeScene.choisir({ sommet: allumee, personnage: etapeFetee, hameau: vie }) : { grande: allumee && { quoi: "sommet" } };
+      const allumee = gain && !remplacee() ? gain : null, etapeFetee = etape?.scene || null;
+      const { grande } = root.TitanGrandeScene ? root.TitanGrandeScene.choisir({ sommet: allumee, personnage: etapeFetee, trouvaille: trouvee, hameau: vie }) : { grande: allumee && { quoi: "sommet" } };
       if (grande?.quoi === "sommet") return feter(partir);
       jouee = Boolean(grande);
       if (grande?.quoi === "personnage") return void perso.montrer({ scene: etapeFetee, compte, suite: partir });
+      if (grande?.quoi === "trouvaille") return void carnet.montrer({ moment: trouvee, compte, suite: partir });
       if (grande?.quoi === "hameau") return void village.montrer({ moment: vie, compte, suite: partir });
       partir();
     }
@@ -537,17 +569,7 @@
     function partager() {
       if (!parAmis()) return image();
       if (!parImage()) return amis();
-      const choix = u.feuille({
-        titre: t("partager"), espace: "seance", surFermeture: () => setTimeout(rendreFocus, 0),
-        contenu: `<div class="rangees">${u.rangee({ visuel: u.icone("share"), titre: t("image"), detail: t("imageDetail"), action: true, attrs: { "data-partage": "image" } })}${u.rangee({ visuel: u.icone("group"), titre: t("amis"), detail: t("amisDetail"), action: true, attrs: { "data-partage": "amis" } })}</div>`,
-      });
-      choix.classList.add("titan");
-      choix.addEventListener("click", (e) => {
-        const quoi = /** @type {Element} */ (e.target).closest("[data-partage]")?.getAttribute("data-partage");
-        if (!quoi) return;
-        choix.close();
-        if (vivante()) (quoi === "image" ? image : amis)();
-      });
+      choisirPartage({ image: () => { if (vivante()) image(); }, amis: () => { if (vivante()) amis(); }, surFermeture: () => setTimeout(rendreFocus, 0) });
     }
 
     d.addEventListener("click", (e) => {
@@ -575,7 +597,7 @@
     const battu = recordBattu(actuelle(log));
     if (battu) root.TitanAnalytics?.track("record_unlocked", { kind: battu.kind, family: S().familyOf(log.sport) });
     allumer(actuelle(log));
-    personnage(); hameau();
+    personnage(); trouvailles(); hameau();
     void preparer().then((ok) => { if (ok && vivante()) redessiner(); });
     if (atlasOuvert()) void atlas().then(() => root.TitanAtlasEtat.relire()).then(() => { if (vivante()) redessiner(); }, () => null);
     if (confirmee) void demanderCoach();

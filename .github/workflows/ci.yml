@@ -15,6 +15,11 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# A download that freezes is given up after a minute without a byte; the checkout step then tries again by itself, up to three times.
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: "1"
+  GIT_HTTP_LOW_SPEED_TIME: "60"
+
 jobs:
   verify:
     name: Tests et build public
@@ -212,9 +217,12 @@ jobs:
         shell: bash
     timeout-minutes: 15
     steps:
+      # Without git, the checkout step downloads an archive that nothing gives up when it freezes (GIT_HTTP_LOW_SPEED_* above are for git).
+      - name: Installer git, et Python pour les contrats concurrents
+        run: apt-get update && apt-get install -y --no-install-recommends python3 git ca-certificates
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - name: Installer Python pour les contrats concurrents
-        run: apt-get update && apt-get install -y --no-install-recommends python3
+        with:
+          persist-credentials: false
       # V1.6.4 added a Node proof to tools/db/test-migrations.sh (tools/db/test-history-migration.mjs): the PostgreSQL image has no Node.
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
@@ -239,7 +247,12 @@ jobs:
         shell: bash
     timeout-minutes: 10
     steps:
+      # Without git, the checkout step downloads an archive that nothing gives up when it freezes (GIT_HTTP_LOW_SPEED_* above are for git).
+      - name: Installer git
+        run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Lectures, memes reponses qu'avant, retour arriere
         run: bash tools/db/ten-thousand/run.sh
 
@@ -256,9 +269,12 @@ jobs:
         shell: bash
     timeout-minutes: 15
     steps:
+      # Without git, the checkout step downloads an archive that nothing gives up when it freezes (GIT_HTTP_LOW_SPEED_* above are for git).
+      - name: Installer git, et Python pour la repetition
+        run: apt-get update && apt-get install -y --no-install-recommends python3 git ca-certificates
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - name: Installer Python pour la repetition
-        run: apt-get update && apt-get install -y --no-install-recommends python3
+        with:
+          persist-credentials: false
       - name: Aller, retour, et encore l'aller
         run: bash tools/db/rollback/run.sh
       # Every package at once, on synthetic old accounts at the state of production: no row lost, old apps still served, nothing opened by mistake.

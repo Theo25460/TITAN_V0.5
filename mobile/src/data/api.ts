@@ -8,11 +8,12 @@ import type { ClubMatchView } from "../core/clubMatch";
 import type { ClubSeasonAction, ClubSeasonView } from "../core/clubSeason";
 import { supabase } from "../lib/supabase";
 import type { AdventureSnapshot, Goal, Privacy, Profile, TrainingLog, TrainingPayload } from "../core/types";
-import type { HistoryCoverage, ImportBatch, ImportBatchRow } from "../core";
-import { Accords, HistoryWindow } from "../core";
+import type { HistoryCoverage, ImportBatch, ImportBatchRow, MigrationCall } from "../core";
+import { Accords, Fuseau, HistoryWindow } from "../core";
 import { completionToSend, detailsToSend, patchToSend, trackToSend } from "./accords";
 import { heartRateHere } from "../lib/fileTrace";
 import { trace } from "../lib/trace";
+import { coupeTrace } from "../lib/coupeTrace";
 
 import { listProfileCopies, preferenceBase, preferenceSignature, protectPreferences, removeProfileCopy } from "./profileCopies";
 import { isOnline } from "../lib/network";
@@ -410,6 +411,10 @@ export const importBatchOpen = (owner: string, p: { format: string; hash: string
   ownerRpc<ImportBatch>(owner, "titan_import_batch_open_v1", { p_format: p.format, p_file_hash: p.hash, p_total: p.total, p_file_name: p.name });
 export const importBatchRows = (owner: string, batch: string, items: Record<string, unknown>[]) =>
   ownerRpc<ImportBatch>(owner, "titan_import_batch_rows_v1", { p_batch: batch, p_items: items }, undefined, 60000);
+/** F21: one of the two calls of a carnet (Migration.appels). */
+export const importCall = (owner: string, [name, args]: MigrationCall) => ownerRpc<ImportBatch>(owner, name, args, undefined, 60000);
+/** F21: the number of this account in its carnets. Null: a server without them, or their flag closed; a network failure is thrown as it is. */
+export const carnetMark = (owner: string) => ownerRpc<string>(owner, "titan_carnet_mark_v1", {}).catch((e: unknown) => { if (rpcMissing(e) || /FEATURE_DISABLED/.test(String((e as Error)?.message))) return null; throw e; });
 export const importBatchReport = (owner: string, batch: string, outcome: string | null = null, offset = 0) =>
   ownerRpc<ImportBatch & { rows: ImportBatchRow[] }>(owner, "titan_import_batch_v1", { p_batch: batch, p_outcome: outcome, p_offset: offset, p_limit: 200 });
 export const importBatches = (owner: string) => ownerRpc<ImportBatch[]>(owner, "titan_import_batches_v1", {});
@@ -496,8 +501,13 @@ export const sourceCenter = (owner: string, current?: () => boolean) =>
 export const reportSourceRun = (owner: string, run: Record<string, unknown>, current?: () => boolean) =>
   ownerRpc<import("../core").SourceRun>(owner, "titan_source_run_v1", { p_source: "health_connect", p_run: run }, current);
 export type ImportResult = { status: "imported" | "linked" | "duplicate"; log_id?: string; needs_review?: boolean };
-export const importActivity = (owner: string, p: { externalId: string; sport: string; startedAt: string; minutes: number; km?: number }, current?: () => boolean) =>
-  ownerRpc<ImportResult>(owner, "titan_import_activity_v1", { p_source: "health_connect", p_external_id: p.externalId, p_sport: p.sport, p_started_at: p.startedAt, p_duration_minutes: p.minutes, p_distance_km: p.km ?? null }, current);
+export const importActivity = async (owner: string, p: { externalId: string; sport: string; startedAt: string; minutes: number; km?: number; offset?: number }, current?: () => boolean): Promise<ImportResult> => {
+  const sent = { p_source: "health_connect", p_external_id: p.externalId, p_sport: p.sport, p_started_at: p.startedAt, p_duration_minutes: p.minutes, p_distance_km: p.km ?? null };
+  // F27 (migration 20270105310100): the zone of the place, and whether the source wrote it. Without the migration, the call as before.
+  const device = Fuseau.appareil(), { zone, source } = Fuseau.choisir({ ms: Date.parse(p.startedAt), decalage: p.offset, appareil: device });
+  const r = await newerRpc<ImportResult>(owner, "titan_import_activity_v2", { ...sent, p_zone: { timezone: zone, zoneSource: source, ...(zone === device ? {} : { deviceZone: device }) } }, current);
+  return r.ok ? r.data : ownerRpc<ImportResult>(owner, "titan_import_activity_v1", sent, current);
+};
 export async function importDailySteps(owner: string, day: string, steps: number, current?: () => boolean) {
   const result = await ownerRpc<{ day: string; steps: number }>(owner, "titan_import_daily_activity_v1", { p_source: "health_connect", p_day: day, p_steps: steps }, current);
   if (result?.day !== day || result.steps !== steps) throw new Error("STEPS_IMPORT_UNCONFIRMED");
@@ -596,11 +606,11 @@ const MISSING_TTL_MS = 5 * 60 * 1000;
 let missingAt = new Map<string, number>();
 /** Test helper: forget which functions were found missing. */
 export const _resetRpcMissing = () => { missingAt = new Map(); };
-async function newerRpc<T>(owner: string, name: string, params: Record<string, unknown>): Promise<{ ok: true; data: T } | { ok: false }> {
+async function newerRpc<T>(owner: string, name: string, params: Record<string, unknown>, current?: () => boolean): Promise<{ ok: true; data: T } | { ok: false }> {
   const seen = missingAt.get(name);
   if (seen !== undefined && Date.now() - seen < MISSING_TTL_MS) return { ok: false };
   try {
-    const data = await ownerRpc<T>(owner, name, params);
+    const data = await ownerRpc<T>(owner, name, params, current);
     missingAt.delete(name);
     return { ok: true, data };
   } catch (e) {
@@ -671,8 +681,9 @@ const orNull = async <T,>(answer: Promise<{ ok: true; data: T } | { ok: false }>
 const need = async <T,>(answer: Promise<{ ok: true; data: T } | { ok: false }>): Promise<T> => { const r = await answer; if (!r.ok) throw Object.assign(new Error("RPC_MISSING"), { missing: true }); return r.data; };
 /** The private zones of the account; null when this server has none of them yet. */
 export const privateZones = async (owner: string): Promise<PrivateZone[] | null> => { const r = await newerRpc<PrivateZone[] | null>(owner, "titan_private_zones_v1", {}); return r.ok ? r.data ?? [] : null; };
+/** `outings`, `challenges`: how many of them lost a route already placed there because it goes through this zone (v2-42; absent before). */
 export const privateZoneSave = (owner: string, z: { id: string | null; name: string; lat: number; lon: number; radiusM: number }) =>
-  need(newerRpc<{ id: string; created: boolean }>(owner, "titan_private_zone_save_v1", { p_id: z.id, p_name: z.name, p_lat: z.lat, p_lon: z.lon, p_radius_m: z.radiusM }));
+  need(newerRpc<{ id: string; created: boolean; outings?: number; challenges?: number }>(owner, "titan_private_zone_save_v1", { p_id: z.id, p_name: z.name, p_lat: z.lat, p_lon: z.lon, p_radius_m: z.radiusM }));
 export const privateZoneDelete = (owner: string, id: string) => need(newerRpc<boolean>(owner, "titan_private_zone_delete_v1", { p_id: id }));
 /** The stretches the account follows; null when this server cannot keep any. */
 export const stretches = async (owner: string): Promise<Stretch[] | null> => { const r = await newerRpc<Stretch[] | null>(owner, "titan_stretches_v1", {}); return r.ok ? r.data ?? [] : null; };
@@ -682,8 +693,20 @@ export const stretchDelete = (owner: string, id: string) => need(newerRpc<boolea
 /** The routes of the account that go near both points (degrees × 100 000). */
 export const routesNear = (owner: string, from: [number, number], to: [number, number]) =>
   need(newerRpc<NearRoute[]>(owner, "titan_routes_near_v1", { p_from_lat: from[0], p_from_lon: from[1], p_to_lat: to[0], p_to_lon: to[1] }));
-/** A route as the server lets it out: without the private zones, then without 300 m at each end. null: this server does not cut yet. */
-export const routeShared = (owner: string, id: string) => orNull(newerRpc<{ segs: [number, number][][] | null }>(owner, "titan_route_shared_v1", { p_id: id }));
+/** Coupe des tracés renforcée : le secret avec lequel ce compte coupe, le même que celui du serveur, qui le garde et ne le donne qu'à lui. Un serveur
+    qui ne le garde pas encore : la première identité de la session, demandée au serveur quand elle ne la porte pas. Null : aucun, et rien ne part. */
+export async function cleDeCoupe(owner: string): Promise<string | null> {
+  const garde = await newerRpc<string | null>(owner, "titan_my_place_key_v1", {}).catch((e: unknown) => { if ((e as { code?: string })?.code === "AUTH_REQUIRED") throw e; return { ok: true as const, data: null }; });
+  if (garde.ok) return garde.data || null;
+  const lue = coupeTrace().cleDe((await assertOwner(owner)).user);
+  if (lue) return lue;
+  const { data } = await supabase.auth.getUser();
+  return data.user?.id === owner ? coupeTrace().cleDe(data.user) : null;
+}
+/** A route as the server lets it out: without the private zones, then without both ends unless `whole`; `distanceM`, `seconds`: of that part; `cut`:
+    something is hidden. null: this server does not cut yet, or does not know the choice. */
+export const routeShared = (owner: string, id: string, whole = false) =>
+  orNull(newerRpc<{ segs: [number, number][][] | null; distanceM?: number; seconds?: number | null; cut?: boolean }>(owner, "titan_route_shared_v1", { p_id: id, ...(whole ? { p_hide_start: false } : {}) }));
 
 /** "server": renamed on the account. "local": the server cannot rename yet, the caller keeps the name on the phone. */
 export async function routeRename(owner: string, id: string, name: string): Promise<"server" | "local"> {

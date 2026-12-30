@@ -13,9 +13,10 @@
   function codeHtml() {
     return `<form class="co-forme" data-forme="code" data-join novalidate>${P.champ({ id: "co-code", nom: "token", libelle: T("inviter.code"), gris: T("inviter.codeExemple"), max: 400, attrs: { autocapitalize: "none", spellcheck: "false" } })}<p class="t-secondaire e" role="alert" data-erreur></p>${UI.bouton({ libelle: T("inviter.coller"), icone: "copy", attrs: { "data-coller": true } })}</form>`;
   }
-  const sansCoach = () => `<section class="co-bloc" data-sans-coach><p class="t-texte">${ecrire(T("inviter.phrase"))}</p>${codeHtml()}${UI.bouton({ libelle: T("inviter.demander"), genre: "second", icone: "share", attrs: { "data-demander": true } })}${P.phrase(T("inviter.prive"))}</section>${C.drapeau("screens.coach_cycle_report") ? '<div data-co-place="cycles-finis"></div>' : ""}${P.liste([porteCoach()])}`;
-  /** Un sportif peut aussi accompagner : la même page, l'autre côté. */
-  const porteCoach = () => UI.rangee({ visuel: UI.icone("group"), titre: T(C.acces().ouvert || C.acces().pause ? "espace" : "accompagner"), detail: C.acces().ouvert ? "" : T("accompagnerDetail"), href: C.adresse(), attrs: { "data-mode": "coach" } });
+  const sansCoach = () => `<section class="co-bloc" data-sans-coach><p class="t-texte">${ecrire(T("inviter.phrase"))}</p>${codeHtml()}${UI.bouton({ libelle: T("inviter.demander"), genre: "second", icone: "share", attrs: { "data-demander": true } })}${P.phrase(T("inviter.prive"))}</section>${C.drapeau("screens.coach_cycle_report") ? '<div data-co-place="cycles-finis"></div>' : ""}${porteCoach() ? P.liste([porteCoach()]) : ""}`;
+  /** Un sportif peut aussi accompagner : la même page, l'autre côté. Qui accompagne déjà a « Espace coach » dans son Profil, ou dans la colonne d'un
+      ordinateur : une seule entrée visible (F39). */
+  const porteCoach = () => C.acces().ouvert || C.acces().pause || root.titanShellNav?.estCoach?.(root.state?.user) ? "" : UI.rangee({ visuel: UI.icone("group"), titre: T("accompagner"), detail: T("accompagnerDetail"), href: C.adresse(), attrs: { "data-mode": "coach" } });
   C.gestes["data-coller"] = async (b) => {
     const champ = /** @type {HTMLInputElement} */ (b.closest("form").querySelector("#co-code"));
     let lu = champ.value;
@@ -61,7 +62,12 @@
 
   /* ---------- Les séances du coach ---------- */
   const ETATS = { proposed: ["proposee", "attente"], accepted: ["prevue", "avenir"], completed: ["faite", "fait"], declined: ["refusee", ""], cancelled: ["annulee", ""] };
-  const etatDe = (t) => T(`etats.${ETATS[t.status]?.[0] || "prevue"}`);
+  /** Acceptée, et son jour est passé sans que rien ne dise qu'elle a été faite : elle n'est plus « Prévue ». Personne n'a eu tort. */
+  const passee = (t) => t.status === "accepted" && (t.moved_date || t.planned_date) < today();
+  const etatDe = (t) => T(`etats.${passee(t) ? "passee" : ETATS[t.status]?.[0] || "prevue"}`);
+  const etatHtml = (t) => `<p>${P.etat(etatDe(t), passee(t) ? "" : ETATS[t.status]?.[1])}</p>`;
+  /** Ce que la feuille en dit, une seule fois : le suivi détaillé, quand il est ouvert, le dit déjà. */
+  const passeeHtml = (l, t, dit) => (passee(t) && !l.paused && !C.suivi.bloc(l, t) ? P.phrase(dit, { "data-passee": true }) : "");
   const lignes = (l) => L.de(l).taches?.rows || [];
   const parJour = (a, b) => a.planned_date.localeCompare(b.planned_date);
   /** La plus proche à venir d'abord, aujourd'hui compris ; ensuite les jours passés, le plus récent d'abord. */
@@ -154,7 +160,7 @@
     if (C.ici().cote === "coach") return void C.ouvrirTacheCoach?.(b, l, t);
     const actions = l.paused ? "" : t.status === "proposed" ? `${UI.bouton({ libelle: T(t.planned_date < today() ? "seances.accepter" : "seances.ajouter"), attrs: { "data-task": t.id, "data-status": "accepted" } })}${L.outils() ? UI.bouton({ libelle: T("seances.discuter"), genre: "second", attrs: { "data-discuter": t.id } }) : ""}${UI.bouton({ libelle: T("seances.refuser"), genre: "texte", attrs: { "data-task": t.id, "data-status": "declined" } })}`
       : t.status === "accepted" ? `${UI.bouton({ libelle: T("seances.jaiFaite"), attrs: { "data-task": t.id, "data-status": "completed" } })}${UI.bouton({ libelle: T("seances.noter"), genre: "second", href: `/training?sport=${encodeURIComponent(t.sport)}` })}${UI.bouton({ libelle: T("seances.refuser"), genre: "texte", attrs: { "data-task": t.id, "data-status": "declined" } })}` : "";
-    C.feuille({ titre: t.title, contenu: `<p>${P.etat(etatDe(t), ETATS[t.status]?.[1])}</p>${P.valeurs([[T("seance.jour"), F0(P.jourLong(t.planned_date))], [T("seance.sport"), P.nomSport(t.sport)]])}${t.instructions ? P.texteLong(t.instructions) : ""}${C.suivi.bloc(l, t)}${C.retours.bloc(l, t)}${t.status === "completed" ? P.phrase(T("seances.relieeA")) : ""}`, pied: actions, attrs: { "data-feuille-tache": t.id } });
+    C.feuille({ titre: t.title, contenu: `${etatHtml(t)}${passeeHtml(l, t, T("seances.jourPasse"))}${P.valeurs([[T("seance.jour"), F0(P.jourLong(t.planned_date))], [T("seance.sport"), P.nomSport(t.sport)]])}${t.instructions ? P.texteLong(t.instructions) : ""}${C.suivi.bloc(l, t)}${C.retours.bloc(l, t)}${t.status === "completed" ? P.phrase(T("seances.relieeA")) : ""}`, pied: actions, attrs: { "data-feuille-tache": t.id } });
   }
   C.gestes["data-tache"] = ouvrirTache;
 
@@ -260,5 +266,5 @@
     },
     monter() { C.monterProgrammes?.(C.lien()); },
   };
-  C.mon = { ETATS, etatDe, quoi, direct: partageDirect, accepter };
+  C.mon = { etatDe, etatHtml, passeeHtml, quoi, direct: partageDirect, accepter };
 }))(window);

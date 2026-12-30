@@ -179,6 +179,85 @@ begin
     perform rollback_test.be('1');
     perform public.titan_atlas_act_v1(rollback_test.who('f'), '{"v": "equiper", "hameau": {"nom": "Val Clair", "decors": {"rive": "banc"}}}');
     update private.titan_feature_flags set enabled = false where key = 'screens.atlas';
+  elsif p = 'v2-36' then
+    -- One shape, two people, done by both: the one from the card, the other chosen by hand.
+    insert into private.titan_feature_flags(key, enabled, rollout, description) values ('screens.cordee_commune', true, 100, 'essai'), ('screens.meme_seance', true, 100, 'essai') on conflict (key) do update set enabled = true;
+    perform rollback_test.be('1');
+    r := public.titan_meme_seance_create_v1(jsonb_build_object('min', 45, 'times', 5, 'seconds', 240, 'friends', jsonb_build_array(rollback_test.who('2'))));
+    perform rollback_test.session('running', 'cardio', 6, 'km', jsonb_build_object('duration', 45, 'together', r #>> '{0,id}'), now());
+    perform rollback_test.be('2'); perform public.titan_challenge_respond((r #>> '{0,id}')::uuid, 'join');
+    perform rollback_test.session('cycling', 'cardio', 20, 'km', '{"duration": 45}', now());
+    -- These people have trained all day: their overlapping sessions wait for a day before they count. That day has gone by.
+    update private.titan_reward_holds set status = 'released', settled_at = now() where status = 'held' and user_id in (rollback_test.who('1'), rollback_test.who('2'));
+    r := public.titan_meme_seance_done_v1((r #>> '{0,id}')::uuid, (select l.id from public.training_logs l where l.user_id = rollback_test.who('2') and l.sport = 'cycling' order by l.date desc limit 1));
+    assert (r #>> '{0,done}')::int = 2, 'v2-36: two people, two sports: ' || r::text;
+    update private.titan_feature_flags set enabled = false where key in ('screens.cordee_commune', 'screens.meme_seance');
+  elsif p = 'v2-37' then
+    -- A year of history from a journey, then a session of a watch: each one with the zone of its place.
+    perform rollback_test.be('1');
+    r := public.titan_import_batch_open_v1('strava_csv', '00000000000000a1', 1, 'essai.csv');
+    r := public.titan_import_batch_rows_v1((r ->> 'id')::uuid, jsonb_build_array(jsonb_build_object('row', 2, 'id', 'strava-retour', 'sport', 'running', 'startedAt', now() - interval '80 days',
+      'minutes', 40, 'km', 8, 'timezone', 'Pacific/Tahiti', 'zoneSource', 'chosen', 'deviceZone', 'Europe/Paris')));
+    assert (r -> 'counts' ->> 'added')::int = 1, 'v2-37: the history: ' || r;
+    r := public.titan_import_activity_v2('health_connect', 'hc-retour', 'cycling', now() - interval '60 days', 50, 20, '{"timezone": "Indian/Reunion", "zoneSource": "file", "deviceZone": "Europe/Paris"}');
+    assert r ->> 'status' = 'imported', 'v2-37: the watch: ' || r;
+  elsif p = 'v2-38' then
+    -- The two people of the group each note their measure; each shows a figure to the other.
+    insert into private.titan_feature_flags(key, enabled, rollout, description) values ('screens.cairn', true, 100, 'essai') on conflict (key) do update set enabled = true;
+    update private.titan_feature_flags set enabled = true where key = 'screens.cordee_commune';
+    foreach k in array array['1', '2'] loop
+      perform rollback_test.be(k); perform public.titan_cairn_act_v1('choose', jsonb_build_object('sport', 'yoga', 'measure', 'seance') || case k when '1' then '{"exercise": "Ecrit1"}' else '{}'::jsonb end);
+    end loop;
+    foreach k in array array['1', '2'] loop
+      perform rollback_test.be(k); perform public.titan_cairn_act_v1('show', jsonb_build_object('person', rollback_test.who(case k when '1' then '2' else '1' end)));
+      v := rollback_test.session('yoga', 'autre', 9, 'min', '{"duration": 9}', now() - interval '1 minute');
+      r := public.titan_cairn_note_v1(jsonb_build_object('cairn', public.titan_cairn_v1() #> '{cairn,id}', 'logs', jsonb_build_array(v), 'word', 'notee', 'figure', jsonb_build_object('log', v, 'v', 9)));
+    end loop;
+    assert (r #>> '{cairn,stones}')::int = 2 and (select count(*) from jsonb_array_elements(r #> '{cairn,people}') m where m ? 'figure') = 1, 'v2-38: two stones, one figure shown: ' || r::text;
+    delete from private.titan_feature_flags where key = 'screens.cairn';
+    update private.titan_feature_flags set enabled = false where key = 'screens.cordee_commune';
+  elsif p = 'v2-39' then
+    -- A carnet gives back a strength session with its exercises, and one of this week.
+    insert into private.titan_feature_flags(key, enabled, rollout, description) values ('screens.carnet', true, 100, 'essai') on conflict (key) do update set enabled = true;
+    perform rollback_test.be('1');
+    r := public.titan_carnet_open_v1('00000000000000b1', 2, 'carnet.json');
+    r := public.titan_carnet_rows_v1((r ->> 'id')::uuid, jsonb_build_array(
+      jsonb_build_object('row', 2, 'id', 'titan-retour-1', 'sport', 'muscu_gym', 'startedAt', now() - interval '90 days', 'minutes', 45, 'value', 495, 'unit', 'kg', 'details', jsonb_build_object('structure', rollback_test.structure())),
+      jsonb_build_object('row', 3, 'id', 'titan-retour-2', 'sport', 'yoga', 'startedAt', now() - interval '70 hours', 'minutes', 30, 'value', 30, 'unit', 'min')), public.titan_carnet_mark_v1());
+    assert (r -> 'counts' ->> 'added')::int = 2, 'v2-39: the carnet: ' || r::text;
+    update private.titan_feature_flags set enabled = false where key = 'screens.carnet';
+  elsif p = 'v2-42' then
+    -- The first outing gets a trace of six kilometres from the private zone of v2-21, then is shared with it, by somebody of 15 or over.
+    insert into private.titan_feature_flags(key, enabled, rollout, description) values ('screens.traces_amis', true, 100, 'essai') on conflict (key) do update set enabled = true;
+    update auth.users set raw_user_meta_data = coalesce(raw_user_meta_data, '{}') || '{"age_band": "15+"}' where id = rollback_test.who('1');
+    perform rollback_test.be('1'); select id into strict v from public.training_logs where user_id = rollback_test.who('1') and sport = 'running' and val = 8 order by date limit 1;
+    perform public.titan_route_save_v1('retour-trace-0001', 'running', now() - interval '26 hours', 6200, 1860, null,
+      jsonb_build_object('v', 1, 't0', 1793600000000, 'segs', jsonb_build_array((select jsonb_agg(jsonb_build_array(4590000 + g * 20, 612000 + g * 5, g * 6, 4500) order by g) from generate_series(0, 300) g))));
+    perform public.titan_route_link_v1('retour-trace-0001', (select client_event_id::text from public.training_logs where id = v));
+    r := public.titan_moment_share_trace_v1('Ecrit1', '8 km', 'running', v);
+    assert public.titan_moment_traces_v1(array[(r ->> 'id')::uuid]) <> '{}' and r ->> 'detail' ~ '^[4-5](,\d)? km$', 'v2-42: a trace is shown: ' || r::text;
+    -- The route of an outing goes when a zone comes on its way, and the answer says it. The zone goes again: the one of v2-21 is enough.
+    insert into private.titan_outings(host_id, sport, area, place, starts_at, minutes, pace, seats, line, distance_m) values (rollback_test.who('1'), 'running', 'Ecrit1', 'Ecrit1', now() + interval '3 days', 60, 'libre', 3, '{"segs": [[[4700000, 612000], [4700000, 640000]]]}', 20000);
+    r := public.titan_private_zone_save_v1(null, 'Ecrit1 en route', 47, 6.25, 300);
+    assert r -> 'outings' = '1' and (select line is null and distance_m = 20000 from private.titan_outings where area = 'Ecrit1' and place = 'Ecrit1' and distance_m = 20000), 'v2-42: the zone takes the route back: ' || r::text;
+    perform public.titan_private_zone_delete_v1((r ->> 'id')::uuid);
+    delete from private.titan_feature_flags where key = 'screens.traces_amis';
+  elsif p = 'v2-43' then
+    -- The first person builds with the credits of the account, on a day they moved.
+    insert into private.titan_feature_flags(key, enabled, rollout, description) values ('screens.village', true, 100, 'essai') on conflict (key) do update set enabled = true;
+    perform rollback_test.be('1');
+    r := public.titan_village_v1();
+    r := public.titan_village_act_v1(rollback_test.who('f'), '{"v": "visite"}');
+    perform public.titan_village_seen_v1('{"vues": {"mouettes": "2027-01-04"}}');
+    assert r #> '{state,progres,habitants}' ? 'isaure', 'v2-43: the village is open: ' || r::text;
+    assert public.titan_village_memory_v1('{"masquer": ["seance rollback"]}') -> 'masques' = '["seance rollback"]', 'v2-43: a memory is hidden';
+    assert public.titan_convalescence_v1(true) ->> 'convalescence' is not null, 'v2-43: the village rests';
+    delete from private.titan_feature_flags where key = 'screens.village';
+  elsif p = 'v2-44' then
+    -- From the Monday: an ad for the first person, then the date is taken away, as the rollback asks.
+    update private.village_settings set paid_from = date '2027-01-04';
+    assert public.titan_ad_reward_grant_v1(rollback_test.who('1'), 'txn-rollback-44', null, 'essai', 1) in ('granted', 'not_eligible'), 'v2-44: the coins of the day';
+    update private.village_settings set paid_from = null;
   end if;
 end $f$;
 
@@ -189,7 +268,9 @@ declare l record; r jsonb; n integer; t text; u text;
     "v2-21": ["titan_private_zones", "titan_followed_stretches", "titan_zone_key"], "v2-22": ["titan_lab_layouts"],
     "v2-27": ["titan_crew_workers", "titan_crew_invites", "titan_outings", "titan_outing_guests", "titan_session_proposals", "titan_moment_replies", "titan_sport_profiles", "titan_notice_prefs", "atlas_works", "atlas_marks"],
     "v2-28": ["titan_coach_series", "titan_coach_series_items", "titan_coach_replies", "titan_coach_board_seen"],
-    "v2-31": ["atlas_state", "atlas_events", "atlas_elan"], "v2-34": ["titan_week_cheers"], "v2-35": ["atlas_state", "atlas_events", "atlas_elan"]}';
+    "v2-31": ["atlas_state", "atlas_events", "atlas_elan"], "v2-34": ["titan_week_cheers"], "v2-35": ["atlas_state", "atlas_events", "atlas_elan"],
+    "v2-38": ["titan_cairns", "titan_cairn_members", "titan_cairn_stones", "titan_cairn_shares"], "v2-39": ["titan_carnet_accounts"],
+    "v2-42": ["titan_moment_traces", "titan_place_keys"], "v2-43": ["village_state", "village_events", "village_memory"]}';
 begin
   for t in select jsonb_array_elements_text(kept -> p) loop
     execute format('select count(*) from private.%I', t) into n;
@@ -213,11 +294,27 @@ begin
   assert jsonb_array_length(r -> 'trainingLogs') >= 3, p || ': the export answers';
   assert p <> 'v2-27' or (r::text || public.titan_social_overview()::text) !~ 'Ecrit1 ', p || ': nothing kept is answered to an application';
   perform public.titan_social_overview(), public.titan_expedition_board(null), public.titan_season_v1(), public.titan_ranking_v1(), public.titan_cadence_week_status_v1(), public.titan_adventure_snapshot();
+  -- The zones already written stay with their sessions, and an import still works without them.
+  assert p <> 'v2-37' or (select array_agg(x.details ->> 'timezone' order by x.date) = array['Pacific/Tahiti', 'Indian/Reunion'] from public.training_logs x
+    where x.user_id = rollback_test.who('1') and x.details ? 'zoneSource' and not x.details ? 'restored'), 'v2-37: the sessions keep their zone';
+  -- What a carnet gave back stays, worth nothing, and its file can still be withdrawn.
+  assert p <> 'v2-39' or (select count(*) = 2 and sum(x.xp) = 0 from public.training_logs x where x.user_id = rollback_test.who('1') and x.details ->> 'restored' = 'true')
+    and public.titan_import_batches_v1()::text ~ '00000000000000b1', 'v2-39: the sessions of the carnet stay';
+  -- The function that saves a zone is the one of before, and the circles are drawn as before.
+  if p = 'v2-42' then
+    r := public.titan_private_zone_save_v1(null, 'Ecrit1 encore', 47, 6.25, 300);
+    assert (select array_agg(k order by k) from jsonb_object_keys(r) k) = array['created', 'id'] and public.titan_private_zone_delete_v1((r ->> 'id')::uuid), 'v2-42: a zone is saved as before: ' || r::text;
+    assert private.titan_place_key_v1(rollback_test.who('1')) = (select k.key from private.titan_place_keys k where k.user_id = rollback_test.who('1')), 'v2-42: the same circle';
+  end if;
   r := public.titan_coach_portal('snapshot');
   assert jsonb_array_length(r -> 'links') = 1, p || ': the athlete still sees the coach';
   perform private.titan_purge_expired_data_v1(), public.delete_inactive_users();
   -- A session can be recorded, and an account erased with everything it wrote. Then nothing of this is kept: the next rollback starts from the same accounts.
   begin
+    -- A real athlete does not write the sessions of every mission within the hour: these were written two days ago. The limit of twelve an hour stays as it is.
+    perform set_config('session_replication_role', 'replica', true);
+    update public.training_logs set created_at = created_at - interval '2 days' where user_id = rollback_test.who('1');
+    perform set_config('session_replication_role', 'origin', true);
     perform rollback_test.session('running', 'cardio', 5, 'km', '{"duration": 30}', now() - interval '30 hours');
     perform public.delete_own_account();      -- as the person does it: without its first line, the relations cannot be erased
     for t in select x from jsonb_each(kept) k, jsonb_array_elements_text(k.value) x where x not in ('titan_shield_erasures', 'titan_zone_key') and to_regclass('private.' || x) is not null loop

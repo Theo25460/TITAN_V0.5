@@ -35,7 +35,7 @@ test("ACC-10, ACC-11 : la semaine en un chiffre, jamais un zéro présenté comm
   assert.match(plat(V.teteHtml({ etat: "cible", jours: 0, cible: 4, minutes: 0 }, null)), /^Objectif : 4 jours ,/);
   assert.match(plat(V.teteHtml({ etat: "pause", jours: 0, cible: 4, minutes: 0 }, null)), /^Semaine en pause ,/);
   for (const etat of ["vide", "attente"]) assert.equal(V.teteHtml({ etat, jours: 0, cible: null, minutes: 0 }, null), "");
-  assert.match(plat(V.teteHtml({ etat: "jours", jours: 2, cible: 4, minutes: 127 }, { minutes: 20, sur: "an" })), /20 min de plus que ta moyenne sur un an$/);
+  assert.match(plat(V.teteHtml({ etat: "jours", jours: 2, cible: 4, minutes: 127 }, { minutes: 20, sur: "an" })), /À ce stade de la semaine, 20 min de plus que ta moyenne$/);
 });
 
 test("ACC-01 : une séance prévue se démarre ou se note ; un seul bouton citron, deux boutons au plus", () => {
@@ -47,13 +47,32 @@ test("ACC-01 : une séance prévue se démarre ou se note ; un seul bouton citro
   assert.equal(plat(V.aujourdhuiHtml({ etat: "prevue", prevue: { sport: "running", minutes: null, km: 8, note: "" } })), "Course à pied, 8 km Prévue aujourd’hui Démarrer Déjà fait");
 });
 
+test("F36, défaut 4 : l'écart dit qu'il compare le même moment de la semaine", () => {
+  const h = plat(V.teteHtml({ etat: "jours", jours: 1, cible: 4, minutes: 82 }, { minutes: 82, sur: "mois" }));
+  assert.match(h, /1 h 22 cette semaine À ce stade de la semaine, 1 h 22 de plus que ta moyenne$/);
+});
+
+test("F36, défaut 1 : la séance acceptée d'un coach se démarre ou se note, et son jour n'est plus en repos", () => {
+  const h = V.aujourdhuiHtml({ etat: "coach", seance: { titre: "Footing en côte", sport: "running", coach: "Hélène" } });
+  assert.equal(plat(h), "Footing en côte Prévue aujourd’hui par Hélène, course à pied Démarrer Déjà fait");
+  assert.match(h, /data-demarrer="running"/); assert.match(h, /data-deja="running"/);
+  assert.match(plat(V.aujourdhuiHtml({ etat: "coach", seance: { titre: "<b>Côte</b>", sport: "running", coach: "" } })), /^&lt;b&gt;Côte&lt;\/b&gt; Prévue aujourd’hui, course à pied/);
+  assert.equal(plat(V.coachHtml([{ titre: "Rameur doux", sport: "rowing", coach: "Hélène" }])), "Rameur doux Prévue aujourd’hui par Hélène", "le bloc en propose une autre : elle se dit quand même");
+  assert.equal(V.coachHtml([]), "");
+  const jours = Array.from({ length: 7 }, (_, i) => ({ jour: `2026-12-${21 + i}`, aujourdhui: i === 0, faites: [], prevues: [] }));
+  const coach = new Map([["2026-12-23", [{ sport: "running", etat: "accepted" }]], ["2026-12-24", [{ sport: "rowing", etat: "proposed" }]]]);
+  const semaine = V.joursHtml({ jours }, coach);
+  assert.equal((semaine.match(/prévu/g) || []).length, 1, "une séance proposée n'est pas encore prévue");
+  assert.match(plat(semaine.replace(/aria-label="([^"]*)"/g, ">$1<")), /mercredi 23[^0-9]*[Cc]ourse à pied/);
+});
+
 test("ACC-01 : rien de prévu, « Refaire » ; déjà faite, aucun bloc ; une séance commencée passe avant", () => {
   const refaire = V.aujourdhuiHtml({ etat: "refaire", log: course() });
-  assert.match(plat(refaire), /^Course à pied Comme \S+ : 8 km, 45 min Refaire 10 min$/);
+  assert.match(plat(refaire), /^Course à pied Comme \S+ : 8 km, 45 min Refaire Juste 10 min$/);
   assert.equal(boutons(refaire).length, 2);
   // Peu de temps aujourd'hui : la même séance, dix minutes (ordre de mission, table des fonctions).
   assert.match(refaire, /href="\/seance-live\?sport=running"[^>]*data-demarrer="running" data-minutes="10"/);
-  assert.match(refaire, /aria-label="10 minutes, course à pied"/);
+  assert.match(refaire, /aria-label="Juste 10 minutes, course à pied"/);
   assert.match(plat(V.aujourdhuiHtml({ etat: "refaire", log: course({ date: new Date(Date.now() - 9 * 86400000).toISOString() }) })), /Comme le \d/);
   assert.equal(V.aujourdhuiHtml(null), "");
   assert.equal(plat(V.aujourdhuiHtml({ etat: "reprendre", quoi: "brouillon", statut: null, sport: "running" })), "Séance à terminer Course à pied Reprendre Effacer");
@@ -68,7 +87,7 @@ test("Retour après une absence : une séance courte, aucune mention du temps pa
 });
 
 test("Première visite : une phrase, un bouton, l'import seulement s'il est ouvert", () => {
-  assert.equal(plat(V.aujourdhuiHtml({ etat: "premiere" })), "Commence par ta séance d’aujourd’hui Une sortie d’hier compte aussi. Noter une séance");
+  assert.equal(plat(V.aujourdhuiHtml({ etat: "premiere" })), "Commence par ta séance d’aujourd’hui Une sortie d’hier compte aussi. Nouvelle séance");
   assert.match(plat(V.aujourdhuiHtml({ etat: "premiere" }, { importer: "/reglages#importer" })), /Importer mon historique$/);
 });
 
@@ -84,12 +103,16 @@ test("ACC-04, ACC-09 : ce qu'il reste à faire ; avec une seule séance, son nom
   const e = (plus) => ({ mesure: "distance", valeur: 72, cible: 100, reste: 28, jours: 8, ...plus });
   const net = (t) => t.replace(/\s/g, " ");
   assert.equal(net(V.resteHtml(e())), "72 km, encore 28 en 8 jours");
-  assert.equal(net(V.resteHtml(e({ jours: 1 }))), "72 km, encore 28 aujourd’hui");
+  // Le dernier jour, ou quand le reste n'est plus raisonnable : ce qui est fait, sans calcul du reste.
+  assert.equal(net(V.resteHtml(e({ jours: 1 }))), "Dernier jour, 72 km parcourus");
+  assert.equal(net(V.resteHtml(e({ jours: 3, tenable: false }))), "Encore 3 jours, 72 km parcourus");
+  assert.equal(net(V.resteHtml(e({ jours: 1 }), { premier: true })), "Dernier jour");
+  assert.equal(net(V.resteHtml(e({ mesure: "days", valeur: 6, jours: 1 }))), "Dernier jour, 6 jours actifs");
   assert.equal(net(V.resteHtml(e({ mesure: "sessions", valeur: 1, reste: 3, jours: 2 }))), "1 séance, encore 3 en 2 jours");
   assert.equal(net(V.resteHtml(e({ mesure: "minutes", valeur: 90, reste: 45, jours: 2 }))), "1 h 30, encore 45 min en 2 jours");
   assert.equal(net(V.resteHtml(e(), { premier: true })), "Encore 28 km en 8 jours");
   const premier = plat(V.teteHtml({ etat: "jours", jours: 1, cible: null, minutes: 82 }, null, { premier: true }));
-  assert.match(premier, /Ton premier sommet/);
+  assert.match(premier, /Ta première semaine/);
   assert.doesNotMatch(premier, /1 h 22/);
   assert.equal(V.objectifHtml(null), "");
 });
@@ -101,7 +124,9 @@ test("ACC-07 : l'Accueil cite la même balise que l'Aventure", () => {
     const a = V.aventure({ selected_world: w.id, campaigns: [p] }, TitanCodex), h = V.aventureHtml(a);
     assert.deepEqual(a.mission, m);
     if (m.chapitre) assert.match(h, new RegExp(`data-balise="${m.chapitre}"`));
-    if (m.titre) assert.ok(plat(h).startsWith(plat(TitanUI.ecrire(m.titre))));
+    // Changé exprès (29/12/2026) : « Aventure », puis ce qu'il reste à faire ; le nom de l'étape se lit sur son écran.
+    assert.match(plat(h), /^Aventure \S+/);
+    if (m.titre) assert.ok(!plat(h).includes(plat(TitanUI.ecrire(m.titre))));
   }
   assert.equal(V.aventure(null), null);
   assert.equal(V.aventureHtml(null), "");
@@ -120,14 +145,16 @@ test("N6 : Atlas ouvert, l'Accueil dit les balises de l'Atlas, jamais l'ancienne
   assert.equal(plat(V.atlasHtml(V.atlas("moi", { getItem() { throw new Error("refusé"); } }))), "Aventure Ouvrir la carte");
 });
 
-test("ACC-08 : deux rangées au téléphone, un vrai tableau de quatre lignes sur un ordinateur", () => {
+test("ACC-08 : au téléphone, la dernière séance racontée puis une rangée (F39) ; un vrai tableau de trois lignes sur un ordinateur, une seule mesure par séance (F39 : pas plus de mots qu'avant)", () => {
   const liste = Array.from({ length: 6 }, (_, i) => course({ id: `c${i}`, client_event_id: `c${i}` }));
-  assert.equal((V.dernieresHtml(liste).match(/data-open/g) || []).length, 2);
+  // La page donne ici les séances d'avant : la plus récente a déjà sa publication, avec sa carte ou son dessin. Deux séances en tout, comme avant.
+  assert.equal((V.dernieresHtml(liste).match(/data-open/g) || []).length, 1);
+  assert.match(V.dernieresHtml(liste), /href="\/journal"[^>]*>Toutes</);
   const h = V.dernieresHtml(liste, { large: true });
-  assert.equal((h.match(/<tr>/g) || []).length, 5);
-  assert.equal((h.match(/<th scope="col">/g) || []).length, 5);
+  assert.equal((h.match(/<tr>/g) || []).length, 4);
+  assert.equal((h.match(/<th scope="col">/g) || []).length, 3);
   assert.equal(V.dernieresHtml([]), "");
-  assert.doesNotMatch(plat(V.dernieresHtml(liste.slice(0, 1))), /Tout voir/, "une seule séance : sa rangée se suffit");
+  assert.doesNotMatch(plat(V.dernieresHtml(liste.slice(0, 1))), /Toutes/, "une seule séance : sa rangée se suffit");
 });
 
 test("Un ami : une rangée et « Bravo », le nom et le titre échappés", () => {

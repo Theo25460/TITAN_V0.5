@@ -3,25 +3,26 @@ import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { Icon, type IconName } from "../components/Icon";
 import { Tap } from "../components/Pressable";
 import { useSpace } from "../theme/space";
-import { colors, familyColors, layout, radius } from "../theme/tokens";
+import { teinte } from "../theme/teintes";
+import { colors, layout, radius } from "../theme/tokens";
 import { Button, FillContext, TARGET } from "./Button";
 import { Figure, fits, InkContext, InsetContext, LARGE, lineOf, Txt, wordOf } from "./Txt";
 
-/** The mark of a sport in the colour of its family. The colour never speaks alone: the name of the sport is always beside it.
-    `framed`: the hollow square used when a sport is being chosen. */
-export function Sport({ icon, family, framed = false, ink }: { icon: IconName; family: string; framed?: boolean; /** On a colour: its ink. */ ink?: string }) {
-  const fill = useContext(FillContext);
+/** The mark of a sport, in ink. `framed`: on the pale ground of its family. The colour never speaks alone: the name of the sport is always beside it. */
+export function Sport({ icon, family, framed = false, large = false, ink }: { icon: IconName; family: string; framed?: boolean; /** Alone at the head of a screen, on its own colour. */ large?: boolean; /** On a colour: its ink. */ ink?: string }) {
+  const fill = useContext(FillContext) ?? colors.bg2;
+  if (large) return <Icon name={icon} size={96} color={ink ?? colors.tx} />;
   return (
-    <View style={[styles.sport, framed && [styles.framed, { backgroundColor: fill }]]}>
-      <Icon name={icon} size={24} color={ink ?? familyColors[family] ?? colors.tx2} />
+    <View style={[styles.sport, framed && [styles.framed, { backgroundColor: teinte(family) ?? fill }]]}>
+      <Icon name={icon} size={24} color={ink ?? colors.tx} />
     </View>
   );
 }
 
 /** A row: a mark, a name, one detail, a value or a chevron. The whole row is the target. With a large text the value goes under the
     name instead of being cut; a short text (`note`) does so as soon as it no longer fits beside the name. */
-export function ListRow({ visual, visualWidth = 44, title, mark, detail, alert, value, unit, under, note, control, danger = false, onPress, selected, circle = false, chevron = selected === undefined, last = false, dense = false, accessibilityLabel, testID }: {
-  visual?: ReactNode; /** Its width, when it is wider than a mark or a face. */ visualWidth?: number; title: string; /** Un petit signe à côté du nom, et son mot pour l'oreille. */ mark?: { icon: IconName; label: string }; detail?: string; /** Ce qui attend la personne, sous le détail. */ alert?: string;
+export function ListRow({ visual, visualWidth = 44, title, mark, detail, alert, alertTone = "attention", value, unit, under, note, control, danger = false, onPress, selected, circle = false, chevron = selected === undefined, last = false, dense = false, accessibilityLabel, testID }: {
+  visual?: ReactNode; /** Its width, when it is wider than a mark or a face. */ visualWidth?: number; title: string; /** Un petit signe à côté du nom, et son mot pour l'oreille. */ mark?: { icon: IconName; label: string }; detail?: string; /** Ce qui attend la personne, sous le détail. */ alert?: string; /** « space » pour une nouvelle, « default » au village : l’ambre reste aux records. */ alertTone?: "attention" | "space" | "default";
   value?: string; unit?: string; /** La seconde mesure, sous la première. */ under?: string; /** A short text at the end, instead of a figure. */ note?: string;
   /** A switch at the end: it is the target, not the row. */ control?: ReactNode; /** What cannot be undone. */ danger?: boolean;
   onPress?: () => void; /** true or false: one choice of a list. */ selected?: boolean; /** The list opens without an answer (an agreement): an empty circle shows where it goes. */ circle?: boolean; chevron?: boolean; last?: boolean; /** Une longue liste de deux lignes par rangée, sans icône. */ dense?: boolean; accessibilityLabel?: string; testID?: string;
@@ -44,7 +45,7 @@ export function ListRow({ visual, visualWidth = 44, title, mark, detail, alert, 
       <View style={[styles.main, tight && { minWidth: Math.floor(free - long) }]} testID="row-main">
         {note && !value ? <View style={styles.names} testID="row-names">{name}<Txt as="secondary" beside={beside}>{note}</Txt></View> : name}
         {detail ? <Txt as="secondary" beside={beside}>{detail}</Txt> : null}
-        {alert ? <Txt as="secondary" beside={beside} tone="attention">{alert}</Txt> : null}
+        {alert ? <Txt as="secondary" beside={beside} tone={alertTone}>{alert}</Txt> : null}
         {large ? figure : null}
       </View>
       {large ? null : figure}
@@ -89,12 +90,12 @@ export function Section({ title, first = false, children }: { title?: string; fi
 
 /** A tinted block says « this is the priority », and two at most on a screen. Amber is kept for a record. */
 export function Block({ tone = "quiet", children }: { tone?: "quiet" | "record"; children: ReactNode }) {
-  const record = tone === "record", inset = useContext(InsetContext);
+  const inset = useContext(InsetContext);
   return (
-    <InkContext.Provider value={record ? colors.bg : null}>
+    <InkContext.Provider value={null}>
       <FillContext.Provider value={colors.bg}>
         <InsetContext.Provider value={inset + 2 * styles.block.padding}>
-          <View style={[styles.block, { backgroundColor: record ? colors.am : colors.bg2 }]}>{children}</View>
+          <View style={[styles.block, { backgroundColor: colors.bg2 }]}>{children}</View>
         </InsetContext.Provider>
       </FillContext.Provider>
     </InkContext.Provider>

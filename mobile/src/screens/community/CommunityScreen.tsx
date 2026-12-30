@@ -22,6 +22,7 @@ import { FilCommun } from "../commune/Fil";
 import { Challenges } from "./Challenges";
 import { Clubs } from "./Clubs";
 import { rdvCode, useAgendaInvite } from "./ClubTogether";
+import { useDigestVisit } from "./CircleDigestCard";
 import { Feed } from "./Feed";
 import { InviteSheet } from "./InviteSheet";
 import { NewChallengeSheet, type ChallengeKind } from "./NewChallengeSheet";
@@ -38,9 +39,10 @@ const DONE: CommunityParams = { ami: undefined, guilde: undefined, invitation: u
 /** Only what this screen knows: a link may carry anything else (« ?utm_source=… »), which is never ours to apply nor to clear. */
 const asks = (p: CommunityParams) => (Object.keys(DONE) as (keyof CommunityParams)[]).some((k) => p[k]);
 
-export function CommunityScreen({ route, navigation = NOWHERE }: { route?: { params?: CommunityParams }; navigation?: Nav } = {}) {
+export function CommunityScreen({ route, navigation = NOWHERE }: { route?: { key?: string; params?: CommunityParams }; navigation?: Nav } = {}) {
   useLocale();
   const owner = useOwner();
+  useDigestVisit(owner, navigation, route);
   // Another account is another screen: its sheets, its choices and its late answers never meet the previous one's.
   return <SpaceProvider space="cercle"><Views key={owner} owner={owner} params={route?.params} navigation={navigation} /></SpaceProvider>;
 }
@@ -74,6 +76,7 @@ function Views({ owner, params, navigation }: { owner: string; params?: Communit
     else if (vue === "equipe") { setView("clubs"); navigation.navigate("Team"); }
     else if (vue === "club") { setView("clubs"); if (id) navigation.navigate("Club", { id }); }
     else if (vue === "cordee") { setView("defis"); if (id) navigation.navigate("Cordee", { id }); }
+    else if (vue === "cairn") { setView("defis"); navigation.navigate("Cairn"); }
     else if (vue === "sortie") { setView("clubs"); if (id) navigation.navigate("Outing", { id }); }
     else if (isPlace(vue)) setView(vue);
     navigation.setParams?.(DONE);
@@ -106,7 +109,7 @@ function Views({ owner, params, navigation }: { owner: string; params?: Communit
   return (
     <>
       <View style={styles.views}>
-        <Segmented<Place> testID="community-view" label={t("community.views.label")} value={view} onChange={setView} options={PLACES.map((p) => ({ value: p, label: t(`community.views.${p}`) }))} />
+        <Segmented<Place> tabs testID="community-view" label={t("community.views.label")} value={view} onChange={setView} options={PLACES.map((p) => ({ value: p, label: t(`community.views.${p}`) }))} />
       </View>
       {s ? PLACES.filter((p) => opened.current.has(p)).map((p) => {
         const on = p === view;

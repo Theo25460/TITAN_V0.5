@@ -30,7 +30,8 @@
   const sport = (id) => SP()?.label?.(id) || id;
   const visuel = (id) => UI.sport({ icone: SP()?.iconOf?.(id), famille: SP()?.familyOf?.(id) });
   const allure = (id) => T(`allure.${id}`);
-  const km = (s) => (s.distanceM ? F().distance(s.distanceM / 1000) : "");
+  /** La distance que dit le serveur, comptée sur la partie visible du parcours. */
+  const environ = (metres) => (metres ? `≈ ${F().distance(metres / 1000)}` : ""), km = (s) => environ(s.distanceM);
   const prenoms = (gens) => gens.map((p) => C.prenom(p.name));
   /** « Lina et Noé viennent. » L'hôte vient toujours. */
   function venus(s) {
@@ -72,7 +73,7 @@
     let t = K.tracer(line, 360, 200), large = 360;
     if (!t) return "";
     if (t.rapport < 1.35) { t = K.tracer(line, 200, 200); large = 200; }
-    const d = F().distance((metres || t.metres) / 1000), dit = t.arrivee ? d : T("boucle", { distance: d }), cle = (nom) => `<li class="${nom}">${ecrire(T(nom))}</li>`;
+    const d = environ(metres) || F().distance(t.metres / 1000), dit = t.arrivee ? d : T("boucle", { distance: d }), cle = (nom) => `<li class="${nom}">${ecrire(T(nom))}</li>`;
     return `<figure class="cv-trajet${large === 200 ? " rond" : ""}"${plan ? ` data-plan="${esc(plan)}"` : ""}><svg class="cv-parcours" viewBox="0 0 ${large} 200" role="img" aria-label="${esc(`${T("dessin")}, ${dit}`)}">${t.lignes.map((l) => `<polyline points="${l}"/>`).join("")}${t.sens.map((f) => `<path class="fleche" d="M-3.5-4.5 4 0-3.5 4.5" transform="translate(${f.x} ${f.y}) rotate(${f.angle})"/>`).join("")}${t.arrivee ? `<circle class="arrivee" cx="${t.arrivee.x}" cy="${t.arrivee.y}" r="5"/>` : ""}<circle class="depart" cx="${t.depart.x}" cy="${t.depart.y}" r="6"/></svg><figcaption><p class="t-ligne">${ecrire(dit)}</p><ul class="t-secondaire">${cle("depart")}${t.arrivee ? cle("arrivee") : ""}${t.sens.length ? cle("sens") : ""}</ul></figcaption></figure>`;
   }
 
@@ -255,7 +256,7 @@
 
   G.vues.sortie = { titre: ({ id }) => { const s = trouver(id); return s ? sport(s.sport) : T("une"); }, html: pageHtml, lire: (force) => lu.demander(force) };
   root.TitanSorties = {
-    prochaineHtml, sectionHtml, propositionsHtml, dessin, sport, visuel, siens, puces, tousLesSports, mesParcours, charger, candidates, seance, jourDit, majuscule, minuscule, quand,
+    prochaineHtml, sectionHtml, propositionsHtml, dessin, environ, sport, visuel, siens, puces, tousLesSports, mesParcours, charger, candidates, seance, jourDit, majuscule, minuscule, quand,
     demander: (force) => Promise.all([lu.demander(force), propose.demander(force)]), oublier: () => { oublierPlan(); lu.oublier(); propose.oublier(); mesParcours.oublier(); n = {}; q = {}; },
     attend: () => aVenir().filter((s) => s.me === "invited" && s.left > 0).length + (propose.valeur() || []).filter((p) => !p.mine && p.status === "pending").length,
   };

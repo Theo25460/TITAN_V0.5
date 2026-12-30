@@ -1,3 +1,4 @@
+import { routeKey } from "../../lib/routeKey";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { gpxRefusal, refusedFormat } from "../../lib/gpxFile";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
@@ -60,7 +61,7 @@ const fr = () => getLocale() === "fr";
 const int = (v: number) => (fr() ? String(v) : formatNumber(v));
 const when = (iso: string) => new Date(iso).toLocaleDateString(fr() ? "fr-FR" : getLocaleTag(), { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 const dur = (s: number) => Format.duration(Math.round(s / 60));
-export const routeKey = (o: string) => ["routes", o] as const;
+export { routeKey };
 
 /** The route on a plain panel, or on a base map when the athlete turned it on (and the build carries a tile provider). Without the base map no map
     server is contacted, so looking at a route reveals nothing about where it is. With it: pan by dragging, zoom with + / −, one tap to fit the trace again. */

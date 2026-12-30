@@ -77,10 +77,11 @@ test("shell focus: subnavigation survives every refresh event at mobile and desk
   for (const width of [360, 1280]) {
     const { page, context, errors } = await shellPage(width);
     try {
-      const link = page.locator('.asc-page-head .asc-subnav a[href="/records"]');
+      // Rule changed by F39: from 1,100 px the column names every view, so the same words are no longer repeated under the title.
+      const link = page.locator(width < 1100 ? '.asc-page-head .asc-subnav a[href="/records"]' : '.coq-groupes a[href="/records"]');
       assert.equal(await page.locator('nav:visible a[href="/records"]:visible').count(), 1);
-      // « Progrès » in the navigation, « Séances » in the views: two names, one address, never the same words twice.
-      assert.deepEqual((await page.locator('nav:visible a[href="/journal"]:visible').allTextContents()).map(t => t.trim()).sort(), ["Progrès", "Séances"]);
+      // On a phone the tab says « Progrès » and the view « Séances ». The desktop column says the phone's word (changed on purpose).
+      assert.deepEqual((await page.locator('nav:visible a[href="/journal"]:visible').allTextContents()).map(t => t.trim()).sort(), width < 1100 ? ["Progrès", "Séances"] : ["Progrès"]);
       for (const event of EVENTS) {
         await link.focus(); await refresh(page, event); await active(link);
         assert.equal(await link.getAttribute("href"), "/records");
@@ -92,9 +93,10 @@ test("shell focus: subnavigation survives every refresh event at mobile and desk
 });
 
 test("shell focus: the desktop column keeps the focus on every one of its links", async () => {
-  const { page, context, errors } = await shellPage(1280);
+  // « /adventure » : la colonne y garde « Nouvelle séance » ; sur un écran vide qui porte déjà ce bouton, elle ne le répète pas.
+  const { page, context, errors } = await shellPage(1280, "/adventure");
   try {
-    for (const selector of ['.asc-rail-foot', '.asc-rail-nav a[href="/journal"]', '.asc-rail-sub a[href="/reglages"]', '.asc-rail .coq-nouvelle', '.asc-rail .asc-brand']) {
+    for (const selector of ['.asc-rail-foot', '.coq-groupes a[href="/journal"]', '.coq-groupes a[href="/reglages"]', '.asc-rail .coq-nouvelle', '.asc-rail .asc-brand']) {
       const link = page.locator(selector);
       await link.focus(); await refresh(page); await active(link);
     }

@@ -101,6 +101,7 @@ export function installConnected(fx) {
       shop_history: () => clone(fx.shopHistory || []),
       social_challenges: () => [],
       analytics_events: () => [],
+      announcements: () => clone(fx.announcements || []),
       // Ce qu'un coach lit d'un coup pour ses sportifs : les mêmes propositions que titan_coach_portal, rangées par suivi.
       coach_assignments: () => Object.entries(fx.rpc.titan_coach_portal?.cases?.assignments?.cases || {}).flatMap(([link_id, v]) => v.rows.map(t => ({ link_id, ...clone(t) }))),
     };
@@ -410,7 +411,7 @@ export function buildConnectedData({ now = new Date(), live = false, flags: with
     expedition,
     moments: [
       { id: uid(421), kind: "record", title: "Record sur 10 km", detail: "49 min 12 s · 4:55 /km", created_at: iso(-1), mine: true, cheers: 4, cheered: false },
-      { id: uid(422), kind: "session", title: "Sortie longue en forêt de Rambouillet, sous la pluie du début à la fin", detail: "21,3 km · 2 h 04", created_at: iso(-1), author: { name: friends[3].name, avatar: "artisan" }, mine: false, cheers: 7, cheered: true },
+      { id: uid(422), kind: "session", sport: "running", title: "Sortie longue en forêt de Rambouillet, sous la pluie du début à la fin", detail: "21,3 km · 2 h 04", created_at: iso(-1), author: { name: friends[3].name, avatar: "artisan" }, mine: false, cheers: 7, cheered: true },
       { id: uid(423), kind: "goal", title: "Objectif atteint : 100 km en octobre", detail: "104,6 km", created_at: iso(-3), author: { name: friends[6].name, avatar: "ranger" }, mine: false, cheers: 3, cheered: false },
       { id: uid(424), kind: "chapter", title: "Chapitre 3 de L’archipel des Marées", created_at: iso(-4), mine: true, cheers: 2, cheered: false },
       { id: uid(425), kind: "milestone", title: "100 séances au journal", created_at: iso(-12), author: { name: MAX.name, avatar: "keeper" }, mine: false, cheers: 12, cheered: true },

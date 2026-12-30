@@ -81,7 +81,8 @@
     if (diff === 0) return "aujourd’hui";
     if (diff === 1) return "hier";
     if (diff > 1 && diff < 7) return d.toLocaleDateString("fr-FR", { weekday: "long" });
-    const sameYear = d.getFullYear() === new Date(now).getFullYear();
+    // En janvier, « 28 déc. » se comprend seul : l'année ne se dit que passé six mois.
+    const sameYear = d.getFullYear() === new Date(now).getFullYear() || Math.abs(diff) < 183;
     return d.toLocaleDateString("fr-FR", sameYear ? { day: "numeric", month: "short" } : { day: "numeric", month: "short", year: "numeric" });
   }
 
@@ -90,6 +91,13 @@
     const d = new Date(date);
     if (Number.isNaN(d.getTime())) return "—";
     return d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  }
+
+  /** "mercredi 1 janvier 2020" : l'année se dit dès que ce n'est pas celle-ci (F36). @param {Loose} date @param {Loose} [now] */
+  function fullDay(date, now = new Date()) {
+    const d = new Date(date);
+    if (Number.isNaN(d.getTime())) return "—";
+    return d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", ...(d.getFullYear() === new Date(now).getFullYear() ? {} : { year: "numeric" }) });
   }
 
   /** @param {Loose} date */
@@ -179,7 +187,7 @@
   /** La distance d'un temps de référence : « 10 km », « 21,1 km », « 8,42 km » pour une boucle refaite, et « 1 500 m » pour une nage. @param {number} km @param {boolean} [swim] */
   const markDistance = (km, swim = false) => (swim ? `${number(Math.round(km * 1000))} m` : `${number(km, Math.abs(km * 10 - Math.round(km * 10)) < 1e-6 ? 1 : 2)} km`);
 
-  const api = { isNum, number, quantity, markDistance, duration, hours, distance, pace, speed, weight, relativeDay, longDate, time, daysSince, plural, weekStart, startOfDay, dateKey, addDays, recordValue, stopwatch, clock, DAY };
+  const api = { isNum, number, quantity, markDistance, duration, hours, distance, pace, speed, weight, relativeDay, longDate, fullDay, time, daysSince, plural, weekStart, startOfDay, dateKey, addDays, recordValue, stopwatch, clock, DAY };
   /** @type {any} */ (root).TitanFormat = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

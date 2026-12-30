@@ -76,7 +76,7 @@
   if (typeof document !== "undefined") {
     document.addEventListener("input", (e) => {
       const c = e.target;
-      if (!(c instanceof HTMLInputElement) || !c.matches("input.curseur")) return;
+      if (!(c instanceof HTMLInputElement) || !c.matches(".ressenti input.curseur")) return;
       const dit = direRessenti(Number(c.value));
       c.removeAttribute("data-vide");
       c.style.setProperty("--part", String((Number(c.value) - 1) / 9));

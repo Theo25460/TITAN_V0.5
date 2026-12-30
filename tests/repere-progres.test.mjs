@@ -26,6 +26,8 @@ const plat = (h) => String(h).replace(/<[^>]+>/g, " ").replace(/[\s  ]+/g, " ").
 const repere = (f) => f.reponses.find((r) => r.id === "repere");
 const dit = (f) => { const x = V.phrase(repere(f), f); return { titre: plat(x.titre), detail: plat(x.detail) }; };
 
+const dite = ({ nom, suite }) => `${plat(nom)} ${plat(suite)}`;
+
 test("golf : de 104 à 93, la première réponse le dit, et la courbe monte quand les coups baissent", () => {
   const f = faits(golf([104, 105, 103, 102, 100, 97, 96, 95, 94, 93]));
   assert.equal(f.reponses[0].id, "repere");
@@ -68,11 +70,11 @@ test("tennis : les cinq derniers résultats, dès le premier match", () => {
 });
 test("le record du golf se dit en une phrase ; un record d’avant garde la sienne", () => {
   const { dernier } = R.records(golf([104, 105, 103, 102, 100, 97, 96, 95, 94, 93], {}), { sport: "golf" });
-  assert.deepEqual([dernier.mesure, plat(V.marque.dernier(dernier, NOW).phrase)], ["coups", "Ton meilleur score sur 18 trous. Avant : 94 coups, le 12 décembre."]);
+  assert.deepEqual([dernier.mesure, dite(V.marque.dernier(dernier, NOW))], ["coups", "Ton meilleur score sur 18 trous. Avant : 94 coups, le 12 décembre."]);
   assert.equal(plat(V.marque.quandEtGain(dernier, NOW)), "18 déc., contre 94 coups avant");
   assert.match(V.marque.histoire(dernier), /Plus haut, c’est mieux/);
   const rame = R.records([seance("rowing_machine", 20, { distance_m: 2000 }, { val: 8.1, duree: 8.1 }), seance("rowing_machine", 3, { distance_m: 2000 }, { val: 7.75, duree: 7.75 })], { sport: "rowing_machine" }).dernier;
-  assert.equal(plat(V.marque.dernier(rame, NOW).phrase), "Ton meilleur temps sur 2 000 m. Avant : 8:06, le 4 décembre.");
+  assert.equal(dite(V.marque.dernier(rame, NOW)), "Ton meilleur temps sur 2 000 m. Avant : 8:06, le 4 décembre.");
   const noms = Object.keys(TitanRepere.NOMS);
   assert.deepEqual(noms.filter((m) => !TITAN_TEXTES.progres.repere.records[m]), [], "chaque record a sa phrase");
 });

@@ -86,7 +86,7 @@ test("AID-04 : une adresse jamais ouverte ici garde la navigation, une phrase et
       if (taille > 100) await page.addStyleTag({ content: `html { font-size: ${taille}%; }` });
       assert.equal(plat(await page.locator("[data-bandeau]").innerText()), PHRASE);
       assert.equal(await page.locator("main .bt.j").count(), 1, "un seul bouton plein");
-      assert.equal(await page.getByRole("link", { name: "Noter une séance" }).getAttribute("href"), "/training");
+      assert.equal(await page.getByRole("main").getByRole("link", { name: "Nouvelle séance" }).getAttribute("href"), "/training", "le même nom que dans le menu (F39)");
       assert.equal(await page.getByRole("navigation", { name: /navigation/i }).filter({ visible: true }).getByRole("link", { name: "Accueil", exact: true }).count(), 1, `${largeur} : la navigation reste`);
       assert.equal(await page.locator('script[src*="ga4"], [data-ga4-consent], #titan-ga4-consent').count(), 0, "aucun bandeau de consentement");
       const m = await page.evaluate(() => ({ deborde: document.documentElement.scrollWidth - innerWidth, mots: document.querySelector("main").innerText.split(/\s+/).filter(Boolean).length }));
@@ -94,6 +94,57 @@ test("AID-04 : une adresse jamais ouverte ici garde la navigation, une phrase et
       assert.deepEqual([erreurs, appels], [[], []]);
       await contexte.close();
     }
+  } finally { await site.fermer(); }
+});
+
+test("AID-04 : page de secours : si le réseau revient pendant que l'on part, le lien touché s'ouvre quand même", async () => {
+  const site = await ouvrir(RACINE, "regulier");
+  try {
+    const page = await (await site.contexte(390)).newPage(), secours = `${site.adresse}/network-error`;
+    const revenir = () => page.evaluate(() => { window.memePage = true; dispatchEvent(new Event("online")); }).catch((e) => { if (!/context was destroyed/i.test(e.message)) throw e; });
+    // Un réseau qui va et vient : l'annonce de son retour arrive juste après le toucher, avant le départ.
+    for (const [nom, vers] of [["Aide", "/service"], ["Nouvelle séance", "/training"]]) {
+      await page.goto(secours);
+      await page.getByRole("main").getByRole("link", { name: nom, exact: true }).evaluate((lien) => { lien.click(); dispatchEvent(new Event("online")); });
+      await page.waitForURL(`**${vers}`, { timeout: 5000 });
+    }
+    // Personne ne part : la page se rouvre d'elle-même. De même après un lien ouvert dans un autre onglet, et au retour en arrière.
+    await page.goto(secours);
+    await page.getByRole("main").getByRole("link", { name: "Aide", exact: true }).click({ modifiers: ["Control"] });
+    await revenir();
+    await page.waitForFunction(() => !window.memePage && document.readyState === "complete", null, { timeout: 5000 });
+    assert.equal(page.url(), secours);
+    await page.getByRole("main").getByRole("link", { name: "Aide", exact: true }).click();
+    await page.waitForURL("**/service");
+    await page.goBack();
+    await page.waitForURL(secours);
+    await revenir();
+    await page.waitForFunction(() => !window.memePage && document.readyState === "complete", null, { timeout: 5000 });
+    assert.equal(page.url(), secours);
+    // Un départ qui n'aboutit pas (réponse vide : le navigateur reste sur la page) : « Réessayer » la rouvre toujours.
+    await page.route("**/service", (r) => r.fulfill({ status: 204 }));
+    const vide = page.waitForResponse("**/service");
+    await page.getByRole("main").getByRole("link", { name: "Aide", exact: true }).click();
+    await vide;
+    await page.evaluate(() => { window.memePage = true; });
+    assert.equal(page.url(), secours);
+    await page.getByRole("link", { name: "Réessayer" }).click();
+    await page.waitForFunction(() => !window.memePage && document.readyState === "complete", null, { timeout: 5000 });
+    assert.equal(page.url(), secours);
+  } finally { await site.fermer(); }
+});
+
+test("AID-04 : page de secours : une adresse tapée ou un favori s'ouvre aussi, même si le réseau revient pendant le départ", async () => {
+  const site = await ouvrir(RACINE, "regulier");
+  try {
+    const page = await (await site.contexte(390)).newPage();
+    await page.goto(`${site.adresse}/network-error`);
+    // La page que l'on quitte apprend le retour du réseau pendant le départ ; celle que l'on demande ne répond qu'ensuite.
+    const annonce = page.waitForEvent("console", (m) => m.text() === "réseau revenu");
+    await page.route("**/service", async (r) => { await annonce; await r.continue(); });
+    await page.evaluate(() => addEventListener("beforeunload", () => setTimeout(() => { dispatchEvent(new Event("online")); console.log("réseau revenu"); }), { once: true }));
+    await page.goto(`${site.adresse}/service`);
+    assert.equal(page.url(), `${site.adresse}/service`);
   } finally { await site.fermer(); }
 });
 
@@ -146,7 +197,7 @@ for (const compte of [true, false]) test(`AID-04 : ${compte ? "avec" : "sans"} c
     assert.equal(page.url(), demandee);
     await page.getByRole("heading", { name: "Pas de réseau" }).waitFor();
 
-    await page.getByRole("link", { name: "Noter une séance" }).click();
+    await page.getByRole("main").getByRole("link", { name: "Nouvelle séance" }).click();
     await page.waitForURL("**/training");
     await page.waitForFunction(() => window.state?.user && window.TitanQueue);
     if (compte) await page.evaluate(() => { const fx = window.__connected.fx; window.__garde = fx.rpc.titan_submit_training_session; delete fx.rpc.titan_submit_training_session; });

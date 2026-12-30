@@ -131,7 +131,7 @@ describe("with account data", () => {
   afterEach(sansAccolade);
   test("Accueil : la semaine, une proposition, les dernières séances ; aucune demande d'autorisation (ACC-01 à ACC-08)", () => {
     show(<S.Home />);
-    for (const id of ["accueil-jours", "accueil-crete", "accueil-semaine", "accueil-aventure", "accueil-dernieres"]) expect(screen.getByTestId(id)).toBeTruthy();
+    for (const id of ["accueil-jours", "accueil-temps", "accueil-semaine", "accueil-aventure", "accueil-dernieres"]) expect(screen.getByTestId(id)).toBeTruthy();
     // Le niveau, l'XP et les pas se lisent ailleurs : Aventure, Profil, Statistiques.
     expect(dit()).not.toMatch(/XP|Niveau|pas aujourd/i);
     for (const id of ["steps-start-open", "steps-connect-open"]) expect(screen.queryByTestId(id)).toBeNull();
@@ -554,7 +554,8 @@ describe("V1.3.1 · grand texte et petit écran", () => {
         fireEvent.press(acces);
         expect((mockNav.navigate as jest.Mock).mock.calls.at(-1)?.[0]).toBe(cible);
       }
-      expect(screen.getByText("Le carnet du passeur").props.numberOfLines).toBeUndefined();
+      // Changé exprès (29/12/2026) : la rangée se nomme « Aventure », comme l'onglet.
+      expect(within(screen.getByTestId("accueil-aventure")).getByText("Aventure").props.numberOfLines).toBeUndefined();
       const adventureShown = show(<S.Adventure />);
       for (const id of ["mission-session", "mission-quests", "map-carnet"]) expect(screen.getByTestId(id)).toBeTruthy();
       fireEvent.press(screen.getByTestId("map-worlds"));

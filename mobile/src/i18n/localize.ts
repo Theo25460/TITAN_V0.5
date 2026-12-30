@@ -81,10 +81,11 @@ export function localizeFormat<F extends AnyFormat>(core: F): F {
       if (diff === 0) return w().today;
       if (diff === 1) return w().yesterday;
       if (diff > 1 && diff < 7) return formatDate(d, { weekday: "long" }, getLocaleTag());
-      const sameYear = d.getFullYear() === new Date(now).getFullYear();
+      const sameYear = d.getFullYear() === new Date(now).getFullYear() || Math.abs(diff) < 183; // js/core/format.js
       return formatDate(d, sameYear ? { day: "numeric", month: "short" } : { day: "numeric", month: "short", year: "numeric" }, getLocaleTag());
     },
     longDate: (date: unknown) => (fr() ? core.longDate(date) : formatDate(date as string, { weekday: "long", day: "numeric", month: "long" }, getLocaleTag())),
+    fullDay: (date: unknown, now: unknown = new Date()) => (fr() ? core.fullDay(date, now) : formatDate(date as string, { weekday: "long", day: "numeric", month: "long", ...(new Date(date as string).getFullYear() === new Date(now as string).getFullYear() ? {} : { year: "numeric" }) }, getLocaleTag())),
     time: (date: unknown) => (fr() ? core.time(date) : formatTime(date as string, getLocaleTag())),
     plural: (n: unknown, one: string, many: string) => (fr() ? core.plural(n, one, many) : `${number(n)} ${pluralCategory(Number(n)) === "one" ? one : many}`),
     clock: (minutes: unknown) => {
@@ -165,7 +166,7 @@ export function localizeSports<S extends AnyFormat>(core: S): S {
       const seen = new Set(base.map((e: { id: string }) => e.id));
       const extra: { id: string; label: string; family: unknown; form: unknown; score: number }[] = [];
       for (const [id, label] of Object.entries(SPORT_NAMES[l])) {
-        if (seen.has(id)) continue;
+        if (seen.has(id) || id === core.OTHER) continue;
         const words = [label, ...(SPORT_ALIASES[l][id] ?? [])].map(norm);
         const score = words.some((x) => x.startsWith(q)) ? 90 : words.some((x) => x.split(/[\s-]+/).some((p) => p.startsWith(q))) ? 70 : words.some((x) => x.includes(q)) ? 50 : 0;
         if (score) extra.push({ id, label, family: core.familyOf(id), form: core.formOf(id), score });

@@ -21,10 +21,10 @@ const JOUR = "2026-12-24T18:40:00+01:00";
 const ECRAN = { width: 412, height: 824 };
 /** Les six captures, dans l'ordre de la fiche : le fichier, l'écran de l'aperçu et ce qu'il montre (repris par le README). */
 export const ECRANS = [
-  { fichier: "phone-01-accueil.png", ecran: "QG", montre: "L’accueil : la semaine en cours et les douze dernières." },
+  { fichier: "phone-01-accueil.png", ecran: "QG", montre: "L’accueil : la semaine en cours et la dernière séance." },
   { fichier: "phone-02-seance.png", ecran: "SessionForm?sport=running", montre: "Noter une course : la distance, la durée, le ressenti." },
   { fichier: "phone-03-statistiques.png", ecran: "Progress?tab=stats&sport=running", montre: "Les statistiques de course, en une phrase par graphique." },
-  { fichier: "phone-04-records.png", ecran: "Progress?tab=records&sport=running", montre: "Les records de course, du plus récent au plus ancien." },
+  { fichier: "phone-04-records.png", ecran: "Progress?tab=records&sport=running", montre: "Les records de course, le dernier battu en grand." },
   { fichier: "phone-05-aventure.png", ecran: "Adventure", toucher: "Continuer", montre: "L’aventure : la carte du monde et la prochaine balise." },
   { fichier: "phone-06-communaute.png", ecran: "Community", montre: "La communauté : les séances des amis." },
 ];
@@ -69,13 +69,13 @@ function pngToRgb(png) {
   return Buffer.concat([png.subarray(0, 8), chunk("IHDR", ihdr), chunk("IDAT", deflateSync(out, { level: 9 })), chunk("IEND", Buffer.alloc(0))]);
 }
 
-// Feature graphic: existing brand assets only (og-titan.jpg scenery, logo-512.png, Archivo) and the site tagline, no extra claim.
+// Feature graphic: existing brand assets only (the scene of the public home page, logo-512.png, Archivo) and the site tagline, no extra claim.
 const GRAPHIC_HTML = `<!doctype html><html lang="fr"><meta charset="utf-8"><style>
 @font-face{font-family:Archivo;src:url(/css/fonts/archivo-latin-variable.woff2) format("woff2-variations");font-weight:100 900;font-stretch:62% 125%}
 *{box-sizing:border-box;margin:0}
 body{width:1024px;height:500px;overflow:hidden;background:#0b1117;font-family:Archivo,system-ui,sans-serif;position:relative}
-.bg{position:absolute;inset:0;background:url(/image/og-titan.jpg) -470px -80px/1500px auto no-repeat;filter:brightness(1.35)}
-.shade{position:absolute;inset:0;background:linear-gradient(90deg,#0b1117 0%,#0b1117 40%,rgba(11,17,23,.8) 58%,rgba(11,17,23,.2) 100%)}
+.bg{position:absolute;inset:0;background:url(/image/vitrine/aube-1600.webp) -120px -190px/1500px auto no-repeat}
+.shade{position:absolute;inset:0;background:linear-gradient(90deg,#0b1117 0%,#0b1117 32%,rgba(11,17,23,.72) 50%,rgba(11,17,23,0) 70%)}
 .brand{position:absolute;left:64px;top:56px;display:flex;align-items:center;gap:16px;color:#f4f7fa;font-weight:800;font-size:30px;letter-spacing:.14em}
 .brand img{width:56px;height:56px;border-radius:14px}
 h1{position:absolute;left:64px;top:158px;font-size:68px;line-height:1.02;font-weight:800;font-stretch:78%;color:#f4f7fa;letter-spacing:-.01em}

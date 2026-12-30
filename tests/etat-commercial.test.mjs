@@ -20,6 +20,7 @@ test("l'état déclaré est celui du code : vente, publicité, âge et version d
   assert.equal(ETAT.publicite.site, /adsEnabled: true/.test(config));
   assert.equal(ETAT.age.minimum, A.AGE_MIN);
   assert.equal(ETAT.age.publicite, A.AGE_PUBLICITE);
+  assert.equal(ETAT.age.suivi, A.AGE_SUIVI);
   assert.equal(JSON.parse(lire("tools/data/legal-versions.json")).legal_cgu.at(-1).ref, `Version ${A.CONDITIONS_VERSION}`, "la version acceptée à l'inscription est celle qui est affichée");
   assert.match(lire("legal_cgu.html"), new RegExp(`Version ${A.CONDITIONS_VERSION} ·`));
 });
@@ -58,13 +59,13 @@ test("les conditions disent la rétractation, la garantie légale, le signalemen
 });
 
 test("l'âge est le même partout, dans les trois langues, à l'inscription et sur la fiche Google Play", () => {
-  const { minimum, publicite } = ETAT.age;
+  const { minimum, suivi } = ETAT.age;
   assert.match(texte(lire("legal_cgu.html")), new RegExp(`à partir de ${minimum} ans`));
   assert.match(texte(lire("login.html")), new RegExp(`à partir de ${minimum} ans`));
   const phrases = {
-    fr: [`à partir de ${minimum} ans`, `${publicite} ans ou plus`, `Avant ${publicite} ans, demande l’accord d’un parent`],
-    en: [`from the age of ${minimum}`, `${publicite} or older`, `Under ${publicite}, ask a parent`],
-    de: [`ab ${minimum} Jahren`, `${publicite} Jahre oder älter`, `Unter ${publicite} brauchst du`],
+    fr: [`à partir de ${minimum} ans`, `${suivi} ans ou plus`, `Avant ${suivi} ans, demande l’accord d’un parent`],
+    en: [`from the age of ${minimum}`, `${suivi} or older`, `Under ${suivi}, ask a parent`],
+    de: [`ab ${minimum} Jahren`, `${suivi} Jahre oder älter`, `Unter ${suivi} brauchst du`],
   };
   for (const [langue, attendues] of Object.entries(phrases)) for (const p of attendues) assert.ok(texte(lire(POLITIQUES[langue])).includes(p), `${langue} : ${p}`);
   assert.match(lire("mobile/docs/PUBLIER_PLAY_CONSOLE.md"), new RegExp(`Public cible[^\\n]*${minimum}-15[^\\n]*16-17[^\\n]*18 et plus`));
@@ -114,7 +115,7 @@ test("chaque événement de mesure est nommé dans la politique, et le partage d
 
 test("les composants libres et les marques cités sont ceux qui servent, avec leur licence dans le dépôt", () => {
   const mentions = texte(lire("legal_mentions.html")), licences = readdirSync(new URL("../licenses/", import.meta.url));
-  for (const [nom, fichier] of [["Archivo", "archivo-OFL.txt"], ["supabase-js", "supabase-MIT.txt"], ["qrcode-generator", "qrcode-generator-MIT.txt"], ["Remix Icon", "remixicon-Apache-2.txt"], ["MapLibre GL JS", "maplibre-gl-BSD-3.txt"], ["PMTiles", "pmtiles-BSD-3.txt"]]) {
+  for (const [nom, fichier] of [["Archivo", "archivo-OFL.txt"], ["supabase-js", "supabase-MIT.txt"], ["qrcode-generator", "qrcode-generator-MIT.txt"], ["TweetNaCl.js", "tweetnacl-Unlicense.txt"], ["Remix Icon", "remixicon-Apache-2.txt"], ["MapLibre GL JS", "maplibre-gl-BSD-3.txt"], ["PMTiles", "pmtiles-BSD-3.txt"], ["tz-lookup", "tz-lookup-CC0-1.0.txt"]]) {
     assert.ok(mentions.includes(nom), nom);
     assert.ok(licences.includes(fichier), fichier);
   }

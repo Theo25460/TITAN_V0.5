@@ -6,7 +6,6 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSessionInterstitial } from "../../ads/useSessionInterstitial";
 import { BeaconMoment, type Beacon } from "../../components/BeaconMoment";
-import { useNomAvant } from "../../components/ChoisirNom";
 import { Signe } from "../../components/Crest";
 import { Icon } from "../../components/Icon";
 import { BlocPersonnage, bilanDe, ScenePersonnage } from "../../components/Personnage";
@@ -14,20 +13,23 @@ import { RouteTrace } from "../../components/RouteTrace";
 import { SummitRange } from "../../components/SummitRange";
 import { useToast } from "../../components/Toast";
 import { Format, GrandeScene, Sports, SyncState, Training, type PersonnageScene } from "../../core";
-import { beatenRecord, recordText, sessionMetrics } from "../../core/moment";
+import { beatenRecord, recordText } from "../../core/moment";
 import { sessionStory } from "../../core/shareStory";
 import type { TrainingLog } from "../../core/types";
 import { momentShare } from "../../data/api";
 import { useAuth, useOwner } from "../../data/auth";
 import { dit } from "../../core/atlas";
 import { useAtlasBilan, useAtlasOuvert } from "../../data/atlas";
+import { useVillageOuvert } from "../../data/village";
 import { useAdventure, useAdventureAction, useLogs, usePrefs, useProfile } from "../../data/hooks";
 import { dedans, ideeAtlas } from "../atlas/jeu";
 import { useMomentHameau, type MomentHameau } from "../../data/hameauMoment";
+import { LigneTrouvaille, useMomentTrouvaille, type MomentTrouvaille } from "../trouvailles/fin";
 import { useLiveSettlement } from "../../data/live";
 import { usePersonnage } from "../../data/personnage";
 import { useQueue } from "../../data/queue";
 import { useReceipt } from "../../data/receipts";
+import { partagerAvecTrace, type ChoixTrace } from "../../data/tracesAmis";
 import { t } from "../../i18n";
 import { readAutoShare } from "../../lib/community";
 import { errorMessage } from "../../lib/errors";
@@ -38,18 +40,20 @@ import { noter } from "../../lib/premiereSemaine";
 import { recordLabel } from "../../lib/recordBook";
 import { beaconNear, firstSentence, isOld, measuresFor, resultBeacon, resultSentence, resultSuccess, resultXp, successRange, type BeaconStep } from "../../lib/result";
 import { maybeAskForReview } from "../../lib/review";
+import { TuReprends } from "../../components/Convalescence";
 import { CarteApercu, useSuite, type Trace } from "../../components/CarteApercu";
 import { useCarte } from "../../data/carte";
 import { sessionRoute } from "../../lib/storyRoute";
 import type { RootParams } from "../../navigation/types";
 import { CoachQuestion } from "./CoachQuestion";
 import { SpaceProvider } from "../../theme/space";
+import { teinte } from "../../theme/teintes";
 import { colors, layout, radius } from "../../theme/tokens";
 import { Button, FillContext, IconButton } from "../../ui/Button";
 import { Banner, ListRow, Sport } from "../../ui/Rows";
-import { LocalSheet } from "../../ui/Sheet";
 import { Figure, InkContext, LARGE, Txt } from "../../ui/Txt";
 import { nomSeance } from "../../lib/structure";
+import { ChoixPartage, titrePartage } from "./ChoixPartage";
 
 const autoShared = new Set<string>();
 /** How long « Terminer » leaves a beacon that is being lit. */
@@ -72,7 +76,6 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
   const adventureQuery = useAdventure();
   const action = useAdventureAction();
   const [shared, setShared] = useState(false);
-  const nommer = useNomAvant(owner);
   const [choosing, setChoosing] = useState(false);
   const [finishing, setFinishing] = useState(false);
   /** `leaves`: asked by « Terminer », so « Continuer » goes home; from « Voir », it only closes. */
@@ -118,7 +121,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [traced, owner, eventId]);
 
-  const atlas = useAtlasOuvert(), bilan = useAtlasBilan(atlas && status === "confirmed", log, logs);
+  const atlasOuvert = useAtlasOuvert(), villageOuvert = useVillageOuvert(), atlas = atlasOuvert || villageOuvert, bilan = useAtlasBilan(atlasOuvert && status === "confirmed", log, logs);
   // F23: what this session changed on the character. The scene is taken from the journal while it is open, so it survives the memory it writes.
   const vuePersonnage = usePersonnage();
   const personnage = useMemo(() => (vuePersonnage && log && status !== "error" ? bilanDe(vuePersonnage, log, logs, status === "confirmed") : null), [vuePersonnage, log, logs, status]);
@@ -130,7 +133,13 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
   const vie = useMomentHameau(comptee ? log : null, logs), tenu = useRef<MomentHameau | null>(null), [village, setVillage] = useState<MomentHameau | null>(null);
   tenu.current = comptee ? tenu.current ?? vie : null;
   const hameau = tenu.current;
+  // F25: what this session brings back, under the same conditions.
+  const rapporte = useMomentTrouvaille(comptee ? log : null, logs), tenue = useRef<MomentTrouvaille | null>(null), [gain, setGain] = useState<MomentTrouvaille | null>(null);
+  tenue.current = comptee ? tenue.current ?? rapporte : null;
+  const trouvaille = tenue.current;
   const record = useMemo(() => (log && status === "confirmed" ? beatenRecord(logs, log) : null), [logs, log, status]);
+  const shareId = receipt?.log_id ?? (log?.syncStatus === "confirmed" ? log.id : null);
+  // F41: a drawing is offered for an ordinary session only; a record keeps its figure, which would give the length of what is hidden.
   // F7: a success is seen before it is read. Refused, deleted or corrected, the session keeps none: everything follows the journal.
   const { success, sentence, measures } = useMemo(() => {
     const o = { logs, week: { target: prefs.weeklyGoalSessions, pauses: prefs.cadencePauses } }, told = log && status !== "error";
@@ -146,7 +155,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
   const step = resultBeacon({ logId: receipt?.log_id ?? log?.id, owner, status, held, historical: old, fresh, snapshot });
   const lighting = useRef(false);
   useEffect(() => {
-    // N6: once the Atlas is open, no beacon of the old Adventure is asked for: the passage has already counted it.
+    // N6: once the Atlas or the village is open, no beacon of the old Adventure is asked for: the passage has already counted it.
     if (atlas || !step?.ready || !online || lighting.current) return;
     lighting.current = true;
     setClaim({ step, state: "sending" });
@@ -187,22 +196,21 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
       </View>
     );
 
-  async function shareWithFriends() {
-    const logId = receipt?.log_id ?? (log?.syncStatus === "confirmed" ? log.id : null);
+  async function partager(avec: ChoixTrace | null) {
+    const logId = shareId;
     if (!log || !logId) return;
-    const rec = record;
-    try {
-      await momentShare({
-        kind: rec ? "record" : "session",
-        title: rec ? t("session.result.shareRecordTitle", { sport: nomSeance(log), record: recordLabel(rec).toLowerCase(), value: recordText(rec) }) : `${nomSeance(log)}, ${sessionMetrics(log).filter(([k]) => k !== t("session.metric.rpe")).slice(0, 3).map(([, v]) => v).join(", ")}`,
-        detail: rec?.previous ? t("session.result.before", { value: recordText(rec, rec.previous.value) }) : null,
-        sport: log.sport,
-        logId,
-        visibility: "friends",
-      });
-      setShared(true);
-      toast({ kind: "ok", title: t("session.result.shared") });
-    } catch (e) {
+    const rec = record, mots = {
+      title: rec ? t("session.result.shareRecordTitle", { sport: nomSeance(log), record: recordLabel(rec).toLowerCase(), value: recordText(rec) }) : titrePartage(log),
+      detail: rec?.previous ? t("session.result.before", { value: recordText(rec, rec.previous.value) }) : null,
+      sport: log.sport,
+      logId,
+    };
+    await (avec ? partagerAvecTrace(owner, avec, mots) : momentShare({ kind: rec ? "record" : "session", ...mots, visibility: "friends" }));
+    setShared(true);
+    toast({ kind: "ok", title: t("session.result.shared") });
+  }
+  async function shareWithFriends() {
+    try { await partager(null); } catch (e) {
       toast({ kind: "err", title: t("session.result.shareFailed"), message: errorMessage(e) });
     }
   }
@@ -246,10 +254,11 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
     busy.current = false;
     // One big scene per session, chosen in a fixed order (core/web/grande-scene.js); what is not shown already has its line here.
     if (celebrated.current || jouee.current) return leave();
-    const { grande } = GrandeScene.choisir({ sommet: !atlas && !!lit.current, personnage: !!personnage?.scene, hameau: !!hameau?.Scene });
+    const { grande } = GrandeScene.choisir({ sommet: !atlas && !!lit.current, personnage: !!personnage?.scene, trouvaille: !!trouvaille, hameau: !!hameau?.Scene });
     if (grande?.quoi === "sommet" && celebrate(true)) return;
     jouee.current = !!grande;
     if (grande?.quoi === "personnage" && personnage?.scene) { vuePersonnage?.retenir({ vue: true, etat: personnage.scene.etat }); setScene(personnage.scene); return; }
+    if (grande?.quoi === "trouvaille" && trouvaille) { trouvaille.vu(); setGain(trouvaille); return; }
     if (grande?.quoi === "hameau" && hameau) { hameau.vu?.(); setVillage(hameau); return; }
     leave();
   }
@@ -275,23 +284,25 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
   const correctable = !!queued && SyncState.replaceable(queued);
   // The account to create and the refusal take the room of a part of the route: the screen still holds without scrolling.
   const top = drawn ? Math.max(insets.top + 80, Math.min(250, Math.round(height * (isDiscovery ? 0.16 : status === "error" ? 0.2 : 0.3)))) : 0;
-  const ink = success?.record ? colors.amInk : undefined;
-  const share = status === "error" ? null : <View style={[styles.share, drawn && { backgroundColor: colors.bg }, !!ink && { backgroundColor: colors.amDeep }]}><IconButton icon="share" color={ink ?? colors.tx} label={t("entry.result.share")} onPress={canShareWithFriends ? () => setChoosing(true) : openStory} testID="result-share" /></View>;
+  const ink = success?.record ? colors.tx : undefined;
+  const ground = teinte(Sports.familyOf(log.sport)) ?? colors.bg2;
+  const share = status === "error" ? null : <View style={[styles.share, { backgroundColor: colors.bg }]}><IconButton icon="share" color={ink ?? colors.tx} label={t("entry.result.share")} onPress={canShareWithFriends ? () => setChoosing(true) : openStory} testID="result-share" /></View>;
 
   return (
     <SpaceProvider space="seance">
       <View style={styles.root} testID="result">
-        <ScrollView contentContainerStyle={{ paddingBottom: 16 }}>
+        {status === "confirmed" ? <TuReprends eventId={eventId} libre={!scene} /> : null}
+        <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: 16 }}>
           <InkContext.Provider value={ink ?? null}>
-            <FillContext.Provider value={ink ? colors.amDeep : colors.bg2}>
-              <View style={ink ? styles.amber : success ? styles.kept : undefined} testID={success ? `result-success-${success.kind}` : undefined}>
+            <FillContext.Provider value={colors.bg}>
+              <View style={[styles.top, { backgroundColor: ink ? colors.bg : ground }]} testID={success ? `result-success-${success.kind}` : undefined}>
                 {drawn ? <View>{suite ? <CarteApercu suite={suite} height={top} top={insets.top} /> : <RouteTrace track={track?.track ?? null} height={top} top={insets.top} ink={ink} />}<View style={[styles.over, { top: insets.top + 8 }]}>{share}</View></View> : null}
-                <View style={styles.column}>
-                  {drawn ? null : <View style={[styles.head, { marginTop: insets.top + 12 }]}><Sport icon={Sports.iconOf(log.sport)} family={Sports.familyOf(log.sport)} framed ink={ink} />{share}</View>}
+                <View style={[styles.column, styles.said]}>
+                  {drawn ? null : <View style={[styles.head, styles.said, { marginTop: insets.top + 12 }]}><Sport icon={Sports.iconOf(log.sport)} family={Sports.familyOf(log.sport)} large ink={ink ? colors.am : undefined} />{share}</View>}
                   <Txt as="secondary" accessibilityRole="header">{`${nomSeance(log)}, ${when}`}</Txt>
                   {lead ? (
                     <View accessible accessibilityLabel={`${lead.name}, ${lead.value}${lead.unit ? ` ${lead.unit}` : ""}`} testID="result-measure">
-                      <Figure size={success?.record && lead.value.length + lead.unit.length <= 7 ? "huge" : "big"} value={lead.value} unit={lead.unit} />
+                      <Figure size={lead.value.length + lead.unit.length > 7 ? "big" : success?.record ? "giant" : "huge"} value={lead.value} unit={lead.unit} color={success?.record ? colors.am : undefined} />
                       {named ? <Txt as="secondary">{lead.name}</Txt> : null}
                     </View>
                   ) : null}
@@ -323,6 +334,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
                 {xp ? <ListRow visual={<Icon name="ascent" size={24} color={colors.tx} />} title={xp.title} note={xp.note || undefined} last={atlas ? !elan : !beacon} onPress={status === "pending" ? () => navigation.navigate("Pending") : undefined} testID="result-xp" /> : null}
                 {atlas ? elan ? <ListRow visual={<Icon name="compass" size={24} color={colors.tx} />} title={elan.title} note={elan.note} last onPress={() => navigation.navigate("Tabs", { screen: "Adventure" })} testID="result-atlas" /> : null
                   : beacon ? <ListRow visual={claim?.state === "lit" ? <Signe cle={`${claim.step.world}-${claim.step.number}`} /> : <Icon name="compass" size={24} color={colors.tx} />} title={beacon.title} note={beacon.note} last onPress={seeBeacon} testID="result-beacon" /> : null}
+                {trouvaille ? <LigneTrouvaille moment={trouvaille} /> : null}
                 {hameau ? <ListRow visual={<Icon name="home" size={24} color={colors.tx} />} title={hameau.ligne} detail={hameau.detail} last testID="result-hameau" /> : null}
                 {personnage && vuePersonnage ? <BlocPersonnage bilan={jouee.current && scene ? { genre: "gagne", etat: scene.etat, scene } : personnage} look={vuePersonnage.look} attente={vuePersonnage.attente} /> : null}
               </View>
@@ -339,11 +351,9 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
         <View style={[styles.foot, { paddingBottom: insets.bottom + (fontScale > LARGE ? 12 : 20) }]}>
           <View style={styles.width}><Button session label={t("entry.result.done")} loading={finishing} onPress={finish} testID="result-done" /></View>
         </View>
-        <LocalSheet visible={choosing} onClose={() => setChoosing(false)} title={t("entry.result.share")}>
-          <ListRow visual={<Icon name="share" size={24} color={colors.tx} />} title={t("entry.result.image")} detail={t("entry.result.imageDetail")} onPress={openStory} testID="share-image" />
-          <ListRow visual={<Icon name="group" size={24} color={colors.tx} />} title={t("entry.result.friends")} detail={t("entry.result.friendsDetail")} last onPress={async () => { setChoosing(false); if (await nommer()) void shareWithFriends(); }} testID="share-friends" />
-        </LocalSheet>
+        <ChoixPartage owner={owner} seance={record ? null : shareId} visible={choosing} onClose={() => setChoosing(false)} onImage={openStory} onShare={partager} />
         {scene && vuePersonnage ? <ScenePersonnage scene={scene} look={vuePersonnage.look} onClose={() => setScene(null)} onContinue={() => { setScene(null); leave(); }} /> : null}
+        {gain ? <gain.Scene onClose={() => setGain(null)} onContinue={() => { setGain(null); leave(); }} /> : null}
         {village?.Scene ? <village.Scene onClose={() => setVillage(null)} onContinue={() => { setVillage(null); leave(); }} /> : null}
         {celebrating ? <BeaconMoment beacon={celebrating.beacon} onClose={() => setCelebrating(null)} onContinue={() => { const { leaves } = celebrating; setCelebrating(null); if (leaves) leave(); }} /> : null}
       </View>
@@ -353,13 +363,14 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
-  amber: { backgroundColor: colors.am },
-  kept: { borderBottomWidth: 1, borderBottomColor: colors.line },
+  /** The colour of the sport takes the room nothing else asks for. */
+  top: { flexGrow: 1, paddingBottom: 20 },
+  said: { flexGrow: 1 },
   column: { width: "100%", maxWidth: 560, alignSelf: "center", paddingHorizontal: layout.margin, paddingTop: 12 },
   width: { width: "100%", maxWidth: 560 - 2 * layout.margin, alignSelf: "center" },
-  head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 16 },
+  head: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 16 },
   over: { position: "absolute", right: 12 },
-  share: { borderRadius: radius.pill, backgroundColor: colors.bg2 },
+  share: { borderRadius: radius.pill },
   measures: { flexDirection: "row", flexWrap: "wrap", columnGap: 28, rowGap: 14, marginTop: 14 },
   after: { gap: 12, marginTop: 14 },
   foot: { paddingHorizontal: layout.margin, paddingTop: 12, backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.line },

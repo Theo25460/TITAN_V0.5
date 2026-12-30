@@ -7,17 +7,18 @@ import type { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StoryCard } from "../src/components/StoryCard";
 import { ToastProvider } from "../src/components/Toast";
-import { buildStory, recordStory, sessionStory, ShareStory, type StoryRequest } from "../src/core/shareStory";
+import { buildStory, recordStory, sessionStory, ShareStory, withRoute, type StoryRequest } from "../src/core/shareStory";
 import type { RecordEntry } from "../src/core";
 import type { TrainingLog } from "../src/core/types";
 import { captureStory, saveStoryFile, shareStoryFile } from "../src/lib/storyExport";
-import { toPlanar } from "../src/lib/storyRoute";
+import { toPlanar, type StoryRoute } from "../src/lib/storyRoute";
 import { logs } from "../test-fixtures/data";
+import { colors } from "../src/theme/tokens";
 
 const mockCapture = jest.fn(async (_ref: unknown, _o: unknown) => "file:///cache/titan-story.png");
 const mockAvailable = jest.fn(async () => true);
 const mockShare = jest.fn(async (_uri: string, _o: unknown) => undefined);
-const mockRoute = jest.fn(async (_owner: string, _id: string | null | undefined) => null as { segs: number[][][] } | null);
+const mockRoute = jest.fn(async (_owner: string, _id: string | null | undefined) => null as StoryRoute | null);
 const mockSaf = {
   getUriForDirectoryInRoot: jest.fn((name: string) => `content://root/${name}`),
   requestDirectoryPermissionsAsync: jest.fn(async (_initial?: string) => ({ granted: true, directoryUri: "content://tree/Pictures" })),
@@ -91,6 +92,11 @@ describe("what a session card may show", () => {
     expect(model.tone).toBe("amber");
     expect(model.progress).toMatch(/^avant : 10,3/);
     expect(buildStory({ kind: "achievement", input: recordStory(r) }).progress).toBe("Premier repère");
+    // F39 : un temps est le grand chiffre du « Champ », « 27:10 », et l'ancien dessous.
+    const temps = { ...r, id: "running:5", kind: "time", unit: "min", value: 27 + 1 / 6 } as typeof r;
+    expect(buildStory({ kind: "achievement", input: recordStory(temps, { previous: 28 }) }).clock).toEqual(["27:10", "28:00"]);
+    expect(buildStory({ kind: "achievement", input: recordStory(temps) }).clock).toEqual(["27:10", ""]);
+    expect(recordStory(r, { previous: 10.3 }).clock).toBeUndefined();
   });
 
   test("the route handed to the card is planar metres from its south-west corner, not coordinates", () => {
@@ -98,6 +104,25 @@ describe("what a session card may show", () => {
     expect(shape!.segs[0]![0]).toEqual([0, 0]);
     expect(shape!.segs[0]![1]![1]).toBeGreaterThan(900);
     expect(JSON.stringify(shape)).not.toMatch(/47\.|6\.02/);
+  });
+});
+
+describe("« Cacher le point de départ »", () => {
+  const whole = { segs: [[[-300, -300], ...loop.segs[0]!]] }, long: TrainingLog = { ...gpsLog, val: 10.2, details: { ...gpsLog.details, duration: 52.2 } };
+  const input = sessionStory(long, { logs: [long] }), record = { label: "Plus longue distance", value: "10,2 km", previous: "9,8 km", hero: ["Distance", "10,2 km"] as [string, string], marks: [8, 9], kind: "distance" };
+  const words = (options: object, i = input) => { const m = buildStory({ kind: "session", input: i }, options); return ShareStory.STYLES.map((s) => ShareStory.layout(m, s).ops.map((o) => (o.t === "text" ? o.text : "")).join(" | ")).join("\n"); };
+  test("the card tells the part it shows; the person's own session is unchanged", () => {
+    const told = withRoute({ ...input, record }, { ...loop, part: { m: 8900, s: 2730 }, whole: { ...whole, part: null } });
+    expect(told.route!.metrics!.slice(0, 3)).toEqual([["Distance", "8,9 km"], ["Durée", "45:30"], ["Allure", "5:07 /km"]]);
+    expect(told.metrics).toEqual(input.metrics);
+    for (const o of [{}, { start: true }]) { expect(words(o, told)).not.toMatch(/10,2|52:12|9,8/); expect(words(o, told)).toMatch(/8,9/); }
+    expect(words({ start: false }, told)).toMatch(/10,2/);
+    expect(words({ route: false }, told)).toMatch(/10,2/);
+    expect(JSON.stringify(withRoute(input, { ...loop, part: { m: 8900, s: null }, whole: null }).route!.metrics)).not.toMatch(/Durée|Allure/);
+  });
+  test("what the preview receives fits a navigation parameter and holds neither note nor heart rate", () => {
+    expect(JSON.parse(JSON.stringify(input))).toEqual(input);
+    expect(JSON.stringify(input.measured)).not.toMatch(/Granges|168/);
   });
 });
 
@@ -154,21 +179,37 @@ describe("the preview screen", () => {
   const request: StoryRequest = { kind: "session", input: sessionStory(gpsLog, { logs: [gpsLog], name: "Athlète Test" }) };
 
   test("the route arrives, is drawn by default and can be removed; the name is hidden until ticked", async () => {
-    mockRoute.mockResolvedValue(loop);
+    mockRoute.mockResolvedValue({ ...loop, part: null, whole: null });
     open(request);
     await waitFor(() => expect(screen.getByTestId("story-option-route")).toBeTruthy());
     expect(mockRoute).toHaveBeenCalledWith("owner-a", "evt-gps-1");
     expect(allText()).not.toContain("Athlète Test");
     fireEvent.press(screen.getByTestId("story-option-name"));
     expect(allText()).toContain("Athlète Test");
-    expect(screen.getByText(/Jamais dessus : fond de carte, coordonnées/)).toBeTruthy();
+    expect(screen.getByText(/Jamais sur l’image : le lieu, tes notes/)).toBeTruthy();
+  });
+
+  test("the start is hidden by default, right under the route; the sentence follows the switch, and the switch follows the route", async () => {
+    mockRoute.mockResolvedValue({ ...loop, part: { m: 8900, s: 2730 }, whole: { segs: [[[-300, -300], ...loop.segs[0]!]], part: null } });
+    open(request);
+    await waitFor(() => expect(screen.getByTestId("story-option-start")).toBeTruthy());
+    const start = () => screen.getByTestId("story-option-start");
+    expect(start().props.accessibilityState).toMatchObject({ checked: true });
+    expect(screen.getByText("Cacher le point de départ")).toBeTruthy();
+    expect(screen.getByText("Au moins 300 m cachés à chaque bout. L’image donne les chiffres de la partie visible.")).toBeTruthy();
+    expect(allText()).toContain("8,9");
+    fireEvent.press(start());
+    expect(screen.getByText("Le tracé part entier, départ et arrivée compris.")).toBeTruthy();
+    expect(allText()).not.toContain("8,9");
+    fireEvent.press(screen.getByTestId("story-option-route"));
+    expect(screen.queryByTestId("story-option-start")).toBeNull();
   });
 
   test("the three styles are offered; the week is a choice of Champ and Feuille only", async () => {
     open(request);
-    for (const label of ["Champ", "Feuille", "Carnet"]) expect(screen.getByText(label)).toBeTruthy();
+    for (const label of ["Cyan", "Sobre", "Cahier"]) expect(screen.getByText(label)).toBeTruthy();
     expect(screen.getByTestId("story-option-week")).toBeTruthy();
-    fireEvent.press(screen.getByText("Carnet"));
+    fireEvent.press(screen.getByText("Cahier"));
     await waitFor(() => expect(screen.queryByTestId("story-option-week")).toBeNull());
   });
 
@@ -261,31 +302,22 @@ test("the athlete's own name is drawn as typed: never translated, whatever it lo
   }
 });
 
-describe("F7: the summits of a beaten record", () => {
-  /* eslint-disable @typescript-eslint/no-require-imports */
-  const { sessionStory, recordStory, buildStory: make, storyLayout } = require("../src/core/shareStory"), { StoryCard: Card } = require("../src/components/StoryCard"), { Path } = require("react-native-svg");
-  /* eslint-enable @typescript-eslint/no-require-imports */
+/* F39 (changed on purpose, replaces the amber summits of F7): a record keeps the image of an ordinary session, with one amber line. */
+describe("F39: the image of a record", () => {
+  const { sessionStory: story, buildStory: make, storyLayout: layout } = require("../src/core/shareStory"); // eslint-disable-line @typescript-eslint/no-require-imports
   const run = (id: string, day: string, km: number, min: number) => ({ id, client_event_id: id, sport: "running", date: `${day}T18:00:00Z`, val: km, unit: "km", xp: 0, syncStatus: "confirmed", details: { duration: min } });
-  const far = run("a", "2026-10-01", 20, 130), slow = run("b", "2026-11-01", 10, 60), fast = run("c", "2026-12-01", 10, 51.7);
-  const peaks = (request: object) => storyLayout(make(request), "champ").ops.filter((op: { t: string }) => op.t === "summit");
+  const far = run("a", "2026-10-01", 20, 130), slow = run("b", "2026-11-01", 10, 60), fast = run("c", "2026-12-01", 10, 51.7), again = run("d", "2026-12-02", 9, 60);
+  const ambre = (input: object) => layout(make({ kind: "session", input }), "champ").ops.filter((o: { color?: string }) => o.color === colors.am).map((o: { text: string }) => o.text);
 
-  test("a session that beats a record hands its figure and the marks before it; the card draws every summit", () => {
-    const input = sessionStory(fast, { logs: [far, slow, fast] });
-    expect(input.record).toMatchObject({ hero: ["10 km", "51:42"], marks: expect.any(Array) });
-    expect(input.record.marks.length).toBeGreaterThan(0);
-    const drawn = peaks({ kind: "session", input });
-    expect(drawn).toHaveLength(input.record.marks.length + 1);
-    render(<Card model={make({ kind: "session", input })} style="champ" width={270} />);
-    const faces = drawn.flatMap((op: { faces: [string, string][] }) => op.faces.map(([d]) => d)), painted = screen.UNSAFE_getAllByType(Path).map((p) => p.props.d as string);
-    for (const d of faces) expect(painted).toContain(d);
-  });
-
-  test("a first mark, an ordinary session and a record without its marks draw none", () => {
-    expect(sessionStory(far, { logs: [far] }).record).toBeNull();
-    const again = run("d", "2026-12-02", 9, 60);
-    expect(sessionStory(again, { logs: [far, slow, fast, again] }).record).toBeNull();
-    const entry = { id: "distance:running", kind: "distance", sport: "running", label: "Plus longue distance", value: 20, unit: "km", log: far, context: "" };
-    expect(peaks({ kind: "achievement", input: recordStory(entry, { previous: null }) })).toHaveLength(0);
-    expect(peaks({ kind: "achievement", input: recordStory(entry, { previous: 14, marks: [12, 14] }) })).toHaveLength(3);
+  test("what a record beat is the only amber; a first mark and an ordinary session have none", () => {
+    const input = story(fast, { logs: [far, slow, fast] });
+    expect(input.record).toMatchObject({ value: expect.any(String), previous: expect.any(String) });
+    const dits = ambre(input);
+    // F39 (changé exprès, avis du 29/12) : le record est le grand chiffre, sur le cyan ; l'ambre ne dit plus que l'ancien.
+    expect(dits).toHaveLength(1);
+    expect(dits[0]).toMatch(/^Ancien record : /);
+    expect(story(far, { logs: [far] }).record).toBeNull();
+    expect(ambre(story(far, { logs: [far] }))).toEqual([]);
+    expect(ambre(story(again, { logs: [far, slow, fast, again] }))).toEqual([]);
   });
 });

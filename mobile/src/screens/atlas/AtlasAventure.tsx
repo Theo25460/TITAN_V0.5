@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { AccessibilityInfo, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { OfflineBanner } from "../../components/OfflineBanner";
+import { MessagePlace } from "../../components/Toast";
 import { Tap } from "../../components/Pressable";
 import { Shade } from "../../components/Shade";
 import { Insights } from "../../core";
@@ -23,6 +24,7 @@ import { InsetContext, LARGE, lineOf, Txt, wordOf } from "../../ui/Txt";
 import { AdventureSheet } from "../adventure/sheets";
 import { WIDE } from "../adventure/WorldMap";
 import { type DefiEpreuve, useSurCarte } from "../commune/SurCarte";
+import { useHameau } from "../../data/hameau";
 import { BoutonHameau } from "../hameau/Rappels";
 import { AtlasCarte, type CarteRef } from "./Carte";
 import { choixDe, Feuille, Semaine, type Geste } from "./Feuille";
@@ -47,11 +49,12 @@ export function AtlasAventure({ after, defi = null, onDefi }: { after?: ReactNod
   useLocale();
   const owner = useOwner(), { vue } = useAtlas(), focused = useIsFocused(), online = useOnline();
   const insets = useSafeAreaInsets(), [size, setSize] = useState({ width: 0, height: 0 }), [haut, setHaut] = useState(0), [bas, setBas] = useState(0), { width, fontScale } = useWindowDimensions(), wide = width >= WIDE.from;
+  const village = !!useHameau();
   useRefus();
   useEffect(() => { if (focused && online) void relireAtlas(owner); }, [focused, online, owner]);
   // Beside the tools the title takes two lines at most and no word is cut; otherwise it goes under them.
   const nom = vue ? dit(`feuille.${vue.pack.id}`) : dit("carnet.titre"), mot = Math.max(TARGET, 12 + lineOf("legend", dit("carte.elan", { n: "" }).trim(), Math.min(fontScale, 1.4)));
-  const place = width - layout.margin - 8 - (vue ? 4 : 2) * (TARGET + 4) - (vue ? mot + 4 : 0), large = fontScale > LARGE || lignes(nom, place, fontScale) > 2;
+  const place = width - layout.margin - 8 - ((vue ? 4 : 2) + (village ? 1 : 0)) * (TARGET + 4) - (vue ? mot + 4 : 0), large = fontScale > LARGE || lignes(nom, place, fontScale) > 2;
   const titre = <View style={large ? undefined : styles.titre} pointerEvents="none"><Txt as="screen" testID="atlas-titre">{nom}</Txt></View>;
   return (
     <SpaceProvider space="aventure">
@@ -205,6 +208,7 @@ function Jeu({ defi, onDefi, owner, vue, size, haut, bas, setBas, wide, focused,
       <View style={[styles.loupe, wide ? { bottom: 24, right: 24 } : { bottom: bas + 12 }]}><IconButton icon="target" label={dit("carte.recentrer")} onPress={() => { void carte.current?.allerA(ici, 1.05); }} testID="atlas-recentrer" /></View>
       <View style={[styles.feuille, { maxHeight: Math.min(size.height * 0.52, 460) }, wide && [styles.aside, { width: aside, maxHeight: size.height - 140 }]]} onLayout={(e) => setBas(e.nativeEvent.layout.height)} testID="atlas-feuille">
         <InsetContext.Provider value={wide ? size.width - aside : 0}>
+          <MessagePlace active={focused} />
           <ScrollView bounces={false} contentContainerStyle={styles.panneau}>
             {vue.attend && !online ? <Txt as="legend" style={{ marginBottom: 8 }} testID="atlas-hors-ligne">{dit("fait.attente")}</Txt> : null}
             <Feuille vue={vue} choisi={choisi} halte={halte} semaine={AtlasPartie.semaine(base, seances, jour)} objectif={objectif} liste={liste} cordee={cordee.dansLieu(choisi || ici, () => setChoix(cordee.mots(ici)))} onGeste={geste} onIci={() => { setRegarde(""); void carte.current?.allerA(ici); }} onLieu={regarder} />

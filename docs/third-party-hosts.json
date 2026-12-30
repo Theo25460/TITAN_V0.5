@@ -132,6 +132,16 @@
       "note": "JSON-LD vocabulary identifiers, never fetched."
     },
     {
+      "host": "tweetnacl.js.org",
+      "kind": "reference",
+      "note": "Address of the TweetNaCl.js project, in the header comment of js/vendor/tweetnacl-1.0.3.js and in the single-file reader built from it (assets/carnet/). Never fetched: that page's own rules forbid every request."
+    },
+    {
+      "host": "tweetnacl.cr.yp.to",
+      "kind": "reference",
+      "note": "Address of the original TweetNaCl, in a comment of the same file. Never fetched."
+    },
+    {
       "host": "www.w3.org",
       "kind": "reference",
       "note": "SVG namespace, never fetched."
@@ -215,6 +225,26 @@
       "host": "en.wikipedia.org",
       "kind": "link",
       "note": "Climbing-grade source linked from cotations-voies-escalade.html. User-initiated navigation only; no script, image, preconnect or automatic request to this host."
+    },
+    {
+      "host": "freedoom.github.io",
+      "kind": "link",
+      "note": "Author's site in the credits page credits.html (Freedoom, sounds of the village). A plain link: nothing is loaded from this host; user-initiated navigation only."
+    },
+    {
+      "host": "kenney.nl",
+      "kind": "link",
+      "note": "Author's site in the credits page credits.html (Kenney, sounds of the village). A plain link: nothing is loaded from this host; user-initiated navigation only."
+    },
+    {
+      "host": "www.makehumancommunity.org",
+      "kind": "link",
+      "note": "Author's site in the credits page credits.html (MakeHuman, bodies of the residents). A plain link: nothing is loaded from this host; user-initiated navigation only."
+    },
+    {
+      "host": "threejs.org",
+      "kind": "link",
+      "note": "Author's site in the credits page credits.html (three.js, the drawing library of the village). A plain link: nothing is loaded from this host; user-initiated navigation only."
     }
   ],
   "openAllowances": []

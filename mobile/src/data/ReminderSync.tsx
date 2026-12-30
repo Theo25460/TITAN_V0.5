@@ -10,10 +10,12 @@ import { Prochaine } from "../core/planning";
 import type { Schedule } from "../core";
 import { quand, rappelQuery, retirerRappel } from "../lib/rappelSeance";
 import { suivreTelephone } from "../lib/avis";
-import { localDayOf, planLetters, planSession, readReminders } from "../lib/reminders";
+import { ConvalescenceRegles } from "../core/convalescence";
+import { localDayOf, planLetters, planNouvelles, planSession, readReminders } from "../lib/reminders";
 import { deviceZone } from "../lib/weekPlan";
 import { useOwner } from "./auth";
 import { capsulesQuery } from "./capsules";
+import { ConvalescenceSync, useConvalescence } from "./convalescence";
 import { COMMUNE_FLAG } from "./commune";
 import { useServerFlag } from "./flags";
 import { prefsOf, useLogs, useProfile } from "./hooks";
@@ -37,8 +39,10 @@ export function ReminderSync() {
     return () => sub.remove();
   }, []);
 
+  const { depuis, su } = useConvalescence();
   const plan = useReminderPlan(today), account = JSON.stringify(prefs.notifications), known = Boolean(profile);
   useEffect(() => {
+    if (!su) return;
     let alive = true;
     readReminders(owner, known ? (JSON.parse(account) as Record<string, unknown>) : null)
       .then((s) => (alive && (s.training || s.weeklyRecap) ? plan.apply(s) : undefined))
@@ -47,7 +51,7 @@ export function ReminderSync() {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [plan.key, account, known]);
+  }, [plan.key, account, known, su]);
 
   // N8: a phone that receives the notices of the Cordée says when its address or its language changed, or when it no longer allows them.
   const commune = useServerFlag(COMMUNE_FLAG);
@@ -56,8 +60,11 @@ export function ReminderSync() {
   const letters = useQuery({ ...capsulesQuery(owner), staleTime: 12 * 3600_000, enabled: allowed }).data;
   useEffect(() => {
     // The one of today has already arrived for the server: until nine, its notification still waits.
-    if (allowed && letters) void planLetters([...letters.waiting, ...letters.delivered.filter((l) => !l.opened)]).catch(() => {});
-  }, [allowed, letters, today]);
+    if (allowed && letters && su) void planLetters(depuis ? [] : [...letters.waiting, ...letters.delivered.filter((l) => !l.opened)]).catch(() => {});
+  }, [allowed, letters, today, depuis, su]);
+
+  // Lot K: during a convalescence the only thing this phone says is « Des nouvelles du village », after two weeks then once a month.
+  useEffect(() => { if (allowed && su) void planNouvelles(depuis ? ConvalescenceRegles.nouvelles(depuis, today) : []).catch(() => {}); }, [allowed, depuis, su, today]);
 
   const rappel = useQuery(rappelQuery(owner)).data, sait = Boolean(profile && journal.data);
   const tient = useMemo(() => {
@@ -65,9 +72,10 @@ export function ReminderSync() {
     return Prochaine.avenir(prefs.schedule as Schedule, journal.active, { today, zone: deviceZone(), pauses: prefs.cadencePauses }).some((p) => p.id === rappel.id);
   }, [rappel, sait, prefs, journal.active, today]);
   useEffect(() => {
-    if (!rappel) return;
-    if (!tient || rappel.jour < today) void retirerRappel(garde, owner).catch(() => {});
+    if (!rappel || !su) return;
+    if (depuis) void planSession(null).catch(() => {});
+    else if (!tient || rappel.jour < today) void retirerRappel(garde, owner).catch(() => {});
     else if (quand(rappel).getTime() > Date.now()) void planSession({ at: quand(rappel), title: rappel.titre }).catch(() => {});
-  }, [rappel, tient, today, garde, owner]);
-  return null;
+  }, [rappel, tient, today, garde, owner, depuis, su]);
+  return <ConvalescenceSync />;
 }

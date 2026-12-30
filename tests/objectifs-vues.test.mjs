@@ -51,7 +51,8 @@ test("PLA-09 : la page d'un objectif dit ce qu'il reste en séances ; PLA-10 : j
   const h = V.pageHtml(goal(), LOGS, { now: NOW });
   assert.match(plat(h), /^72 km sur 100 Encore 28 km en 8 jours : 3 séances comme d’habitude\./);
   assert.match(plat(h), /Séances comptées Course à pied/);
-  assert.match(plat(h), /Prévoir une séance$/);
+  // Règle changée par F39 : le geste suit la phrase au lieu de rester collé au bas de l'écran, où il couvrait une séance.
+  assert.match(plat(h), /comme d’habitude\. Prévoir une séance /);
   assert.equal([...h.matchAll(/href="\/journal\?session=/g)].length, 5);
   assert.match(plat(h), /Toutes les séances/);
   assert.doesNotMatch(plat(h), /XP|crédit/i);
@@ -79,11 +80,11 @@ test("une cible à virgule se lit entière : 21 km sur 21,1, jamais « 21 km sur
 });
 
 test("un objectif atteint, terminé ou à venir garde une phrase et un geste", () => {
-  assert.match(plat(V.pageHtml(goal({ target: 60 }), LOGS, { now: NOW })), /72 km sur 60 Objectif atteint\..*Nouvel objectif$/);
-  assert.match(plat(V.pageHtml(goal({ end_date: "2026-12-20" }), LOGS, { now: NOW })), /60,8 km sur 100 Terminé le 20 décembre\..*Recommencer$/);
-  assert.match(plat(V.pageHtml(goal({ start_date: "2026-12-28", end_date: "2027-01-28" }), LOGS, { now: NOW })), /Commence le 28 décembre\..*Prévoir une séance$/);
+  assert.match(plat(V.pageHtml(goal({ target: 60 }), LOGS, { now: NOW })), /72 km sur 60 Objectif atteint\. Nouvel objectif/);
+  assert.match(plat(V.pageHtml(goal({ end_date: "2026-12-20" }), LOGS, { now: NOW })), /60,8 km sur 100 Terminé le 20 décembre\. Recommencer/);
+  assert.match(plat(V.pageHtml(goal({ start_date: "2026-12-28", end_date: "2027-01-28" }), LOGS, { now: NOW })), /Commence le 28 décembre\. Prévoir une séance/);
   assert.doesNotMatch(V.pageHtml(goal({ start_date: "2026-12-28", end_date: "2027-01-28" }), LOGS, { now: NOW }), /data-graphique/);
-  assert.match(plat(V.pageHtml(goal({ archived_at: "2026-12-20T00:00:00Z" }), LOGS, { now: NOW })), /Archivé.*Restaurer$/);
+  assert.match(plat(V.pageHtml(goal({ archived_at: "2026-12-20T00:00:00Z" }), LOGS, { now: NOW })), /Archivé\S* Restaurer/);
 });
 
 test("PLA-11 : la première proposition est dans le sport le plus pratiqué", () => {
@@ -116,7 +117,7 @@ test("une valeur refusée nomme son champ et dit quoi écrire", () => {
 
 test("la liste : en cours, terminés, archivés d'un toucher ; vide, quatre propositions", () => {
   const h = V.listeHtml([goal(), goal({ id: "g2", title: "Fini", end_date: "2026-12-20" }), goal({ id: "g3", title: "Rangé", archived_at: "2026-12-01T00:00:00Z" })], LOGS, { now: NOW });
-  assert.match(plat(h), /100 km en décembre 72 km, encore 28 en 8 jours Terminés Fini 60,8 km sur 100 Archivés 1 objectif/);
+  assert.match(plat(h), /100 km en décembre 72 km sur 100 Encore 28 km en 8 jours Terminés Fini Pas atteint : 60,8 km sur 100 Archivés 1 objectif/);
   assert.match(h, /href="\/objectifs\?archives"/);
   assert.doesNotMatch(plat(h), /Rangé/);
   const vide = V.listeHtml([], LOGS, { now: NOW });
@@ -132,13 +133,19 @@ test("la période choisie remplit les dates, et des dates connues retrouvent leu
 });
 
 test("PLA-09 : un objectif qui commence dit « 0 km » ou « 0 min », jamais un tiret", () => {
+  const DEBUT = new Date(2026, 11, 2, 12);
   for (const [metric, target, attendu] of [["distance", 100, /^0 km sur 100 Encore 100 km/], ["minutes", 600, /^0 min sur 10 h Encore 10 h/], ["days", 12, /^0 sur 12 jours Encore 12 jours/]]) {
-    const h = plat(V.pageHtml(goal({ metric, target }), [], { now: NOW }));
+    const h = plat(V.pageHtml(goal({ metric, target }), [], { now: DEBUT }));
     assert.match(h, attendu);
     assert.doesNotMatch(h.split("Encore")[0], /—/);
     assert.match(h, new RegExp(`Encore .*régulier serait à [^—]*? 0 `), "l'axe part de zéro");
   }
-  assert.match(plat(V.listeHtml([goal({ target: 100 })], [], { now: NOW })), /0 km, encore 100/);
+  assert.match(plat(V.listeHtml([goal({ target: 100 })], [], { now: DEBUT })), /0 km sur 100 Encore 100 km en 30 jours$/);
+  // F20 : la même page à huit jours de la fin. Cent kilomètres ne se réclament plus, ni dans la liste.
+  const tard = plat(V.pageHtml(goal({ metric: "distance", target: 100 }), [], { now: NOW }));
+  assert.match(tard, /^0 km sur 100 Encore 8 jours\. Prévoir une séance Un rythme/);
+  assert.doesNotMatch(tard, /Encore 100/);
+  assert.match(plat(V.listeHtml([goal({ target: 100 })], [], { now: NOW })), /0 km sur 100 Encore 8 jours$/);
 });
 
 test("les favoris ne changent que ce qui est proposé : un objectif enregistré se lit à l'identique", () => {

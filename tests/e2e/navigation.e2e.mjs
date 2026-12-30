@@ -22,6 +22,8 @@ before(async () => {
 after(async () => { await browser?.close(); server?.kill(); });
 
 const CINQ = ["Accueil", "Progrès", "Séance", "Aventure", "Communauté"];
+// Changé exprès : la colonne porte les noms du téléphone (« Séances » et « Fil » n'existaient que là), leurs pages rangées dessous.
+const COLONNE = ["Nouvelle séance", "Accueil", "Planning", "Progrès", "Statistiques", "Records", "Objectifs", "Aventure", "Communauté", "Défis", "Clubs", "Amis", "Personnaliser", "Réglages"];
 const PAGES = ["/aujourdhui", "/journal", "/stats", "/records", "/carriere", "/objectifs", "/prevoir", "/training", "/adventure", "/social", "/profile", "/reglages", "/notifications", "/coaching", "/boutique"];
 /** Des pages ouvertes depuis une autre, qui dessinent elles-mêmes leur retour. */
 const FILLES = ["/social?vue=amis", "/adventure#carnet", "/adventure#rencontres", "/stats?mesure=pas", "/stats?mesure=discipline", "/stats?mesure=moments", "/stats?mesure=laboratoire", "/seance-live?vue=camp"];
@@ -49,22 +51,24 @@ async function ouvrir({ nom = "regulier", width = 390, height = 844, rpc = {}, j
 const calme = page => page.waitForFunction(() => !document.querySelector('main [aria-busy="true"]'), null, { timeout: 8000 }).catch(() => {});
 const adresse = page => page.evaluate(() => location.pathname + location.search + location.hash);
 
-test("les cinq mêmes entrées, dans le même ordre, sur le téléphone, la tablette et l'ordinateur ; Planning ne s'ajoute que dans la colonne", async () => {
-  for (const [width, visibles] of [[390, ".asc-tabbar a"], [820, ".asc-rail-nav a"], [1440, ".asc-rail-nav a, .coq-nouvelle"]]) {
+test("les cinq mêmes entrées, dans le même ordre, sur le téléphone et la tablette ; la colonne de l'ordinateur les ouvre en groupes", async () => {
+  for (const [width, visibles] of [[390, ".asc-tabbar a"], [820, ".asc-rail-nav a"], [1440, ".asc-rail-link, .coq-nouvelle"]]) {
     const { page, context, aller } = await ouvrir({ width, height: 900 });
     try {
       for (const chemin of ["/aujourdhui", "/journal", "/adventure", "/social", "/profile", "/reglages"]) {
         await aller(chemin);
         const noms = await page.locator(visibles).filter({ visible: true }).allInnerTexts();
-        const attendu = width === 1440 ? ["Nouvelle séance", "Accueil", "Planning", "Progrès", "Aventure", "Communauté"] : CINQ;
-        assert.deepEqual(noms.map(n => n.trim()), attendu, `${chemin} à ${width}`);
+        const attendu = width === 1440 ? COLONNE : CINQ;
+        assert.deepEqual(noms.map(n => n.trim()).filter(n => n !== "Espace coach"), attendu, `${chemin} à ${width}`);
+        // F39 : la colonne descend jusqu'au portrait, sans vide et sans rien couper.
+        if (width === 1440) assert.deepEqual(await page.evaluate(() => { const r = document.querySelector(".asc-rail"), l = [...r.querySelectorAll(".asc-rail-link, .asc-rail-foot")].map(e => e.getBoundingClientRect()).filter(b => b.height); return [r.scrollHeight <= r.clientHeight, innerHeight - l.at(-1).bottom < 24, Math.max(...l.slice(1).map((e, i) => e.top - l[i].bottom)) < 72]; }), [true, true, true], `${chemin} : la colonne remplie, sans trou`);
         assert.equal(await page.locator('[aria-haspopup="menu"], [data-shell-more], .asc-tabbar button, .asc-rail button, .asc-topbar button').filter({ visible: true }).count(), 0, `${chemin} : aucun menu « Plus »`);
       }
     } finally { await context.close(); }
   }
 });
 
-test("la colonne : le bouton, cinq entrées, puis Espace coach pour un coach, Réglages et le portrait ; l'entrée active se voit sans survol", async () => {
+test("la colonne : le bouton, quatre groupes, Espace coach pour un coach, Réglages et le portrait ; l'entrée active se voit sans survol", async () => {
   for (const nom of ["regulier", "coach"]) {
     const { page, context, aller } = await ouvrir({ nom, width: 1440, height: 900 });
     try {
@@ -73,33 +77,42 @@ test("la colonne : le bouton, cinq entrées, puis Espace coach pour un coach, R�
       const liens = await page.locator(".asc-rail a").filter({ visible: true }).evaluateAll(l => l.map(a => a.getAttribute("href")));
       const coach = await page.locator('.asc-rail a[href="/coaching?vue=coach"]').filter({ visible: true }).count();
       if (nom === "coach") assert.equal(coach, 1);
-      assert.deepEqual(liens, ["/aujourdhui", "/training", "/aujourdhui", "/prevoir", "/journal", "/adventure", "/social", ...(coach ? ["/coaching?vue=coach"] : []), "/reglages", "/profile"]);
+      assert.deepEqual(liens, ["/aujourdhui", "/training", "/aujourdhui", "/prevoir", "/journal", "/stats", "/records", "/objectifs", "/adventure", "/social", "/social?vue=defis", "/social?vue=clubs", "/social?vue=amis", "/boutique", ...(coach ? ["/coaching?vue=coach"] : []), "/reglages", "/profile"]);
       if (coach) {
         assert.equal(await page.locator('.asc-rail a[aria-current="page"]').innerText(), "Espace coach");
         assert.equal(await page.locator("main h1").innerText(), "Espace coach", "le lien et le titre disent le même mot");
       }
       await aller("/social");
-      const [actif, repos] = await page.evaluate(() => ['a[href="/social"]', 'a[href="/journal"]'].map(s => getComputedStyle(document.querySelector(`.asc-rail-nav ${s}`)).backgroundColor));
+      const [actif, repos] = await page.evaluate(() => ['a[href="/social"]', 'a[href="/journal"]'].map(s => getComputedStyle(document.querySelector(`.coq-groupes ${s}`)).backgroundColor));
       assert.notEqual(actif, repos);
     } finally { await context.close(); }
   }
 });
 
+// F39 : « Espace coach » n'a plus qu'une entrée visible. Ses deux portes d'avant, Profil et Mon coach, en font une : le Profil au téléphone, la
+// colonne sur ordinateur. La règle tenue reste la même : le lien, le titre et l'adresse disent la même chose, et le retour revient.
 test("« Mon coach » d'un côté, « Espace coach » de l'autre : le lien, le titre et l'adresse disent la même chose, et le retour les relie", async () => {
   const { page, context, aller } = await ouvrir({ nom: "regulier" });
   try {
     await aller("/profile");
     await page.getByRole("link", { name: "Mon coach" }).click();
     await page.waitForURL(/\/coaching$/);
-    // L8 : deux pages, plus deux onglets. Mon coach mène à l'espace coach par une rangée, et le retour revient.
+    // L8 : deux pages, plus deux onglets.
     await page.locator("[data-co-card]").waitFor();
     assert.equal(await page.locator("main h1").innerText(), "Mon coach");
-    await page.locator("main").getByRole("link", { name: "Espace coach", exact: true }).click();
-    assert.equal(await page.locator("main h1").innerText(), "Espace coach");
-    assert.equal(await adresse(page), "/coaching?vue=coach");
-    await page.goBack();
-    await page.waitForFunction(() => document.querySelector("main h1").textContent === "Mon coach");
     assert.equal(await adresse(page), "/coaching");
+    const espace = () => page.getByRole("link", { name: "Espace coach", exact: true }).filter({ visible: true });
+    const large = page.viewportSize().width >= 1100;
+    assert.equal(await espace().count(), large ? 1 : 0, "Mon coach ne la répète pas");
+    await page.goBack();
+    await page.waitForURL("**/profile");
+    await page.locator('[data-rangee="coach"]').waitFor();
+    assert.equal(await espace().count(), 1, "une seule entrée visible");
+    await espace().click();
+    await page.waitForURL("**/coaching?vue=coach");
+    await page.waitForFunction(() => document.querySelector("main h1")?.textContent === "Espace coach");
+    await page.goBack();
+    await page.waitForURL("**/profile");
   } finally { await context.close(); }
 });
 
@@ -109,7 +122,7 @@ test("la barre du haut : une cloche et un portrait, 44 px chacun, sans niveau ni
     for (const chemin of ["/aujourdhui", "/journal", "/social"]) {
       await aller(chemin);
       const cibles = await page.locator(".asc-topbar a, .asc-topbar button").filter({ visible: true }).evaluateAll(l => l.map(a => { const r = a.getBoundingClientRect(); return [a.getAttribute("href"), Math.round(r.width), Math.round(r.height)]; }));
-      assert.deepEqual(cibles.map(c => c[0]), ["/notifications", "/profile"]);
+      assert.deepEqual(cibles.map(c => c[0]), ["/profile", "/notifications"], "le portrait à gauche, la cloche à droite (F39)");
       for (const [href, l, h] of cibles) assert.ok(l >= 44 && h >= 44, `${href} ${l}×${h}`);
       assert.equal(await page.locator('.asc-topbar :text("NIV"), .asc-topbar img[src*="/insignes/"], .asc-rail img[src*="/insignes/"]').count(), 0);
     }
@@ -163,6 +176,8 @@ test("NAV-20 : les titres de toutes les pages commencent au même pixel, à chaq
           return { vu: h1.getBoundingClientRect().width > 1, x: Math.round(r.left), milieu: Math.round(r.top + r.height / 2), retour: Boolean(h1.closest("header")?.querySelector(".coq-retour, [data-retour], [data-geste=revenir]")?.offsetParent), longues, deborde: document.documentElement.scrollWidth - document.documentElement.clientWidth };
         });
         assert.ok(m.deborde <= 0, `${chemin} à ${width} déborde de ${m.deborde} px`);
+        // Règle changée par F39 : le Profil porte le nom de la personne sur la carte de ses sorties. « Profil » reste dit au lecteur d'écran.
+        if (chemin === "/profile") { assert.ok(await page.locator(".pf-moi h2").isVisible(), `${chemin} à ${width} : le nom se voit`); continue; }
         assert.ok(m.vu, `${chemin} à ${width} : le titre se voit`);
         hauts.set(chemin, m.milieu);
         const cle = width < 1100 && m.retour ? "avec retour" : "sans retour"; // sous 1 100 px, la flèche de retour précède le titre d'une page fille
@@ -191,7 +206,7 @@ test("mouvement réduit : un changement se voit tout de suite, sans garder l'anc
     });
     await aller("/stats"); await calme(page);
     const [simple, avecRetour, aussitot] = await titre();
-    assert.equal(avecRetour, simple + 36, "la flèche prend sa place");
+    assert.deepEqual([simple, avecRetour], [66, 56], "la flèche remplace le portrait, le titre se cale sur elle");
     assert.equal(aussitot, simple, "réglage de l'appareil");
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.evaluate(() => { document.documentElement.dataset.motion = "reduced"; });
@@ -231,7 +246,7 @@ test("le rail est là de 700 à 1 099 px, la barre du bas seulement en dessous ;
     for (const [width, rail, barre] of [[699, false, true], [700, true, false], [999, true, false], [1099, true, false], [1100, true, false]]) {
       await page.setViewportSize({ width, height: 900 });
       assert.deepEqual([await page.locator(".asc-rail").isVisible(), await page.locator(".asc-tabbar").isVisible()], [rail, barre], `${width} px`);
-      assert.equal(await page.locator(".asc-rail-nav").getByText("Planning").isVisible(), width >= 1100, `Planning à ${width} px`);
+      assert.equal(await page.locator(".asc-rail").getByRole("link", { name: "Planning", exact: true }).isVisible(), width >= 1100, `Planning à ${width} px`);
       const colonnes = await page.evaluate(() => { return getComputedStyle(document.querySelector("#qg")).gridTemplateColumns.split(" ").length; });
       assert.equal(colonnes, width >= 1000 ? 2 : 1, `colonnes à ${width} px`);
     }
@@ -278,7 +293,7 @@ test("Réglages : un toucher depuis le Profil, un titre, aucun volet ; quatre gr
     await page.waitForURL(/\/reglages$/);
     assert.equal(await page.locator("main h1").innerText(), "Réglages");
     assert.equal(await page.locator("main details").count(), 0);
-    assert.deepEqual(await page.locator("main h2").filter({ visible: true }).allInnerTexts(), ["Sport", "Application", "Mes données", "Compte"]);
+    assert.deepEqual(await page.locator("main h2").filter({ visible: true }).allInnerTexts(), ["Sport", "Mes données", "Compte"]);
     // Depuis n'importe où : portrait (1), roue (2), la ligne (3) ouvre le réglage ou l'applique.
     const lignes = page.locator("[data-reglage]");
     assert.ok(await lignes.count() >= 12);
@@ -292,15 +307,15 @@ test("Réglages : un toucher depuis le Profil, un titre, aucun volet ; quatre gr
   } finally { await context.close(); }
 });
 
+// Règle changée par F39 (accord du 28/12/2026) : plus de rubriques à ouvrir l'une après l'autre, les quatre groupes se voient ensemble.
 test("sur ordinateur, les Réglages tiennent en deux colonnes dans 1440 × 900", async () => {
   const { page, context, aller } = await ouvrir({ width: 1440, height: 900 });
   try {
     await aller("/reglages");
-    for (const groupe of ["Sport", "Application", "Mes données", "Compte"]) {
-      await page.locator("[data-rubrique]", { hasText: groupe }).click();
-      assert.equal(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), true, `${groupe} : rien à faire défiler`);
-      assert.deepEqual(await page.locator("[data-groupe] h2").filter({ visible: true }).allInnerTexts(), [groupe]);
-    }
+    await page.locator("[data-groupe] h2").first().waitFor();
+    assert.deepEqual(await page.locator("[data-groupe] h2").filter({ visible: true }).allInnerTexts(), ["Sport", "Mes données", "Compte"], "les trois groupes, d'un coup d'œil");
+    assert.equal(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), true, "rien à faire défiler");
+    assert.equal(await page.evaluate(() => new Set([...document.querySelectorAll("[data-groupe]")].map((e) => Math.round(e.getBoundingClientRect().left))).size), 2, "deux colonnes");
   } finally { await context.close(); }
 });
 
@@ -308,7 +323,7 @@ test("sur ordinateur, les Réglages tiennent en deux colonnes dans 1440 × 900",
 test("chaque ancienne adresse arrive au bon endroit", async () => {
   const { page, context, aller } = await ouvrir();
   try {
-    for (const [ancienne, nouvelle, feuille] of [["/profile#preferences", "/reglages"], ["/profile#reglages", "/reglages", "Confidentialité"], ["/profile#sources", "/reglages", "Sources"], ["/profile#cadence", "/reglages", "Jours visés par semaine"], ["/profile#compte", "/reglages#compte"], ["/profile#aide", "/service"], ["/profile#personnage", "/boutique"], ["/profile#collection", "/adventure#carnet"], ["/boutique#plus", "/profile#titan-plus"]]) {
+    for (const [ancienne, nouvelle, feuille] of [["/profile#preferences", "/reglages"], ["/profile#reglages", "/reglages", "Confidentialité"], ["/profile#sources", "/reglages", "Montres et applis"], ["/profile#cadence", "/reglages", "Jours visés par semaine"], ["/profile#compte", "/reglages#compte"], ["/profile#aide", "/service"], ["/profile#personnage", "/boutique"], ["/profile#collection", "/adventure#carnet"], ["/boutique#plus", "/profile#titan-plus"]]) {
       await page.goto("about:blank");
       await page.goto(BASE + ancienne);
       await page.waitForURL(url => url.pathname + url.hash === nouvelle, { timeout: 5000 }).catch(async () => assert.fail(`${ancienne} → ${await adresse(page)}, attendu ${nouvelle}`));

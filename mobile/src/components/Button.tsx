@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
 import { useSpace } from "../theme/space";
 import { colors, fonts, radius, TOUCH } from "../theme/tokens";
@@ -9,11 +9,13 @@ import { T } from "./Text";
 /** « ink »: the button that sits on a slab of the space colour (dark ground, coloured label). */
 type Kind = "primary" | "secondary" | "ghost" | "danger" | "amber" | "ink";
 
-export function Button({ label, onPress, kind = "primary", icon, loading = false, disabled = false, small = false, style, accessibilityHint, testID }: {
+export function Button({ label, onPress, kind = "primary", icon, sign, loading = false, disabled = false, small = false, style, accessibilityHint, testID }: {
   label: string;
   onPress?: () => void | Promise<unknown>;
   kind?: Kind;
   icon?: IconName;
+  /** Un signe qui garde ses propres couleurs, à la place de l'icône. */
+  sign?: ReactNode;
   loading?: boolean;
   disabled?: boolean;
   small?: boolean;
@@ -27,7 +29,7 @@ export function Button({ label, onPress, kind = "primary", icon, loading = false
     primary: { bg: theme.accent, fg: theme.ink, border: theme.accent },
     secondary: { bg: colors.bg3, fg: colors.tx, border: colors.bg3 },
     ghost: { bg: "transparent", fg: theme.accent, border: "transparent" },
-    danger: { bg: colors.errSoft, fg: colors.err, border: "rgba(242,102,95,0.4)" },
+    danger: { bg: colors.errSoft, fg: colors.err, border: "transparent" },
     amber: { bg: colors.am, fg: colors.amInk, border: colors.am },
     ink: { bg: theme.ink, fg: theme.accent, border: theme.ink },
   }[kind];
@@ -67,8 +69,8 @@ export function Button({ label, onPress, kind = "primary", icon, loading = false
       style={[styles.base, small && styles.small, { backgroundColor: palette.bg, borderColor: palette.border }, style]}
     >
       <View style={styles.row}>
-        {loading ? <ActivityIndicator color={palette.fg} size="small" /> : icon ? <Icon name={icon} size={small ? 18 : 20} color={palette.fg} strokeWidth={2} /> : null}
-        <T variant="title" beside={(small ? 28 : 36) + (loading || icon ? 28 : 0)} numberOfLines={lines} color={palette.fg}
+        {loading ? <ActivityIndicator color={palette.fg} size="small" /> : sign ? sign : icon ? <Icon name={icon} size={small ? 18 : 20} color={palette.fg} strokeWidth={2} /> : null}
+        <T variant="title" beside={(small ? 28 : 36) + (loading || icon || sign ? 28 : 0)} numberOfLines={lines} color={palette.fg}
           onLayout={lines === undefined || tight ? undefined : (e) => { if (e.nativeEvent.layout.height > LABEL_LINE * fontScale * 1.5) setTightFor(label); }}
           style={[styles.label, small && { fontSize: 14 }, tight && (small ? styles.tightSmall : styles.tight)]}>
           {label}
@@ -86,7 +88,7 @@ const styles = StyleSheet.create({
   base: { minHeight: TOUCH + 4, borderRadius: radius.r2, borderWidth: 1, paddingHorizontal: 18, paddingVertical: 6, justifyContent: "center", overflow: "hidden" },
   small: { minHeight: TOUCH, paddingHorizontal: 14 },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
-  label: { fontFamily: fonts.textBold, flexShrink: 1, textAlign: "center" },
+  label: { fontFamily: fonts.textSemi, flexShrink: 1, textAlign: "center" },
   tight: { fontSize: 14, lineHeight: 20 },
   tightSmall: { fontSize: 12, lineHeight: 16 },
 });

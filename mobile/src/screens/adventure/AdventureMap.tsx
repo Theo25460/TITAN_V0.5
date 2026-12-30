@@ -8,6 +8,7 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BeaconMoment, type Beacon } from "../../components/BeaconMoment";
 import { OfflineBanner } from "../../components/OfflineBanner";
+import { MessagePlace } from "../../components/Toast";
 import { AdventureRules, Carte, Progress } from "../../core";
 import { useOwner } from "../../data/auth";
 import { atOpening, type Departure } from "../../data/depart";
@@ -22,8 +23,9 @@ import { SpaceProvider } from "../../theme/space";
 import { colors, layout, radius, textStyles } from "../../theme/tokens";
 import { Button, IconButton, TARGET } from "../../ui/Button";
 import { useMessage } from "../../ui/Message";
-import { InsetContext, LARGE, Txt } from "../../ui/Txt";
+import { InsetContext, LARGE, lineOf, Txt } from "../../ui/Txt";
 import { Skeleton } from "../../ui/Skeleton";
+import { useHameau } from "../../data/hameau";
 import { BoutonHameau } from "../hameau/Rappels";
 import { BeaconSheet, PlacesSheet, questName, QuestsSheet, WorldsSheet } from "./sheets";
 import { Mission } from "./Mission";
@@ -41,7 +43,7 @@ const refusalOf = (e: unknown) => {
   return errorMessage(e);
 };
 
-/** `opened`: the world a link asked for. `before`: the way back, on the screen of a link. `after`: the bell and the portrait, on the tab. */
+/** `opened`: the world a link asked for. `before`: the way back, on the screen of a link; the portrait, on the tab. `after`: the bell, on the tab. */
 export function AdventureMap({ opened, places = false, before, after }: { opened?: string; places?: boolean; before?: ReactNode; after?: ReactNode }) {
   useLocale();
   const owner = useOwner(), qc = useQueryClient(), navigation = useNavigation(), focused = useIsFocused(), online = useOnline();
@@ -119,10 +121,11 @@ export function AdventureMap({ opened, places = false, before, after }: { opened
   /* ---------- The screen ---------- */
   const waits = useReadyEncounter(owner, world.id as AdventureWorld, (part?.chapter ?? 0) > 0);
   const insets = useSafeAreaInsets(), { fontScale, width } = useWindowDimensions(), wide = width >= WIDE.from;
-  const name = s ? world.name : t("common.tab.adventure"), beside = before ? 36 : 0;
+  const name = s ? world.name : t("common.tab.adventure"), beside = before ? 36 : 0, hamlet = useHameau() ? TARGET + 4 : 0;
   /** The longest word of the title is never cut: beside the icons at 28, else at 20, else on its own line under them. */
-  const longest = Math.max(...name.split(" ").map((w) => w.length)), room = (size: number) => longest * size * 0.5 * fontScale < width - insets.left - insets.right - 220 - beside;
-  const large = fontScale > LARGE || !room(textStyles.section.fontSize), title = <Title name={name} small={!large && !room(textStyles.screen.fontSize)} count={s ? Carte.allumees(part) : null} />;
+  const longest = Math.max(...name.split(" ").map((w) => w.length)), left = width - insets.left - insets.right - 220 - beside - hamlet, room = (size: number) => longest * size * 0.5 * fontScale < left;
+  // F38: more than two lines there would push the count down onto the beacons.
+  const large = fontScale > LARGE || !room(textStyles.section.fontSize) || lineOf(room(textStyles.screen.fontSize) ? "screen" : "section", name, fontScale) > 2 * left, title = <Title name={name} small={!large && !room(textStyles.screen.fontSize)} count={s ? Carte.allumees(part) : null} />;
   const size = (change: Partial<Frame>) => setFrame((f) => (Object.entries(change).every(([k, v]) => Math.abs(f[k as keyof Frame] - v) < 1) ? f : { ...f, ...change }));
   const session = () => navigation.navigate("NewSession");
   const tools = (
@@ -134,7 +137,7 @@ export function AdventureMap({ opened, places = false, before, after }: { opened
   return (
     <SpaceProvider space="aventure">
       <View style={styles.root} onLayout={(e) => size({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })} testID="adventure-map">
-        {s ? <WorldMap world={world} part={part} journey={model} frame={wide ? { ...frame, bottom: 24 } : frame} onBeacon={(n) => setSheet({ name: "beacon", n })} onPlaces={() => setSheet({ name: "places" })} /> : null}
+        {s ? <WorldMap world={world} part={part} fresh={mission?.etat === "preparation"} journey={model} frame={wide ? { ...frame, bottom: 24 } : frame} onBeacon={(n) => setSheet({ name: "beacon", n })} onPlaces={() => setSheet({ name: "places" })} /> : null}
         <View style={[styles.head, { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }]} pointerEvents="box-none" onLayout={(e) => size({ top: e.nativeEvent.layout.height })} testID="adventure-head">
           <View style={[styles.bar, before ? { paddingLeft: 8 } : null]} pointerEvents="box-none">
             {before}
@@ -149,6 +152,7 @@ export function AdventureMap({ opened, places = false, before, after }: { opened
         <View style={[styles.mission, wide && [styles.aside, { width: WIDE.aside(width) }], { maxHeight: Math.max(0, frame.height - frame.top - 24) }]} onLayout={(e) => size({ bottom: e.nativeEvent.layout.height + 12 })} testID="adventure-main">
           {/* The card is narrower than the screen: its words grow to its own width. */}
           <InsetContext.Provider value={wide ? width - WIDE.aside(width) : 24}>
+            <MessagePlace active={focused} />
             <ScrollView bounces={false} contentContainerStyle={styles.panel}>
               {s ? (
                 <>

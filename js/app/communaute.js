@@ -10,7 +10,7 @@
   const F = () => root.TitanFormat, SP = () => root.TitanSports;
   const SEGMENTS = ["", "defis", "clubs"];
   /** Une page fille et la vue où elle se range. */
-  const PARENTE = { amis: "", equipe: "clubs", club: "clubs", sortie: "clubs", cordee: "defis" };
+  const PARENTE = { amis: "", equipe: "clubs", club: "clubs", sortie: "clubs", cordee: "defis", cairn: "defis" };
   /** Les anciennes ancres mènent à la vue qui les a remplacées. */
   const ANCRES = { moments: "", amis: "amis", inviter: "amis", defis: "defis", duels: "defis", duo: "defis", cordee: "defis", expedition: "defis", guilde: "clubs", clubs: "clubs" };
   /** Ce qui a changé de maison : son ancien lien y mène (« Votes et idées » dans l'Aide, la faction et les Distinctions au Carnet). */
@@ -38,24 +38,30 @@
   let invitation = null;
   /** Ce que l'adresse demandait d'ouvrir une fois les données là : { quoi, code }. */
   let arrivee = null;
-  let partages = 3, place = 0;
+  let place = 0;
+  const Suite = () => root.TitanFilContinu;
   const vues = {}, gestes = {}, formes = {};
   /** La semaine des amis (communaute-semaine.js) s'ajoute à ce que ce fichier partage. */
   const C = () => root.TitanCommunaute;
   /* La Cordée commune (N8) : derrière le drapeau « screens.cordee_commune », ses écrans prennent la place de « Ton équipe », du Fil et des
      Défis. Ses fichiers ne se demandent qu'à ce moment-là. Tant que le serveur ne la connaît pas, les vues d'ici restent. */
+  const poserFichier = (nom, champs) => new Promise((ok, non) => { const x = Object.assign(document.createElement(nom), champs); x.onload = ok; x.onerror = non; document.head.append(x); });
   const commune = {
     vol: null, rate: false,
     voulue: () => !commune.rate && root.titanFlags?.enabled?.("screens.cordee_commune", false) === true,
     /** Ses fichiers arrivent : l'écran attend un moment au lieu de montrer l'ancien puis le nouveau. */
     enRoute: () => commune.voulue() && !root.TitanProfilSportif,
+    /** « Pierre après pierre » (F15), derrière son propre drapeau. Sans ses fichiers, la Cordée reste entière. */
+    cairn: null,
+    chargerCairn: () => (commune.cairn ||= root.titanFlags?.enabled?.("screens.cairn", false) !== true ? null : ["/js/core/cairn.js?v=1", "/js/core/hameau.js?v=1", "/js/core/cairn-image.js?v=1", "/js/core/cairn-calques.js?v=1", "/js/textes/cairn.js?v=1", "/js/app/cairn-suivi.js?v=1", "/js/app/cairn.js?v=1"]
+      .reduce((avant, src) => avant.then(() => poserFichier("script", { src })), poserFichier("link", { rel: "stylesheet", href: "/css/titan/cairn.css?v=1" })).then(() => { if (etat !== "pret") return; vueDe(ici.vue)?.lire?.(false); dessiner(); }, () => { commune.cairn = null; })),
     charger() {
-      if (!commune.voulue() || commune.vol) return commune.vol;
-      const poserFichier = (nom, champs) => new Promise((ok, non) => { const x = Object.assign(document.createElement(nom), champs); x.onload = ok; x.onerror = non; document.head.append(x); });
+      if (!commune.voulue()) return commune.vol;
+      if (commune.vol) { if (root.TitanProfilSportif) void commune.chargerCairn(); return commune.vol; }
       const style = poserFichier("link", { rel: "stylesheet", href: "/css/titan/commune.css?v=1" });
       // Dans l'ordre : les règles, les textes, la Cordée, les sorties, les défis, ce qu'il y a autour.
       commune.vol = ["/js/core/cordee-commune.js?v=1", "/js/textes/commune.js?v=1", "/js/app/commune.js?v=1", "/js/app/sorties.js?v=1", "/js/app/defis-communs.js?v=1", "/js/app/commune-profil.js?v=1"]
-        .reduce((avant, src) => avant.then(() => poserFichier("script", { src })), style).then(() => {
+        .reduce((avant, src) => avant.then(() => poserFichier("script", { src })), style).then(() => commune.chargerCairn()).then(() => {
           if (etat !== "pret") return;
           // Un serveur sans la migration : l'écran d'avant reste, et il lui faut sa propre lecture.
           Promise.resolve(root.TitanCommune.lireClubs(false)).finally(() => { if (!root.TitanCommune.ouverte()) vues[ici.vue]?.lire?.(false); });
@@ -65,7 +71,7 @@
     },
   };
   const vueDe = (nom) => (root.TitanProfilSportif && commune.voulue() && root.TitanCommune.ouverte() && root.TitanCommune.page(nom)) || vues[nom];
-  const grand = root.matchMedia("(min-width: 1100px)");
+  const grand = root.matchMedia("(min-width: 1100px)"), large = root.matchMedia("(min-width: 1000px)");
 
   /* ---------- Le compte ---------- */
   const compte = () => root.state?.user?.id || null;
@@ -227,7 +233,7 @@
     ++sequence;
     donnees = job = demande = null;
     envoi = null; aRedessiner = false;
-    erreur = ""; bientot = false; invitation = null; partages = 3;
+    erreur = ""; bientot = false; invitation = null; Suite()?.oublier();
     oublierVues();
     etat = prochain;
     fermerTout();
@@ -351,8 +357,10 @@
     if (quoi === "ancre") return document.querySelector(`[data-ancre="${code}"]`)?.scrollIntoView({ block: "center" });
     (vueDe(ici.vue)?.ouvrir || vues[ici.vue]?.ouvrir)?.(quoi, code);
   }
-  const garderPlace = () => { if (!document.querySelector("dialog[open]") && !history.state?.titanCouche) history.replaceState({ ...history.state, titanDefile: Math.round(root.scrollY) }, ""); };
+  const garderPlace = () => { if (!document.querySelector("dialog[open]") && !history.state?.titanCouche) history.replaceState({ ...history.state, titanDefile: Math.round(root.scrollY), titanFil: Suite()?.place() || null }, ""); };
   function montrer(y = 0) {
+    Suite()?.entrer();
+    if (y && !ici.vue) Suite()?.revenir(history.state?.titanFil);
     dessiner();
     root.scrollTo(0, y);
     if (etat === "pret") { vueDe(ici.vue)?.lire?.(false); ouvrirArrivee(); }
@@ -364,6 +372,7 @@
       if (!remplacer) garderPlace();
       history[remplacer ? "replaceState" : "pushState"](remplacer ? history.state : { titanVue: true }, "", adresse(vue, id));
       ici = lireAdresse();
+      root.titanShellNav?.situer?.();
       montrer(0);
       if (vue in PARENTE) page.querySelector("header h1")?.focus({ preventScroll: true });
     });
@@ -381,13 +390,37 @@
     const reperes = [...a.attributes].filter((x) => x.name.startsWith("data-")).map((x) => `[${x.name}="${CSS.escape(x.value)}"]`).join("");
     return reperes ? `${a.tagName.toLowerCase()}${reperes}` : "";
   };
+  /** Remplace le contenu. Dans le Fil, ce qui n'a pas changé ne quitte pas la page : les images restent, et la bande des amis garde sa place. */
+  function remplacer(el, html) {
+    const neuf = document.createElement("template"), fil = (x) => [...x.children].find((e) => e.matches(".cm-fil"));
+    neuf.innerHTML = html;
+    if (fil(el) && fil(neuf.content)) return raccorder(el, neuf.content);
+    for (const x of [neuf.content, fil(neuf.content)]) for (const e of x?.children || []) e.__dessin = e.outerHTML;
+    el.replaceChildren(neuf.content);
+  }
+  /** Même suite d'éléments que « neuf », en gardant à leur place ceux dont le dessin est le même. */
+  function raccorder(el, neuf) {
+    const avant = new Map([...el.children].map((e) => [e.__dessin, e])), gardes = new Set();
+    const voulus = [...neuf.childNodes].map((e) => {
+      if (e.nodeType !== 1) return e;
+      const dessin = e.outerHTML, fil = e.matches(".cm-fil"), meme = fil ? [...el.children].find((x) => x.matches(".cm-fil")) : avant.get(dessin);
+      if (!meme || gardes.has(meme)) { e.__dessin = dessin; return e; }
+      if (fil) { meme.toggleAttribute("aria-busy", false); for (const a of e.attributes) meme.setAttribute(a.name, a.value); raccorder(meme, e); }
+      gardes.add(meme);
+      return meme;
+    });
+    for (const e of [...el.childNodes]) if (!gardes.has(e)) e.remove();
+    let suivant = el.firstChild;
+    for (const e of voulus) if (e === suivant) suivant = suivant.nextSibling; else el.insertBefore(e, suivant);
+  }
   /** Pose un nouveau dessin sans perdre le clavier, ni ce qui est écrit dans un champ. Le même dessin ne touche à rien. */
   function poser(el, html) {
     if (!el || el.__html === html) return;
     const actif = document.activeElement, dedans = actif && actif !== el && el.contains(actif) ? actif : null;
     const repere = dedans ? reperer(dedans) : "", geste = dedans?.dataset?.geste || "";
     const ecrits = [...el.querySelectorAll("input[id]:not([type=checkbox]):not([type=radio]), textarea[id]")].filter((c) => c.value !== c.defaultValue).map((c) => [c.id, c.value]);
-    el.innerHTML = el.__html = html;
+    el.__html = html;
+    remplacer(el, html);
     for (const [id, valeur] of ecrits) { const c = document.getElementById(id); if (c && el.contains(c)) c.value = valeur; }
     if (!dedans) return;
     const cible = (repere && el.querySelector(repere)) || (geste && el.querySelector(`[data-geste="${CSS.escape(geste)}"]`));
@@ -412,7 +445,9 @@
     h.classList.toggle("fille", fille);
     page.dataset.vue = fille ? ici.vue : "";
     document.body.toggleAttribute("data-fille", fille);
-    if (h1.textContent !== titre) h1.textContent = titre;
+    // Sur un ordinateur, la colonne ouvre « Défis » ou « Clubs » : la page porte le même mot.
+    const dit = titre === T("titre") && etat === "pret" && root.matchMedia("(min-width: 1100px)").matches && ["defis", "clubs"].includes(ici.vue) ? T(`vues.${ici.vue}`) : titre;
+    if (h1.textContent !== dit) h1.textContent = dit;
     h1.tabIndex = -1;
     document.title = `${titre === T("titre") ? (ici.vue === "defis" || ici.vue === "clubs" ? `${T(`vues.${ici.vue}`)}, ${titre}` : titre) : `${titre}, ${T("titre")}`} — TITAN`;
     // Le retour déjà là reste le même bouton : une lecture qui arrive ne lui prend pas le focus.
@@ -431,13 +466,15 @@
     if (etat === "session") return `<p class="t-texte" role="status">${ecrire(T("etats.session"))}</p>`;
     if (etat === "visiteur") {
       const invite = codes.ami || codes.equipe || codes.invitation;
-      return `<section class="cm-accueil"><h2 class="t-section">${ecrire(T("visiteur.titre"))}</h2><p class="t-texte">${ecrire(T(invite ? "visiteur.invite" : "visiteur.phrase"))}</p>${UI.bouton({ libelle: T("visiteur.bouton"), href: `/login?mode=signup${suiteInscription()}`, attrs: { "data-inscription": true } })}</section>`;
+      return `<section class="cm-accueil"><h2 class="t-section">${ecrire(T("visiteur.titre"))}</h2><p class="t-texte">${ecrire(T(invite ? "visiteur.invite" : "visiteur.phrase"))}</p>${invite ? "" : exempleHtml()}${UI.bouton({ libelle: T("visiteur.bouton"), href: `/login?mode=signup${suiteInscription()}`, attrs: { "data-inscription": true } })}</section>`;
     }
     if (etat === "erreur" || etat === "horsLigne") {
       const phrase = etat === "horsLigne" ? T("etats.horsLigne") : bientot ? T("etats.bientot") : T("etats.erreur");
       const suite = etat === "erreur" ? `<div class="cm-secours">${UI.bouton({ libelle: T("etats.aide"), genre: "texte", petit: true, href: "/service#help-communaute" })}${!bientot && courant(demande) && document.body.dataset.supportEnabled === "true" ? UI.bouton({ libelle: T("etats.rapport"), genre: "texte", petit: true, attrs: { "data-support-report": true } }) : ""}</div>` : "";
       return `<div role="status">${UI.vide({ phrase, bouton: { libelle: UI.texte("commun.reessayer"), genre: "second", attrs: { "data-geste": "reessayer" } } })}</div>${suite}`;
     }
+    // La page du cairn, demandée par un lien alors que son drapeau est fermé ou que ses fichiers arrivent encore.
+    if (ici.vue === "cairn" && !vueDe("cairn")) return commune.vol && !commune.rate && commune.cairn && !root.TitanCairnVue ? UI.squelette({ nombre: 4 }) : UI.vide({ phrase: T("etats.pasEncore"), bouton: { libelle: T("vues.defis"), genre: "second", href: adresse("defis") } });
     return vueDe(ici.vue)?.html?.(ici, { vide: filVide, sansAmi, semaine: C().semaine?.html() || "" }) ?? "";
   }
   function dessiner() {
@@ -447,7 +484,8 @@
     zone.dataset.etat = etat;
     entete();
     poser(zone, corps());
-    const avecCote = grand.matches && etat === "pret";
+    Suite()?.dessine(zone);
+    const avecCote = grand.matches && etat === "pret" && !vueDe(ici.vue)?.seule;
     cote.hidden = !avecCote;
     poser(cote, avecCote ? Object.keys(vues).map((nom) => (nom === ici.vue ? "" : vueDe(nom).cote?.(ici) || "")).join("") : "");
     zone.setAttribute("aria-busy", String(etat === "chargement"));
@@ -474,10 +512,10 @@
     const qui = `${portrait(auteur)}<span class="c"><span class="t-ligne">${ecrire(nom)}</span><time class="t-secondaire" datetime="${esc(m.created_at)}">${ecrire(quand(m.created_at))}</time></span>`;
     const ouvre = m.mine ? { geste: "mon-partage", id: m.id, dit: T("fil.sien") } : connue(auteur.id) ? { geste: "personne", id: auteur.id, dit: "" } : null;
     const tete = ouvre ? `<button type="button" class="cm-qui" data-geste="${ouvre.geste}" data-id="${esc(ouvre.id)}" aria-haspopup="dialog">${qui}</button>` : `<div class="cm-qui">${qui}</div>`;
-    const sport = m.sport && SP()?.iconOf ? UI.sport({ icone: SP().iconOf(m.sport), famille: SP().familyOf(m.sport) }) : "";
-    const bravo = m.mine ? (n ? `<p class="t-secondaire" data-recus>${ecrire(T("fil.recus", { n }))}</p>` : "")
-      : `<button type="button" class="bt c p44 cm-bravo" data-geste="bravo" data-id="${esc(m.id)}" aria-pressed="${m.cheered === true}">${bravoTexte(n, m.title)}</button>`;
-    return `<article class="cm-partage" data-partage="${esc(m.id)}" aria-labelledby="partage-${esc(m.id)}"><div class="cm-tete">${tete}${sport}${m.mine ? "" : signalerBouton("partage", m.id, nom)}</div><div class="cm-dit"><h2 class="t-section" id="partage-${esc(m.id)}">${ecrire(String(m.title).replaceAll(" · ", ", "))}</h2>${m.detail ? `<p class="t-texte">${ecrire(String(m.detail).replaceAll(" · ", ", "))}</p>` : ""}</div>${bravo}</article>`;
+    const P = root.TitanPublication;
+    const bravo = m.mine ? (n ? `<p class="cm-recus" data-recus>${UI.icone("bravo")}${ecrire(T("fil.recus", { n }))}</p>` : "")
+      : `<button type="button" class="cm-bravo" data-geste="bravo" data-id="${esc(m.id)}" aria-pressed="${m.cheered === true}">${UI.icone("bravo")}${bravoTexte(n, m.title)}</button>`;
+    return `<article class="cm-partage" data-partage="${esc(m.id)}" aria-labelledby="partage-${esc(m.id)}"><div class="cm-tete">${tete}${P.signe(m)}${m.mine ? "" : signalerBouton("partage", m.id, nom)}</div>${P.partage(m, { id: `partage-${m.id}`, large: large.matches, geste: bravo })}</article>`;
   }
   /** « … » à côté d'un contenu, ou une rangée dans une feuille : la même feuille « Signaler » s'ouvre (communaute-amis.js). */
   const signalables = {};
@@ -489,10 +527,10 @@
   function filHtml() {
     const liste = donnees.moments || [], semaine = C().semaine?.html() || "";
     // Au téléphone, la semaine des amis prend la place d'un partage.
-    const montres = grand.matches ? Math.max(5, partages) : partages - (semaine ? 1 : 0);
+    const montres = grand.matches ? 5 : 3 - (semaine ? 1 : 0);
     if (!liste.length && !(donnees.friends || []).length) return sansAmi();
     if (!liste.length) return `${semaine}${filVide()}`;
-    return `${semaine}<section class="cm-fil" aria-label="${esc(T("fil.nom"))}">${liste.slice(0, montres).map(partageHtml).join("")}</section>${liste.length > montres ? UI.bouton({ libelle: T("fil.precedents"), genre: "second", attrs: { "data-geste": "precedents" } }) : ""}`;
+    return `${semaine}${Suite().html({ liste, suite: null, premiers: montres, article: partageHtml, provisoire: commune.enRoute() })}`;
   }
   /** Personne n'a rien partagé. Sous la semaine des amis, la phrase suffit : l'écran n'est pas vide. */
   const filVide = () => UI.vide({ phrase: T(C().semaine?.la() ? "semaineAmis.vide" : C().semaine?.aVenir() ? "semaineAmis.aVenir" : "fil.vide"), bouton: { libelle: T("fil.partagerSeance"), genre: "second", href: "/journal" }, formes: `${C().semaine?.montrerHtml() || ""}${C().semaine?.la() ? "" : filAVenir()}` });
@@ -501,14 +539,20 @@
     const place = (qui, nom, titre) => `<div class="cm-partage"><div class="cm-tete">${qui}<span class="c">${UI.trace(nom)}${UI.trace(nom * 0.7)}</span></div>${titre ? UI.trace(titre, "h") : ""}</div>`;
     return `<div class="a-venir cm-a-venir" inert aria-hidden="true">${place(portrait({ id: compte() }, "gris"), 24, 62)}${place(portrait({ id: "ami-8" }, "gris"), 38, 48)}${place('<span class="av libre"></span>', 30, 0)}</div>`;
   }
+  /** Ce qu'un partage donne à voir, avant le premier ami. La personne est inventée, et le mot le dit sur l'image ; rien ne s'y touche. */
+  function exempleHtml() {
+    const m = { id: "exemple", kind: "session", sport: "running", title: T("fil.exemple.titre"), detail: "8,2 km, 45 min, 5:29 /km" };
+    const qui = `<div class="cm-qui">${portrait({ id: "ami-8" })}<span class="c"><span class="t-ligne">${ecrire(T("fil.exemple.nom"))}</span><span class="t-secondaire">${ecrire(T("fil.exemple.quand"))}</span></span></div>`;
+    return `<div class="bloc cm-exemple" inert data-exemple-partage><p class="t-etiquette">${ecrire(T("fil.exemple.mot"))}</p><div class="cm-partage"><div class="cm-tete">${qui}${root.TitanPublication.signe(m)}</div>${root.TitanPublication.partage(m, { id: "partage-exemple", geste: `<span class="cm-bravo">${UI.icone("bravo")}${ecrire(T("fil.bravos", { n: 3 }))}</span>` })}</div></div>`;
+  }
   /** suite : ce que la Cordée commune ajoute sous l'invitation. */
   function sansAmi(suite = "") {
     const ouvert = vueDe("").html === filHtml ? vues.defis?.ouvertATous?.() || "" : "";
-    return `<section class="cm-accueil"><h2 class="t-section">${ecrire(T("fil.titre"))}</h2><p class="t-texte">${ecrire(T("fil.phrase"))}</p>${UI.bouton({ libelle: T("amiPage.inviterQuelquun"), attrs: { "data-geste": "inviter", "aria-haspopup": "dialog" } })}</section>${suite || filAVenir()}${ouvert}`;
+    return `<section class="cm-accueil"><h2 class="t-section">${ecrire(T("fil.titre"))}</h2><p class="t-texte">${ecrire(T("fil.phrase"))}</p>${exempleHtml()}${UI.bouton({ libelle: T("amiPage.inviterQuelquun"), attrs: { "data-geste": "inviter", "aria-haspopup": "dialog" } })}</section>${suite}${ouvert}`;
   }
   vues[""] = { html: filHtml, lire: (force) => C().semaine?.lire(force), oublier: () => C().semaine?.oublier() };
 
-  gestes.precedents = () => { partages += 6; dessiner(); };
+  gestes["fil-suite"] = () => Suite().toucher();
   gestes.reessayer = () => charger();
   gestes.relire = (b) => relectures[b.dataset.quoi]?.();
   gestes.revenir = () => revenir();
@@ -519,13 +563,21 @@
     if (m) { m.cheered = valeur?.cheered === true; m.cheers = Number(valeur?.count) || 0; }
     dessiner();
   };
-  gestes["mon-partage"] = (b) => {
-    const id = b.dataset.id, trouver = () => (donnees?.moments || []).find((x) => x.id === id);
-    const m = trouver();
-    if (!m) return;
-    feuille({ titre: T("fil.sien"), html: () => { const x = trouver(); return x ? `<p class="t-ligne">${ecrire(x.title)}</p>${x.detail ? `<p class="t-secondaire">${ecrire(x.detail)}</p>` : ""}` : null; },
-      pied: () => UI.bouton({ libelle: T("fil.supprimer"), genre: "danger", attrs: { "data-geste": "supprimer-partage", "data-id": id } }) });
+  /** Son propre partage, pour les deux formes du Fil : ce qu'il montre, son tracé qui se retire d'un toucher s'il en montre un (F41), et l'effacer.
+      trouver : le partage tel qu'il est maintenant, ou rien. supprimer : le geste qui l'efface. */
+  function feuilleSien(id, trouver, supprimer) {
+    if (!trouver()) return;
+    feuille({ titre: T("fil.sien"), html: () => {
+      const x = trouver();
+      return x ? `<div><p class="t-ligne">${ecrire(x.title)}</p>${x.detail ? `<p class="t-secondaire">${ecrire(x.detail)}</p>` : ""}</div>${root.TitanTracesAmis?.connu(id) ? UI.bouton({ libelle: T("fil.retirerTrace"), genre: "second", attrs: { "data-geste": "retirer-trace", "data-id": id } }) : ""}` : null;
+    }, pied: () => UI.bouton({ libelle: T("fil.supprimer"), genre: "danger", attrs: { "data-geste": supprimer, "data-id": id } }) });
+  }
+  gestes["retirer-trace"] = async (b) => {
+    origine(b);
+    const { ok } = await faire(b, () => root.TitanTracesAmis.retirer(b.dataset.id), { dit: T("fil.traceRetire"), relire: false });
+    if (ok) { fermer(b); dessiner(); }
   };
+  gestes["mon-partage"] = (b) => feuilleSien(b.dataset.id, () => (donnees?.moments || []).find((x) => x.id === b.dataset.id), "supprimer-partage");
   gestes["supprimer-partage"] = (b) => {
     const m = (donnees?.moments || []).find((x) => x.id === b.dataset.id);
     if (m) confirmer({ titre: T("fil.supprimerTitre", { titre: m.title }), phrase: T("fil.supprimerPhrase"), oui: T("fil.supprimerOui") }, (j) => rpc("titan_moment_delete", { p_id: m.id }, j), { dit: T("fil.supprime") });
@@ -552,7 +604,7 @@
     }
     // Un lien vers une autre vue de la Communauté ne recharge pas la page.
     const a = cible?.closest("a[href]");
-    if (!a || !page.contains(a) || a.target || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (!a || !(page.contains(a) || a.closest(".coq-groupes")) || a.target || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const vers = new URL(a.href, location.href);
     if (vers.origin !== location.origin || vers.pathname !== "/social" || vers.hash) return;
     const q = vers.searchParams, vue = q.get("vue") || "";
@@ -579,7 +631,7 @@
     cote = document.getElementById("cm-cote");
     ici = lireAdresse();
     const retour = root.performance?.getEntriesByType?.("navigation")[0]?.type;
-    if (retour === "back_forward" || retour === "reload") place = Number(history.state?.titanDefile) || 0;
+    if (retour === "back_forward" || retour === "reload") { place = Number(history.state?.titanDefile) || 0; Suite()?.revenir(history.state?.titanFil); }
     if (parti()) return;
     arriver();
     SP()?.ensure?.();
@@ -594,6 +646,7 @@
       const vers = lireAdresse();
       if (vers.vue === ici.vue && vers.id === ici.id) return;
       ici = vers;
+      root.titanShellNav?.situer?.();
       montrer(Number(history.state?.titanDefile) || 0);
       const y = Number(history.state?.titanDefile) || 0;
       root.requestAnimationFrame(() => { if (Math.abs(root.scrollY - y) > 1) root.scrollTo(0, y); });
@@ -602,7 +655,7 @@
     let arret = 0;
     root.addEventListener("scroll", () => { clearTimeout(arret); arret = root.setTimeout(garderPlace, 250); }, { passive: true });
     root.addEventListener("pagehide", garderPlace);
-    grand.addEventListener("change", quandDonnees);
+    for (const m of [grand, large]) m.addEventListener("change", quandDonnees);
     ["titan:flags-updated"].forEach((nom) => root.addEventListener(nom, () => { if (etat === "pret") { void commune.charger(); Object.values(vues).forEach((v) => v.veiller?.()); vueDe(ici.vue)?.lire?.(false); dessiner(); } }));
     // Une séance qui attendait et que le serveur vient de confirmer change le duo, la cordée et les défis : on relit. Le journal qui
     // arrive au chargement n'apprend rien au serveur : aucune lecture de plus.
@@ -631,7 +684,7 @@
     return root.titanShellNav.pendingCount({ requestsIn: demandes(), invitation: aRepondre(), challenges: donnees.challenges || [], cordees: k?.on ? k.cordees : [], buddy: root.TitanBuddy?.state?.() || null }) + (root.TitanCommune?.attend?.() || 0);
   };
   root.TitanCommunaute = {
-    T, messages: MESSAGES, redessinerFeuilles, vues, gestes, formes, relectures, rpc, lecture, enPanne, drapeau, contexte, faire, fermer, confirmer, feuille, REFUS, dire, aller, dessiner, signalables, signalerBouton, signalerRangee, portrait, prenom, debut, connue, moiMeme, poser, courant, absente, charger, arriver, compte,
+    T, messages: MESSAGES, redessinerFeuilles, vues, gestes, formes, relectures, rpc, lecture, enPanne, drapeau, contexte, faire, fermer, confirmer, feuille, REFUS, dire, aller, dessiner, signalables, signalerBouton, signalerRangee, feuilleSien, portrait, prenom, debut, connue, moiMeme, poser, courant, absente, charger, arriver, compte,
     donnees: () => donnees, job: () => job, ici: () => ici, grand, etat: () => etat, occupe,
     invitation: (v) => { if (v !== undefined) { invitation = v; if (v?.faite) { codes = { ...codes, invitation: "" }; history.replaceState(history.state, "", adresse(ici.vue)); } } return codes.invitation || invitation?.faite ? invitation : null; },
     jeton: () => codes.invitation,

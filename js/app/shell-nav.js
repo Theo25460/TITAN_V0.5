@@ -2,7 +2,8 @@
    Ce petit fichier est le premier script d'une page de l'application (après icons.js). Il dessine aussitôt la colonne (ordinateur),
    le rail (tablette), la cloche et le portrait, et la barre du bas (téléphone), avec ce que cet appareil retient du compte : la
    navigation est là dès la première image. shell.js rappelle ensuite `mount` avec le vrai compte ; un dessin identique ne touche à rien.
-   Cinq entrées, dans le même ordre partout. « Planning » ne s'ajoute que dans la colonne d'un ordinateur. Aucun menu.
+   Cinq entrées, dans le même ordre, sur un téléphone et une tablette. La colonne d'un ordinateur a la hauteur de l'écran pour elle : elle
+   porte les mêmes noms, avec les pages rangées sous chacun, de haut en bas (F39). Aucun menu à ouvrir.
    Rien ici ne parle au serveur et rien ne décide quoi que ce soit. Les styles sont dans css/titan/coquille.css. */
 (function () {
   "use strict";
@@ -18,15 +19,33 @@
     { id: "communaute", label: "Communauté", href: "/social", icon: "group" },
   ];
   const [ACCUEIL, PROGRES, SEANCE, AVENTURE, COMMUNAUTE] = ENTREES;
-  const PLANNING = { id: "planning", label: "Planning", href: "/prevoir", icon: "calendar" };
+  /* La colonne d'un ordinateur. */
   const COACH = { id: "coach", label: "Espace coach", href: "/coaching?vue=coach", icon: "shield" };
   const REGLAGES = { id: "reglages", label: "Réglages", href: "/reglages", icon: "settings" };
+  /* Les noms du téléphone, dans le même ordre ; « filles » : les pages rangées dessous, écrites sans signe, en retrait. */
+  const GROUPES = [
+    { liens: [ACCUEIL], filles: [{ id: "planning", label: "Planning", href: "/prevoir" }] },
+    { liens: [PROGRES], filles: [
+      { id: "statistiques", label: "Statistiques", href: "/stats" },
+      { id: "records", label: "Records", href: "/records" },
+      { id: "objectifs", label: "Objectifs", href: "/objectifs" },
+    ] },
+    { liens: [AVENTURE], filles: [] },
+    { liens: [COMMUNAUTE], filles: [
+      { id: "defis", label: "Défis", href: "/social?vue=defis" },
+      { id: "clubs", label: "Clubs", href: "/social?vue=clubs" },
+      { id: "amis", label: "Amis", href: "/social?vue=amis" },
+    ] },
+    { liens: [{ id: "atelier", label: "Personnaliser", href: "/boutique", icon: "sparkle" }, COACH, REGLAGES], filles: [] },
+  ];
+  /* Où se range une vue de la Communauté qui s'ouvre depuis une autre (js/app/communaute.js, PARENTE). */
+  const VUES = { defis: "defis", cordee: "defis", clubs: "clubs", club: "clubs", equipe: "clubs", sortie: "clubs", amis: "amis" };
   /* L'espace d'une page (data-territory) et l'entrée où elle se range. data-entree précise les pages qui n'ont pas la leur. */
   const RANGEMENT = { qg: "accueil", progres: "progres", journal: "progres", seance: "seance", aventure: "aventure", communaute: "communaute" };
 
   /* « scout » est la valeur du serveur pour qui n'a rien choisi : ce compte porte sa montagne (js/core/cime.js). */
   const AVATARS = ["scout", "ranger", "keeper", "artisan", "navigator", "sentinel"];
-  const KEY = "titan_shell_nav_v1", KEY_COACH = "titan_coach_v1:", KEY_AVIS = "titan_avis_v1:";
+  const KEY = "titan_shell_nav_v1", KEY_COACH = "titan_coach_v1:", KEY_AVIS = "titan_avis_v1:", KEY_SEMAINES = "titan_semaines_v1:";
   const GUEST = { id: null, guest: true, name: "Découverte", avatar: "scout", frame: null };
 
   const path = () => (window.location?.pathname || "").replace(/\.html$/, "").replace(/\/$/, "");
@@ -37,6 +56,15 @@
   /** L'entrée de la page ouverte : « planning » n'existe que dans la colonne ; ailleurs, Planning se range dans Accueil. */
   const ici = () => (vueCoach() ? "coach" : document.body?.dataset.entree || RANGEMENT[territory()] || "");
   const marque = (t, id = ici()) => (t.id !== id ? "" : ` aria-current="${t.id === "coach" || path() === t.href ? "page" : "true"}"`);
+  /** Le raccourci de la colonne : la page elle-même, sinon l'entrée où elle se range. */
+  function iciColonne() {
+    const p = path(), tous = GROUPES.flatMap((g) => [...g.liens, ...g.filles]);
+    if (vueCoach()) return "coach";
+    if (p === "/social") return VUES[new URLSearchParams(window.location?.search || "").get("vue") || ""] || COMMUNAUTE.id;
+    const page = tous.find((l) => l.href === p), entree = ici();
+    return page?.id || tous.find((l) => l.id === entree)?.id || "";
+  }
+  const marqueColonne = (t) => (t.id !== iciColonne() ? "" : ` aria-current="${t.id === "coach" || path() + (path() === "/social" ? window.location.search : "") === t.href ? "page" : "true"}"`);
 
   const lire = (cle) => { try { return localStorage.getItem(cle); } catch { return null; } };
   const ecrire = (cle, valeur) => { try { if (valeur === null) localStorage.removeItem(cle); else localStorage.setItem(cle, valeur); } catch { /* mémoire fermée : la page suivante repart sans */ } };
@@ -152,9 +180,26 @@
     return el;
   }
 
-  const lien = (t, classe, marqueur) => `<a class="asc-rail-link${classe ? " " + classe : ""}" href="${t.href}"${marqueur ?? marque(t)}>${icon(t.icon)}<span>${t.label}</span></a>`;
-  /* Sur Planning, la colonne montre Planning ; le rail d'une tablette, qui ne l'a pas, montre Accueil. */
-  const accueil = () => (ici() === "planning" ? lien(ACCUEIL, "coq-large") + lien(ACCUEIL, "coq-etroit coq-parent", ' aria-current="true"') : lien(ACCUEIL));
+  const lien = (t, classe, marqueur) => `<a class="asc-rail-link${classe ? " " + classe : ""}" href="${t.href}"${marqueur ?? marque(t)}>${t.icon ? icon(t.icon) : ""}<span>${t.label}</span></a>`;
+  const groupe = (g, u) => `<div class="coq-groupe">${g.liens.filter((t) => t !== COACH || estCoach(u)).map((t) => lien(t, "coq-large", marqueColonne(t))).join("")}${g.filles.map((t) => lien(t, "coq-large coq-fille", marqueColonne(t))).join("")}</div>`;
+
+  /* ---------- Les douze semaines ----------
+     Sur un écran très haut, la place qui reste en bas de la colonne montre les douze dernières semaines de ce compte, en minutes. shell.js les
+     calcule quand le carnet est lu et les laisse ici, pour que la page suivante les ait dès sa première image. */
+  function semaines(id, minutes) {
+    if (!id) return;
+    const v = Array.isArray(minutes) && minutes.length === 12 && minutes.some((m) => m > 0) ? JSON.stringify(minutes.map((m) => Math.max(0, Math.round(m) || 0))) : null;
+    if (lire(KEY_SEMAINES + id) === v) return;
+    ecrire(KEY_SEMAINES + id, v);
+    remount();
+  }
+  function dessinSemaines(u) {
+    let v = null;
+    try { v = JSON.parse((u && !u.guest && u.id && lire(KEY_SEMAINES + u.id)) || "null"); } catch { /* mémoire abîmée : rien */ }
+    if (!Array.isArray(v) || v.length !== 12 || !v.every((m) => Number.isFinite(m) && m >= 0)) return "";
+    const haut = Math.max(...v, 1);
+    return `<a class="coq-semaines coq-large" href="/stats" aria-label="12 semaines, dans Statistiques"><span>12 semaines</span><svg viewBox="0 0 142 44" aria-hidden="true">${v.map((m, k) => { const h = m ? Math.max(3, (m / haut) * 44) : 1.5; return `<rect x="${k * 12}" y="${(44 - h).toFixed(1)}" width="10" height="${h.toFixed(1)}" rx="2"${k === 11 ? ' class="la"' : ""}/>`; }).join("")}</svg></a>`;
+  }
 
   /** @type {any} le compte du dernier dessin */
   let last = null;
@@ -165,27 +210,27 @@
     if (last && last.id !== u.id) vuIci = 0;
     last = u;
 
+    const entree = ici() === "planning" ? "accueil" : ici(); // Planning n'a sa place que dans la colonne
     put(zone("asc-rail", "nav", "Navigation principale", (el) => root.prepend(el)), `
       <a class="asc-brand" href="/aujourdhui" aria-label="TITAN, Accueil">${window.titanMark ? window.titanMark() : ""}<span>TITAN</span></a>
       <a class="coq-nouvelle coq-large" href="/training" aria-keyshortcuts="N"${path() === SEANCE.href ? ' aria-current="page"' : ""}>${icon("plus")}<span>Nouvelle séance</span></a>
       <div class="asc-rail-nav">
-        ${accueil()}${lien(PLANNING, "coq-large")}${lien(PROGRES)}${lien(SEANCE, "coq-etroit coq-seance")}${lien(AVENTURE)}${lien(COMMUNAUTE)}
+        ${ENTREES.map((t) => lien(t, t === SEANCE ? "coq-etroit coq-seance" : "coq-etroit", marque(t, entree))).join("")}
       </div>
+      <div class="coq-groupes">${GROUPES.map((g) => groupe(g, u)).join("")}</div>
       <div class="asc-rail-sub">
-        ${estCoach(u) ? lien(COACH, "coq-large") : ""}${lien(REGLAGES, "coq-large")}
+        ${dessinSemaines(u)}
         <a class="asc-rail-foot" href="/profile" aria-label="Profil : ${esc(u.name)}"${path() === "/profile" ? ' aria-current="page"' : ""}>${avatarImg(u)}<span class="coq-nom">${esc(u.name)}</span></a>
       </div>`);
 
     const n = enAttente(u);
     put(zone("asc-topbar", "div", "", (el) => root.prepend(el)), `
+      ${path() === "/profile" ? "" : `<a class="coq-outil coq-portrait" href="/profile" aria-label="Profil">${avatarImg(u)}</a>`}
       <a class="coq-outil coq-cloche" href="/notifications" aria-label="Notifications${n ? `, ${n} en attente` : ""}"${path() === "/notifications" ? ' aria-current="page"' : ""}>${icon("bell")}${n ? '<span class="pt"></span>' : ""}</a>
-      ${path() === "/profile"
-        ? `<a class="coq-outil coq-roue" href="/reglages" aria-label="Réglages">${icon("settings")}</a>`
-        : `<a class="coq-outil coq-portrait" href="/profile" aria-label="Profil">${avatarImg(u)}</a>`}`);
+      ${path() === "/profile" ? `<a class="coq-outil coq-roue" href="${REGLAGES.href}" aria-label="${REGLAGES.label}">${icon(REGLAGES.icon)}</a>` : ""}`);
 
-    const page = ici() === "planning" ? "accueil" : ici();
     put(zone("asc-tabbar", "nav", "Navigation principale", (el) => root.append(el)), ENTREES.map((t) =>
-      `<a class="asc-tab${t === SEANCE ? " asc-tab-record" : ""}" href="${t.href}"${marque(t, page)}>${icon(t.icon)}<span>${t.label}</span></a>`).join(""));
+      `<a class="asc-tab${t === SEANCE ? " asc-tab-record" : ""}" href="${t.href}"${marque(t, entree)}>${icon(t.icon)}<span>${t.label}</span></a>`).join(""));
   }
 
   /* Un nouveau dessin garde le clavier où il était : si le lien qui a le focus est remplacé, la même destination le reprend. */
@@ -211,7 +256,7 @@
   // « Animations réduites » s'applique dès la première image, passage d'une page à l'autre compris (shell.js le tient à jour).
   if (lire("titan_motion_v1") === "reduced") document.documentElement.setAttribute("data-motion", "reduced");
 
-  window.titanShellNav = { ENTREES, AVATARS, territory, mount, remember, remembered, put, garderFocus, coach, estCoach, avis, conversationLue, auMoins, pendingCount };
+  window.titanShellNav = { ENTREES, AVATARS, territory, mount, remember, remembered, put, garderFocus, coach, estCoach, avis, conversationLue, auMoins, pendingCount, semaines, situer: remount };
   window.addEventListener("titan:account-changing", () => ecrire(KEY, null));
   ["titan:community-updated", "titan:cordee-updated", "titan:buddy-updated"].forEach((name) => window.addEventListener(name, remount));
   /** Le personnage (F23) : son écran, demandé une fois et seulement drapeau ouvert ; null s'il est fermé ou hors ligne sans copie : la page reste comme avant.
@@ -232,6 +277,51 @@
     return (hameau ||= Promise.all([poserTete("link", { rel: "stylesheet", href: "/css/titan/hameau.css?v=1" }),
       ...["/js/core/hameau.js?v=1", "/js/core/hameau-calques.js?v=1", "/js/textes/hameau.js?v=1", "/js/app/hameau.js?v=1"].map((src) => poserTete("script", { src, async: false }))])
       .then(() => window.TitanHameauVue, () => { hameau = null; return null; }));
+  };
+  /** Une séance confirmée pose sa pierre sur le cairn (F15), depuis n'importe quelle page : drapeau ouvert, et seulement pour un compte qui a choisi une
+      mesure et dont les quatre semaines courent (js/app/cairn-suivi.js le retient). Ici et non dans shell.js, que la construction doit servir tel quel. */
+  let cairn = null;
+  window.addEventListener("titan:session-confirmed", (e) => {
+    const jusqu = lire(`titan_cairn_v1:${e instanceof CustomEvent ? e.detail?.ownerId : ""}`);
+    if (!jusqu || jusqu < new Date().toISOString().slice(0, 10) || !window.TitanRepere || window.titanFlags?.enabled("screens.cairn", false) !== true) return;
+    cairn ||= window.TitanCairnSuivi ? Promise.resolve() : Promise.all(["/js/core/cairn.js?v=1", "/js/app/cairn-suivi.js?v=1"].map((src) => poserTete("script", { src, async: false })));
+    cairn.then(() => window.TitanCairnSuivi.apresSeance(), () => { cairn = null; });
+  });
+  /** « Une blessure ? » (lot K) : un compte connecté, le village ouvert ; sinon null, et aucune page n'en parle. */
+  let convalescence = null;
+  window.titanConvalescence = () => {
+    const id = window.state?.user?.id;
+    if (!id || String(id).startsWith("guest_") || !window.titanFlags.enabled("screens.village", false)) return Promise.resolve(null);
+    return (convalescence ||= Promise.all([poserTete("link", { rel: "stylesheet", href: "/css/titan/convalescence.css?v=1" }),
+      ...["/js/core/convalescence.js?v=1", "/js/textes/convalescence.js?v=1", "/js/app/convalescence.js?v=1"].map((src) => poserTete("script", { src, async: false }))])
+      .then(() => window.TitanConvalescence, () => { convalescence = null; return null; })).then((c) => c && c.lire().then(() => c));
+  };
+  // Une séance enregistrée pendant la convalescence : « Tu reprends ? », depuis n'importe quelle page de saisie.
+  window.addEventListener("titan:session-stored", () => void window.titanConvalescence().then((c) => c?.apresSeance()));
+  /** Les annonces de l'administration (cloche, boîte aux lettres du village, bandeau de maintenance) : le village ouvert seulement. Relues une fois par
+      heure au plus (js/app/annonces.js). Ne lève jamais. */
+  let annonces = null;
+  window.titanAnnonces = () => {
+    if (!window.titanFlags?.enabled("screens.village", false)) return Promise.resolve(null);
+    return (annonces ||= Promise.all(["/js/core/annonces.js?v=1", "/js/app/annonces.js?v=1"].map((src) => poserTete("script", { src, async: false }))).then(() => window.TitanAnnoncesPage, () => { annonces = null; return null; }))
+      .then((a) => (a ? a.rafraichir().then(() => a) : null));
+  };
+  for (const ev of ["titan:flags-updated", "titan:history-updated"]) window.addEventListener(ev, () => void window.titanAnnonces());
+  /** La tanière du renard est bâtie dans le village de ce compte, comme cet appareil le garde (js/app/village-etat.js). Un geste en route compte. */
+  window.titanTaniere = () => {
+    if (!window.titanFlags.enabled("screens.village", false)) return false;
+    try {
+      const p = JSON.parse(localStorage.getItem(`titan_village_v1:${window.state?.user?.id || ""}`) || "null");
+      return p?.base?.etat?.batiments?.renard > 0 || Boolean(p?.file?.some((x) => x.action?.v === "batir" && x.action.id === "renard"));
+    } catch { return false; }
+  };
+  /** Les trouvailles et le compagnon (F25) : même règle. Le village ouvert, c'est son renard qui les rapporte, une fois sa tanière bâtie. */
+  let trouvailles = null;
+  window.titanTrouvailles = () => {
+    if (!window.titanFlags.enabled("screens.trouvailles", false) && !window.titanTaniere()) return Promise.resolve(null);
+    return (trouvailles ||= Promise.all([poserTete("link", { rel: "stylesheet", href: "/css/titan/trouvailles.css?v=1" }),
+      ...["/js/core/trouvailles.js?v=1", "/js/core/compagnon.js?v=1", "/js/textes/trouvailles.js?v=1", "/js/app/trouvailles.js?v=1"].map((src) => poserTete("script", { src, async: false }))])
+      .then(() => window.TitanTrouvaillesVue, () => { trouvailles = null; return null; }));
   };
 
   // Première image : le compte retenu, ou le visiteur. shell.js la confirme avec le vrai compte.

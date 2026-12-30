@@ -27,6 +27,7 @@ import { Skeleton } from "../../ui/Skeleton";
 import { LARGE, Txt } from "../../ui/Txt";
 import { BadgesSheet, FaceSheet, RanksSheet, SeasonSheet, seasonLine, TaleSheet, type Face } from "./notebook";
 import { LignesAtlas } from "../atlas/LignesAtlas";
+import { LignesJeu } from "../home/RangeeJeu";
 import { Mark, PlacesSheet, QuestsSheet } from "./sheets";
 import { useArrivals, useQuestLines, useReadyEncounter } from "./useNotebook";
 import { useCapsules } from "../../data/capsules";
@@ -81,6 +82,7 @@ export function CarnetScreen({ navigation, route }: NativeStackScreenProps<RootP
             <View style={{ marginTop: 6 }}><Progress value={s.xp} max={s.next_level_xp} label={t("adventure.notebook.xp", { n: Format.number(s.xp), total: Format.number(s.next_level_xp), next: s.level + 1 })} /></View>
           </View>
         </Tap>
+        <LignesJeu personnage={!atlas} aller={(ecran) => navigation.navigate(ecran)} />
         {ready ? encounters(true) : null}
         {atlas ? <LignesAtlas quetes={Carte.ouvertes(lines)} onQuetes={() => setOpen({ name: "quests" })} /> : null}
         <View style={wide ? styles.faces : { gap: 12 }}>

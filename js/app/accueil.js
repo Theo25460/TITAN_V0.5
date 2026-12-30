@@ -1,14 +1,15 @@
-/* TITAN · L'Accueil (HUMAN DESIGN III, lot L4 : ACC-01 à ACC-16, ACC-21). De haut en bas : la semaine en un chiffre, sa crête et ses
-   sept jours ; une seule proposition pour aujourd'hui ; un objectif ; la mission de l'aventure ; les dernières séances ; un ami.
+/* TITAN · L'Accueil (HUMAN DESIGN III, lot L4 : ACC-01 à ACC-16, ACC-21 ; mission F39). De haut en bas : la semaine en un chiffre et ses
+   sept jours ; une seule proposition pour aujourd'hui ; la dernière séance, racontée avec sa carte ou son dessin (js/app/publication.js) ;
+   un objectif ; la mission de l'aventure ; les séances d'avant ; un ami. Sur un ordinateur, la semaine traverse l'écran et la crête s'ajoute.
    js/core/accueil.js choisit ce qui se montre ; ce fichier le lit, l'écrit, et ne redessine que la partie qui change. */
 (function (root) {
   "use strict";
   const UI = root.TitanUI;
   const { esc, ecrire, texte } = UI;
   const T = (cle, v) => texte(`accueil.${cle}`, v);
-  const F = () => root.TitanFormat, P = () => root.TitanProgress, D = () => root.TitanData, A = () => root.TitanAccueil, K = () => root.TitanFiche, SP = () => root.TitanSports, N = () => root.TitanNouvelle, Q = () => root.TitanProchaine;
+  const F = () => root.TitanFormat, P = () => root.TitanProgress, D = () => root.TitanData, A = () => root.TitanAccueil, K = () => root.TitanFiche, SP = () => root.TitanSports, N = () => root.TitanNouvelle, Y = () => root.TitanPublication, Q = () => root.TitanProchaine;
   const majuscule = (s) => s.charAt(0).toLocaleUpperCase("fr-FR") + s.slice(1);
-  const IMAGE = /^[a-z]+$/, COURT = 10;
+  const COURT = 10;
 
   /* ---------- Écrire : chaque partie reçoit ce qu'elle montre et rend du HTML ---------- */
   const visuel = (id) => UI.sport({ icone: SP().iconOf(id), famille: SP().familyOf(id) });
@@ -19,28 +20,41 @@
   /** Le grand chiffre et le temps de la semaine. Toucher le chiffre règle les jours visés. */
   function teteHtml(t, habitude, { premier = false } = {}) {
     const dire = t.jours ? (t.cible && t.jours <= t.cible ? T("sur", { jours: T("jours", { n: t.jours }), de: t.cible }) : T("jours", { n: t.jours })) : "";
-    const dedans = t.etat === "jours" ? UI.chiffre({ valeur: t.jours, unite: dire, taille: "tres-grand" }) : t.etat === "cible" ? `<span class="t-section">${ecrire(T("objectif", { n: t.cible }))}</span>` : t.etat === "pause" ? `<span class="t-section">${ecrire(T("pause"))}</span>` : "";
+    const dedans = t.etat === "jours" ? UI.chiffre({ valeur: t.jours, unite: dire, taille: "grand" }) : t.etat === "cible" ? `<span class="t-section">${ecrire(T("objectif", { n: t.cible }))}</span>` : t.etat === "pause" ? `<span class="t-section">${ecrire(T("pause"))}</span>` : "";
     if (!dedans) return "";
-    return `<div class="ac-chiffres"><button type="button" class="ac-jours" data-cadence aria-haspopup="dialog">${dedans}<span class="hors-ecran">, ${esc(T("regler"))}</span></button>${premier ? `<h2 class="t-section ac-premier">${ecrire(T("premier"))}</h2>` : t.minutes ? `<p class="ac-temps"><strong class="t-section">${ecrire(F().duration(t.minutes))}</strong><span class="t-secondaire">${ecrire(T("cetteSemaine"))}</span></p>` : ""}</div>${habitude ? `<p class="t-secondaire ac-habitude">${ecrire(T(`habitude.${habitude.sur}`, { duree: F().duration(habitude.minutes) }))}</p>` : ""}`;
+    return `<div class="ac-chiffres"><button type="button" class="ac-jours" data-cadence aria-haspopup="dialog">${dedans}<span class="hors-ecran">, ${esc(T("regler"))}</span></button>${premier ? `<h2 class="t-section ac-premier">${ecrire(T("premier"))}</h2>` : t.minutes ? `<a class="ac-temps" href="/stats" aria-label="${esc(T("temps", { duree: F().duration(t.minutes) }))}"><strong class="t-section">${ecrire(F().duration(t.minutes))}</strong><span class="t-secondaire">${ecrire(T("cetteSemaine"))}</span></a>` : ""}</div>${habitude ? `<p class="t-secondaire ac-habitude">${ecrire(T("habitude", { duree: F().duration(habitude.minutes) }))}</p>` : ""}`;
   }
 
-  /** La crête : douze semaines au téléphone, vingt-six sur un ordinateur. Elle ouvre les Statistiques. */
+  /** La crête : vingt-six semaines, sur un ordinateur. Elle ouvre les Statistiques. Au téléphone, le temps de la semaine y mène. */
   function creteHtml(sommets, { vide = false, reperes = [], pousse = false } = {}) {
-    if (vide) return `<div class="ac-crete vide" aria-hidden="true"><svg viewBox="0 0 390 100" preserveAspectRatio="none" focusable="false"><path class="sol" d="M0 99H390"/><path class="promis" d="M150 98L195 18L240 98"/></svg></div>`;
+    if (vide) return "";
     const dessin = UI.crete({ nom: "", minutes: sommets.map((s) => s.minutes), reperes, pousse, seul: true });
     return `<a class="ac-crete" href="/stats" aria-label="${esc(T("crete", { n: sommets.length }))}">${dessin}</a>`;
   }
 
+  /** Les séances d'un coach qui n'ont pas de ligne au planning (js/app/coach-memoire.js) : le jour, puis ses séances. */
+  const duCoach = (semaine) => root.TitanCoachMemoire?.placer(D()?.owner?.(), semaine.jours).seules || new Map();
+  const acceptees = (coach, jour) => (coach.get(jour) || []).filter((s) => s.etat === "accepted");
   /** Les sept jours, chacun vers le Planning. Une séance manquée ne se montre pas ici : la case reste vide. */
-  function joursHtml(semaine) {
+  function joursHtml(semaine, coach = new Map(), { large = false } = {}) {
     const jours = semaine.jours.map((j) => {
-      const d = new Date(`${j.jour}T12:00:00`), faite = j.faites[j.faites.length - 1], prevue = j.prevues.find((p) => ["avenir", "aujourdhui"].includes(p.etat)), sport = faite?.log.sport || prevue?.sport || "";
+      const d = new Date(`${j.jour}T12:00:00`), faite = j.faites[j.faites.length - 1], prevue = j.prevues.find((p) => ["avenir", "aujourdhui"].includes(p.etat)) || acceptees(coach, j.jour)[0], sport = faite?.log.sport || prevue?.sport || "";
       return { nom: d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric" }), lettre: d.toLocaleDateString("fr-FR", { weekday: "narrow" }).toUpperCase(), numero: d.getDate(), aujourdhui: j.aujourdhui, etat: faite ? "fait" : prevue ? "prevu" : "",
-        sport: sport ? SP().iconOf(sport) : "", famille: sport ? SP().familyOf(sport) : "", detail: sport ? SP().label(sport) : "", href: "/prevoir" };
+        sport: sport ? SP().iconOf(sport) : "", famille: sport ? SP().familyOf(sport) : "", detail: sport ? SP().label(sport) : "", href: "/prevoir",
+        mesure: !large || !sport ? "" : faite ? K().mesure(faite.log).valeur : V().mesure(prevue) };
     });
-    return UI.semaine({ jours });
+    return large ? bandeHtml(jours) : UI.semaine({ jours });
   }
 
+  /** La semaine d'un bord à l'autre d'un ordinateur : le signe du sport et sa mesure. Un lecteur d'écran entend le sport en toutes lettres. */
+  const bandeHtml = (jours) => `<ol class="jours ac-bande" aria-label="${esc(texte("semaine.nom"))}">${jours.map((j) => {
+    const dit = `${j.nom}${j.aujourdhui ? `, ${texte("semaine.aujourdhui")}` : ""}, ${j.etat ? `${texte(`semaine.${j.etat}`)} : ${j.detail}` : texte("semaine.repos")}`;
+    return `<li${j.etat ? ` data-etat="${j.etat}"` : ""}${j.aujourdhui ? " data-auj" : ""}><a href="${j.href}"><span aria-hidden="true"><b>${ecrire(majuscule(j.nom.split(" ")[0]))}</b>${j.etat ? `<span class="ac-fait">${UI.icone(j.sport)}<strong>${ecrire(j.mesure || j.detail)}</strong></span>` : ""}</span><span class="hors-ecran">${esc(dit)}</span></a></li>`;
+  }).join("")}</ol>`;
+
+  const prevuePar = (nom) => (nom ? T("prevuePar", { nom }) : T("prevue"));
+  /** La séance d'un coach acceptée pour aujourd'hui, quand le bloc en propose une autre : une rangée la dit et mène au Planning. */
+  const coachHtml = (seances) => seances.map((s) => UI.rangee({ visuel: visuel(s.sport), titre: s.titre, detail: prevuePar(s.coach), href: "/prevoir", attrs: { "data-coach": true } })).join("");
   /** Le bloc d'aujourd'hui : un titre, un détail, deux boutons au plus. */
   function aujourdhuiHtml(r, { importer = "" } = {}) {
     if (!r) return "";
@@ -55,13 +69,14 @@
       const j = F().relativeDay(root.TitanTraining.at(r.log)), jour = /^\d/.test(j) ? T("le", { jour: j }) : j, id = K().idOf(r.log), court = V().liens({ sport: r.log.sport, minutes: COURT }).demarrer;
       return bloc(r.log.sport, SP().label(r.log.sport), T("comme", { jour, mesures: N().resume(r.log) }), [{ libelle: texte("nouvelle.refaire"), seance: true, href: `/training?sport=${encodeURIComponent(r.log.sport)}`, attrs: { "data-refaire": id } },
         // Peu de temps : le même sport, dix minutes pour but.
-        { libelle: F().duration(COURT), genre: "second", href: court.href, attrs: { ...court.attrs, "aria-label": T("courtNom", { sport: SP().label(r.log.sport).toLocaleLowerCase("fr-FR") }) } }]);
+        { libelle: T("courtBouton", { duree: F().duration(COURT) }), genre: "second", href: court.href, attrs: { ...court.attrs, "aria-label": T("courtNom", { sport: SP().label(r.log.sport).toLocaleLowerCase("fr-FR") }) } }]);
     }
-    // Prévue, ou une reprise courte : la même séance se démarre ou se note.
-    const p = r.etat === "retour" ? { sport: r.sport, minutes: r.minutes, km: null, note: "" } : r.prevue, nom = SP().label(p.sport), mesure = V().mesure(p);
+    // Prévue, par la personne ou par son coach, ou une reprise courte : la même séance se démarre ou se note.
+    const p = r.etat === "retour" ? { sport: r.sport, minutes: r.minutes, km: null, note: "" } : r.etat === "coach" ? { sport: r.seance.sport, minutes: null, km: null, note: r.seance.titre } : r.prevue, nom = SP().label(p.sport), mesure = V().mesure(p);
     const avec = (t) => [t, mesure].filter(Boolean).join(", ");
     const { demarrer, dejaFait } = V().liens(p), boutons = [{ libelle: T("demarrer"), seance: true, icone: "play", ...demarrer }, { libelle: T("dejaFait"), genre: "second", ...dejaFait }];
-    return r.etat === "retour" ? bloc(p.sport, T("retour"), avec(nom), boutons) : bloc(p.sport, avec(p.note || nom), p.note ? `${T("prevue")}, ${nom.toLocaleLowerCase("fr-FR")}` : T("prevue"), boutons);
+    const prevue = r.etat === "coach" ? prevuePar(r.seance.coach) : T("prevue");
+    return r.etat === "retour" ? bloc(p.sport, T("retour"), avec(nom), boutons) : bloc(p.sport, avec(p.note || nom), p.note ? `${prevue}, ${nom.toLocaleLowerCase("fr-FR")}` : prevue, boutons);
   }
 
   /** Avec une seule séance, son nombre est déjà dans la rangée du dessous : seul ce qu'il reste s'écrit. */
@@ -78,12 +93,13 @@
   const poseeHtml = (p, today) => `<div class="lig ac-posee" data-posee="${esc(p.id)}">${visuel(p.sport)}<button type="button" class="c" data-changer="${esc(p.id)}" aria-haspopup="dialog"><span class="t-ligne">${ecrire(p.note || SP().label(p.sport))}</span><span class="t-secondaire">${ecrire(T("quand.prevue", { jour: V().jourDit(p.jour, today) }))}</span></button>${UI.bouton({ libelle: T("quand.calendrier"), genre: "second", petit: true, attrs: { "data-calendrier": p.id, "aria-haspopup": "dialog" } })}</div>`;
 
   /** La mission de l'aventure : la même que sur son écran (js/app/aventure-carte.js), avec le tableau du monde. */
-  function aventureHtml(a) {
+  function aventureHtml(a, large = false) {
     if (!a) return "";
-    const { monde, mission: m } = a, image = IMAGE.test(monde.image || "") ? monde.image : "valley";
-    const titre = m.titre || monde.name, detail = m.phrase ? texte(`aventure.mission.${m.phrase}`, m.valeurs) : m.etat === "preparation" ? texte("aventure.mission.depart") : m.etat === "fini" ? texte("aventure.suivant.fini") : m.etat === "choix" ? texte("aventure.suivant.question") : "";
+    const { monde, mission: m } = a;
+    // Le nom d'une étape ne dit rien à qui ne la connaît pas : la rangée dit « L'aventure », puis ce qu'il reste à faire.
+    const titre = texte("aventure.titre"), detail = m.phrase ? texte(`aventure.mission.${m.phrase}`, m.valeurs) : m.etat === "preparation" ? texte("aventure.mission.depart") : m.etat === "fini" ? texte("aventure.suivant.fini") : m.etat === "choix" ? texte("aventure.suivant.question") : "";
     if (m.etat === "ferme") return "";
-    return UI.rangee({ visuel: `<img class="ac-monde" src="/assets/renaissance/${image}-xs.webp" alt="" width="56" height="56" loading="lazy" decoding="async">`, titre, detail, href: "/adventure", attrs: { "data-aventure": monde.id, "data-balise": m.chapitre || null } });
+    return UI.rangee({ visuel: `<span class="sp">${UI.icone("aventure")}</span>`, titre, detail, href: "/adventure", attrs: { "data-aventure": monde.id, "data-balise": m.chapitre || null } });
   }
 
   /* Atlas ouvert (N6) : l'ancienne mission ne s'écrit plus. L'Accueil lit seulement ce que l'écran de l'Atlas a déjà gardé sur cet appareil. */
@@ -94,25 +110,35 @@
     try { faits = JSON.parse(garde.getItem(`titan_atlas_v1:${id}`) || "null")?.base?.etat?.regions?.aube?.faits; } catch { /* sans copie, la ligne reste vraie */ }
     return { balises: Object.keys(faits || {}).filter((k) => k.startsWith("balise.")).length };
   }
+  /** Le village (« screens.village ») a pris la place de l'ancienne mission. Son état reste dans son écran : l'Accueil n'en demande rien. */
+  const villageOuvert = () => root.titanFlags?.enabled?.("screens.village", false) === true;
+  const villageHtml = () => UI.rangee({ visuel: `<span class="sp">${UI.icone("home")}</span>`, titre: texte("aventure.village.titre"), detail: texte("aventure.village.ouvrir"), href: "/adventure", attrs: { "data-aventure": "village" } });
   const atlasHtml = ({ balises: n }) => UI.rangee({ visuel: '<img class="ac-monde atlas" src="/assets/atlas/monde/aube.webp" alt="" width="640" height="486" loading="lazy" decoding="async">',
     titre: texte(n ? "aventure.atlas.vallee" : "aventure.titre"), detail: n ? texte("aventure.atlas.balises", { n }) : texte("aventure.atlas.ouvrir"), href: "/adventure", attrs: { "data-aventure": "atlas" } });
 
-  /** Deux rangées au téléphone, un tableau de quatre lignes sur un ordinateur. */
+  /** Les séances d'avant : deux rangées au téléphone, un tableau de trois lignes sur un ordinateur. */
   function dernieresHtml(liste, { large = false } = {}) {
     if (!liste.length) return "";
-    // Une seule séance au téléphone : sa rangée se suffit, sans titre ni « Tout voir ».
+    // Au téléphone, la dernière séance est racontée au-dessus : une seule d'avant suffit, « Toutes » mène aux autres.
+    // Une seule séance au téléphone : sa rangée se suffit, sans titre ni « Toutes ».
     if (!large && liste.length === 1) return `<section class="ac-dernieres seule" aria-label="${esc(T("dernieres"))}">${K().rangee(liste[0])}</section>`;
-    const tete = `<header><h2 class="t-section" id="ac-dernieres">${ecrire(T("dernieres"))}</h2><a class="ac-tout" href="/journal">${ecrire(texte("commun.toutVoir"))}</a></header>`;
-    if (!large) return `<section class="ac-dernieres" aria-labelledby="ac-dernieres">${tete}<div>${liste.slice(0, 2).map((l) => K().rangee(l)).join("")}</div></section>`;
+    const tete = `<header><h2 class="t-section" id="ac-dernieres">${ecrire(T("dernieres"))}</h2><a class="ac-tout" href="/journal">${ecrire(T("toutes"))}</a></header>`;
+    if (!large) return `<section class="ac-dernieres" aria-labelledby="ac-dernieres">${tete}<div>${K().rangee(liste[0])}</div></section>`;
     const c = (cle) => `<th scope="col">${ecrire(T(`colonnes.${cle}`))}</th>`;
-    const lignes = liste.slice(0, 4).map((l) => { const m = K().mesure(l); return `<tr><th scope="row"><a href="${esc(K().adresse(K().idOf(l)))}" data-open="${esc(K().idOf(l))}">${visuel(l.sport)}<span class="t-ligne">${ecrire(root.TitanNouvelle?.titre(l) ?? SP().label(l.sport))}</span></a></th><td>${ecrire(majuscule(F().relativeDay(root.TitanTraining.at(l))))}</td><td>${ecrire(m.duree)}</td><td class="t-ligne">${ecrire(m.valeur)}</td><td>${ecrire(m.sous)}</td></tr>`; }).join("");
-    return `<section class="ac-dernieres" aria-labelledby="ac-dernieres">${tete}<table><thead><tr>${["seance", "date", "duree", "mesure", "detail"].map(c).join("")}</tr></thead><tbody>${lignes}</tbody></table></section>`;
+    const lignes = liste.slice(0, 3).map((l) => { const m = K().mesure(l); return `<tr><th scope="row"><a href="${esc(K().adresse(K().idOf(l)))}" data-open="${esc(K().idOf(l))}">${visuel(l.sport)}<span class="t-ligne">${ecrire(root.TitanNouvelle?.titre(l) ?? SP().label(l.sport))}</span></a></th><td>${ecrire(majuscule(F().relativeDay(root.TitanTraining.at(l))))}</td><td class="t-ligne">${ecrire(m.valeur)}</td></tr>`; }).join("");
+    return `<section class="ac-dernieres" aria-labelledby="ac-dernieres">${tete}<table><thead><tr>${["seance", "date", "mesure"].map(c).join("")}</tr></thead><tbody>${lignes}</tbody></table></section>`;
   }
 
-  function amiHtml(m) {
-    if (!m) return "";
-    const nom = m.author?.name || "", jour = majuscule(F().relativeDay(m.created_at));
-    return `<section class="ac-ami" aria-label="${esc(T("ami"))}"><div class="lig"><img class="av" src="${root.TitanCime.adresse(m.author?.avatar, m.author?.id)}" alt="" width="44" height="44" loading="lazy" decoding="async"><a class="c" href="/social"><span class="t-ligne deux">${ecrire([nom, String(m.title || "").replace(/ · /g, ", ")].filter(Boolean).join(", "))}</span><span class="t-secondaire">${ecrire([jour, String(m.detail || "").replace(/ · /g, ", ")].filter(Boolean).join(", "))}</span></a>${UI.bouton({ libelle: T("bravo"), genre: "second", petit: true, attrs: { "data-bravo": m.id, "aria-label": T("bravoPour", { nom: nom || T("ami") }) } })}</div></section>`;
+  /** `court` : à côté du menu, qui mène au Fil, un prénom et une mesure suffisent. */
+  function rangeeAmi(m, bravo, court = false) {
+    const nom = m.author?.name || "", jour = majuscule(F().relativeDay(m.created_at)), titre = String(m.title || "").replace(/ · /g, ", "), detail = String(m.detail || "").replace(/ · /g, ", ");
+    return `<div class="lig"><img class="av" src="${root.TitanCime.adresse(m.author?.avatar, m.author?.id)}" alt="" width="44" height="44" loading="lazy" decoding="async"><a class="c" href="/social"><span class="t-ligne deux">${ecrire(court && nom ? nom.split(" ")[0] : [nom, titre].filter(Boolean).join(", "))}</span><span class="t-secondaire">${ecrire([jour, court ? (detail || titre).split(", ")[0] : detail].filter(Boolean).join(", "))}</span></a>${bravo ? UI.bouton({ libelle: T("bravo"), genre: "second", petit: true, attrs: { "data-bravo": m.id, "aria-label": T("bravoPour", { nom: nom || T("ami") }) } }) : ""}</div>`;
+  }
+  const amiHtml = (m) => (m ? `<section class="ac-ami" aria-label="${esc(T("ami"))}">${rangeeAmi(m, true)}</section>` : "");
+  /** Un ordinateur a la place de trois amis, de deux quand une séance est prévue. Un seul bravo se propose à la fois, comme au téléphone. */
+  function amisHtml(liste, m, max = 3) {
+    const tous = [...(m ? [m] : []), ...liste.filter((x) => x.id !== m?.id && (x.author?.id || x.author?.name) !== (m?.author?.id || m?.author?.name))].slice(0, max);
+    return tous.length ? `<section class="ac-ami" aria-labelledby="ac-amis"><header><h2 class="t-section" id="ac-amis">${ecrire(T("amis"))}</h2><a class="ac-tout" href="/social">${ecrire(T("fil"))}</a></header>${tous.map((x) => rangeeAmi(x, x === m, true)).join("")}</section>` : "";
   }
   /** Les séances notées avant le compte : la question se pose une fois, en haut. */
   const reunirHtml = (n, enCours) => (n ? `<section class="bloc ac-reunir" aria-labelledby="ac-reunir"><h2 class="t-ligne" id="ac-reunir">${ecrire(T("reunir.titre", { n }))}</h2><p class="t-secondaire">${ecrire(T("reunir.phrase"))}</p>${UI.bouton({ libelle: T("reunir.oui"), genre: "second", petit: true, inactif: enCours, attrs: { "data-reunir": true, "aria-busy": enCours ? "true" : null } })}</section>` : "");
@@ -135,13 +161,13 @@
     return { monde, mission: C.mission({ monde, p: c || campagnes.find((x) => x.id === monde.id), acces: "open", lancee: campagnes.some((x) => x.chapter > 0) }) };
   }
 
-  const api = { teteHtml, quandHtml, combienHtml, poseeHtml, creteHtml, joursHtml, aujourdhuiHtml, resteHtml, objectifHtml, aventureHtml, atlas, atlasHtml, dernieresHtml, amiHtml, reunirHtml, messagesHtml, visiteurHtml, panneHtml, aventure };
+  const api = { teteHtml, quandHtml, combienHtml, poseeHtml, creteHtml, joursHtml, aujourdhuiHtml, coachHtml, resteHtml, objectifHtml, aventureHtml, atlas, atlasHtml, villageHtml, dernieresHtml, amiHtml, amisHtml, bandeHtml, reunirHtml, messagesHtml, visiteurHtml, panneHtml, aventure };
   root.TitanAccueilVues = api;
   if (typeof module !== "undefined") module.exports = api;
   if (typeof document === "undefined") return;
 
   /* ---------- La page ---------- */
-  const zone = document.getElementById("qg"), titre = document.getElementById("qg-title"), image = /** @type {HTMLImageElement | null} */ (document.getElementById("qg-art"));
+  const zone = document.getElementById("qg"), titre = document.getElementById("qg-title");
   if (!zone) return;
   const grand = matchMedia("(min-width: 1000px)");
   let contexte = null, sequence = 0, tri = 0, objectifs = [], aReunir = 0, reunion = null, ami = null, messages = null, messagesLus = null, messagesFermes = null, attendu = false, pousse = true, cadence = null, panne = "", posee = "";
@@ -165,22 +191,30 @@
   const inconnu = () => !D().logs().length && !D().isGuest() && !root.titanCloudHistoryLoadedAt;
 
   /* Chaque partie garde sa place : un dessin identique ne touche à rien, et le clavier retrouve le même bouton. */
-  const PARTIES = ["reunir", "tete", "crete", "jours", "aujourdhui", "messages", "objectif", "personnage", "hameau", "aventure", "dernieres", "ami"];
+  const PARTIES = ["soin", "tete", "crete", "jours", "reunir", "aujourdhui", "pub", "messages", "objectif", "jeu", "aventure", "dernieres", "ami"];
   const ecrits = new WeakMap(), partie = (nom) => /** @type {HTMLElement} */ (zone.querySelector(`[data-partie="${nom}"]`));
-  function charpente() {
-    if (zone.hasAttribute("data-pret")) return;
-    const p = (nom) => `<div data-partie="${nom}"></div>`;
-    zone.innerHTML = `<div class="ac-haut">${["tete", "crete"].map(p).join("")}</div><div class="ac-cote">${["reunir", "jours", "aujourdhui", "messages"].map(p).join("")}<div class="ac-suite">${["objectif", "personnage", "hameau", "aventure"].map(p).join("")}</div></div>${p("dernieres")}${p("ami")}`;
-    zone.setAttribute("data-pret", "");
+  const SUITE = ["objectif", "jeu", "aventure"];
+  /** Où va chaque partie. L'ordre du document est celui qui se lit : au téléphone, une seule colonne ; sur un ordinateur, la semaine en
+      travers, la séance à gauche, le reste à droite. `apres` : rien n'attend aujourd'hui, la dernière séance passe donc devant. */
+  const PLACES = {
+    petit: ["soin", ["ac-semaine", ["tete", "jours"]], "reunir", "aujourdhui", "pub", "messages", ["ac-suite", SUITE], "dernieres", "ami"],
+    apres: ["soin", ["ac-semaine", ["tete", "jours"]], "reunir", "pub", "aujourdhui", "messages", ["ac-suite", SUITE], "dernieres", "ami"],
+    large: ["jours", ["ac-fil", ["pub", "dernieres"]], ["ac-cote", ["soin", "tete", "crete", "reunir", "aujourdhui", "messages", ["ac-suite", SUITE], "ami"]]],
+    premier: [["ac-fil", ["pub", "aujourdhui"]], ["ac-cote", ["soin", "tete", "crete", "jours", "reunir", "messages", ["ac-suite", SUITE], "dernieres", "ami"]]],
+  };
+  function charpente(forme) {
+    if (zone.dataset.forme === forme && zone.hasAttribute("data-pret")) return;
+    const actif = zone.contains(document.activeElement) ? /** @type {HTMLElement} */ (document.activeElement) : null, pret = zone.hasAttribute("data-pret");
+    const la = new Map(PARTIES.map((nom) => { const el = (pret && partie(nom)) || document.createElement("div"); el.dataset.partie = nom; return [nom, el]; }));
+    const monter = (l) => l.map((x) => { if (typeof x === "string") return la.get(x); const d = document.createElement("div"); d.className = x[0]; d.append(...monter(x[1])); return d; });
+    zone.replaceChildren(...monter(PLACES[forme]));
+    zone.dataset.forme = forme; zone.setAttribute("data-pret", "");
+    if (actif && document.activeElement !== actif) actif.focus({ preventScroll: true });
   }
-  /** Sur un ordinateur, l'ami est dans la colonne de droite ; au téléphone, après les séances. */
-  function placerAmi() {
-    const a = partie("ami"), cote = zone.querySelector(".ac-cote");
-    if (grand.matches ? a.parentElement !== cote : a.parentElement !== zone) (grand.matches ? cote : zone).append(a);
-  }
-  const REPERES = ["data-cadence", "data-reprendre", "data-ecarter", "data-refaire", "data-demarrer", "data-deja", "data-objectif", "data-personnage", "data-hameau", "data-aventure", "data-open", "data-bravo", "data-reunir", "data-compte", "data-suite", "data-quand", "data-combien", "data-calendrier", "data-changer", "data-relire", "id"];
+  const REPERES = ["data-cadence", "data-reprendre", "data-ecarter", "data-refaire", "data-demarrer", "data-deja", "data-objectif", "data-personnage", "data-trouvailles", "data-hameau", "data-aventure", "data-open", "data-bravo", "data-reunir", "data-compte", "data-suite", "data-quand", "data-combien", "data-calendrier", "data-changer", "data-relire", "id"];
   function poser(nom, html) {
     const el = partie(nom);
+    if (!el) return; // la crête n'a pas de place au téléphone
     if (ecrits.get(el) === html) return;
     const actif = el.contains(document.activeElement) ? document.activeElement : null;
     const repere = actif && REPERES.filter((a) => actif.hasAttribute(a)).map((a) => `[${a}="${CSS.escape(actif.getAttribute(a))}"]`)[0], rang = actif ? [...el.querySelectorAll("a[href], button")].indexOf(actif) : -1;
@@ -188,70 +222,108 @@
     ecrits.set(el, html);
     if (actif) /** @type {HTMLElement | null} */ ((repere && el.querySelector(repere)) || el.querySelectorAll("a[href], button")[rang])?.focus({ preventScroll: true });
   }
-  function peindre(monde) {
-    if (monde === "atlas") {
-      if (!image || image.dataset.world === monde) return;
-      image.dataset.world = monde;
-      image.removeAttribute("srcset");
-      image.src = "/assets/atlas/scenes/belvedere.webp";
-      return;
-    }
-    const nom = IMAGE.test(monde?.image || "") ? monde.image : "";
-    if (!image || !nom || image.dataset.world === nom) return;
-    image.dataset.world = nom;
-    image.srcset = `/assets/renaissance/${nom}-small.webp 800w, /assets/renaissance/${nom}.webp 1600w`;
-    image.src = `/assets/renaissance/${nom}-small.webp`;
-  }
-
   const IMPORTER = () => (root.titanFlags?.enabled?.("screens.activityhub", false) ? "/reglages#importer" : "");
   function dessiner() {
+    if (root.titanAvance?.attendu(D()?.owner())) return; // le compte arrive : pas l'écran d'un visiteur
     if (!adopter() || !root.state?.user || !P()) return;
     const now = new Date();
-    if (titre) { const j = majuscule(now.toLocaleDateString("fr-FR", { weekday: "long" })); titre.innerHTML = `${ecrire(j)}<span class="coq-large">&nbsp;${ecrire(now.toLocaleDateString("fr-FR", { day: "numeric", month: "long" }))}</span>`; }
-    const la = atlasOuvert(), av = la ? null : aventure(root.TitanAdventure?.snapshot);
-    peindre(la ? "atlas" : av?.monde);
+    if (titre) { const j = majuscule(now.toLocaleDateString("fr-FR", { weekday: "long" })); titre.textContent = j; }
+    const vi = villageOuvert(), la = atlasOuvert(), av = vi || la ? null : aventure(root.TitanAdventure?.snapshot);
     const perdu = inconnu();
     if (perdu && !panne && navigator.onLine) return;
-    charpente(); placerAmi();
     const logs = D().logs(), comptees = P().activeLogs(logs, now), large = grand.matches, semaine = root.TitanPrevision.semaine(D().weekPlan(null, now), comptees, { today: F().dateKey(now), zone: null });
     const reglages = D().cadenceSettings(), siennes = comptees.slice().sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
     const { sortie, direct, brouillon } = N().etat().attente, sommets = A().sommets(logs, { now, semaines: large ? 26 : 12 }), visiteur = D().isGuest(), premier = siennes.length === 1;
+    const coach = duCoach(semaine), ceJour = acceptees(coach, F().dateKey(now));
+    // Convalescence (lot K) : seulement ce qui est fait. Ni objectif, ni séance prévue, ni question ; une séance commencée reste à finir.
+    const calme = Boolean(repos()), possible = A().aujourdhui({ logs, semaine, sortie, direct, brouillon, coach: ceJour, now }), propose = calme && possible?.etat !== "reprendre" ? null : possible;
+    const suite = calme ? null : apresSeance({ propose, perdu, premier, logs, now });
+    // Une séance prévue ou commencée passe avant l'image ; « Refaire », une question ou rien viennent après elle.
+    const attend = !suite && propose && !["refaire", "premiere"].includes(propose.etat);
+    charpente(large ? (perdu || siennes.length ? "large" : "premier") : attend || perdu ? "petit" : "apres");
+    poser("soin", soin?.ligneHtml() || "");
     poser("reunir", visiteur ? "" : reunirHtml(aReunir, Boolean(reunion)));
-    poser("tete", perdu ? panneHtml(panne === "relit") : teteHtml(A().tete(logs, { cible: reglages.target, choisie: reglages.choisie, pauses: reglages.pauses, now }), siennes.length ? A().comparaison(logs, { now }) : null, { premier }));
-    poser("crete", perdu ? "" : creteHtml(sommets, { vide: !siennes.length, reperes: large ? mois(sommets) : [], pousse }));
+    poser("tete", perdu ? panneHtml(panne === "relit") : teteHtml(A().tete(logs, { cible: calme ? null : reglages.target, choisie: reglages.choisie, pauses: reglages.pauses, now }), siennes.length && !large && !calme ? A().comparaison(logs, { now }) : null, { premier }));
+    poser("crete", perdu || !large ? "" : creteHtml(sommets, { vide: !siennes.length, reperes: [], pousse }));
     if (siennes.length) pousse = false;
-    poser("jours", !perdu && (siennes.length || semaine.prevues) ? joursHtml(semaine) : "");
-    const propose = A().aujourdhui({ logs, semaine, sortie, direct, brouillon, now });
+    poser("jours", !perdu && (siennes.length || semaine.prevues || coach.size) ? joursHtml(calme ? { ...semaine, jours: semaine.jours.map((j) => ({ ...j, prevues: [] })) } : semaine, calme ? new Map() : coach, { large: large && siennes.length > 0 }) : "");
     // Sans le carnet, seul ce qui n'en dépend pas se propose : une séance commencée, ou celle qui est prévue.
-    const suite = apresSeance({ propose, perdu, premier, logs, now });
     poser("aujourdhui", perdu && propose?.etat === "premiere" ? "" : suite?.html || aujourdhuiHtml(propose, { importer: IMPORTER() }));
-    poser("messages", messagesHtml(messages));
-    poser("objectif", perdu ? "" : objectifHtml(A().prochainObjectif(objectifs, logs, { now }), { premier }));
-    poser("hameau", perdu || !siennes.length ? "" : hameauHtml(logs));
+    poser("pub", perdu ? "" : siennes.length ? Y().html(siennes[0], { qui: moi(visiteur), large, now, phrase: phraseHtml(siennes[0], logs, now) }) : Y().departHtml({ large }));
+    poser("messages", (calme ? "" : coachHtml(propose?.etat === "coach" ? ceJour.slice(1) : ceJour)) + messagesHtml(messages));
+    poser("objectif", perdu || calme ? "" : objectifHtml(A().prochainObjectif(objectifs, logs, { now }), { premier }));
+    poser("jeu", perdu ? "" : jeuHtml(logs, { seance: siennes.length > 0 }));
     // Une question à la fois : la mission parle aussi de la prochaine séance, elle revient après la réponse.
-    poser("aventure", suite?.question ? "" : la ? atlasHtml(atlas(root.state.user.id)) : aventureHtml(av));
-    poser("personnage", perdu ? "" : personnageHtml(logs));
-    poser("dernieres", dernieresHtml(siennes, { large }));
-    poser("ami", visiteur ? (siennes.length ? visiteurHtml() : "") : amiHtml(A().ami(ami?.moments, { now })));
+    poser("aventure", suite?.question ? "" : vi ? villageHtml() : la ? atlasHtml(atlas(root.state.user.id)) : aventureHtml(av, large));
+    poser("dernieres", dernieresHtml(siennes.slice(1), { large }));
+    poser("ami", visiteur ? (siennes.length ? visiteurHtml() : "") : large ? amisHtml(A().amis(ami?.moments, { now }), A().ami(ami?.moments, { now }), partie("aujourdhui").firstChild ? 2 : 3) : amiHtml(A().ami(ami?.moments, { now })));
     // Une partie vide ne laisse pas d'espace : dit par un attribut, tous les navigateurs ne suivent pas « :has(:empty) ».
-    zone.querySelector(".ac-suite").toggleAttribute("data-vide", !["objectif", "personnage", "hameau", "aventure"].some((nom) => partie(nom).firstChild));
-    zone.querySelector(".ac-cote").toggleAttribute("data-sans-bloc", !partie("aujourdhui").firstChild);
+    for (const g of zone.querySelectorAll(".ac-semaine, .ac-suite, .ac-cote")) g.toggleAttribute("data-vide", ![...g.querySelectorAll("[data-partie]")].some((x) => x.firstChild));
     zone.setAttribute("aria-busy", "false");
+    if (!large) Y().cadrer(partie("pub").querySelector(".im"), zone.querySelectorAll('[data-partie]:not([data-partie="pub"]) :is(.lig, h2, .bt)'), siennes[0]);
+    carte(siennes[0], large);
   }
-  /** F24 : ce qui a changé au hameau. La ligne arrive après l'écran, et rien n'est demandé drapeau fermé. */
-  let hameau = null;
-  function hameauHtml(logs) {
-    if (!ouvert("screens.hameau")) return "";
-    if (!hameau) { void root.titanHameau?.().then((v) => { if (v && !hameau) { hameau = v; redessiner(); } }); return ""; }
-    const compte = root.state.user.id, e = hameau.lireEtat(compte, logs);
-    return hameau.ligneHtml(e, hameau.nouveau(compte, e), hameau.attente(compte));
+  /** « Tu te reposes » (js/app/convalescence.js) : demandé après l'écran, pour un compte connecté et le village ouvert seulement. */
+  let soin = null, soinDemande = false;
+  function repos() {
+    if (!soin && !soinDemande && villageOuvert()) { soinDemande = true; void root.titanConvalescence?.().then((c) => { soin = c; soinDemande = false; if (c?.depuis()) redessiner(); }); }
+    return soin?.depuis() || null;
   }
-  /** F23 : une ligne qui mène au personnage, sur le Profil. Elle arrive après l'écran, et rien n'est demandé drapeau fermé. */
-  let perso = null;
-  function personnageHtml(logs) {
-    if (!perso || !ouvert("screens.personnage")) { if (ouvert("screens.personnage")) void root.titanPersonnage?.().then((v) => { if (v && !perso) { perso = v; redessiner(); } }); return ""; }
-    const compte = D().owner(), e = perso.lireEtat(compte, logs);
-    return perso.ligneHtml(e, perso.apparence(compte), perso.nouvelle(compte, e), perso.attente(compte));
+  /** Le même portrait que dans la colonne et en haut de l'écran. */
+  const moi = (visiteur) => ({ nom: texte("image.moi"), avatar: root.titanShell?.user?.().avatar, id: visiteur ? null : root.state.user.id });
+  /** Une séance notée à la main n'a rien à dessiner : la phrase de son détail, vraie ou absente. Un record se sait déjà ici ; le reste se
+      lit après l'écran, et seulement si ce sport a déjà de quoi comparer. La ligne garde sa place en attendant. */
+  const COMPARER = { TitanQuestions: "/js/core/questions.js?v=300.1", TitanProgression: "/js/core/progression.js?v=2", TitanReponses: "/js/core/reponses.js?v=1" };
+  let comparer = null, sansReponse = false;
+  function phraseHtml(log, logs, now) {
+    if (!Y().muette(log)) return "";
+    const ligne = (x) => (x ? `<p class="t-texte pub-phrase" data-phrase><strong>${ecrire(x.fort)}</strong>${ecrire(x.suite)}</p>` : "");
+    const reussie = root.TitanMoment.reussite(log, { logs, maintenant: now });
+    if (reussie?.genre === "record") return ligne(reussie.phrase);
+    if (root.TitanReponses && root.TitanProgression && root.TitanQuestions) return ligne(K().phrase(log, logs, now));
+    if (sansReponse || logs.filter((l) => l.sport === log.sport).length < 3) return "";
+    comparer ||= N().charger(COMPARER).catch(() => { comparer = null; sansReponse = true; }).then(() => redessiner());
+    return '<p class="t-texte pub-phrase" aria-hidden="true"></p>';
+  }
+  /** La carte de la dernière sortie arrive après l'écran, une fois. */
+  function carte(log, large) {
+    const el = /** @type {HTMLElement | null} */ (partie("pub").querySelector("[data-carte-de]:not([data-demandee])")), c = contexte;
+    if (!el || !log) return;
+    el.dataset.demandee = "";
+    void Y().poserCarte(el, log, { compte: c.compte, large, vivant: () => courant(c) });
+  }
+  /** Le personnage (F23), les trouvailles (F25) et le hameau (F24) : une seule ligne, choisie par A().jeu ; les autres restent dans l'Aventure. Elle arrive
+      après l'écran, une fois que tous ceux qui sont ouverts ont répondu : elle ne change pas en route. Rien n'est demandé drapeau fermé. */
+  const JEUX = { personnage: () => root.titanPersonnage?.(), trouvailles: () => root.titanTrouvailles?.(), hameau: () => root.titanHameau?.() };
+  const jeux = {}, enRoute = {}, rates = new Set();
+  const LIGNES = {
+    personnage: (v, id, logs, raison) => { const e = v.lireEtat(id, logs), neuve = v.nouvelle(id, e); return { neuf: Boolean(neuve), part: root.TitanPersonnage.part(e), html: () => v.ligneHtml(e, v.apparence(id), neuve, raison) }; },
+    trouvailles: (v, id, logs, raison) => { const e = v.lireEtat(id, logs), n = v.neuves(id, e); return { neuf: n.length > 0, part: root.TitanTrouvailles.part(e.carnet), html: () => v.ligneHtml(e, n, raison) }; },
+    hameau: (v, id, logs, raison) => { const e = v.lireEtat(id, logs), n = v.nouveau(id, e); return { neuf: Boolean(n), part: root.TitanHameau.part(e), html: () => v.ligneHtml(e, n, raison) }; },
+  };
+  function demander(nom) {
+    if (jeux[nom] || enRoute[nom]) return;
+    enRoute[nom] = Promise.resolve(JEUX[nom]()).catch(() => null).then((v) => {
+      const premier = v ? !jeux[nom] : !rates.has(nom);
+      enRoute[nom] = null;
+      if (v) jeux[nom] = v; else rates.add(nom); // pas venu : les autres n'attendent pas, et le prochain dessin le redemande
+      if (premier) redessiner();
+    });
+  }
+  function jeuHtml(logs, { seance }) {
+    if (villageOuvert()) return ""; // Le village est le jeu de l'Accueil : le personnage garde sa place dans le Profil.
+    const noms = Object.keys(JEUX).filter((nom) => ouvert(`screens.${nom}`) && (seance || nom === "personnage"));
+    noms.forEach(demander);
+    if (noms.some((nom) => !jeux[nom] && !rates.has(nom))) return ecrits.get(partie("jeu")) || "";
+    const id = D().owner(), cle = `titan_accueil_v1:${id}`, jour = F().dateKey(new Date());
+    const lignes = Object.fromEntries(noms.filter((nom) => jeux[nom]).map((nom) => { const raison = jeux[nom].attente(id), l = LIGNES[nom](jeux[nom], id, logs, raison); return [nom, raison ? { html: l.html, attente: true } : l]; }));
+    let memoire = null;
+    try { memoire = JSON.parse(localStorage.getItem(cle) || "{}")?.jeu; } catch { /* illisible : on repart de rien */ }
+    const choix = A().jeu(Object.entries(lignes).map(([nom, l]) => ({ id: nom, neuf: l.neuf, part: l.part })), memoire, { jour, actifs: root.TitanProgress.activeDays(logs).size });
+    if (!choix.id) return "";
+    // Tant que le journal arrive, son compte de jours actifs ne veut rien dire : le choix n'est pas gardé.
+    if (choix.memoire !== memoire && !Object.values(lignes).some((l) => l.attente)) try { localStorage.setItem(cle, JSON.stringify({ jeu: choix.memoire })); } catch { /* sans mémoire, la ligne reste juste */ }
+    return lignes[choix.id].html();
   }
   /** Une séance vient d'être faite : la prochaine, quand elle est prévue, ou la question. Rien si une autre séance attend déjà ici. */
   function apresSeance({ propose, perdu, premier, logs, now }) {
@@ -315,8 +387,10 @@
     const c = adopter(), M = root.TitanCoachMemoire;
     if (!c || !M || D().isGuest() || (messagesLus === c && !encore)) return;
     messagesLus = c; messagesFermes = null;
-    await M.apprendre();
-    if (courant(c)) await lireNonLus(c);
+    const su = await M.apprendre();
+    if (!courant(c)) return;
+    if (su) redessiner(); // la séance d'un coach vient d'arriver sur cet appareil
+    await lireNonLus(c);
   }
   const ouvert = (drapeau) => root.titanFlags?.enabled?.(drapeau, false) === true;
   /** Sans son drapeau, rien n'est demandé, et l'écran s'en souvient : les drapeaux du compte arrivent parfois juste après cette lecture. */
@@ -336,6 +410,7 @@
   /* ---------- Les gestes ---------- */
   async function relire() {
     const c = contexte;
+    if (!c && root.titanAccountTransition?.active) return void location.reload();
     if (!courant(c) || panne === "relit") return;
     panne = "relit"; dessiner();
     try { await root.syncWithSupabase?.(); } catch { /* la phrase revient */ }
@@ -453,7 +528,7 @@
   });
 
   /* ---------- Ce qui réveille l'écran ---------- */
-  for (const ev of ["titan:pending-changed", "titan:flags-updated", "titan:journal-attente", "online", "offline", "pageshow"]) root.addEventListener(ev, redessiner);
+  for (const ev of ["titan:pending-changed", "titan:flags-updated", "titan:journal-attente", "titan:convalescence", "online", "offline", "pageshow"]) root.addEventListener(ev, redessiner);
   root.addEventListener("titan:flags-updated", rattraper);
   /* Une autre page de ce compte a changé ce que l'écran lit : la saisie, la séance en direct, la sortie. */
   const cles = () => { const id = D()?.owner?.(); return id ? [D().sessionDraftKey(), `titan_seance_timer_v3:${id}`, `titan_live_v1:${id}`, D().outingKey?.()] : []; };
@@ -463,6 +538,12 @@
   root.addEventListener("titan:history-updated", () => { lire(); redessiner(); });
   root.addEventListener("titan:history-error", () => { panne = "oui"; redessiner(); });
   root.addEventListener("titan:adventure-updated", redessiner);
+  // Un nouvel appareil, et le compte n'a pas répondu : la page le dit et propose de réessayer, au lieu de charger sans fin.
+  root.addEventListener("titan:avance-finie", () => {
+    if (!root.titanAccountTransition?.active || !D()?.isGuest()) return redessiner();
+    zone.innerHTML = panneHtml(false);
+    zone.setAttribute("aria-busy", "false");
+  });
   root.addEventListener("titan:account-changing", oublier);
   root.addEventListener("titan:account-changed", () => { lire(); void lireAmis(); void lireMessages(); redessiner(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) redessiner(); });

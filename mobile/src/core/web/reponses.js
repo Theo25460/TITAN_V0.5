@@ -230,7 +230,9 @@
     const decoupage = decoupe(p, duSport, now), debut = decoupage.tranches[0].debut.getTime();
     const ici = duSport.filter((l) => quand(l) >= debut), forme = sport ? S().formOf(sport) : null;
     const base = { sport: sport || null, forme, famille: sport ? S().familyOf(sport) : null, periode: p, pas: decoupage.pas, tranches: decoupage.tranches, seances: ici.length, manque: Math.max(0, SEUIL - duSport.length), periodeVide: duSport.length >= SEUIL && !ici.length, totaux: totaux(ici, now), estimees: Math.round(somme(ici.map(estimee))), reponses: [] };
-    if (base.manque || base.periodeVide) return base;
+    // Trop tôt pour une courbe : les premières séances, une par une, avec leur vraie durée.
+    if (base.manque) return { ...base, premieres: ici.slice().sort((a, b) => quand(a) - quand(b)).map((l) => ({ date: new Date(l.date), minutes: Math.round(minutes(l)) })) };
+    if (base.periodeVide) return base;
     const sommes = (id, mesure, de) => volume(id, mesure, ici, de, decoupage, p, duSport, now);
     const dansLaPeriode = tous.filter((l) => quand(l) >= debut), premiere = Math.min(...tous.map(quand));
     /** @type {any[]} */
@@ -260,7 +262,7 @@
 
   /* ---------- Records ----------
      Les valeurs et leurs règles sont celles de TitanInsights.records. Ici : ce que chacune a battu, et quand. */
-  const DISTANCES_ATTENDUES = [5, 10]; // un coureur les voit toujours, même sans les avoir courues
+  const DISTANCES_ATTENDUES = [5, 10]; // les premières de la liste
   const RANG = { mesure: 0, time: 0, distance: 1, elevation: 2, strength: 0, climbing: 0, duration: 9 };
 
   /** Chaque fois qu'un record est tombé, la plus ancienne d'abord. Une séance se lit seule, puis se compare au meilleur d'avant (TitanInsights.beats). */
@@ -275,7 +277,7 @@
     return par;
   }
 
-  /** Les records d'un sport : { liste, dernier }. La date et la séance sont celles du jour où la marque est tombée, pas de la dernière à l'égaler. gain est un nombre strictement positif dans l'unité du record, ou null.
+  /** Les records d'un sport : { liste, dernier, connues }. `connues` : sans les distances qui ne parlent qu'à la personne (une boucle refaite), pour l'écran Records. La date et la séance sont celles du jour où la marque est tombée, pas de la dernière à l'égaler. gain est un nombre strictement positif dans l'unité du record, ou null.
       @param {any[]} logs @param {{ sport: string, now?: Date }} options */
   function records(logs, { sport, now = new Date() }) {
     const siens = duSport_(P().activeLogs(logs, now), sport), par = suites(siens, sport, now);
@@ -283,13 +285,12 @@
       const suite = par.get(r.id) || [], prise = suite.at(-1) || { date: new Date(r.log.date), log: r.log }, avant = suite.at(-2) || null, ecart = avant && r.kind !== "climbing" ? arrondi(Math.abs(Number(r.value) - Number(avant.valeur)), 4) : null;
       return { id: r.id, kind: r.kind, sport: r.sport, nom: r.label, km: r.kind === "time" ? Number(r.id.split(":")[2]) : null, unite: r.unit, valeur: r.value, contexte: r.context, log: prise.log, date: prise.date, avant, gain: ecart > 0 ? ecart : null, suite, ...(r.kind === "mesure" ? { sens: r.sens, mesure: r.mesure, conditions: r.conditions } : {}), ...(r.perso ? { perso: true } : {}) };
     });
-    if (sport === "running" && siens.length) for (const km of DISTANCES_ATTENDUES) {
-      if (!liste.some((r) => r.km === km)) liste.push({ id: `time:${sport}:${km}`, kind: "time", sport, nom: "", km, unite: "min", valeur: null, contexte: "", log: null, date: null, avant: null, gain: null, suite: [] });
-    }
     const rang = (r) => RANG[r.kind] + (r.km ? (DISTANCES_ATTENDUES.includes(r.km) ? 0 : 0.5) + r.km / 1000 : 0);
     liste.sort((a, b) => rang(a) - rang(b) || (b.date?.getTime() || 0) - (a.date?.getTime() || 0) || (a.id < b.id ? -1 : 1));
-    const battus = liste.filter((r) => r.kind !== "duration" && r.avant).sort((a, b) => b.date.getTime() - a.date.getTime());
-    return { liste, dernier: battus[0] || null };
+    const boucle = (r) => r.kind === "time" && r.perso;
+    // En grand, seulement une marque qui compte (F39) : une distance connue, la plus longue sortie, une charge, une cotation. Un mètre de plus ou une boucle à soi reste une rangée ou une page.
+    const battus = liste.filter((r) => !["duration", "elevation"].includes(r.kind) && !boucle(r) && r.avant).sort((a, b) => b.date.getTime() - a.date.getTime());
+    return { liste, dernier: battus[0] || null, connues: liste.filter((r) => !boucle(r)) };
   }
 
   /** Les records qui se fêtent, pour le signe d'une rangée comme pour la fiche d'une séance : une marque qui en bat une autre, ou un premier temps,

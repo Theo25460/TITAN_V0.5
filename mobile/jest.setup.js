@@ -25,3 +25,10 @@ jest.mock("expo-localization", () => {
 /* L2: on an iPhone a sheet waits for the end of the one before it (src/ui/modalTurn.ts). The mocked Modal has no closing animation and
    announces nothing: nothing waits in the suite. __tests__/sheetTurn.test.tsx puts the real time back and proves the wait. */
 require("./src/ui/modalTurn").timing.closingMs = 0;
+/* The web view of the village (the only one, src/screens/village/Jeu.tsx) is native: here, an empty view that keeps its properties and what is
+   injected into it, so that a test can answer in the place of the game. */
+jest.mock("react-native-webview", () => {
+  const { createElement, forwardRef, useImperativeHandle } = require("react"), { View } = require("react-native");
+  const injecte = [];
+  return { injecte, WebView: forwardRef(function WebView(props, ref) { useImperativeHandle(ref, () => ({ injectJavaScript: (code) => { injecte.push(code); } })); return createElement(View, props); }) };
+});

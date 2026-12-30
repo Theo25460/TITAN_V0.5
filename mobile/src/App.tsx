@@ -32,6 +32,7 @@ import { RootNavigator } from "./navigation/RootNavigator";
 import { spaceOfRoute } from "./theme/space";
 import { colors, fonts } from "./theme/tokens";
 import { AtlasSync } from "./data/atlas";
+import { VillageSync } from "./data/village";
 import { LiveSync } from "./data/live";
 import { loadLocalePreference, refreshDeviceLocale, useLocale } from "./i18n";
 
@@ -46,8 +47,8 @@ const theme: Theme = {
   fonts: {
     regular: { fontFamily: fonts.text, fontWeight: "400" },
     medium: { fontFamily: fonts.textSemi, fontWeight: "600" },
-    bold: { fontFamily: fonts.textBold, fontWeight: "700" },
-    heavy: { fontFamily: fonts.display, fontWeight: "800" },
+    bold: { fontFamily: fonts.textSemi, fontWeight: "700" },
+    heavy: { fontFamily: fonts.textSemi, fontWeight: "800" },
   },
 };
 
@@ -80,6 +81,7 @@ export default function App() {
                 <GpsAccountGuard />
                 <LiveSync />
                 <AtlasSync />
+                <VillageSync />
                 <OfflineVoice />
                 <UpdateNotice />
                 <AgeNotice />

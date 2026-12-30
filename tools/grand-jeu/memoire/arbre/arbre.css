@@ -1,0 +1,70 @@
+/* L'arbre à souvenirs, vu du dedans. Couleurs et tailles de design/jetons.json ; le doré n'existe qu'ici. Tout est sous .arbre-souvenirs : rien ne sort. */
+.arbre-souvenirs { --fond: #090c10; --encre: #f1f3ef; --encre-2: #c9cdca; --cyan: #3dd9e8; --sur-cyan: #02181b; --or: #ffd989; --bas: env(safe-area-inset-bottom, 0px); --haut: env(safe-area-inset-top, 0px);
+  color-scheme: dark; position: absolute; inset: 0; overflow: hidden; user-select: none; -webkit-user-select: none; color: var(--encre); font: 400 16px/23px Archivo, system-ui, sans-serif; text-align: left; }
+.arbre-souvenirs:not([data-etat="entre"], [data-etat="sort"]) { background: var(--fond); }
+.arbre-souvenirs, .arbre-souvenirs * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+.arbre-souvenirs button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; }
+.arbre-souvenirs:focus { outline: none; }
+.arbre-souvenirs :focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; border-radius: 8px; }
+.arbre-souvenirs [hidden] { display: none !important; }
+.arbre-souvenirs [data-r="lumiere"], .arbre-souvenirs [data-r="passage"], .arbre-souvenirs [data-r="passage"] > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.arbre-souvenirs [data-r="lumiere"] { touch-action: none; }
+.arbre-souvenirs [data-r="passage"] { z-index: 1; will-change: transform, opacity; } .arbre-souvenirs [data-r="passage"]:empty { display: none; }
+.arbre-souvenirs [data-r="voile"] { position: absolute; inset: 0; z-index: 1; }
+
+.arbre-souvenirs [data-r="dedans"] { position: absolute; inset: 0; pointer-events: none; transition: opacity .35s; }
+.arbre-souvenirs [data-r="dedans"].efface { opacity: 0; }
+.arbre-souvenirs [data-r="dedans"] > * { pointer-events: auto; }
+.arbre-souvenirs:not([data-etat="dedans"]) header, .arbre-souvenirs:not([data-etat="dedans"]) [data-r="tri"], .arbre-souvenirs:not([data-etat="dedans"]) [data-r="mot"] { opacity: 0; }
+.arbre-souvenirs header, .arbre-souvenirs [data-r="tri"], .arbre-souvenirs [data-r="mot"] { transition: opacity .4s; }
+.arbre-souvenirs header { position: absolute; top: var(--haut); left: 0; right: 0; height: 60px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; z-index: 2; }
+.arbre-souvenirs header .rond[hidden] { display: grid !important; visibility: hidden; } /* sa place reste : le mois est au milieu */
+.arbre-souvenirs .rond { width: 44px; height: 44px; display: grid; place-items: center; }
+.arbre-souvenirs .rond svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 5px rgba(9, 12, 16, .7)); }
+.arbre-souvenirs h1 { font-size: 16px; line-height: 22px; font-weight: 600; text-shadow: 0 0 10px rgba(9, 12, 16, .85); }
+
+.arbre-souvenirs [data-r="bulles"], .arbre-souvenirs [data-r="dedans"] > [data-r="bulles"] { position: absolute; inset: 0; pointer-events: none; }
+.arbre-souvenirs .bulle { position: absolute; left: 0; top: 0; text-align: left; width: max-content; transform-origin: 0 50%; will-change: transform, opacity; pointer-events: none; text-shadow: 0 0 3px rgba(9, 6, 4, .85), 0 0 14px rgba(9, 6, 4, .9), 0 0 26px rgba(9, 6, 4, .7); }
+.arbre-souvenirs .bulle[data-cote="droite"] { text-align: right; transform-origin: 100% 50%; }
+.arbre-souvenirs .bulle[data-cote="sous"] { text-align: center; transform-origin: 50% 0; }
+.arbre-souvenirs .bulle b { display: block; font-weight: 600; font-size: 16px; line-height: 20px; text-wrap: balance; }
+.arbre-souvenirs .bulle[data-court] span { display: none; }
+.arbre-souvenirs .bulle span { display: block; font-size: 14px; line-height: 19px; color: var(--encre-2); white-space: nowrap; }
+.arbre-souvenirs .bulle[data-taille="3"] b { font-size: 18px; line-height: 22px; }
+.arbre-souvenirs .bulle[data-seule] b { font-size: 24px; line-height: 29px; }
+
+.arbre-souvenirs [data-r="mot"] { position: absolute; left: 32px; right: 32px; bottom: calc(110px + var(--bas)); text-align: center; color: var(--encre-2); text-wrap: balance; }
+.arbre-souvenirs [data-r="mot"]:empty { display: none; }
+.arbre-souvenirs [data-r="tri"] { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 10px calc(14px + var(--bas)); display: flex; justify-content: safe center; overflow-x: auto; scrollbar-width: none; z-index: 2; background: linear-gradient(to top, rgba(9, 12, 16, .82), rgba(9, 12, 16, 0)); }
+.arbre-souvenirs [data-r="tri"] button { min-height: 48px; padding: 0 9px; font-size: 14px; line-height: 20px; color: var(--encre-2); white-space: nowrap; position: relative; }
+.arbre-souvenirs [data-r="tri"] button[aria-pressed="true"] { color: var(--or); font-weight: 600; }
+.arbre-souvenirs [data-r="tri"] button[aria-pressed="true"]::after { content: ""; position: absolute; left: 50%; bottom: 8px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--or); }
+
+.arbre-souvenirs[data-liste] [data-r="tri"] { background: linear-gradient(to top, #0b0d10 70%, rgba(9, 12, 16, 0)); padding-top: 26px; }
+
+.arbre-souvenirs [data-r="ouverte"] { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; z-index: 3; }
+.arbre-souvenirs [data-r="ouverte"]::before { content: ""; position: absolute; inset: 40% 0 0; background: linear-gradient(to top, rgba(9, 12, 16, .92) 45%, rgba(9, 12, 16, 0)); pointer-events: none; }
+.arbre-souvenirs [data-r="fermer"] { position: absolute; top: calc(8px + var(--haut)); right: 8px; }
+.arbre-souvenirs .texte { position: relative; width: 100%; max-width: 480px; margin: 0 auto; padding: 0 24px calc(16px + var(--bas)); animation: arbre-venir .42s .12s cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes arbre-venir { from { opacity: 0; transform: translateY(14px); } }
+.arbre-souvenirs h2 { font-size: 28px; line-height: 33px; font-weight: 600; text-wrap: balance; }
+.arbre-souvenirs h2:focus { outline: none; }
+.arbre-souvenirs .date { color: var(--or); margin-top: 4px; }
+.arbre-souvenirs .phrase { margin-top: 14px; text-wrap: pretty; }
+.arbre-souvenirs [data-r="chiffres"] { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: 14px; font-size: 20px; line-height: 27px; font-weight: 560; font-stretch: 92%; font-variant-numeric: tabular-nums; }
+.arbre-souvenirs [data-r="chiffres"]:empty { display: none; }
+.arbre-souvenirs .plein { display: block; width: 100%; min-height: 52px; margin-top: 22px; border-radius: 12px; background: var(--cyan); color: var(--sur-cyan); font-weight: 600; }
+.arbre-souvenirs .suite { display: flex; justify-content: space-between; margin-top: 6px; color: var(--encre-2); }
+.arbre-souvenirs .suite button { min-height: 44px; }
+
+.arbre-souvenirs [data-r="liste"] { position: absolute; inset: 0; padding: calc(64px + var(--haut)) 20px calc(104px + var(--bas)); overflow-y: auto; background: rgba(9, 12, 16, .8); overscroll-behavior: contain; }
+.arbre-souvenirs [data-r="liste"] ol { list-style: none; padding: 0; max-width: 520px; margin: 0 auto; }
+.arbre-souvenirs [data-r="liste"] li button { width: 100%; min-height: 60px; display: grid; grid-template-columns: 34px 1fr; align-items: center; text-align: left; padding: 8px 0; }
+.arbre-souvenirs [data-r="liste"] li i { width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff4d6, #ffc552 55%, #a8620f); justify-self: center; margin-right: 12px; }
+.arbre-souvenirs [data-r="liste"] li [data-taille="3"] i { width: 20px; height: 20px; } .arbre-souvenirs [data-r="liste"] li [data-taille="1"] i { width: 8px; height: 8px; }
+.arbre-souvenirs [data-r="liste"] b { font-weight: 600; display: block; line-height: 21px; } .arbre-souvenirs [data-r="liste"] span span { color: var(--encre-2); font-size: 14px; line-height: 19px; }
+.arbre-souvenirs [data-r="remettre"] { display: block; margin: 12px auto; min-height: 44px; color: var(--encre-2); text-decoration: underline; text-underline-offset: 4px; }
+.arbre-souvenirs [data-r="dit"] { position: absolute; left: 50%; bottom: calc(84px + var(--bas)); transform: translateX(-50%); z-index: 4; font-size: 14px; white-space: nowrap; text-shadow: 0 0 12px #090c10; }
+.arbre-souvenirs [data-r="dit"] button { min-height: 44px; padding: 0 10px; color: var(--or); font-weight: 600; }
+@media (max-width: 374px) { .arbre-souvenirs [data-r="tri"] button { padding: 0 6px; } }
+@media (prefers-reduced-motion: reduce) { .arbre-souvenirs, .arbre-souvenirs * { animation: none !important; transition: none !important; } }

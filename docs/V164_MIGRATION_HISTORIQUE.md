@@ -15,7 +15,8 @@ manifeste de hachages vérifié par les tests). Serveur : `supabase/migrations/2
 
 | Colonne exportée | Champ JSON | Réimporté ? | Ce que devient la valeur |
 |---|---|---|---|
-| Date | `date` | oui | début de la séance, à la seconde, avec le fuseau de l’export |
+| Date | `date` | oui | début de la séance, à la seconde |
+| — | `details.timezone` | oui | fuseau de la séance (F27) : celui du JSON ; pour le CSV, qui ne le dit pas, celui choisi à l’écran, sinon celui de l’appareil |
 | Sport | `sport` | oui | identifiant du catalogue (libellé, alias ou identifiant) |
 | Valeur | `val` | oui | km et m : distance ; kg et répétitions : valeur gardée ; min : durée |
 | Unité | `unit` | oui | km et m gardés tels quels (une nage reste en m) ; mi converti en km |
@@ -24,7 +25,7 @@ manifeste de hachages vérifié par les tests). Serveur : `supabase/migrations/2
 | Note | `details.note` | oui | note, 500 caractères au plus |
 | État | `archived_at` | lu | une ligne « Archivée » n’est pas importée (`archived_in_export`) |
 | Référence | `client_event_id` | provenance | identifiant d’import `titan-<référence>-<début>` ; la séance recréée a sa propre référence |
-| — | `details.exercises`, `details.extras`, `gpxPath`, `details.match` | non | absents du CSV ; présents dans le JSON mais non relus |
+| — | `details.exercises`, `details.extras`, `gpxPath`, `details.match` | non | absents du CSV ; présents dans le JSON mais non relus. Un carnet les rend (F21, plus bas) |
 | — | XP, crédits | non | une séance d’historique compte 0 XP (règle serveur, plus de 30 jours) |
 
 Preuve (`tools/db/test-history-migration.mjs`, P4) : 241 séances d’un compte de test, exportées en CSV et en JSON puis importées dans
@@ -47,12 +48,34 @@ deux comptes isolés ; 239 recréées (1 archivée et 1 de moins de 30 jours éc
 Ordre des colonnes libre, séparateur « ; », « , » ou tabulation. Les heures sans fuseau sont lues dans le fuseau choisi (celui de
 l’appareil par défaut) : une heure sautée au passage à l’heure d’été est avancée d’une heure, une heure répétée en octobre prend
 sa première occurrence. Le site permet de choisir chaque colonne ; Android lit les en-têtes reconnus et renvoie vers le site sinon.
+Chaque séance part avec son fuseau et son origine (F27, `js/core/fuseau.js`) : un décalage écrit dans la date (`-04:00`) est su, le fuseau
+choisi à l’écran l’est aussi ; celui de l’appareil est supposé, et l’aperçu le dit. « Z » ne dit pas où la séance a eu lieu.
 Préréglage **Strava** (`activities.csv` de l’archive) : dates UTC, temps en mouvement (sinon temps écoulé), colonne « Distance » en
 mètres quand elle existe.
 L’archive d’un compte en français est lue aussi (R9) : titres (« Date de l’activité », « Type d’activité »…), dates
 (« 3 oct. 2026, 07:12:05 ») et types (« Sortie à vélo »). Les références restent les mêmes que dans l’archive anglaise : la même
 archive importée dans les deux langues ne double rien. Un titre de durée inconnu est retrouvé par sa place, entre le temps écoulé et
 la distance détaillée. Ces titres sont déduits, sans source qui les confirme : à vérifier avec une vraie archive.
+
+### 3. Carnet scellé (F21, drapeau `screens.carnet`, fermé)
+
+Le fichier de « Mon carnet » (`js/core/carnet-scelle.js`). Il commence par `{"titan":"carnet"` et peut peser 30 Mo. Son sceau se vérifie sur
+l'appareil avant tout envoi.
+
+| Carnet | Ce qui revient |
+|---|---|
+| Intact, du même compte | Toutes les séances absentes, dernier mois compris, avec exercices et mesures |
+| Intact, d'un autre compte | Après « Ces séances sont les miennes », celles de plus de 30 jours |
+| Non scellé, sans marque, ou clé inconnue | Celles de plus de 30 jours |
+| Modifié ou abîmé | Rien. Il se lit encore sur `/lire-mon-carnet`, avec un avertissement |
+
+- Appels (paquet `v2-39`, **non appliqué**) : `titan_carnet_mark_v1`, `titan_carnet_open_v1`, `titan_carnet_rows_v1`. 50 séances par appel, 5 000 séances
+  et 40 Mo par jour. Sans le paquet, un carnet passe par les appels ci-dessous, comme un ancien export.
+- Toute séance rendue est historique : 0 XP, 0 crédit, comptée par aucune règle du serveur.
+- Le même effort est déjà au journal, venu d'une montre ? Au-delà de 30 jours, le lien est celui de tout import. Plus récent, la réponse est « déjà là »,
+  sans lien.
+- Les mesures de santé ne partent qu'avec l'accord de la personne.
+- Des séances attendent encore ? L'empreinte du lot les compte à part : rouvrir le même fichier plus tard ouvre un nouveau lot.
 
 ## Déroulé et règles
 

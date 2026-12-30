@@ -8,10 +8,12 @@ suppressions massives.
 Tout tourne dans GitHub Actions avec des scripts Bash et Node. Aucun service d'IA n'intervient, aucun jeton n'est consommé et
 aucune intervention quotidienne n'est demandée.
 
-> **État au 26/12/2026 (mission R6).** Les scripts, workflows et tests sont livrés. **Rien n'est encore actif** : tant que les secrets du §3
-> manquent, les deux workflows s'arrêtent sans erreur et sans ticket. En attendant, la copie manuelle est au §3.0. La garde SQL (§6) est une
-> migration **préparée**, non appliquée ; son application demande l'accord écrit du propriétaire. Aucune connexion à la production ni à
-> Cloudflare n'a été faite pendant la préparation : tout a été testé sur une base locale jetable et un émulateur S3 (§9).
+> **État au 29/12/2026.** Les secrets obligatoires du §3 sont en place. La première sauvegarde automatique, partie de `main`, a réussi le 29/12/2026 : lancée à
+> 9 h 42 UTC, finie en moins de 3 minutes. La copie a été restaurée et relue sans avertissement dans un Postgres jetable, puis chiffrée et envoyée chez
+> Cloudflare, dans l'Union européenne. Aucune disparition de compte. **Deux choses restent à faire :** voir passer l'exercice de restauration, qui ouvre une archive
+> avec la vraie clé (§2, « Chaque mois ») et n'a pas encore tourné sur GitHub ; et brancher la surveillance externe (§3.5) : son secret est absent, donc personne
+> n'est prévenu si les sauvegardes s'arrêtent. La copie manuelle (§3.0) reste le secours si une sauvegarde échoue.
+> La garde SQL (§6) est une migration **préparée**, non appliquée ; son application demande l'accord écrit du propriétaire.
 
 ## 1. Ce qui est protégé
 
@@ -37,9 +39,16 @@ Volontairement exclus :
 
 ## 2. Fonctionnement
 
-### Chaque jour, à 02 h 17 UTC
+### Chaque jour, à partir de 02 h 17 UTC
 
-Workflow `.github/workflows/shield-backup.yml`, script `tools/shield/backup.sh` :
+Workflow `.github/workflows/shield-backup.yml`, script `tools/shield/backup.sh`.
+
+**L'heure réelle varie.** GitHub lance les tâches planifiées quand il a de la place. L'autre tâche quotidienne du dépôt, `audit-live`, est partie
+5 à 11 heures après l'heure prévue 40 fois sur 53, du 05/11 au 28/12/2026. Certains jours, le retard a approché la journée, et un lancement sur 54 n'a pas
+eu lieu. La première sauvegarde automatique est partie avec 7 h 25 de retard. Une sauvegarde absente le matin n'est donc pas forcément une panne :
+regarder de nouveau le soir.
+
+Les étapes :
 
 0. **Configuration.** `tools/shield/ready.sh` regarde si les secrets existent. Sinon, le job s'arrête en vert.
 1. **Lecture seule de la production.** Une lecture du catalogue (taille, schémas, droits, tâches planifiées) est faite dans une transaction `read only`
@@ -87,6 +96,9 @@ sauvegarde suivante le signale (`MIGRATION_WITHOUT_BACKUP`).
 
 Workflow `.github/workflows/shield-restore-drill.yml`, script `tools/shield/drill.sh`. L'exercice est fait dans un environnement
 isolé : le job n'a **pas** l'adresse de la base de production.
+
+**Lire le résultat :** l'étape « Restaurer et vérifier » est verte et son journal finit par « TITAN Shield : exercice de restauration réussi ». Si elle est
+grise, la clé privée ou un autre secret du §3.4 manque : le job est vert, mais rien n'a été restauré.
 
 1. Il vérifie que les outils refusent une restauration vers la production.
 2. Il télécharge la dernière sauvegarde quotidienne, contrôle son empreinte et la déchiffre.
@@ -233,9 +245,10 @@ Variables facultatives (**Variables → Actions**) :
 ### 3.5 Surveillance externe : être prévenu d'une sauvegarde qui manque
 
 Une sauvegarde qui ne part plus ne peut pas le signaler, et GitHub arrête les tâches planifiées après 60 jours sans activité sur le dépôt.
-Créer un contrôle dans un service gratuit de type « heartbeat » (healthchecks.io, par exemple) : période **1 jour**, délai de grâce **6 heures**,
+Créer un contrôle dans un service gratuit de type « heartbeat » (healthchecks.io, par exemple) : période **1 jour**, délai de grâce **12 heures**,
 e-mail du propriétaire. Copier l'adresse d'appel dans le secret `SHIELD_HEARTBEAT_URL`. Elle est appelée après chaque succès, sans aucune donnée.
-Sans appel pendant 30 heures, le service envoie un e-mail.
+Sans appel pendant 36 heures, le service envoie un e-mail. Un délai plus court donnerait de fausses alertes : `audit-live`, qui n'est pas
+en panne, a laissé jusqu'à 32,4 heures entre deux passages.
 
 Essai à faire une fois : régler une période de 5 minutes, attendre l'e-mail, puis remettre 1 jour.
 
@@ -261,7 +274,8 @@ Abonnez-vous aux tickets du dépôt (*Watch → Custom → Issues*) pour recevoi
 - Alertes complémentaires :
   - `TABLE_DROP` : une table cœur perd plus de 10 % de ses lignes ;
   - `XP_DROP` : la somme d'XP baisse de plus de 5 % ;
-  - `BACKUP_GAP` : plus de 30 h entre deux sauvegardes ;
+  - `BACKUP_GAP` : plus de 30 h entre deux sauvegardes. Un simple retard de GitHub peut suffire (2 écarts sur 52 pour `audit-live`) : lire les heures des
+    deux dernières sauvegardes avant de chercher une panne ;
   - `MIGRATION_WITHOUT_BACKUP` : voir §2.
 
 ### Alertes

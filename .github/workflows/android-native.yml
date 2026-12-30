@@ -57,6 +57,16 @@ on:
         required: false
         default: true
         type: boolean
+      e2e_village_only:
+        description: "Émulateur : seulement le village et la mémoire, en essais courts à la fois (sans effet avec signing=upload, qui exige le parcours entier)"
+        required: false
+        default: false
+        type: boolean
+      e2e_village_parts:
+        description: "Avec l'option précédente, les essais voulus : controle (aussi controle-2, controle-3), arbre, effets, jeu-1, jeu-2, jeu-3, comparaison, navigation"
+        required: false
+        default: '["controle","arbre","comparaison","navigation"]'
+        type: string
       e2e_post_migrations:
         description: "Rejouer aussi le parcours sur une réplique avec les migrations du commit testé"
         required: false
@@ -74,6 +84,11 @@ concurrency:
 defaults:
   run:
     working-directory: mobile
+
+# A download that freezes is given up after a minute without a byte; the checkout step then tries again by itself, up to three times.
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: "1"
+  GIT_HTTP_LOW_SPEED_TIME: "60"
 
 jobs:
   checks:
@@ -110,6 +125,8 @@ jobs:
     env:
       EXPO_PUBLIC_TITAN_ADS: ${{ (inputs.ads == 'test' || inputs.ads == 'live') && '1' || '' }}
       EXPO_PUBLIC_TITAN_ADS_LIVE: ${{ inputs.ads == 'live' && '1' || '' }}
+      # The rewarded unit of Android, once the owner has created it (repository variable, not a secret). Empty: a live build shows no such ad.
+      EXPO_PUBLIC_TITAN_AD_REWARDED: ${{ inputs.ads == 'live' && vars.TITAN_ANDROID_AD_REWARDED || '' }}
       EXPO_PUBLIC_TITAN_BILLING: ${{ inputs.billing && '1' || '' }}
       EXPO_PUBLIC_TITAN_HC_DISTANCE: ${{ inputs.health_distance && '1' || '' }}
       EXPO_PUBLIC_TITAN_GOOGLE: ${{ inputs.google_signin && '1' || '' }}
@@ -340,7 +357,7 @@ jobs:
           if-no-files-found: error
 
   e2e:
-    name: Parcours réel sur émulateur Android (réplique locale du backend, schéma ${{ matrix.schema }})
+    name: Parcours réel sur émulateur Android (réplique locale du backend, schéma ${{ matrix.schema }}${{ matrix.partie != 'tout' && format(', {0}', matrix.partie) || '' }})
     needs: checks
     if: github.event_name != 'workflow_dispatch' || inputs.e2e
     runs-on: ubuntu-latest
@@ -350,6 +367,8 @@ jobs:
       matrix:
         # The same synthetic fixture is exercised against the deployed and candidate schemas.
         schema: ${{ fromJSON(inputs.e2e_post_migrations && '["production","after-migrations"]' || '["production"]') }}
+        # Everything in a row, or the four short tests of mobile/e2e/run-emulator.sh, each on its own phone.
+        partie: ${{ fromJSON(inputs.e2e_village_only && inputs.signing != 'upload' && inputs.e2e_village_parts || '["tout"]') }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -413,6 +432,8 @@ jobs:
           done
           exit 1
       - name: Parcours sur émulateur (Android 14)
+        env:
+          TITAN_E2E_ONLY: ${{ matrix.partie != 'tout' && matrix.partie || '' }}
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 34
@@ -439,13 +460,13 @@ jobs:
           python3 ../mobile/e2e/ecrans-en-echec.py echec
           python3 ../mobile/e2e/captures-dans-le-journal.py echec
       - name: Vérifications côté serveur (séances, XP, aventure, isolation)
-        if: always()
+        if: always() && !(inputs.e2e_village_only && inputs.signing != 'upload')
         # bash (not the default sh -e) adds pipefail: a failed check must fail the step despite tee.
         shell: bash
         run: mkdir -p ../e2e-out && e2e/verify-backend.sh | tee ../e2e-out/server-checks.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
-          name: titan-android-e2e-preuves-${{ matrix.schema }}
+          name: titan-android-e2e-preuves-${{ matrix.schema }}${{ matrix.partie != 'tout' && format('-{0}', matrix.partie) || '' }}
           path: e2e-out/
           retention-days: 30

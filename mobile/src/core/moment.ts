@@ -16,26 +16,31 @@ export const metricName = (id: MetricId): string => (getLocale() === "fr" ? METR
 
 const idOf = (l: TrainingLog) => l.client_event_id || (l.details?.client_event_id as string | undefined) || l.id;
 
-/** The measured facts of a session, in the order the website shows them: what the screens, the story card and the result all read. */
-export function measuresOf(log: TrainingLog): [MetricId, string][] {
+/** The session as its measures need it: small enough for a navigation parameter. */
+export type Measured = Pick<TrainingLog, "sport" | "unit" | "val" | "details">;
+
+/** The measured facts of a session, in the order the website shows them: what the screens, the story card and the result all read. `part`: the
+    metres and the seconds of the part of its route that is shown; they take the place of the session's own, and an unknown time is not told. */
+export function measuresOf(log: Measured, part: { m: number; s: number | null } | null = null): [MetricId, string][] {
   const d = log.details || {};
   const out: [MetricId, string][] = [];
-  const minutes = Training.duration(log);
+  const minutes = part ? (part.s ?? 0) / 60 : Training.duration(log as TrainingLog);
+  const val = !part ? Number(log.val) : log.unit === "km" ? part.m / 1000 : log.unit === "m" ? part.m : Number(log.val);
   if (log.unit === "km") {
-    out.push(["distance", Format.distance(Number(log.val))]);
+    out.push(["distance", Format.distance(val)]);
     if (minutes) {
       out.push(["duration", Format.clock(minutes)]);
-      out.push(Sports.paceMode(log.sport) === "pace" ? ["pace", Format.pace(Number(log.val), minutes)] : ["speed", Format.speed(Number(log.val), minutes)]);
+      out.push(Sports.paceMode(log.sport) === "pace" ? ["pace", Format.pace(val, minutes)] : ["speed", Format.speed(val, minutes)]);
     }
     const gpx = d.gpxStats as { ascent?: number } | undefined;
     const elev = Number(d.elevation || gpx?.ascent);
     if (elev > 0) out.push(["elevation", `+${Format.number(elev)} m`]);
   } else if (log.unit === "m") {
-    out.push(["distance", `${Format.number(Number(log.val))} m`]);
+    out.push(["distance", `${Format.number(val)} m`]);
     if (minutes) {
       out.push(["duration", Format.clock(minutes)]);
       // A pace per 100 m is a swimmer's: a load carried over 200 m has none.
-      const sec = Math.round((minutes * 60) / (Number(log.val) / 100));
+      const sec = Math.round((minutes * 60) / (val / 100));
       if (Insights.swims(log.sport)) out.push(["pace", `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")} /100 m`]);
     }
   } else if (Array.isArray(d.exercises) && d.exercises.length) {
@@ -52,7 +57,7 @@ export function measuresOf(log: TrainingLog): [MetricId, string][] {
     const jumps = log.unit === "saut" && Number(log.val) > 0;
     if (jumps) out.push(["jumps", Format.number(Number(log.val))]);
     if (minutes) out.push(["duration", Format.duration(minutes)]);
-    else if (!jumps) out.push(["value", `${Format.number(Number(log.val))} ${log.unit || ""}`.trim()]);
+    else if (!jumps && !part) out.push(["value", `${Format.number(Number(log.val))} ${log.unit || ""}`.trim()]);
     const x = (d.extras || {}) as { max_done?: string; successful_routes?: number; attempts?: number };
     if (x.max_done) out.push(["best", x.max_done]);
     if (x.successful_routes !== undefined && Number.isFinite(Number(x.successful_routes))) out.push(["successes", x.attempts ? `${x.successful_routes}/${x.attempts}` : String(x.successful_routes)]);
@@ -63,8 +68,8 @@ export function measuresOf(log: TrainingLog): [MetricId, string][] {
 }
 
 /** The same with their names, in the app language (`french`: the website's own names). */
-export const sessionMetrics = (log: TrainingLog, { french = false }: { french?: boolean } = {}): [string, string][] =>
-  measuresOf(log).map(([id, value]) => [french ? METRIC_FR[id] : metricName(id), value]);
+export const sessionMetrics = (log: Measured, { french = false, part = null }: { french?: boolean; part?: { m: number; s: number | null } | null } = {}): [string, string][] =>
+  measuresOf(log, part).map(([id, value]) => [french ? METRIC_FR[id] : metricName(id), value]);
 
 /** Records this very session set (or first reference marks for strength, climbing and timed efforts). */
 export function sessionRecords(logs: TrainingLog[], log: TrainingLog, now = Date.now()): RecordEntry[] {

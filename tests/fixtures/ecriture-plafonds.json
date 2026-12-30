@@ -71,7 +71,7 @@
   "bannies": 14
  },
  "js/core/club-agenda.js": {
-  "longues": 14
+  "longues": 13
  },
  "js/core/club-match.js": {
   "bannies": 2,
@@ -155,10 +155,10 @@
   "longues": 9
  },
  "js/core/share-story.js": {
-  "longues": 2
+  "longues": 1
  },
  "js/core/social-digest.js": {
-  "longues": 3
+  "longues": 2
  },
  "js/core/source-center.js": {
   "bannies": 1,
@@ -192,15 +192,15 @@
  },
  "mobile/src/i18n/messages/live.ts": {
   "bannies": 6,
-  "longues": 95
+  "longues": 94
  },
  "mobile/src/i18n/messages/progress.ts": {
   "longues": 9
  },
  "mobile/src/i18n/messages/session.ts": {
-  "longues": 11
+  "longues": 6
  },
  "mobile/src/i18n/messages/settings.ts": {
-  "longues": 83
+  "longues": 79
  }
 }

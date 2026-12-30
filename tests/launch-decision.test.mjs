@@ -1,5 +1,5 @@
 // TITAN+ is available on Android. No purchase takes place on the website.
-// Nothing public may name Paddle as seller, state a price for a paid plan, or lead to a web checkout.
+// Nothing public may name Paddle as seller, state a price for a paid plan other than TITAN+ in France, or lead to a web checkout.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
@@ -7,13 +7,15 @@ import { readFileSync, readdirSync } from "node:fs";
 const root = new URL("../", import.meta.url);
 const pages = readdirSync(root).filter((f) => f.endsWith(".html") && !/^(admin|sys_core_override_99|googleb8fedd43e28cf7d4)\.html$/.test(f));
 
-test("no public page names Paddle as seller or payment processor, or states a price for a paid plan", () => {
+test("no public page names Paddle as seller or payment processor, or states a price for a paid plan, except TITAN+ in France", () => {
   for (const file of pages) {
-    const html = readFileSync(new URL(file, root), "utf8");
-    const text = html.replace(/<script[\s\S]*?<\/script>/g, (m) => (m.includes("ld+json") ? m : "")); // the sport "Paddle" is a sport, not the vendor
+    const brut = readFileSync(new URL(file, root), "utf8");
+    const text = brut.replace(/<script[\s\S]*?<\/script>/g, (m) => (m.includes("ld+json") ? m : "")); // the sport "Paddle" is a sport, not the vendor
     assert.ok(!/(opérés? par|vendeur officiel|reçu Paddle|par Paddle|via Paddle|Paddle,? vendeur|chez Paddle|relève de Paddle)/i.test(text), `${file} names Paddle as vendor`);
+    // Changed on purpose (owner's written agreement, 29/12/2026): the price of TITAN+ in France, the one of js/app/titan-plus.js, on two pages.
+    const html = ["index.html", "titan-plus.html"].includes(file) ? brut.replaceAll('"price":"4.99"', "").replace(/<p class="pub-price(?: tp-prix)?">4,99\u00a0€ <small>par mois<\/small><\/p>/g, "") : brut;
     assert.ok(!/TITAN\+[^<]{0,40}\b[1-9]\d*([,.]\d+)?\s?(€|euros?)|\b[1-9]\d*([,.]\d+)?\s?(€|euros?)\s?(\/|par)\s?mois|"price":"[1-9]/i.test(html), `${file} states a paid plan price`);
-    assert.ok(!/href="\/boutique#plus"/.test(html), `${file} leads to a web purchase`);
+    assert.ok(!/href="\/boutique#plus"/.test(brut), `${file} leads to a web purchase`);
   }
 });
 

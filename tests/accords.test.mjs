@@ -10,7 +10,8 @@ const QUAND = Date.parse("2026-12-26T09:00:00Z");
 
 test("l'âge : deux réponses possibles, jamais une date de naissance, et rien d'inventé", () => {
   assert.equal(A.AGE_MIN, 13);
-  assert.equal(A.AGE_PUBLICITE, 15);
+  assert.equal(A.AGE_PUBLICITE, 13);
+  assert.equal(A.AGE_SUIVI, 15);
   assert.deepEqual(A.TRANCHES, ["15+", "13-14"]);
   assert.deepEqual(A.declarerAge("15+", QUAND), { age_band: "15+", age_declared_at: "2026-12-26T09:00:00.000Z" });
   assert.throws(() => A.declarerAge("12", QUAND), /AGE_INVALIDE/, "avant 13 ans, aucune déclaration n'ouvre un compte");
@@ -29,11 +30,16 @@ test("la question de l'âge passe avant le reste pour un compte neuf, jamais pou
   assert.equal(A.ageManque(null), false);
 });
 
-test("la publicité : seulement pour une personne qui a déclaré 15 ans ou plus", () => {
+test("la publicité : un âge déclaré ; à 13 et 14 ans, seulement drapeau ouvert, et jamais la question du suivi", () => {
   assert.equal(A.publicitePermise({ age_band: "15+" }), true);
   assert.equal(A.publicitePermise({ age_band: "13-14" }), false);
   assert.equal(A.publicitePermise({}), false, "sans déclaration, aucune publicité");
   assert.equal(A.publicitePermise(null), false);
+  assert.equal(A.publicitePermise({ age_band: "13-14" }, true), true);
+  assert.equal(A.publicitePermise({ age_band: "15+" }, true), true);
+  for (const meta of [{}, null, { age_band: "12" }, { age_band: "10-12" }]) assert.equal(A.publicitePermise(meta, true), false, "le drapeau ne remplace pas l'âge");
+  assert.equal(A.publicitePermise({ age_band: "13-14" }, "oui"), false);
+  assert.deepEqual([A.suiviPermis({ age_band: "15+" }), A.suiviPermis({ age_band: "13-14" }), A.suiviPermis({}), A.suiviPermis(null)], [true, false, false, false]);
 });
 
 test("les conditions acceptées gardent leur version et leur date", () => {

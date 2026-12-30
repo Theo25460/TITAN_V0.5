@@ -140,14 +140,11 @@
     return `<section id="attente" tabindex="-1" aria-label="${esc(T("envoi.titre"))}">${n ? ligne(T("envoi.attend", { n }), { libelle: T("envoi.envoyer"), inactif: envoiEnCours() || !navigator.onLine, attrs: { "data-retry": true, "aria-busy": envoiEnCours() ? "true" : null } }) : ""}
       ${refusees.length ? ligne(T("envoi.refusee", { n: refusees.length, motif: refusees[0].reason || T("envoi.motif") }), { refus: true, libelle: T("envoi.retirer"), attrs: { "data-discard-refused": true } }) : ""}</section>`;
   }
-  /** La place des séances à venir : quatre rangées d'un mois et, sur un ordinateur, la fiche ouverte à côté. */
-  const A_VENIR = [["running", 44, 30, 46], ["strength", 56, 26, 34], ["swimming", 34, 32, 50], ["cycling", 26, 28, 38], ["yoga", 30, 24, 42]];
+  /** Un exemple nommé (« Exemple »), en gris : une barre à la place des mots se lit comme un chargement. */
+  const EXEMPLES = ["running", "muscu_gym", "swimming"];
   function seancesAVenir() {
-    const SP = root.TitanSports, dessin = (id) => UI.sport({ icone: SP.iconOf(id), famille: SP.familyOf(id) });
-    const rangees = UI.aVenir({ titre: 30, rangs: A_VENIR.map(([id, nom, detail, valeur]) => ({ visuel: dessin(id), nom, detail, valeur })) });
-    if (!large.matches) return rangees;
-    const mesure = `<span class="c">${UI.trace(58, "n")}${UI.trace(42)}</span>`;
-    return `<div class="pg-a-venir">${rangees}<div class="a-venir pg-fiche-a-venir" inert aria-hidden="true">${dessin("running")}${UI.trace(36, "h")}${UI.trace(48)}<div class="pg-trois">${mesure.repeat(3)}</div><div class="tr-graphique"></div></div></div>`;
+    const SP = root.TitanSports;
+    return `<div class="a-venir" inert aria-hidden="true"><p class="t-legende">${ecrire(T("exemple"))}</p>${EXEMPLES.map((id) => UI.rangee({ visuel: UI.sport({ icone: SP.iconOf(id), famille: SP.familyOf(id) }), titre: SP.label(id), detail: T(`exemples.${id}.detail`), valeur: T(`exemples.${id}.valeur`), unite: T(`exemples.${id}.unite`) })).join("")}</div>`;
   }
   function vide(tout) {
     const sport = sportActif(), tousSports = () => UI.bouton({ libelle: T("tousSports"), genre: "second", attrs: { "data-tous-sports": true } }), nomme = (cle) => T(cle, { sport: ` ${V.de(V.nomCourt(sport))}` }), phrase = (p, bouton = "") => `<div class="pg-vide" data-vide><p class="t-texte">${ecrire(p)}</p>${bouton}</div>`;
@@ -156,16 +153,18 @@
     if (tout.length && sport) return phrase(nomme("sansSeancesSport"), tousSports());
     if (liste.periode) return phrase(T("sansSeance"));
     if (root.state?.archivedHistory?.length) return phrase(T("toutArchive"), UI.bouton({ libelle: T("voirArchives"), genre: "second", attrs: { "data-voir-archives": true } }));
-    return `<div data-vide>${UI.vide({ phrase: T("sansSeances"), bouton: { libelle: T("noter"), seance: true, icone: "plus", href: "/training" }, formes: seancesAVenir() })}</div>`;
+    return `<div class="pg-a-venir"><div data-vide>${UI.vide({ phrase: T("sansSeances"), bouton: { libelle: T("noter"), seance: true, icone: "plus", href: "/training" } })}</div>${seancesAVenir()}</div>`;
   }
   /** « Décembre », puis « Décembre 2025 ». Le total est celui du mois entier, même quand toutes ses séances ne sont pas encore dessinées. */
   function parMois(toutes) {
-    const mois = new Map(), cetteAnnee = new Date().getFullYear();
+    const mois = new Map(), cetteAnnee = new Date().getFullYear(), P = root.TitanProgress;
+    // Le même temps que dans Statistiques et le Profil : les séances comptées, et une durée estimée quand elle manque.
+    const comptees = liste.archives ? null : new Set(P.activeLogs(toutes));
     toutes.forEach((l, k) => {
       const d = root.TitanTraining.at(l), cle = `${d.getFullYear()}-${d.getMonth() + 1}`;
       if (!mois.has(cle)) mois.set(cle, { cle, nom: majuscule(d.toLocaleDateString("fr-FR", { month: "long", ...(d.getFullYear() === cetteAnnee ? {} : { year: "numeric" }) })), n: 0, minutes: 0, rangs: [] });
       const m = mois.get(cle);
-      m.n += 1; m.minutes += Number(root.TitanTraining.duration(l)) || 0;
+      m.n += 1; if (!comptees || comptees.has(l)) m.minutes += P.minutesOf(l).minutes || 0;
       if (k < montrees) m.rangs.push(l);
     });
     return [...mois.values()].filter((m) => m.rangs.length);

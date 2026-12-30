@@ -1,6 +1,7 @@
-/* « Partager » (before V2): the preview of a story card before anything leaves the phone. The person picks a style (Champ, Feuille,
-   Carnet), sees the exact picture, chooses what it shows (route, week, date; the name is off by default), then shares it through
-   the system share sheet or saves it in a folder. The route is a shape: first and last 300 m removed, no map, no coordinates. Never
+/* « Partager » (before V2): the preview of a story card before anything leaves the phone. The person picks a style (Cyan, Sobre,
+   Cahier), sees the exact picture, chooses what it shows (route, week, date; the name is off by default), then shares it through
+   the system share sheet or saves it in a folder. The route is a shape: no map, no coordinates, its ends hidden unless the person
+   shows them; the picture then tells the figures of the part it draws. Never
    on the picture: a place, a note, a body signal. Nothing is published by TITAN, no session, reward, visibility or profile setting
    changes here. Inviting someone is a separate, explicit action. */
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
@@ -17,7 +18,7 @@ import { StoryCard } from "../../components/StoryCard";
 import { T } from "../../components/Text";
 import { ToggleRow } from "../../components/Toggle";
 import { useToast } from "../../components/Toast";
-import { buildStory, ShareStory, storyOptionHint, storyOptionLabel, storyStyleLabel, type StoryOption, type StoryOptions, type StoryRequest, type StoryStyle } from "../../core/shareStory";
+import { buildStory, ShareStory, storyOptionHint, storyOptionLabel, storyStyleLabel, withRoute, type StoryOption, type StoryOptions, type StoryRequest, type StoryStyle } from "../../core/shareStory";
 import { t } from "../../i18n";
 import { useOwner } from "../../data/auth";
 import { readJSON, remove, writeJSON } from "../../lib/storage";
@@ -43,11 +44,11 @@ export function ShareStoryScreen({ navigation, route }: NativeStackScreenProps<R
   const eventId = params.kind === "session" ? params.input.routeEventId ?? null : null;
   const routeQuery = useQuery({ queryKey: ["story-route", owner, eventId], queryFn: () => storyRoute(owner, eventId), enabled: !!eventId, staleTime: 5 * 60_000, retry: false });
   const request = useMemo<StoryRequest>(
-    () => (params.kind === "session" && routeQuery.data ? { kind: "session", input: { ...params.input, route: routeQuery.data } } : params),
+    () => (params.kind === "session" && routeQuery.data ? { kind: "session", input: withRoute(params.input, routeQuery.data) } : params),
     [params, routeQuery.data],
   );
   const [options, setOptions] = useState<StoryOptions>(() => ShareStory.options(ShareStory.DEFAULTS));
-  const available = useMemo(() => ShareStory.availableOptions(request.input, options.style), [request, options.style]);
+  const available = useMemo(() => ShareStory.availableOptions(request.input, options.style, options), [request, options]);
   const model = useMemo(() => buildStory(request, options), [request, options]);
   const captureRef = useRef<View>(null);
   const file = useRef<{ key: string; uri: string } | null>(null);
@@ -126,7 +127,7 @@ export function ShareStoryScreen({ navigation, route }: NativeStackScreenProps<R
         <Section title={t("session.share.whatShows")}>
           <Card tone="flat" style={{ paddingVertical: 0 }}>
             {available.map((id, i) => (
-              <ToggleRow key={id} label={storyOptionLabel(id)} hint={storyOptionHint(id)} value={options[id]} onChange={(v) => set(id, v)} disabled={busy} last={i === available.length - 1} testID={`story-option-${id}`} />
+              <ToggleRow key={id} label={storyOptionLabel(id)} hint={storyOptionHint(id, options)} value={options[id]} onChange={(v) => set(id, v)} disabled={busy} last={i === available.length - 1} testID={`story-option-${id}`} />
             ))}
           </Card>
         </Section>
@@ -137,14 +138,8 @@ export function ShareStoryScreen({ navigation, route }: NativeStackScreenProps<R
           {t("session.share.privacy")}
         </T>
       </View>
-      <T variant="small" tone="faint">
-        {Platform.OS === "ios" ? t("session.share.pickerIos") : t("session.share.pickerAndroid")}
-      </T>
 
       <Section title={t("session.share.discover")}>
-        <T variant="small" tone="muted">
-          {t("session.share.linkNote")}
-        </T>
         <View style={{ gap: space.s3 }}>
           <Button
             small

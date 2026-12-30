@@ -253,15 +253,13 @@ test("COA-06: without a coach, « Inviter mon coach », a way to ask for a code,
   partage.mockRestore();
 });
 
-test("COA-06: « Espace coach » is offered there only to somebody who follows an athlete", async () => {
+// F39: one visible way in, the row of the profile (profil.test.tsx). « Mon coach » teaches this phone that the account follows somebody, so the row is there.
+test("COA-06: « Espace coach » is not said twice: this page only tells the profile that the account follows an athlete", async () => {
   serveur.links = [suivi(), sportif("1")];
-  const v = ouvrir();
-  fireEvent.press(await screen.findByTestId("coach-open", undefined, slow));
-  expect(mockGo).toHaveBeenCalledWith("Coach", undefined);
-  v.unmount(); partir();
   ouvrir();
   expect(await screen.findByTestId("coach-card", undefined, slow)).toBeTruthy();
   expect(screen.queryByTestId("coach-open")).toBeNull();
+  expect(sait()).toMatchObject({ space: true });
 });
 
 test("closed flags: no programme, no report, no follow-up, not one call for them, and no empty place", async () => {

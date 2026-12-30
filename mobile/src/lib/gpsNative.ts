@@ -9,6 +9,7 @@ import { createRecordingStore } from "./gpsStore";
 import { compactFix, type Fix } from "./gpsTrack";
 import { loadRouteForFollow } from "./routeLibrary";
 import { t } from "../i18n";
+import { ACCENT } from "./notificationChannels";
 
 export const GPS_TASK = "titan-gps-recording";
 export const ALERT_STEP = [0, 160, 120, 160];
@@ -38,7 +39,7 @@ const deps: Deps = {
         // Android only (expo-location ignores it on iOS, where the system shows its blue location indicator instead).
         notificationTitle: t("live.gpsNotif.title"),
         notificationBody: t("live.gpsNotif.body"),
-        notificationColor: "#3DD9E8",
+        notificationColor: ACCENT,
         killServiceOnDestroy: true,
       },
     });

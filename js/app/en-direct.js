@@ -112,7 +112,7 @@
       <header class="direct-tete">${pictogramme(etat.sport)}<h1 class="t-section" tabindex="-1">${ecrire(S_().label(etat.sport))}</h1><span class="t-secondaire" role="status" data-etat-direct>${pause ? ecrire(t("enPause")) : ""}</span></header>
       ${absence ? `<div class="absence" role="group" aria-label="${esc(t("fermee", { v: root.TitanFormat.duration(Math.max(1, Math.round(absence.gapS / 60))) }))}"><p class="t-ligne">${ecrire(t("fermee", { v: root.TitanFormat.duration(Math.max(1, Math.round(absence.gapS / 60))) }))}</p><div class="duo">${UI.bouton({ libelle: t("garder"), genre: "second", petit: true, attrs: { "data-direct": "garder-temps" } })}${UI.bouton({ libelle: t("retirer"), genre: "second", petit: true, attrs: { "data-direct": "retirer-temps" } })}</div>${absence.since && root.TitanNouvelle?.structuree?.() ? UI.bouton({ libelle: t("terminerA", { heure: root.TitanFormat.time(new Date(absence.since)) }), genre: "texte", petit: true, attrs: { "data-direct": "terminer-a" } }) : ""}</div>` : ""}
       <div class="direct-centre">
-        <p class="n t-tres-grand-chiffre${temps.length > 5 ? " long" : ""}" role="timer" aria-label="${esc(t("duree"))}" data-temps>${temps}</p>
+        <p class="n t-tres-grand-chiffre${temps.length > 5 ? " long" : ""}" role="timer" aria-label="${esc(t("duree"))}" data-temps style="--n:${temps.length}">${temps}</p>
         <div class="mesures-direct" data-mesures data-signature="${esc(signature(liste))}">${dessinerMesures(liste)}</div>
         <div class="direct-objectif" data-reste>${reste(etat, maintenant)}</div>
       </div>
@@ -127,11 +127,13 @@
   /** SEA-20 : le GPS s'ajoute au même « En direct » si le drapeau, le sport, l'appareil et la permission le permettent. */
   const gpsPossible = (sport, { drapeau, position, refusee }) => Boolean(drapeau && position && !refusee && root.TitanGpsEngine?.isGpsSport(sport));
 
-  /** Avant de partir : le même écran, éteint, et un bouton. attente : une autre séance est gardée sur cet appareil.
+  /** Avant de partir : le sport et le temps à zéro, la dernière fois (ses deux mesures, puis son dessin), et un bouton. attente : une autre séance est gardée sur cet appareil.
       gps : vrai ou faux quand il est possible, absent sinon. */
-  function preparation({ sport, entete, onglets, attente, gps }) {
+  function preparation({ sport, entete, onglets, attente, gps, derniere = "" }) {
+    const visuel = UI.sport({ icone: S_().iconOf(sport), famille: S_().familyOf(sport) });
     return `${entete || ""}<section class="direct-avant" data-avant-direct>${onglets || ""}
-      <div class="direct-centre"><p class="n t-tres-grand-chiffre eteint" aria-hidden="true">0:00</p></div>
+      <div class="direct-centre direct-carton" data-famille="${esc(S_().familyOf(sport))}">${visuel}<p class="n t-tres-grand-chiffre" aria-hidden="true">0:00</p></div>
+      <section class="direct-derniere" data-dessin>${derniere ? `<p class="t-texte" data-derniere>${ecrire(t("derniere", { mesures: derniere }))}</p>` : ""}</section>
       ${attente || gps === undefined ? "" : UI.interrupteur({ libelle: t("gps"), coche: gps, attrs: { "data-gps": true } })}
       ${attente ? UI.bandeau({ texte: t(`attente.${attente}`) }) : `<p class="t-secondaire direct-note">${ecrire(t(gps ? "ecranGps" : "ecran"))}</p>`}
       <div class="saisie-pied direct-depart">${attente ? UI.bouton({ libelle: t("ouvrir"), attrs: { "data-direct": "ouvrir" } })
@@ -199,6 +201,15 @@
       document.head.append(s);
     }))).catch((e) => { moteur = null; throw e; });
     return moteur;
+  }
+
+  /* Le dessin de la dernière séance de ce sport, ou le relief la première fois. Ses fichiers arrivent après l'écran ; sans eux, la phrase suffit. */
+  const DESSIN = { TitanProgres: "/js/app/progres.js?v=1", TitanFiche: "/js/app/fiche.js?v=1", TitanImage: "/js/core/image-seance.js?v=1", TitanPublication: "/js/app/publication.js?v=1" };
+  async function dessinerDerniere(place, { log = null }) {
+    if (!place || root.matchMedia("(min-width: 1100px)").matches) return; // sur ordinateur, la dernière séance entière est à côté
+    const N = root.TitanNouvelle;
+    if (!root.TitanPublication || !root.TitanImage) try { await Promise.all([N.charger(DESSIN), N.style("/css/titan/publication.css?v=1")]); } catch { return; }
+    if (place.isConnected) place.innerHTML = log ? root.TitanPublication.rappelHtml(log, UI.texte("saisie.apercu.avant")) : root.TitanPublication.reliefHtml();
   }
 
   /* ---------- Garder la séance ---------- */
@@ -282,7 +293,7 @@
     const racine = hote.racine(), m = Date.now(), temps = racine?.querySelector("[data-temps]");
     if (!affichee || !temps) return;
     const h = horloge(L().view(etat, m).activeS), liste = mesures(etat, m, saisie), zone = racine.querySelector("[data-mesures]");
-    if (temps.textContent !== h) { temps.textContent = h; temps.classList.toggle("long", h.length > 5); }
+    if (temps.textContent !== h) { temps.textContent = h; temps.classList.toggle("long", h.length > 5); temps.style.setProperty("--n", String(h.length)); }
     if (zone.dataset.signature !== signature(liste)) { zone.dataset.signature = signature(liste); zone.innerHTML = dessinerMesures(liste); }
     else liste.forEach((x) => { const v = zone.querySelector(`[data-mesure-direct="${x.cle}"] [data-valeur]`); if (v && v.textContent !== UI.insecables(x.valeur)) v.textContent = UI.insecables(x.valeur); });
     const objectif = racine.querySelector("[data-reste]"), r = reste(etat, m);
@@ -481,7 +492,7 @@
     /** Une séance est ouverte sur cette page. */
     ouverte: () => Boolean(etat), affiche: () => affichee,
     reprendreEffort: () => envoyer({ type: "resume" }),
-    preparer(racine, m) { lirePermission(); racine.innerHTML = preparation({ ...m, gps: avecGps(m.sport) }); },
+    preparer(racine, m) { lirePermission(); racine.innerHTML = preparation({ ...m, gps: avecGps(m.sport) }); void dessinerDerniere(racine.querySelector("[data-dessin]"), m); },
     /** Un autre compte prend la place : rien de cette séance ne reste à l'écran, elle reste gardée pour le sien. */
     quitterCompte() { if (etat) garder(); etat = null; absence = null; rapport = null; saisie = {}; reglages = {}; masquer(); },
   });

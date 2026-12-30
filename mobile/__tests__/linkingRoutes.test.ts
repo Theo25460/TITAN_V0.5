@@ -67,6 +67,10 @@ test.each([
   ["titan://coach", "Coach", undefined],
   ["titan://seance-live", "Tabs/Record", undefined],
   [liveUrl("running"), "LiveSession", { sport: "running" }],
+  // F37: this link shows the session in progress; what it carries besides the sport is dropped.
+  [`${liveUrl("running")}?start=1`, "LiveSession", { sport: "running" }],
+  ["titan:///seance-live//running?start=1", "LiveSession", { sport: "running" }],
+  [`${liveUrl("running")}/?start=1&follow=x#y`, "LiveSession", { sport: "running" }],
   ["https://titan-app.fr/social?ami=TN-AB12", "Tabs/Community", { ami: "TN-AB12" }],
   ["https://titan-app.fr/defi?t=abc", "Tabs/Community", { defi: "abc" }],
 ] as [string, string, object | undefined][])("%s opens %s", (url, where, params) => {

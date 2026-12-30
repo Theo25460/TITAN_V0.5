@@ -146,6 +146,12 @@ export const BUNDLES = [
     ].map((m) => ({ ...m, old: null, oldPackage: null, registered: true })),
   },
   {
+    name: "v2-09c", title: "Un blocage tient partout, un compte suspendu ne gère aucun club (mission F37)", by: "F37 (solidité, 28/12/2026)",
+    requires: "v2-09b, c'est-à-dire l'état de la production depuis le 09/12/2026, et rien d'autre : ce paquet passe en premier et peut être appliqué seul, avant le nouveau site. Le site et les applications d'aujourd'hui marchent avec et sans lui. Aucun drapeau. Aucune ligne existante n'est modifiée",
+    migrations: [{ lot: "F37", old: null, version: "20261226000100", name: "block_and_suspension", oldPackage: null,
+      note: "Written by F37: two people one of whom has blocked the other do not see each other in their team, whose totals stay those of everybody; a block ends the coach follow-up between the two, as when either side ends it, and no invitation opens between them; a suspended account changes nothing in a club, can leave it, and takes over from nobody while somebody else can. No existing row read or changed by the file itself." }],
+  },
+  {
     name: "v2-10", title: "Moindre privilège sur les tables de réception (mission R1)", by: "R1 (sécurité, 25/12/2026)",
     requires: "v2-09b, c'est-à-dire l'état de la production depuis le 09/12/2026",
     migrations: [{ lot: "R1", old: null, version: "20261226010100", name: "least_privilege_intake", oldPackage: null,
@@ -221,9 +227,9 @@ export const BUNDLES = [
   },
   {
     name: "v2-21", title: "Carte des sorties : zones privées, tracé à partager coupé par le serveur, portions suivies (mission N4)", by: "N4 (carte des sorties, 26/12/2026)",
-    requires: "v2-20 et les paquets qui le précèdent. Les applications marchent avec et sans ce paquet : sans lui, il n'y a pas de zone privée et chaque appareil retire lui-même les 300 m du départ et de l'arrivée, comme avant. Drapeau à créer quand la carte pourra s'ouvrir : screens.carte",
+    requires: "v2-20 et les paquets qui le précèdent. Les applications marchent avec et sans ce paquet : sans lui, il n'y a pas de zone privée et chaque appareil coupe lui-même, avec la même règle, 300 m au moins au départ et à l'arrivée. Drapeau à créer quand la carte pourra s'ouvrir : screens.carte",
     migrations: [{ lot: "N4", old: null, version: "20270105150100", name: "outing_map", oldPackage: null,
-      note: "Written by N4: up to five private zones per account, one function that returns a trace already cut (zones, then 300 m at each end, positions only), up to thirty followed stretches and the caller's own routes that pass near one. Two more sections in the account export. The existing routes are only read." }],
+      note: "Written by N4: up to five private zones per account, one function that returns a trace already cut (private zones, then 300 m at least around the start, the end and every long stop, positions only), up to thirty followed stretches and the caller's own routes that pass near one. Two more sections in the account export. The existing routes are only read." }],
   },
   {
     name: "v2-22", title: "Le laboratoire de performances suit le compte (mission N7)", by: "N7 (laboratoire de performances, 26/12/2026)",
@@ -310,6 +316,48 @@ export const BUNDLES = [
     requires: "v2-17 (l'Atlas) et v2-31 (le passage). Les applications marchent avec et sans ce paquet : sans lui, le nom du village et les décors restent sur l'appareil. Aucun drapeau créé ni ouvert ; il ne sert que lorsque `screens.hameau` et `screens.atlas` sont ouverts",
     migrations: [{ lot: "F24", old: null, version: "20270105290100", name: "atlas_hameau", oldPackage: null,
       note: "Written by F24. The state of the Atlas gets one more key, « hameau » (the name of the village and at most four decorations), written by the action « equiper » of titan_atlas_act_v1, for no Élan and without a line of the chronicle. titan_atlas_v1 and titan_atlas_act_v1 answer « hameau »: true. No table, no right, no existing row changed. Only the person reads it; the export and the erasure of the account already cover the whole state." }],
+  },
+  {
+    name: "v2-36", title: "La même séance, chacun son sport", by: "F18 (la même séance, 27/12/2026)",
+    requires: "v2-27 (N8), dont il reprend les amis, les avis, les signalements et la réponse aux défis. Les applications marchent avec et sans ce paquet. Rien ne se voit tant que les drapeaux « screens.meme_seance » et « screens.cordee_commune » ne sont pas ouverts tous les deux",
+    migrations: [{ lot: "F18", old: null, version: "20270105300100", name: "shared_session", oldPackage: null,
+      note: "Written by F18: one more kind of public.titan_challenges and one private table with the four numbers of a shape of effort (minutes, hard moments, their length, the easy time between). Sent to one to ten friends, three days to do it, seven more if late. The others read a count, the names of their own friends who did it and their sport; never the minutes, the effort, the hour or the place, and the sender never learns who declined. Three functions for players, one more list in titan_waiting_v1 once the flag is open, one more section in the account export (sharedSessions), one more retention rule (thirty days after the end). Two constraints of public.titan_challenges are written again, wider. No existing row changed. No XP, no credit, no rank." }],
+  },
+  {
+    name: "v2-37", title: "Le bon jour pour les séances importées", by: "F27 (le fuseau des séances importées, 28/12/2026)",
+    requires: "v2-11 (R4), qui compte chaque séance à l'heure de son lieu. Les applications marchent avec et sans ce paquet : sans lui, un historique ou une montre s'enregistre sans fuseau, donc à l'heure de Paris. Aucun drapeau",
+    migrations: [{ lot: "F27", old: null, version: "20270105310100", name: "import_zone", oldPackage: null,
+      note: "Written by F27: a session created by an import (history, Health Connect, Garmin) gets the zone of its place and where that zone comes from; without one, the clock of the athlete's last session, said as supposed. One nullable column on the private table of imports, one new function for Health Connect (the first version stays), the code in force otherwise. Only new sessions: no recorded session changes day, XP, credits or week, and the same file sent again is still a duplicate." }],
+  },
+  {
+    name: "v2-38", title: "La mesure choisie et le cairn", by: "F15 (le défi à égalité, 28/12/2026)",
+    requires: "v2-27 (N8), dont il lit la Cordée et la pause, et v2-34 (F11), dont il prolonge l'export du compte. Les applications marchent avec et sans ce paquet : sans lui, ou tant que le drapeau screens.cairn est fermé, rien ne se voit. Sans la Cordée ouverte, chacun a son cairn, seul",
+    migrations: [{ lot: "F15", old: null, version: "20270105320100", name: "shared_cairn", oldPackage: null,
+      note: "Written by F15: four private tables and three functions. For four weeks, each person of a group of two to ten notes one measure of their own sport; one stone a day, the same for every result. The others read one word (noted, equalled, improved). The figure is stored and sent only while the person shows it to somebody, and only to that person; taking it back, leaving, a block or an erased account forgets it, by the tables themselves. No goal, no count per person, no order but the names, no notice, no XP, no rank. Deleted after 120 days. The account export gets one more section, cairns. Two triggers are added to the tables of groups and blocks. No existing row read or changed by the file itself." }],
+  },
+  {
+    name: "v2-39", title: "Un carnet rend les séances qui manquent", by: "F21 (le Carnet scellé, 28/12/2026)",
+    requires: "v2-37 (F27), qui garde le fuseau d'une séance importée. Les applications marchent avec et sans ce paquet : sans lui, un carnet se relit et se réimporte comme un ancien export, sans exercices ni trente derniers jours. Drapeau : `screens.carnet`, fermé",
+    migrations: [{ lot: "F21", old: null, version: "20270105330100", name: "carnet_scelle", oldPackage: null,
+      note: "Written by F21: three functions bring back, whole, the sessions of a carnet that are missing from the journal. Worth nothing whatever the client sends: xp 0, historical, never counted by a quest, a rank, a challenge, a club or a guild. No double (the file, the session it came from, the same effort). 5 000 sessions and 40 MB a day, by packets, resumed after a cut. One private table: a random mark for each account, deleted with it, and a counter of the day. The two guards of a new session let these through with their own limit; three weekly reads other people see leave historical sessions out. PostgreSQL does not check the seal: the applications do, and the seal gives nothing." }],
+  },
+  {
+    name: "v2-42", title: "Le parcours des amis dans le fil", by: "F41 (le parcours des amis, 28/12/2026)",
+    requires: "v2-21 (N4), dont il reprend les zones privées et la coupe commune des tracés, v2-27 (N8), dont il relit les sorties et les défis quand une zone change, et v2-38 (F15), dont il prolonge l'export du compte. Les applications marchent avec et sans ce paquet : sans lui, ou tant que le drapeau screens.traces_amis est fermé, aucune case ne s'affiche et aucun tracé ne se lit. Le fil et le partage d'aujourd'hui ne changent pas",
+    migrations: [{ lot: "F41", old: null, version: "20270105360100", name: "friend_traces", oldPackage: null,
+      note: "Written by F41: two private tables and five functions called by the applications. Whoever is 15 or over (as declared) and shares a session with friends may show its trace, share by share, never by default. The server keeps and gives a drawing only: 120 points at most, no place, no scale, no time, no altitude. The start, the end and the stops of five minutes or more are hidden by the common cut of v2-21, unless the person takes that option off for one share; the private zones stay hidden in every case. With something hidden, the words of that session tell the distance, the time and the pace of what is drawn (a trigger on titan_moments sees to it for the shares written later). Read by accepted friends only; nothing after a block, a departure, a suspension, a removal, an age that is no longer 15 or over, or a private zone added later that changes the drawing. A drawing hidden by a change of the declared age never comes back by itself: it is shown again, share by share. A private zone added or moved later also takes back the route its owner had placed in an outing or a common challenge when it crosses it: the outing, the challenge, the distance and the results stay, and titan_private_zone_save_v1 says how many (outings, challenges). The key of the common cut is kept for the account (private.titan_place_keys), and titan_my_place_key_v1 gives it to its owner only. Deleted after 90 days. The account export gets one more section, sharedTraces. titan_moment_share, titan_social_overview and titan_feed_v1 do not change." }],
+  },
+  {
+    name: "v2-43", title: "Le village", by: "le village de l'onglet Aventure (29/12/2026)",
+    requires: "v2-42 (F41), dont il prolonge l'export du compte. Les applications marchent avec et sans ce paquet : sans lui, ou tant que le drapeau screens.village est fermé, l'onglet Aventure reste comme avant. Aucune pièce n'est donnée tant que la date de private.village_settings est vide",
+    migrations: [{ lot: "le village", old: null, version: "20270105370100", name: "village", oldPackage: null,
+      note: "Six private tables, one column on public.announcements (its English and German) and six functions called by the applications. The state of a village, the names of the letters and pages received and of the memories hidden, one date of convalescence erased when the person comes back, a journal written once, the published numbers, and the Monday from which active days give coins, empty here. The rules are those of js/core/village-moteur.js, played on both sides by the same games. One balance: profiles.credits, read under its lock and written back. A gesture sent twice counts once; its day is never before the last one seen nor after today. The base refuses that Monday until a later migration takes the credits of the sessions away. What has been seen is kept as names and dates. Nothing is sold, TITAN+ changes nothing. No existing row changes." }],
+  },
+  {
+    name: "v2-44", title: "Les pièces de TITAN à la date du village", by: "le village de l'onglet Aventure, lot G (29/12/2026)",
+    requires: "v2-43 (le village), dont il lit la date des pièces. Les applications marchent avec et sans ce paquet : tant que cette date est vide, aucun montant ne change",
+    migrations: [{ lot: "le village, lot G", old: null, version: "20270105380100", name: "coins", oldPackage: null,
+      note: "Seven functions replaced and five added. Every amount is read in one place, private.titan_gains_v1, before and from the Monday of private.village_settings. From that Monday, a session gives its XP and no credit (the village pays the active days), a level gives half, a held week gives 25, and twelve coins can be taken once a day, by an optional ad or without any for TITAN+, once in all whatever the device. The achievements stay and give no coin. While the village rests, nothing gives a coin. Balances already earned never move. One column and one unique index on private.titan_ad_rewards: the day of the person, so that the base itself refuses a second gain. No existing row changes." }],
   },
 ];
 

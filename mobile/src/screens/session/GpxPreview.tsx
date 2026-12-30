@@ -1,7 +1,8 @@
 /* What was read in a GPX file, before the session is saved (SIM-09): the sport it fills, the date, the duration and the distance. */
 import { View } from "react-native";
 import { Format, Sports } from "../../core";
-import type { SessionDraft } from "../../core/session";
+import type { DraftZone, SessionDraft } from "../../core/session";
+import { onClock } from "../../lib/zones";
 import { t } from "../../i18n";
 import { Block } from "../../ui/Rows";
 import { Txt } from "../../ui/Txt";
@@ -28,6 +29,7 @@ export function fileNotes(gpx: NonNullable<SessionDraft["gpx"]>): string[] {
     gpx.filledAltitudes ? t("session.file.altitudes", { count: gpx.filledAltitudes }) : "",
     gpx.skippedSets ? t("session.file.skippedSets", { count: gpx.skippedSets }) : "",
     gpx.damaged ? t("session.file.damaged") : "",
+    gpx.truncated ? t("session.file.cutNote") : "",
     gpx.kept ? t("session.file.kept") : "",
   ].filter(Boolean);
 }
@@ -36,9 +38,9 @@ export function fileNotes(gpx: NonNullable<SessionDraft["gpx"]>): string[] {
     B2 C2-10: date, duration and distance are those kept from the file when it was imported (draft.gpx), never the fields the athlete
     may have corrected since. A draft stored before the read distance was kept has only the Distance field: that line then says
     « Distance saisie », not « lu ». */
-export function GpxPreview({ sport, gpx, distance }: { sport: string; gpx: NonNullable<SessionDraft["gpx"]>; distance: string }) {
-  const start = gpx.start ? new Date(gpx.start) : null;
-  const date = start && !Number.isNaN(start.getTime()) ? `${Format.longDate(start)}, ${pad(start.getHours())}:${pad(start.getMinutes())}` : "—";
+export function GpxPreview({ sport, gpx, distance, zone = null }: { sport: string; gpx: NonNullable<SessionDraft["gpx"]>; distance: string; /** F27: the clock its date is read on. */ zone?: DraftZone | null }) {
+  const start = gpx.start ? onClock(gpx.start, zone?.name) : null;
+  const date = start && !Number.isNaN(start.getTime()) ? `${Format.fullDay(start)}, ${pad(start.getHours())}:${pad(start.getMinutes())}` : "—";
   const moving = gpx.movingMinutes && gpx.movingMinutes > 0 ? gpx.movingMinutes : null;
   const total = gpx.elapsedMinutes && gpx.elapsedMinutes > 0 ? gpx.elapsedMinutes : null;
   const duration = moving ? (total ? t("session.gpx.movingTotal", { moving: Format.duration(moving), total: Format.duration(total) }) : t("session.gpx.moving", { moving: Format.duration(moving) })) : "—";

@@ -1,5 +1,7 @@
 /* La Grande Cordée: the website's shared module (src/core/web/cordee.js, synchronised by scripts/sync-web-core.mjs), typed.
    The server counts; this module only words the state and mirrors the rule for previews. */
+import { localizeCordee } from "../i18n/cordee";
+
 /* eslint-disable @typescript-eslint/no-require-imports */
 require("./web/cordee.js");
 require("./web/social-digest.js");
@@ -71,7 +73,8 @@ export type CordeeWords = {
   goal: string; mine: string; group: string; kept: string | null; together: string | null; variety: string; unlocked: string; summited: boolean; title: string;
 };
 
-export const Cordee = g.TitanCordee as {
+/** F38: French is the website's; English and German have their own words (src/i18n/cordee.ts). */
+export const Cordee = localizeCordee(g.TitanCordee) as {
   RULE: { oneLongueur: number; twoLongueurs: number; dailyCap: number; capShare: number; contributors: number; varietyPerFamily: number; varietyMax: number; camps: number; holdHours: number; offerHours: number; turnLimit: number };
   PACES: Record<CordeePace, { id: CordeePace; label: string; perWeek: number; text: string }>;
   DAYS: number[];

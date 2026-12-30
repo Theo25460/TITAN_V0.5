@@ -25,9 +25,10 @@ import { loadLive, refreshLiveFlag } from "../src/data/live";
 import { queryClient } from "../src/data/queryClient";
 import { atlas } from "./atlas";
 import { aventure } from "./aventure";
-import { COMMUNE } from "./commune";
+import { CAIRN, COMMUNE, MEME } from "./commune";
 import { memoryKey } from "../src/data/coachMemory";
 import { coaching, drapeauxCoach, memoire } from "./coach";
+import { CRETE, drapeauxCrete } from "./crete";
 import { adventure, logs, profile, social } from "./fixtures";
 import { LABO } from "./laboServeur";
 import type { OfflineRouteMeta } from "../src/lib/routeLibrary";
@@ -35,7 +36,10 @@ import { openCarte } from "../src/data/carte";
 import { decodeTrack } from "../src/lib/gpsTrack";
 import { CARTE, id, traceApercu } from "./carte";
 import { traceInventee } from "./trace";
-import { ANALYSE, JOURNAL, OWNER, previewState, REPERES } from "./state";
+import { oublierAnnoncesPourLesEssais } from "../src/data/annonces";
+import { setCoverage } from "../src/data/historyCoverage";
+import { avant } from "../test-fixtures/village";
+import { ANALYSE, COURRIER, JOURNAL, OWNER, previewState, REPERES, SOIN, TRACE_AMIS } from "./state";
 import { choisirFiltre } from "../src/lib/progresFiltre";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { _setAppleIapForTests, IOS_PLANS } from "../src/lib/appleBilling";
@@ -66,7 +70,7 @@ if (typeof window !== "undefined" && window.location.hash.includes("state=steps"
 }
 
 // « En direct » is open in production (screens.live): the preview shows it open too, with the session this browser keeps, if any.
-queryClient.setQueryData(flagsKey("owner-a"), { flags: { "screens.live": true, "screens.seasons": true, "screens.laboratoire": LABO, ...(atlas ? { "screens.atlas": true } : {}), ...(COMMUNE ? { "screens.cordee_commune": true } : {}), ...drapeauxCoach } });
+queryClient.setQueryData(flagsKey("owner-a"), { flags: { "screens.live": true, "screens.seasons": true, "screens.laboratoire": LABO, ...(atlas ? { "screens.atlas": true } : {}), ...(COMMUNE ? { "screens.cordee_commune": true } : {}), ...(TRACE_AMIS || previewState.params.cordee === "traces" ? { "screens.traces_amis": true } : {}), ...(CAIRN ? { "screens.cairn": true } : {}), ...(MEME ? { "screens.meme_seance": true } : {}), ...drapeauxCoach, ...drapeauxCrete } });
 void refreshLiveFlag("owner-a");
 void loadLive("owner-a");
 
@@ -92,13 +96,13 @@ const TABS = ["QG", "Progress", "Record", "Adventure", "Community"];
 const ref = createNavigationContainerRef();
 // The routes and the points read this browser's storage; the account answers with the routes this browser keeps, nothing else.
 const parcours = ["Routes", "Places", "RoutePlanner"].includes(previewState.route);
-const client = new QueryClient({ defaultOptions: { queries: { enabled: aventure || COMMUNE || parcours || coaching || ANALYSE || CARTE } } });
+const client = new QueryClient({ defaultOptions: { queries: { enabled: aventure || COMMUNE || parcours || coaching || ANALYSE || CARTE || CRETE } } });
 if (parcours && typeof window !== "undefined") {
   const gardes = JSON.parse(window.localStorage.getItem("titan.route-offline-index.v1:owner-a") ?? "[]") as OfflineRouteMeta[];
   client.setQueryDefaults(["routes", "owner-a", "library"], { staleTime: Infinity });
   client.setQueryData(["routes", "owner-a", "library"], { legacy: false, routes: gardes.map((c) => ({ ...c, title: c.name, startedAt: new Date(c.savedAt).toISOString(), durationS: 0, nameOnPhone: false })) });
 }
-if (JOURNAL) client.setQueryData(flagsKey("owner-a"), { flags: { "screens.live": true, "screens.seasons": true, "screens.hameau": true, "screens.personnage": true } });
+if (JOURNAL) client.setQueryData(flagsKey("owner-a"), { flags: { "screens.live": true, "screens.seasons": true, "screens.hameau": true, "screens.personnage": true, "screens.trouvailles": true } });
 // The bell and the portrait read what the phone already holds: the preview puts the same fixtures there.
 if (!previewState.empty) {
   // #Friends&state=noname: an account that has not chosen its name yet (ENT-02), so the question before a first gesture can be reviewed.
@@ -109,17 +113,22 @@ if (!previewState.empty) {
   const course = logs.find((l) => l.sport === "running");
   if (course) client.setQueryData(["routes", "owner-a", "event", course.client_event_id], CARTE ? { id: id(0), track: decodeTrack(traceApercu()), doc: traceApercu() } : { id: "apercu", track: traceInventee(course) });
 }
+if (SOIN) for (const c of [client, queryClient]) c.setQueryData(flagsKey(OWNER), { flags: { "screens.village": true } });
+if (COURRIER) {
+  setCoverage(OWNER, { complete: true } as NonNullable<Parameters<typeof setCoverage>[1]>);
+  oublierAnnoncesPourLesEssais([{ id: "a", title: "Le village est ouvert", message: "Il t’attend dans l’Aventure.\nBonne visite.", type: "info", placement: "mailbox", starts_at: `${avant(1)}T08:00:00Z`, is_active: true }]);
+}
 openCarte(CARTE);
-const theme: Theme = {
+const theme = (): Theme => ({
   ...DarkTheme,
   colors: { ...DarkTheme.colors, primary: colors.cy, background: colors.bg, card: colors.bg1, text: colors.tx, border: colors.line, notification: colors.am },
   fonts: {
     regular: { fontFamily: fonts.text, fontWeight: "400" },
     medium: { fontFamily: fonts.textSemi, fontWeight: "600" },
-    bold: { fontFamily: fonts.textBold, fontWeight: "700" },
-    heavy: { fontFamily: fonts.display, fontWeight: "800" },
+    bold: { fontFamily: fonts.textSemi, fontWeight: "700" },
+    heavy: { fontFamily: fonts.textSemi, fontWeight: "800" },
   },
-};
+});
 
 function open() {
   const { route } = previewState;
@@ -138,15 +147,10 @@ function open() {
 
 export default function PreviewApp() {
   const [loaded] = useFonts({
-    [fonts.display]: require("../assets/fonts/TitanDisplay-Heavy.ttf"),
-    [fonts.displayBold]: require("../assets/fonts/TitanDisplay-Bold.ttf"),
     [fonts.text]: require("../assets/fonts/TitanText-Regular.ttf"),
     [fonts.textMedium]: require("../assets/fonts/TitanText-Medium.ttf"),
     [fonts.textSemi]: require("../assets/fonts/TitanText-SemiBold.ttf"),
-    [fonts.textBold]: require("../assets/fonts/TitanText-Bold.ttf"),
-    [fonts.textHeavy]: require("../assets/fonts/TitanText-ExtraBold.ttf"),
-    [fonts.figure]: require("../assets/fonts/TitanFigure-Light.ttf"),
-    [fonts.figureBold]: require("../assets/fonts/TitanFigure-Bold.ttf"),
+    [fonts.number]: require("../assets/fonts/TitanNumber-Medium.ttf"),
   });
   if (!loaded) return null;
   if (previewState.route === "Crests") return <Gallery />;
@@ -159,9 +163,9 @@ export default function PreviewApp() {
       <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 412, height: 915 }, insets: { top: 32, bottom: 0, left: 0, right: 0 } }}>
         <QueryClientProvider client={client}>
           <ToastProvider>
-            <NavigationContainer ref={ref} theme={theme} onReady={open}>
+            <NavigationContainer ref={ref} theme={theme()} onReady={open}>
               {IOS_PLUS ? (
-                <IosStack.Navigator screenOptions={stackOptions}>
+                <IosStack.Navigator screenOptions={stackOptions()}>
                   <IosStack.Screen name="TitanPlusIos" component={IosPlus} options={{ title: "TITAN+" }} />
                 </IosStack.Navigator>
               ) : <RootNavigator />}

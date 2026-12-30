@@ -57,7 +57,7 @@ export function ProgressTab({ navigation, route }: BottomTabScreenProps<TabParam
     <TabFrame title={title} navigation={navigation} testID="tab-progress-screen" under={
       <SpaceProvider space="progres">
         <View style={styles.views}>
-          <Segmented<ProgressView> testID="progress-view" label={title} value={view ?? "sessions"} onChange={choose} options={VIEWS.map((v) => ({ value: v, label: t(`common.tab.${v}`) }))} />
+          <Segmented<ProgressView> tabs testID="progress-view" label={title} value={view ?? "sessions"} onChange={choose} options={VIEWS.map((v) => ({ value: v, label: t(`common.tab.${v}`) }))} />
         </View>
       </SpaceProvider>
     }>

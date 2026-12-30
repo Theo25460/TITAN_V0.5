@@ -148,7 +148,7 @@
 .seance-label {
   font-size: 15px;
   font-family: var(--font);
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0;
 }
 .seance-label small {
@@ -681,10 +681,10 @@
 .at-map i:nth-of-type(2) { left: 46%; top: 40%; }
 .at-map i:nth-of-type(3) { left: 76%; top: 24%; background: transparent; border: 1.5px solid rgba(255, 255, 255, 0.7); box-shadow: none; }
 .at-card {
-  --c-bg: #05070a;
+  --c-bg: #090c10;
   --c-tx: #eef3f7;
   --c-ac: #3dd9e8;
-  --c-line: rgba(61, 217, 232, 0.4);
+  --c-line: rgba(240, 245, 241, 0.2);
   display: grid;
   gap: 2px;
   width: 104px;
@@ -708,7 +708,7 @@
 .at-card em {
   font-style: normal;
   font-family: var(--font-display); font-stretch: var(--w-title);
-  font-weight: 800;
+  font-weight: 600;
   font-size: 8px;
   letter-spacing: 0.2em;
   color: var(--c-ac);
@@ -938,7 +938,7 @@ button.asc-link {
 }
 .gps-start-error {
   margin: 0;
-  color: #ff8d87;
+  color: var(--erreur);
   font-weight: 650;
 }
 .gps-start-error:empty,
@@ -947,7 +947,7 @@ button.asc-link {
   display: none;
 }
 .gps-sheet [role="alert"] {
-  color: #ff8d87;
+  color: var(--erreur);
   font-weight: 650;
 }
 @media (min-width: 1000px) {
@@ -1009,7 +1009,7 @@ body.gps-on #sortie {
 }
 .gps-state {
   flex: 1 1 auto;
-  font-weight: 800;
+  font-weight: 600;
   font-size: 17px;
 }
 .gps-state i,
@@ -1106,7 +1106,7 @@ body.gps-on #sortie {
   overflow-wrap: anywhere;
 }
 .gps-banner-title strong {
-  font-weight: 800;
+  font-weight: 600;
 }
 .gps-banner-title span {
   color: var(--tx-2);
@@ -1449,7 +1449,7 @@ body.gps-on #sortie {
 .gps-fields legend {
   margin-bottom: var(--s2);
   padding: 0;
-  font-weight: 800;
+  font-weight: 600;
 }
 .gps-fields p {
   grid-column: 1 / -1;
@@ -1689,7 +1689,7 @@ body.gps-on #sortie {
   color: var(--ok);
 }
 .gps-bilan-status[data-tone="err"] {
-  color: #ff8d87;
+  color: var(--erreur);
 }
 @media (min-width: 1000px) {
   .gps-bilan-top {

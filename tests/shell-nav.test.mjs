@@ -52,10 +52,15 @@ test("NAV-01, NAV-02 : la barre du téléphone a cinq entrées, dans l'ordre, et
   assert.doesNotMatch(readFileSync(ROOT + "js/app/shell.js", "utf8"), /data-shell-more|openMore/);
 });
 
-test("NAV-04 : la colonne d'un ordinateur contient le bouton, cinq entrées, Réglages et le portrait, rien d'autre", () => {
+test("NAV-04 : la colonne d'un ordinateur contient le bouton, puis chaque page rangée sous son groupe, Réglages et le portrait, rien d'autre", () => {
   const grands = liens(boot(COMPTE).colonne).filter(l => !/\bcoq-etroit\b/.test(l.classe));
-  assert.deepEqual(grands.map(l => l.href), ["/aujourdhui", "/training", "/aujourdhui", "/prevoir", "/journal", "/adventure", "/social", "/reglages", "/profile"]);
-  assert.deepEqual(grands.slice(1, 8).map(l => l.nom), ["Nouvelle séance", "Accueil", "Planning", "Progrès", "Aventure", "Communauté", "Réglages"]);
+  assert.deepEqual(grands.map(l => l.href), ["/aujourdhui", "/training", "/aujourdhui", "/prevoir", "/journal", "/stats", "/records", "/objectifs", "/adventure", "/social", "/social?vue=defis", "/social?vue=clubs", "/social?vue=amis", "/boutique", "/reglages", "/profile"]);
+  assert.deepEqual(grands.slice(1, 15).map(l => l.nom), ["Nouvelle séance", "Accueil", "Planning", "Progrès", "Statistiques", "Records", "Objectifs", "Aventure", "Communauté", "Défis", "Clubs", "Amis", "Personnaliser", "Réglages"]);
+  const { colonne } = boot(COMPTE);
+  // Changé exprès : les groupes n'ont plus de titre muet, leur première entrée est celle du téléphone. Une page rangée dessous n'a pas de signe.
+  assert.deepEqual(grands.filter(l => /\bcoq-fille\b/.test(l.classe)).map(l => l.nom), ["Planning", "Statistiques", "Records", "Objectifs", "Défis", "Clubs", "Amis"]);
+  assert.equal(new Set(grands.slice(2, 15).map(l => l.href)).size, 13, "aucun raccourci en double");
+  for (const l of grands) assert.ok(existsSync(`${ROOT}${l.href.slice(1).split("?")[0]}.html`), `${l.href} : la page existe`);
   assert.match(grands[1].attrs, /aria-keyshortcuts="N"/);
 });
 
@@ -80,7 +85,7 @@ test("NAV-21 : le rail d'une tablette a les cinq entrées du téléphone, dans l
 
 test("NAV-13 : la barre du haut n'a que deux cibles, une cloche et un portrait, chacune nommée ; ni niveau, ni pastille, ni écusson", () => {
   const { haut, colonne } = boot({ ...COMPTE, level: 14, rank: "gardien" });
-  assert.deepEqual(liens(haut).map(l => l.href), ["/notifications", "/profile"]);
+  assert.deepEqual(liens(haut).map(l => l.href), ["/profile", "/notifications"]);
   assert.match(haut, /href="\/notifications"[^>]*aria-label="Notifications"/);
   assert.match(haut, /href="\/profile"[^>]*aria-label="Profil"/);
   for (const html of [haut, colonne]) assert.doesNotMatch(html, /NIV|Niveau|asc-sync|assets\/(?:ranks|insignes)/);
@@ -110,7 +115,12 @@ test("l'entrée active : la page elle-même, ou la partie où elle se range", ()
   }
   const planning = boot(COMPTE, { chemin: "/prevoir", territory: "progres", entree: "planning" }).colonne;
   assert.match(planning, /class="[^"]*coq-large[^"]*" href="\/prevoir" aria-current="page"/, "dans la colonne, Planning est l'entrée active");
-  assert.match(planning, /class="[^"]*coq-parent[^"]*" href="\/aujourdhui" aria-current="true"/, "le rail d'une tablette, sans Planning, montre Accueil");
+  assert.match(planning, /class="[^"]*coq-etroit[^"]*" href="\/aujourdhui" aria-current="true"/, "le rail d'une tablette, sans Planning, montre Accueil");
+  // Dans la colonne, une page de Progrès ou de Communauté est elle-même l'entrée active, une seule à la fois.
+  for (const [chemin, territory, recherche, attendu] of [["/journal", "progres", "", "/journal"], ["/stats", "progres", "", "/stats"], ["/records", "progres", "", "/records"], ["/social", "communaute", "", "/social"], ["/social", "communaute", "?vue=clubs", "/social?vue=clubs"]]) {
+    const { colonne } = boot(COMPTE, { chemin, territory, recherche });
+    assert.deepEqual(liens(colonne).filter(l => /\bcoq-large\b/.test(l.classe) && /aria-current/.test(l.attrs)).map(l => l.href), [attendu], chemin + recherche);
+  }
   assert.match(boot(COMPTE, { chemin: "/coaching", recherche: "?vue=coach", territory: "coaching", plus: { "titan_coach_v1:u1": "1" } }).colonne, /href="\/coaching\?vue=coach" aria-current="page"/);
 });
 

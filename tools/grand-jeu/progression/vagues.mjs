@@ -50,6 +50,17 @@ export function conseil(s) {
   return essais.map((pieges) => ({ pieges, prix: pieges.reduce((t, p) => t + PIEGES[p].prix, 0), reste: prevision(s, [...la, ...pieges]).cout }))
     .sort((a, b) => a.prix + a.reste - b.prix - b.reste || a.pieges.length - b.pieges.length)[0];
 }
+/** Ce que ce piège de plus change encore : « seul », « avec » (seulement si l'on en pose un autre après lui), ou null. On ne compte que les combinaisons encore
+    possibles : avec ceux qui sont posés, dans la limite des places et des pièces. Changer quelque chose : moins de monstres aux maisons, ou moins de choses abîmées. */
+export function utile(s, piege, la = poses(s), pieces = s.pieces) {
+  const noms = Object.keys(PIEGES), suites = [[], ...noms.map((a) => [a]), ...noms.flatMap((a, i) => noms.slice(i).map((b) => [a, b]))];
+  for (const suite of suites) {
+    if (la.length + 1 + suite.length > PIEGES_MAX || [piege, ...suite].reduce((t, p) => t + PIEGES[p].prix, 0) > pieces) continue;
+    const sans = prevision(s, [...la, ...suite]), avec = prevision(s, [...la, piege, ...suite]);
+    if (avec.entrent < sans.entrent || avec.choses.length < sans.choses.length) return suite.length ? "avec" : "seul";
+  }
+  return null;
+}
 /** Ce qu'une vague ordinaire laisserait passer sans piège. id : après avoir fini le prochain niveau de ce bâtiment. */
 export const debord = (s, id = null) => {
   const b = id ? { ...s.batiments, [id]: (s.batiments[id] || 0) + 1 } : s.batiments;

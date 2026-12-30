@@ -105,7 +105,7 @@
     const vifs = blocs.filter(ouvert).sort((a, b) => a.start.localeCompare(b.start)), passes = blocs.filter((v) => !ouvert(v));
     const dit = (v) => (v.state === "removed" ? T("retire", { jour: jourMois(F().dateKey(v.removed)) }) : v.state === "finished" ? T("termine", { jour: jourMois(v.end) }) : v.currentIndex >= 0 ? T("ici", { n: v.currentIndex + 1, de: v.weeks.length }) : T("commence", { jour: jourMois(v.start) }));
     const comparees = section(T("comparaisons"), "pr-comparaisons", comparaisons.map((c) => UI.rangee({ visuel: signe("chart"), titre: c.title, detail: T("bilan", { n: c.count, du: jourMois(c.start), au: jourMois(W().addDays(c.start, 7 * c.count - 1)) }), href: `/prevoir?comparer=${encodeURIComponent(c.id)}`, attrs: { "data-comparaison": c.id } })).join(""));
-    if (!blocs.length) return `${UI.vide({ phrase: T("aucun"), bouton: { libelle: texte("planning.nouveauProgramme"), href: NOUVEAU } })}${comparees}`;
+    if (!blocs.length) return `${UI.vide({ vue: true, phrase: T("aucun"), bouton: { libelle: texte("planning.nouveauProgramme"), href: NOUVEAU } })}${comparees}`;
     return `${section(T("enCours"), "pr-en-cours", vifs.map((v) => rangeeProgramme(v, dit)).join(""))}${comparees}${section(T("passes"), "pr-passes", passes.map((v) => rangeeProgramme(v, dit)).join(""))}`;
   }
 

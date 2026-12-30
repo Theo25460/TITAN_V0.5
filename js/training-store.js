@@ -222,9 +222,11 @@
   }
   /* Bounds shared by the website and the Android app, aligned on the server trigger (titan_validate_training_log) so that a
      session the server would refuse is refused in the form, with a message, instead of failing later in the offline queue. */
-  const BOUNDS = { maxKm: 1000, kmWithoutDuration: 300, maxKmh: 120, maxMeters: 300000, maxMinutes: 1440, maxElevation: 12000, maxExercises: 30 };
+  const BOUNDS = { maxKm: 1000, kmWithoutDuration: 300, maxKmh: 120, maxFootKmh: 45, maxMeters: 300000, maxMinutes: 1440, maxElevation: 12000, maxExercises: 30 };
+  /** The average speed a form accepts. On foot, 45 km/h is already beyond any sprinter: 5 km « in 3 min » is a slip of the finger (30 min). */
+  const maxKmhOf = (sport) => (sport && root.TitanSports?.paceMode?.(sport) === "pace" ? BOUNDS.maxFootKmh : BOUNDS.maxKmh);
   /** Issues of the measured part of a session: [{ code, field, message }]. Empty means plausible, not true. */
-  function measureIssues({ km = null, minutes = null, meters = null, exercises = null } = {}) {
+  function measureIssues({ sport = null, km = null, minutes = null, meters = null, exercises = null } = {}) {
     const out = [];
     const add = (code, field, message) => out.push({ code, field, message });
     const k = number(km), m = number(minutes), w = number(meters);
@@ -233,7 +235,7 @@
       if (k <= 0) add("DISTANCE_ZERO", "distance", "Indique la distance.");
       else if (k > BOUNDS.maxKm) add("DISTANCE_RANGE", "distance", `La distance d’une séance est limitée à ${BOUNDS.maxKm} km.`);
       else if (k > BOUNDS.kmWithoutDuration && m === null) add("ULTRA_NEEDS_DURATION", "duration", `Au-delà de ${BOUNDS.kmWithoutDuration} km, indique aussi la durée.`);
-      else if (m !== null && m > 0 && k / (m / 60) > BOUNDS.maxKmh) add("SPEED_IMPLAUSIBLE", "distance", "Cette vitesse moyenne semble irréaliste : vérifie la distance et la durée.");
+      else if (m !== null && m > 0 && k / (m / 60) > maxKmhOf(sport)) add("SPEED_IMPLAUSIBLE", "distance", "Cette vitesse moyenne semble irréaliste : vérifie la distance et la durée.");
     }
     if (w !== null && (w <= 0 || w > BOUNDS.maxMeters)) add("METERS_RANGE", "meters", "La distance nagée va de 1 m à 300 km.");
     if (Array.isArray(exercises) && exercises.length > BOUNDS.maxExercises) add("EXERCISES_RANGE", "exercises", `Une séance compte au plus ${BOUNDS.maxExercises} exercices.`);
@@ -286,6 +288,7 @@
     sendFailure,
     wronglyRefused,
     measureIssues,
+    maxKmhOf,
     counted,
     plausible,
     number,
@@ -310,9 +313,10 @@
   const DEVICE_ONLY = ["titan_live_v1:", "titan_live_settle_v1:", "titan.gps.marker.v1:", "titan.gps.rec.v2:", "titan.gps.follow.v1:", "titan.routes.meta.v1:",
     "titan_library_v1:", // N2 : les modèles et les exercices pas encore reçus par le compte
     "titan_hameau_v1:", // F24 : le nom du village, ses décors et les habitants rencontrés
+    "titan_trouvailles_v1:", // F25 : ce qui a déjà été trouvé et vu, qui accompagne et devant quel paysage
     "titan_accords_v1:"]; // R7 : la réponse sur les données de santé, tant que le compte ne l'a pas reçue
   const GUEST_ONLY = ["titan_goals_v1:", "titan_adventure_v1:"]; // la découverte n'a pas de serveur
-  const ATLAS = "titan_atlas_v1:"; // N5 : la partie sans compte, ou les actions que le compte n'a pas encore reçues
+  const PARTIES = ["titan_atlas_v1:", "titan_village_v1:"]; // N5 et le village : la partie sans compte, ou les gestes que le compte n'a pas encore reçus
   const PLACES = "titan.places.v1:", ROUTES = "titan.routes.offline.v1:", LABO = "titan_labo_v1:", ASIDE = "titan_pending_training_logs_v1_aside_";
   /** Les clés à ne pas prendre pour des copies : celles de tous les comptes, ou d'un seul (`only`). */
   function deviceOnlyKeys(keys, read, only) {
@@ -321,7 +325,7 @@
     const found = new Set();
     for (const key of keys) {
       if (key.startsWith(ASIDE) || under(key, DEVICE_ONLY) || under(key, GUEST_ONLY)?.startsWith("guest_")) found.add(key);
-      else if (under(key, [ATLAS])) { if (under(key, [ATLAS])?.startsWith("guest_") || json(key)?.file?.length) found.add(key); }
+      else if (under(key, PARTIES)) { if (under(key, PARTIES)?.startsWith("guest_") || json(key)?.file?.length) found.add(key); }
       else if (under(key, [PLACES])) { const points = json(key); if (Array.isArray(points) && points.some((p) => p?.dirty)) found.add(key); }
       else if (under(key, [LABO])) { if (json(key)?.attend === true) found.add(key); } // N7 : reçu par le compte, ce n'est plus qu'une copie
       else if (under(key, [ROUTES])) {
@@ -357,6 +361,15 @@
     }
     sessionStorage.clear();
   };
+  /** Se déconnecter, ou perdre sa session : les copies de cet appareil partent, celle du journal comprise. Les séances à envoyer et la
+      découverte restent. La promesse se résout toujours : une base qui ne répond pas ne retient personne ici. */
+  root.titanQuitterAppareil = async ({ attente = 3000 } = {}) => {
+    root.titanSafeClearCache();
+    let minuteur;
+    const limite = new Promise((ok) => { minuteur = setTimeout(ok, attente); });
+    await Promise.race([Promise.resolve(root.TitanQueue?.forgetHistory?.()).catch(() => {}), limite]);
+    clearTimeout(minuteur);
+  };
   // Drafts kept by titanSafeClearCache: legacy key, then the session draft/timer of js/app/seance.js.
   root.titanForgetOwnerDrafts = (ownerId) => {
     root.titanInvalidateProfileWrites?.(ownerId);
@@ -375,7 +388,7 @@
     }
     // R6 (F5) : ce que titanSafeClearCache garde parce qu'il n'existe qu'ici part avec le compte.
     try {
-      const mine = [...DEVICE_ONLY, ...GUEST_ONLY, ATLAS, PLACES, ROUTES, LABO].map((start) => start + ownerId);
+      const mine = [...DEVICE_ONLY, ...GUEST_ONLY, ...PARTIES, PLACES, ROUTES, LABO].map((start) => start + ownerId);
       for (const key of Object.keys(localStorage)) {
         if (mine.includes(key) || key.startsWith(`${ROUTES}${ownerId}:`)) localStorage.removeItem(key);
         else if (key.startsWith(ASIDE)) {
@@ -475,11 +488,13 @@
      record (saveGuestSession). A block is written again when one of its rows changed what the server can change. */
   const CHUNK_ROWS = 500;
   const written = new Map();
+  let left = false; // the session of this page has ended: an answer still on its way writes no copy of an account
   const byId = (a, b) => (String(a?.id) < String(b?.id) ? -1 : String(a?.id) > String(b?.id) ? 1 : 0);
   const rowSig = (r) => `${r?.id}~${r?.revision ?? ""}~${r?.syncStatus ?? ""}~${r?.archived_at ?? ""}~${r?.status ?? ""}~${r?.is_suspicious ? 1 : 0}~${r?.date ?? ""}~${r?.val ?? ""}~${r?.xp ?? ""}`;
   const chunkKeys = (ownerId, n) => Array.from({ length: Math.max(0, Number(n) || 0) }, (_, i) => `${ownerId}:${i}`);
   async function saveChunked(ownerId, logs, coverage) {
     if (String(ownerId).startsWith("guest_")) return writeForOwner(ownerId, "history", (s) => s.put({ ownerId, logs, coverage }));
+    if (left) return;
     const rows = [...(logs || [])].sort(byId);
     const blocks = [];
     for (let i = 0; i < rows.length; i += CHUNK_ROWS) blocks.push(rows.slice(i, i + CHUNK_ROWS));
@@ -491,7 +506,7 @@
       const tx = db.transaction(["history", "historyChunks"], "readwrite");
       const head = tx.objectStore("history").get(ownerId);
       head.onsuccess = () => {
-        if (head.result?.erased) return;
+        if (head.result?.erased || left) return;
         const chunks = tx.objectStore("historyChunks");
         const known = head.result?.chunked ? before : null;
         blocks.forEach((b, i) => {
@@ -677,6 +692,26 @@
       });
       await refresh(ownerId);
       await forgetTrace(ownerId);
+    },
+    /** The copy of every account leaves the device; the discovery (nowhere else), the queue and the mark of an erased account stay. */
+    forgetHistory: async () => {
+      left = true;
+      written.clear();
+      const db = await open();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(["history", "historyChunks"], "readwrite");
+        tx.objectStore("historyChunks").clear();
+        const request = tx.objectStore("history").openCursor();
+        request.onsuccess = () => {
+          const cursor = request.result;
+          if (!cursor) return;
+          if (!cursor.value.erased && !String(cursor.value.ownerId).startsWith("guest_")) cursor.delete();
+          cursor.continue();
+        };
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error || new Error("STORAGE_ABORT"));
+      });
     },
     /* V1.6.6: the copy keeps its coverage (js/core/history-window.js): complete or not, from which date, checked when. A write
        without one keeps the coverage this page holds for the owner (a correction does not change what the device covers). */

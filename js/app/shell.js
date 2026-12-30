@@ -402,18 +402,19 @@
   }
   let flagsInFlight = null, flagsAskedFor;
   const FLAGS_RETRY_MS = 60 * 1000;
-  function refreshFlags(force) {
+  /** opening: the page's first read. Its failure does not start the minute: the journal's arrival asks once more. */
+  function refreshFlags(force, opening = false) {
     // One request at a time and per account; a failure is not retried before a minute, so a server without the function is not
     // hammered. The visitor's request still running when the session comes back must not stand for the account's: its answer is
     // dropped, and the open features would then stay hidden until the next visit.
     const id = flagsIdentity();
     if (flagsInFlight && !force && flagsAskedFor === id) return flagsInFlight;
     flagsAskedFor = id;
-    const run = doRefreshFlags(force).finally(() => { if (flagsInFlight === run) flagsInFlight = null; });
+    const run = doRefreshFlags(force, opening).finally(() => { if (flagsInFlight === run) flagsInFlight = null; });
     flagsInFlight = run;
     return run;
   }
-  async function doRefreshFlags(force) {
+  async function doRefreshFlags(force, opening) {
     const id = flagsIdentity();
     if (flagsOwner !== id) {
       flagsOwner = id;
@@ -425,10 +426,12 @@
     }
     if (!force && Date.now() - flagsAt < FLAGS_TTL_MS) return;
     const run = ++flagsRun;
-    const retryLater = () => { if (run === flagsRun) flagsAt = Math.max(flagsAt, Date.now() - FLAGS_TTL_MS + FLAGS_RETRY_MS); };
+    const retryLater = () => { if (run === flagsRun && !opening) flagsAt = Math.max(flagsAt, Date.now() - FLAGS_TTL_MS + FLAGS_RETRY_MS); };
     try {
       const client = window.titanClient || (typeof window.waitForTitanSupabase === "function" ? await window.waitForTitanSupabase() : null);
       if (!client || typeof client.rpc !== "function") return retryLater();
+      // Without this account's session (the sign-in service is down), the client would ask as a visitor: that answer is not the account's.
+      if (id && client.auth?.getSession && (await client.auth.getSession()).data?.session?.user?.id !== id) return retryLater();
       const { data, error } = await client.rpc("titan_feature_flags_v1");
       if (run !== flagsRun || flagsIdentity() !== id) return;
       // An older server without the function keeps what the device already has; the caller's default applies otherwise.
@@ -443,8 +446,10 @@
       retryLater();
     }
   }
+  /** Le village a pris la place de l'Atlas, du hameau et du carnet des trouvailles : lui ouvert, eux restent fermés partout, quoi que dise leur drapeau. */
+  const REMPLACES = new Set(["screens.atlas", "screens.hameau", "screens.trouvailles"]);
   window.titanFlags = {
-    enabled: (key, fallback = false) => (typeof flagValues[key] === "boolean" ? flagValues[key] : Boolean(fallback)),
+    enabled: (key, fallback = false) => (flagValues["screens.village"] === true && REMPLACES.has(key) ? false : typeof flagValues[key] === "boolean" ? flagValues[key] : Boolean(fallback)),
     refresh: () => refreshFlags(true),
   };
   window.addEventListener("titan:account-changing", () => { flagsRun++; flagsOwner = undefined; flagValues = {}; flagsAt = 0; });
@@ -452,6 +457,21 @@
   // A tab left open for hours (a live session, the Communauté) also picks up a switched-off feature: on return to the tab, at most
   // once per TTL (refreshFlags returns early while the cached values are fresh).
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refreshFlags(false); });
+
+  /* ---------- Les douze semaines de la colonne (shell-nav.js) ----------
+     Calculées seulement sur l'écran où elles se voient, quand le carnet est lu et que rien d'autre ne presse. */
+  function douzeSemaines() {
+    const u = user(), D = window.TitanData, P = window.TitanProgress, F = window.TitanFormat;
+    if (u.guest || !u.id || !D?.logs || !P?.summarize || !F?.weekStart || !window.matchMedia("(min-width: 1100px) and (min-height: 1040px)").matches) return;
+    const lundi = F.weekStart(new Date()), logs = D.logs();
+    NAV.semaines(u.id, Array.from({ length: 12 }, (_, k) => P.summarize(P.weekLogs(logs, F.addDays(lundi, 7 * (k - 11)))).minutes));
+  }
+  let semainesPrevues = false;
+  window.addEventListener("titan:history-updated", () => {
+    if (semainesPrevues) return;
+    semainesPrevues = true;
+    (window.requestIdleCallback || setTimeout)(() => { semainesPrevues = false; douzeSemaines(); });
+  });
 
   /* ---------- Legacy compatibility ---------- */
   window.titanShell = { refresh, toast, sheet, confirm, user, look, motion, sousEntete, esc };
@@ -482,6 +502,10 @@
   );
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", render);
   else render();
-  // A signed-in account is served after its session is ready (account-changed / history-updated); only a visitor needs an initial read.
-  setTimeout(() => { if (!flagsIdentity()) refreshFlags(false); }, 0);
+  // The first read waits until the page knows who is here (js/main.js restores the account on DOMContentLoaded): read earlier, a signed-in
+  // person was served the visitor's flags, or none, until the journal had arrived. The client itself waits for the session before it asks.
+  // Read in that same event, not after it: the screens that draw next find the flags in place.
+  const firstFlags = () => void refreshFlags(false, true);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", firstFlags);
+  else firstFlags();
 })();
