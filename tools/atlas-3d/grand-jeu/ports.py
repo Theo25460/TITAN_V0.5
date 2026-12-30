@@ -30,8 +30,8 @@ def base(c, t, al, qui=''):
 def isaure(c, p):
     """Une main posée sur l'autre, devant la ceinture : elle attend, elle écoute."""
     h = c.tete['upperleg01.R'][2]
-    p['main_vers.R'], p['coude.R'], p['paume.R'] = (-.105, -.205, h + .085), (-1, .55, -.5), ((.88, -.12, -.42), (.10, .98, .05))
-    p['main_vers.L'], p['coude.L'], p['paume.L'] = (.090, -.232, h + .100), (1, .55, -.5), ((-.88, -.10, -.46), (-.10, .98, -.05))
+    p['main_vers.R'], p['coude.R'], p['paume.R'] = (-.105, -.205, h + .085), (-.55, .85, -.6), ((.88, -.12, -.42), (.10, .98, .05))
+    p['main_vers.L'], p['coude.L'], p['paume.L'] = (.090, -.232, h + .100), (.55, .85, -.6), ((-.88, -.10, -.46), (-.10, .98, -.05))
     p['doigts.R'], p['doigts.L'] = DOIGTS * .8, DOIGTS * .9
 
 

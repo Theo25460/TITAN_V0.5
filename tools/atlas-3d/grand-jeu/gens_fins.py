@@ -382,6 +382,26 @@ def chevelure(K, nom, B, M, n, V, F, r=.0066, creux=.0016, enfouit=.0040, garde=
     return sans_iles(alleger(K, K.reduire(nom, [(P, I)], 10 ** 9), n), 40)
 
 
+def touffe(K, nom, P, F, n, r=.0065):
+    """Des couettes faites de brins épais deviennent deux touffes pleines : de près on voit des cheveux, pas des pailles."""
+    from skimage import measure
+    H = .0017
+    Q = np.concatenate([P] + [P[[f[i] for f in F]] * (1 - w) + P[[f[(i + 1) % len(f)] for f in F]] * w for i in range(3) for w in (.25, .5, .75)])
+    a = Q.min(0) - .02
+    T = np.ceil((Q.max(0) + .02 - a) / H).astype(int)
+    D = np.zeros(T, np.float32)
+    q = np.round((Q - a) / H).astype(int)
+    D[tuple(q.T)] = 1
+    D = gaussian_filter(D, r / H * .6)
+    D = 1 - np.exp(-D / (.45 * np.median(D[tuple(q.T)])))
+    p, I, _, _ = measure.marching_cubes(gaussian_filter(D, 1.), .42, spacing=(H,) * 3)
+    p, I = p + a, I[:, ::-1]
+    N_ = K.normales(p, [tuple(f) for f in I])
+    if (N_ * (p - Q[cKDTree(Q).query(p)[1]])).sum() < 0:
+        I = I[:, ::-1]
+    return alleger(K, K.reduire(nom, [(p, sans_iles_f(p, [tuple(int(e) for e in f) for f in I], 300))], 10 ** 9), n)
+
+
 def coiffer(B, centre, marge=.005):
     """Aucune mèche ne pointe hors de la masse comme une corne : chaque point reste près du rayon de ses voisins."""
     q = B.reshape(-1, 3) - centre
@@ -585,7 +605,7 @@ def cuire(nom):
     def sous_le_chale(q, n):                                                   # le col de la chemise, tout entier sous le châle, n'en dépasse pas en lambeaux
         return chemise(q, n) and not (q[2] > col and abs(q[0]) < .125)
     lots = [(a, cl(f), cl(b), int(n * PLUS.get(a, 1.1)), sous_le_chale if a == 'haut' else visible(a)) for a, (f, b, n) in HV.PIECES[nom].items()]
-    lots += [('mains', ['corps'], ['corps'], 1150 if nom in BRAS_NUS else 960, lambda q, n: main[arb.query(q)[1]] > .5 and se_voit(np.asarray(q, float), np.asarray(n, float), [BV[k] for k in BV if base(k) == 'tee']))]
+    lots += [('mains', ['corps'], ['corps'], 1150 if nom in BRAS_NUS else 960, lambda q, n: main[arb.query(q)[1]] > .5 and se_voit(np.asarray(q, float), np.asarray(n, float), [BV[k] for k in BV if base(k) == 'tee'], .06))]
     if cl(('jupe',)):                                                          # des bas de laine entre la jupe et les bottes
         ourlet = min(VS[n][:, 2].min() for n in cl(('jupe',)))
         lots.append(('bas', ['corps'], ['corps'], 170, lambda q, n: .15 < q[2] < ourlet + .16 and main[arb.query(q)[1]] < .05))
@@ -617,6 +637,8 @@ def cuire(nom):
 
     ME, cheveux = {}, None
     capuche = [n for n in BV if base(n) in ('cape', 'chapeau', 'bonnet', 'foulard')]
+    if 'cheveux' in B and len(B['cheveux']) < 400:                             # sous la coiffe de Lison, une poignée de brins ne fait pas une masse
+        del B['cheveux']
     if 'cheveux' in B and nom not in HV.RAS:
         Bc = B['cheveux']
         nue = nom in HV.TETE_NUE
@@ -646,7 +668,7 @@ def cuire(nom):
             os._exit(0)
         o = cheveux = chevelure(K, 'cheveux', Bc, Meches(Bc, 140 if nue else 90), 1350 if nue else 700, VS['corps'], F['corps'], garde=None if nue else (lambda c, m: abs(c[0]) <= .108 and se_voit(np.asarray(c, float), np.asarray(m, float), [BV[n] for n in capuche])), bas=-9. if nue else ze - .088)      # sous la capuche : rien plus bas que la mâchoire, la tête tourne et la cape non
         BV['cheveux'] = BVHTree.FromPolygons(K.pts(o).tolist(), [tuple(p.vertices) for p in o.data.polygons])
-    o = tete(K, VS['corps'], F['corps'], lambda q, n: crane[arb.query(q)[1]] > .12, yeux, n=1900 if nom in HV.RAS else 1600, caches=[BV[n] for n in BV if base(n) in dessus['tete']])
+    o = tete(K, VS['corps'], F['corps'], lambda q, n: crane[arb.query(q)[1]] > .12, yeux, n=1900 if nom in (*HV.RAS, 'basile') else 1600, caches=[BV[n] for n in BV if base(n) in dessus['tete']])
     ajoute(o, K.verser(o, VS['corps'], K.normales(VS['corps'], F['corps']), Wc), K.reunir([K.fige(v.O['corps'])]))
     o = globes(yeux)
     ajoute(o, os_tete(o), [K.fige(o)])
@@ -658,6 +680,8 @@ def cuire(nom):
             T_ = BVHTree.FromPolygons(P_.tolist(), G_)
             from mathutils import Vector
             o = tailler(K, a, [(P_, G_)], n, lambda c, m: a == 'revers' or T_.ray_cast(Vector(c + m * .002), Vector(m), .12)[0] is None)
+        elif a == 'tresse' and nom == 'nine':
+            o = touffe(K, a, *L[0], n)
         else:
             o = tailler(K, a, L, n, g, poids=(lambda P: np.clip(main_doigts[arb.query(P)[1]] * 1.0, 0, 1)) if a == 'mains' else (lambda P: lisse(ze - .20, ze - .12, P[:, 2])) if a == 'cape' else (lambda P: lisse(.125, .085, np.hypot(P[:, 0], P[:, 1] - centre[1]))) if a == 'chale' else None, fort=.95 if a in ('mains', 'cape', 'chale') else .5)      # une capuche se découpe sur le ciel : pas d'angles
         if a == 'gilet':                                                       # le cuir passe franchement par-dessus la chemise
@@ -719,6 +743,39 @@ def cuire(nom):
 
 # ------------------------------------------------------------------ gestes : ce qui change dans le fichier du jeu
 TETE, MAIN = 1.075, 1.12                                                       # de haut, un visage et des mains à la taille exacte ne se lisent pas : un rien de plus, sans caricature
+
+
+def rendre_au_tronc(d, c, NOMS, G):
+    """L'ourlet d'une chemise, à la taille, touche presque la main qui pend : il en prenait les os, et suivait la main en lambeau dès que le bras se levait. Sous l'aisselle, le tronc ne suit que le tronc."""
+    noms, W, V, P = [str(q) for q in d['parts']], d['W'].copy(), d['V'].astype(float), d['P']
+    if len(P) != len(V):
+        q = np.zeros(len(V), int)
+        q[d['F'].ravel()] = np.repeat(P, 3)
+        P = q
+    G.droit(c, .22)
+    bras = np.array([k.startswith(('upper_arm', 'forearm', 'hand', 'thumb', 'fingers')) for k in NOMS])
+    Q = np.array([c.T[q + '.L'] for q in ('upperarm01', 'lowerarm01', 'wrist')])
+    dedans = np.interp(-V[:, 2], -Q[:, 2], np.abs(Q[:, 0])) - np.abs(V[:, 0])      # de combien ce point est en dedans du bras : une manche bouffante sort vers le dehors, jamais de dix centimètres vers le ventre
+    e = min(1., np.linalg.norm(Q[2] - Q[0]) / .44)
+    ze = c.T['upperarm01.R'][2]
+    for a in ('haut', 'gilet', 'pantalon', 'tablier', 'jupe', 'ceinture', 'lien', 'bretelle'):
+        if a not in noms:
+            continue
+        k = P == noms.index(a)
+        f = lisse(ze - .10, ze - .20, V[:, 2]) * (lisse(.078 * e, .105 * e, dedans) if a == 'haut' else 1.) * k
+        b = W[:, bras].sum(1)
+        W[:, bras] *= (1 - f)[:, None]
+        reste = W[:, ~bras].sum(1)
+        seul = k & (f * b > .02) & (reste < .05)                                               # il ne tenait qu'à la main : il prend les os du voisin qui n'en a pas
+        if seul.any() and (k & ~seul & (b < .05)).any():
+            la = np.flatnonzero(k & ~seul & (b < .05))
+            W[seul] = W[la[cKDTree(V[la]).query(V[seul])[1]]]
+        W[k] /= W[k].sum(1, keepdims=True)
+        if (f * b > .02).any():
+            print('  ', a, 'rendu au tronc', int((f * b > .02).sum()), flush=True)
+    q = dict(d)
+    q['W'] = W
+    return q
 
 
 def enfoncer(d, tours=4, marge=.005):
