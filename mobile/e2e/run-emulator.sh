@@ -68,10 +68,13 @@ adb shell am force-stop fr.titanapp.app
 cd "$OUT"
 status=0
 # What Android itself wrote about a stop of the application, native or not. The live journal is not enough: its lines read « AndroidRuntime( 1234): ».
-crash_trace() { adb logcat -b crash -d -v brief 2>/dev/null | grep -vE "^-+ beginning" | tail -n 120 || true; }
+crash_trace() { timeout 30 adb logcat -b crash -d -v brief 2>/dev/null | grep -vE "^-+ beginning" | tail -n 120 || true; }
 if [ "${TITAN_E2E_ONLY:-}" = village ]; then
-  "$ROOT/mobile/e2e/village-memory.sh" "$OUT/village-memory" || echo "village: the comparison of the memory did not finish"
-  "$ROOT/mobile/e2e/village-android.sh" "$OUT/village" || status=$?
+  # The verdict first: the comparison takes the time that is left, and says nothing about it.
+  timeout 2400 "$ROOT/mobile/e2e/village-android.sh" "$OUT/village" || status=$?
+  timeout 1500 "$ROOT/mobile/e2e/village-memory.sh" "$OUT/village-memory" || echo "village: the comparison of the memory did not finish"
+  # An emulator that disappears says nothing by itself: what this machine had left, and what its system wrote.
+  adb get-state > /dev/null 2>&1 || { echo "village: the emulator itself is gone"; free -m; pgrep -a qemu | cut -c1-120; sudo dmesg 2>/dev/null | grep -iE "out of memory|oom|qemu|segfault" | tail -n 5; } || true
   echo "::group::Traces d'arrêt"; crash_trace; grep -E "fr\.titanapp|chromium|WebView" "$OUT/logcat.txt" | tail -n 80 || true; echo "::endgroup::"
   kill "$LOGCAT" 2>/dev/null || true
   exit "$status"

@@ -36,6 +36,7 @@ c'est lui qui change quand le jeu change de forme. Les messages, eux, sont ceux 
 | Message | Quand |
 |---|---|
 | `pret` | Le programme est là, il attend ses données et l'état. |
+| `recu` | Une tranche de données en texte est arrivée : l'application envoie alors la suivante. Le site envoie des octets et n'en a pas besoin. |
 | `debout` `{ dessine: [ids] }` | Le village est à l'écran. `dessine` : les bâtiments que cette version sait dessiner. |
 | `geste` `{ n, action: { v, id?, piege? } }` | Un seul geste, jamais un prix : `batir`, `poser`, `retirer`, `regarder`, `reparer`, `finir`, `laisser`, `annuler`, `partir`, `reprendre`… |
 | `parler` `{ id }` | Un habitant est touché. |

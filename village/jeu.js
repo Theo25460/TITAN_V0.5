@@ -10209,6 +10209,8 @@ function brancher({ paquet, lancer }) {
             morceaux.push(typeof octets === "string" ? Uint8Array.from(atob(octets), (c) => c.charCodeAt(0)) : new Uint8Array(octets));
         if (part)
             recu.style.transform = `scaleX(${part.toFixed(3)})`;
+        if (typeof octets === "string")
+            dire("recu");
         if (!dernier)
             return;
         const tout = new Uint8Array(morceaux.reduce((t, m) => t + m.length, 0));

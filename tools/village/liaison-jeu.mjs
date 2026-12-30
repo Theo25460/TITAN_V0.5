@@ -28,6 +28,7 @@ export function brancher({ paquet, lancer }) {
     if (pret) return;
     if (octets) morceaux.push(typeof octets === "string" ? Uint8Array.from(atob(octets), (c) => c.charCodeAt(0)) : new Uint8Array(octets));
     if (part) recu.style.transform = `scaleX(${part.toFixed(3)})`;
+    if (typeof octets === "string") dire("recu"); // l'application attend ce mot pour envoyer la suite
     if (!dernier) return;
     const tout = new Uint8Array(morceaux.reduce((t, m) => t + m.length, 0));
     morceaux.reduce((ou, m) => { tout.set(m, ou); return ou + m.length; }, 0);

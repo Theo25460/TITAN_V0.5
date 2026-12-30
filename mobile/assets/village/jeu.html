@@ -2,7 +2,7 @@
 <html lang="fr">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'wasm-unsafe-eval' 'sha256-+7k3m9I+yW3+VD8GxVDpNp+K4VZ/HvPdo9K6O8X4NU4=' 'sha256-LY26KCeJaCxcZXlxCYp+PerfnD6S9Q3eqMcDI/NHSK0='; style-src 'sha256-BdCFtrab92zg2GO7tpxZZw4FkuDeqJKPr7q9VbJaVQo='; img-src data:; font-src data:; worker-src blob:; connect-src 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'wasm-unsafe-eval' 'sha256-+7k3m9I+yW3+VD8GxVDpNp+K4VZ/HvPdo9K6O8X4NU4=' 'sha256-AVewFd6ggo0/tZt3Wc4xsmHMoVMs8LkDsD/ofU1oGiE='; style-src 'sha256-BdCFtrab92zg2GO7tpxZZw4FkuDeqJKPr7q9VbJaVQo='; img-src data:; font-src data:; worker-src blob:; connect-src 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="description" content="Le jeu du village de TITAN, montré dans l’onglet Aventure." />
@@ -10347,6 +10347,8 @@ function brancher({ paquet, lancer }) {
             morceaux.push(typeof octets === "string" ? Uint8Array.from(atob(octets), (c) => c.charCodeAt(0)) : new Uint8Array(octets));
         if (part)
             recu.style.transform = `scaleX(${part.toFixed(3)})`;
+        if (typeof octets === "string")
+            dire("recu");
         if (!dernier)
             return;
         const tout = new Uint8Array(morceaux.reduce((t, m) => t + m.length, 0));

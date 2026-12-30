@@ -2,9 +2,10 @@
    Le cadre n'a ni le compte, ni la session, ni le stockage du site : il reçoit l'état du village et demande des gestes. Ce qu'il envoie est tenu
    pour hostile : une forme inconnue, une clé de trop, un texte trop long, et le message est ignoré. Rien n'est repris tel quel : le message lu est
    reconstruit. Les règles (js/core/village-moteur.js), puis le serveur, jugent ensuite le geste.
-   Le jeu dit :   pret · debout { dessine } · geste { n, action } · parler { id } · ouvrir { quoi } · vu { change?, surprises?, dite?, nouvelles? } · panne
+   Le jeu dit :   pret · recu · debout { dessine } · geste { n, action } · parler { id } · ouvrir { quoi } · vu { change?, surprises?, dite?, nouvelles? } · panne
                   et, depuis l'arbre à souvenirs : arbre { ouvert, echec? } · seance { id } · page { jour } · masquer { id } · remettre { ids }
    La page dit :  donnees { octets, part } puis { fin } · etat { … } · refus { n, code, phrase } · parole { id, texte } · souvenirs { entree, calme, liste } · retour
+   « recu » : la tranche de données est arrivée, la suivante peut partir (application seulement : là, une tranche est un texte, et toutes à la fois pèsent lourd).
    « pret » : le programme est là, il attend ses données et l'état. « debout » : le village est à l'écran, avec les bâtiments qu'il sait dessiner. Le détail est dans tools/village/CONTRAT-JEU.md. */
 (function (root) {
   "use strict";
@@ -29,6 +30,7 @@
   }
   const CORPS = {
     pret: () => ({}),
+    recu: () => ({}),
     debout: (m) => (noms(m.dessine, 24) ? { dessine: [...m.dessine] } : null),
     parler: (m) => (nom(m.id) ? { id: m.id } : null),
     panne: () => ({}),
@@ -44,7 +46,7 @@
       return { ...("change" in m && { change: m.change }), ...("surprises" in m && { surprises: [...m.surprises] }), ...("dite" in m && { dite: m.dite }), ...("nouvelles" in m && { nouvelles: true }) };
     },
   };
-  const PORTE = { pret: [], debout: ["dessine"], parler: ["id"], panne: [], geste: ["n", "action"], ouvrir: ["quoi"], arbre: ["ouvert", "echec"], seance: ["id"], page: ["jour"], masquer: ["id"], remettre: ["ids"], vu: ["change", "surprises", "dite", "nouvelles"] };
+  const PORTE = { pret: [], recu: [], debout: ["dessine"], parler: ["id"], panne: [], geste: ["n", "action"], ouvrir: ["quoi"], arbre: ["ouvert", "echec"], seance: ["id"], page: ["jour"], masquer: ["id"], remettre: ["ids"], vu: ["change", "surprises", "dite", "nouvelles"] };
 
   /** Un message du jeu, reconstruit, ou null. */
   function lire(data) {

@@ -34,7 +34,7 @@ jest.mock("../src/data/hooks", () => { const actual = jest.requireActual("../src
 jest.mock("../src/screens/village/fichiers", () => {
   const { readFileSync: lire } = jest.requireActual("node:fs"), { join } = jest.requireActual("node:path"), de = (f: string) => lire(join(__dirname, "../assets/village", f));
   return { lirePage: async () => { if (mockFichiers === "page") throw new Error("absent"); return de("jeu.html").toString("utf8"); },
-    lireDonnees: async (donner: (o: string, p: number) => void) => { if (mockFichiers === "donnees") throw new Error("absent"); donner(de("donnees.bin").subarray(0, 300).toString("base64"), 0.5); donner(de("donnees.bin").subarray(300, 600).toString("base64"), 1); } };
+    lireDonnees: async (donner: (o: string, p: number) => Promise<void>) => { if (mockFichiers === "donnees") throw new Error("absent"); await donner(de("donnees.bin").subarray(0, 300).toString("base64"), 0.5); await donner(de("donnees.bin").subarray(300, 600).toString("base64"), 1); } };
 });
 jest.mock("../src/lib/haptics", () => ({ haptic: jest.fn() }));
 /* eslint-disable @typescript-eslint/no-require-imports */
@@ -108,7 +108,12 @@ describe("the isolated view", () => {
   });
   test("its data comes from the application, in order, and it is asked for once", async () => {
     await ouvrir();
-    await dit("pret"); await dit("pret");
+    await dit("recu"); await dit("pret"); await dit("pret");
+    // One slice at a time: the next one leaves once the game has the last.
+    expect(dits().map((d) => [d.type, d.part])).toEqual([["etat", undefined], ["donnees", 0.5]]);
+    await dit("recu");
+    expect(dits().map((d) => [d.type, d.part, d.fin])).toHaveLength(3);
+    await dit("recu"); await dit("recu");
     expect(dits().map((d) => [d.type, d.part, d.fin])).toEqual([["etat", undefined, undefined], ["donnees", 0.5, undefined], ["donnees", 1, undefined], ["donnees", undefined, true]]);
   });
   test.each(["page", "donnees"])("a file of the game cannot be read (%s): the list takes its place", async (quoi) => {

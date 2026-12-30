@@ -27,9 +27,11 @@ test("le jeu de l'application démarre, en anglais, et un appui sort par le pont
   await envoyer("etat", { etat: p.etat, jour: p.jour, ecran, vie: {}, evenements: [], calme: true, langue: "en", textes: { bouton: "Choose", phrase: "You can build today.", nouvelles: ["Two people moved in <b>."], noms: par((b) => b.id), faits: par(() => "Done"), fiches: par((b) => ({ titre: b.id, dit: "", prix: b.prix, ou: "", manque: "", bouton: "Build" })) } });
   const octets = lire("donnees.bin"), TRANCHE = 384 * 1024;
   for (let ou = 0; ou < octets.length; ou += TRANCHE) await envoyer("donnees", { octets: octets.subarray(ou, ou + TRANCHE).toString("base64"), part: Math.min(1, (ou + TRANCHE) / octets.length) });
+  // Chaque tranche se dit reçue : l'application attend ce mot pour envoyer la suivante.
+  assert.equal(await page.evaluate(() => window.dits.filter((d) => d.type === "recu").length), Math.ceil(octets.length / TRANCHE));
   await envoyer("donnees", { fin: true });
   await page.waitForFunction(() => window.dits.some((d) => ["debout", "panne"].includes(d.type)), null, { timeout: 60000 });
-  assert.deepEqual(await page.evaluate(() => window.dits.filter((d) => d.type !== "vu").map((d) => [d.type, d.dessine])), [["pret", undefined], ["debout", ["auberge", "tour"]]]);
+  assert.deepEqual(await page.evaluate(() => window.dits.filter((d) => !["vu", "recu"].includes(d.type)).map((d) => [d.type, d.dessine])), [["pret", undefined], ["debout", ["auberge", "tour"]]]);
   await page.getByText("Two people moved in <b>.").waitFor(); // un texte reste un texte
   assert.match(await page.locator("#jeu").innerText(), /500\s+coins/);
   await page.getByRole("button", { name: "Choose" }).dispatchEvent("click");

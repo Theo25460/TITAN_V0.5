@@ -15,7 +15,7 @@ const ATTENTE = 12_000, DEBOUT = 60_000;
 const AUCUN: "none"[] = ["none"];
 /** A page without an address: what the two systems call a text shown from memory. Anything else is not our game. */
 const SANS_ADRESSE = /^(?:null|about:blank|data:text\/html[^/]*)?$/;
-export type JeuDit = Exclude<VillageMessage, { type: "pret" } | { type: "debout" } | { type: "panne" }>;
+export type JeuDit = Exclude<VillageMessage, { type: "pret" } | { type: "recu" } | { type: "debout" } | { type: "panne" }>;
 export type Dire = (type: "etat" | "refus" | "parole", corps: object) => void;
 
 /** The memory tree in the same view: over the game, or alone (`seul`), and then the view receives neither the game's data nor the village. */
@@ -24,6 +24,8 @@ export function JeuVillage({ titre, etat, arbre = null, onDit, onPanne, onArbreR
   const vue = useRef<WebView>(null), pret = useRef(false), passe = useRef(VillageMessages.debit()), dernier = useRef(etat), panne = useRef(onPanne);
   const [html, setHtml] = useState(page), source = useMemo(() => ({ html: html ?? "" }), [html]), minuterie = useRef<ReturnType<typeof setTimeout>>(undefined), la = useRef(true);
   const seul = arbre?.seul === true, porte = useRef(arbre), rate = useRef(onArbreRate), arbreLa = useRef(false), plante = useRef(false), attente = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** Said by the game once a slice of its data has arrived. */
+  const suite = useRef<() => void>(undefined);
   porte.current = arbre;
   rate.current = onArbreRate;
   panne.current = onPanne;
@@ -35,12 +37,12 @@ export function JeuVillage({ titre, etat, arbre = null, onDit, onPanne, onArbreR
     la.current = true;
     attendre(ATTENTE);
     if (page === undefined) lirePage().then((t) => { if (la.current) { attendre(ATTENTE); setHtml(t); } }).catch(() => { if (la.current) panne.current(); });
-    return () => { la.current = false; clearTimeout(minuterie.current); };
+    return () => { la.current = false; clearTimeout(minuterie.current); suite.current?.(); };
   }, [attendre, page]);
   /** The web view reaches no file: its data goes to it from here. */
   function nourrir() {
     attendre(DEBOUT);
-    lireDonnees((octets, part) => envoyer("donnees", { octets, part }), () => la.current)
+    lireDonnees((octets, part) => new Promise<void>((arrive) => { suite.current = arrive; envoyer("donnees", { octets, part }); }), () => la.current)
       .then(() => { if (la.current) { attendre(DEBOUT); envoyer("donnees", { fin: true }); } })
       .catch(() => { if (la.current) panne.current(); });
   }
@@ -67,6 +69,7 @@ export function JeuVillage({ titre, etat, arbre = null, onDit, onPanne, onArbreR
     let lu: unknown;
     try { lu = JSON.parse(data); } catch { return; }
     const m = VillageMessages.lire(lu);
+    if (m?.type === "recu") { const arrive = suite.current; suite.current = undefined; return arrive?.(); } // one per slice, nothing without a slice
     if (!m || !passe.current(performance.now())) return;
     if (m.type === "pret") { if (!pret.current) { pret.current = true; if (porte.current?.seul) attendre(ATTENTE); else { dire("etat", dernier.current); nourrir(); } planter(); } return; }
     if (m.type === "debout") { clearTimeout(minuterie.current); onDebout?.(m.dessine); return; }
