@@ -12,7 +12,7 @@
   const DRAPEAUX = [
     ["ads.android", [A], "Toutes les publicités de l'application Android."],
     ["ads.android.interstitial", [A], "Publicité plein écran après une séance, sur Android. Demande aussi ads.android."],
-    ["ads.android.rewarded", [S, A], "Publicité au choix contre les pièces du jour, sur Android. N'ouvre aucune autre publicité. Rien ne s'affiche avant le lundi des pièces."],
+    ["ads.android.rewarded", [S, A], "Publicité au choix contre les pièces du jour, sur Android. N'ouvre aucune autre publicité. Rien ne s'affiche avant le jour des pièces."],
     ["ads.ios", [S, A], "Toutes les publicités de l'application iPhone."],
     ["ads.ios.rewarded", [S, A], "Publicité facultative contre un bonus dans l'Atelier, sur iPhone. Demande aussi ads.ios."],
     ["ads.teens", [S, A, B], "Les publicités à 13 et 14 ans : jamais personnalisées, sans formulaire de suivi. N'ouvre aucune publicité à lui seul. À ouvrir après la relecture d'un avocat et l'essai sur un vrai téléphone."],

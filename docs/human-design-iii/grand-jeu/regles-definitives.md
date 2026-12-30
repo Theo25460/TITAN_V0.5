@@ -24,7 +24,7 @@ Le code de référence est dans `tools/grand-jeu/economie/`. En cas de doute, c'
 
 - Un jour actif compte dix minutes au moins. Dans la semaine, du lundi au dimanche : **160, 40, 40, 20, 20** pièces, puis rien.
 - En plus : 20 pour un Effacé bien reçu, 60 pour une quête, 40 par page complétée (six pages).
-- Les crédits deviennent les pièces, un pour un, un lundi. Une séance enregistrée avant est payée en crédits, une séance enregistrée après en pièces, jamais les deux.
+- Les crédits deviennent les pièces, un pour un, le jour de la sortie. Une séance enregistrée avant est payée en crédits, une séance enregistrée après en pièces, jamais les deux.
 - Isaure donne 4 Élan à la première ouverture, une fois par compte. La marque est posée par le serveur, hors du livre des semaines.
 
 ## Bâtir

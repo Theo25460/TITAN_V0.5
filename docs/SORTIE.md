@@ -6,9 +6,9 @@ Il ne remplace pas les guides : il dit quoi faire d'abord, qui le fait, et où e
 ## La réponse courte
 
 - **Tout publier demain matin, village compris : non.** Le jeu n'est pas fini. Il a aussi besoin de la base, et la base passe **après** le nouveau site.
-- **Le village s'ouvre un lundi**, parce que les pièces changent ce jour-là. Le premier lundi possible sur le calendrier est le 4 janvier 2027. C'est le
-  plus tôt, pas une promesse.
-- **Le plus sûr : le site d'abord, village fermé.** Puis la base. Puis Google et Apple examinent les applications, qui attendent. Enfin, un lundi, le village
+- **Le village s'ouvre n'importe quel jour.** Google et Apple décident quand ils disent oui : il n'y a plus de lundi à attendre. La semaine de l'ouverture,
+  les séances d'avant gardent leurs crédits, et les suivantes sont payées en pièces. Aucun jour n'est payé deux fois.
+- **Le plus sûr : le site d'abord, village fermé.** Puis la base. Puis Google et Apple examinent les applications, qui attendent. Enfin, le jour que tu choisis, le village
   et les deux applications sortent ensemble.
 - **Demain, Théo peut faire les étapes 1 à 5 de sa liste**, plus bas. Elles n'attendent pas la fin du jeu.
 
@@ -38,14 +38,14 @@ Il ne remplace pas les guides : il dit quoi faire d'abord, qui le fait, et où e
 | 18 | **Le compte de test pour les examinateurs**, Google et Apple | Théo | pas de source | Il se connecte, et le mot de passe n'est écrit que dans les consoles |
 | 19 | **Les formulaires des consoles** | Théo, avec nos réponses prêtes | pas de source | Aucun point rouge dans les consoles |
 | 20 | **L'examen de Google et d'Apple** | Eux | Google : 7 jours ou moins en général, parfois plus. Apple : la moitié en moins de 24 h, 90 % en moins de 48 h | « Approuvé » dans les deux consoles |
-| 21 | **Le jour de sortie, un lundi** : publier les textes du village, ouvrir `screens.village`, choisir la date des pièces, publier les deux applications | Théo | pas de source | Tout est visible |
+| 21 | **Le jour de sortie, celui que tu veux** : publier les textes du village, ouvrir `screens.village`, choisir la date des pièces, publier les deux applications | Théo | pas de source | Tout est visible |
 
 **Pourquoi cet ordre.** Le site passe avant `v2-11`, et le village a besoin de `v2-43`. Le bouton « Signaler », exigé avant l'examen d'Apple, a besoin de
 `v2-30`. L'examen vient donc après la base. Tout faire le même jour voudrait dire 31 paquets ce jour-là, sans examen fini : nous le déconseillons.
 
 **Ce que cet ordre coûte.** Le lot R7 demande que l'application qui pose la question de l'âge sorte avec le site, ou avant. Si le site passe seul,
-l'ancienne application continue sans cette question jusqu'au lundi. Une autre voie existe : publier Android avec le site, village fermé, puis ouvrir le
-village un lundi sans nouvel envoi. Théo choisit (question 2, plus bas).
+l'ancienne application continue sans cette question jusqu'à ce jour-là. Une autre voie existe : publier Android avec le site, village fermé, puis ouvrir le
+village plus tard, sans nouvel envoi. Théo choisit (question 2, plus bas).
 
 Pour l'examen, l'application arrive avec le village fermé. Il faut le dire à Apple dans les notes, ou ouvrir le village au compte de test : ses règles
 refusent une fonction cachée.
@@ -59,7 +59,7 @@ Fais une étape. Vérifie. Passe à la suivante. Si un écran ne ressemble pas �
 **Étape 1. Réponds à quatre questions.** Une phrase suffit pour chacune.
 
 1. La page TITAN+ est plus courte de 29 %. Tu la gardes comme ça ?
-2. Le site sort en premier. L'application Android sort avec lui, village fermé, ou elle attend le lundi du village ?
+2. Le site sort en premier. L'application Android sort avec lui, village fermé, ou elle attend le jour du village ?
 3. Sur iPhone, au premier jour : avec publicité ? avec achats ?
 4. La question « Une blessure ? » attend l'avocat. On ouvre le village sans elle si la réponse tarde ?
 
@@ -152,7 +152,7 @@ Une chose ne marche pas ? Arrête ici et dis-le-nous.
 **Étape 16.** Dis oui au village **pour ton compte seulement**. Sur ton téléphone : ouvre, bâtis, quitte, reviens. Le téléphone ne chauffe pas et
 l'application ne se ferme pas.
 
-### Les magasins, puis le lundi
+### Les magasins, puis le jour de sortie
 
 **Étape 17.** Crée le compte de test des examinateurs : une adresse à part, trois fausses séances. Écris son mot de passe seulement dans les deux consoles.
 
@@ -165,7 +165,10 @@ l'application ne se ferme pas.
 
 Ces deux noms peuvent un peu changer : à vérifier par Théo.
 
-**Étape 20.** Le lundi : tu dis oui aux textes, au drapeau du village et à la date des pièces. Puis tu publies Android à 10 %, et l'iPhone.
+**Étape 20.** Quand Google et Apple ont dit oui, choisis ton jour. La veille, tu dis oui à la date des pièces : celle du lendemain. Chaque personne change alors
+à minuit, chez elle. Le jour même, tu dis oui aux textes et au drapeau du village. Puis tu publies Android à 10 %, et l'iPhone.
+
+Une fois ce jour passé, la date ne se déplace plus. En cas de problème, on la retire, puis on remet la même.
 
 **Étape 21.** Attends 48 h sans nouveau plantage. Passe à 50 %, puis à 100 %.
 

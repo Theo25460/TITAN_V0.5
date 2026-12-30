@@ -47,7 +47,7 @@ Principe accepté par le propriétaire le 28/12/2026 : les pièces se gagnent le
   de gagner.
 - **Le solde, les objets et les récompenses déjà gagnées sont gardés, un pour un.** Une récompense retenue par le contrôle, ou gagnée et pas encore réclamée, est encore versée après
   la bascule.
-- **La bascule se fait un lundi.** Une séance enregistrée avant est payée en crédits, une séance enregistrée après est payée en pièces. Jamais les deux.
+- **La bascule se fait n'importe quel jour.** Cette semaine-là, cinq jours payés en tout, ceux d'avant compris. Une séance enregistrée avant est payée en crédits, une séance enregistrée après est payée en pièces. Jamais les deux.
 
 Ce que gagne une semaine type, avant et après :
 

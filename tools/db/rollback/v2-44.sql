@@ -1,5 +1,5 @@
--- Undoes the package release-v2-44 (the coins from the Monday of the village; migration 20270105380100). NEVER without the written approval of the owner, like a migration.
--- Before: take the Monday away (private.village_settings.paid_from = null). As long as it is written this file refuses: sessions and village would both pay.
+-- Undoes the package release-v2-44 (the coins from the day of the village; migration 20270105380100). NEVER without the written approval of the owner, like a migration.
+-- Before: take that day away (private.village_settings.paid_from = null). As long as it is written this file refuses: sessions and village would both pay.
 -- Lost: which day of the person each coin of the day was given for, and what a level of today still holds for a person at rest. The coins, the levels, the held weeks and the achievements stay as they were given.
 -- Kept: everything else. The amounts of before come back at once: 10 % of the XP, whole levels, a held week at 50, three ads of 25.
 -- Undo first: nothing.
@@ -12,17 +12,17 @@ set local lock_timeout = '5s';
 
 do $titan_guard$ declare r record; mine oid[] := array[]::oid[]; begin
   if not exists (select 1 from supabase_migrations.schema_migrations where version = '20270105380100') then raise exception 'NOT_APPLIED: release-v2-44 is not in the registry'; end if;
-  if exists (select 1 from private.village_settings where paid_from is not null) then raise exception 'COINS_DATE_SET: take the Monday of the coins away first'; end if;
+  if exists (select 1 from private.village_settings where paid_from is not null) then raise exception 'COINS_DATE_SET: take the day of the coins away first'; end if;
   for r in select v.f, v.body, p.oid, md5(p.prosrc) as now from (values
     ('private.titan_ad_age_v1(uuid)', 'ac5c9806db31f72c5aac31baf2658844'),
-    ('private.titan_cadence_week(uuid,date)', 'e21a43d9b1110f997ad516d833af6c6e'),
+    ('private.titan_cadence_week(uuid,date)', '031004632d10da10aff97f4cb325ed76'),
     ('private.titan_coins_on_v1(uuid)', 'e14159a45461dbaa609e8fbdc9b4c2f2'),
     ('private.titan_coins_rest_v1(uuid,date)', '0b906a16937972d4f52d82fa05298f27'),
     ('private.titan_coins_wake()', 'b217bc9df1fd079e24474dae757a3927'),
     ('private.titan_gains_v1(boolean)', '2e467c105c8c24842e5567c625ea279a'),
     ('private.titan_village_replaces_credits_v1()', '7330325ebbea3b41b64113c40e7a7d39'),
     ('public.titan_ad_reward_grant_v1(uuid,text,text,text,integer)', '1409141ce07bc5e0a4988a185abab8f7'),
-    ('public.titan_ad_reward_status_v1()', 'de0df3c66a311c1557cb3079d0bcfdcc'),
+    ('public.titan_ad_reward_status_v1()', '9e94fcfb48085ad4851b24a18ec77246'),
     ('public.titan_apply_progression_reward(uuid,integer,integer)', '3f2ca56be9c4587c85326ad3e14b9ad4'),
     ('public.titan_cadence_week_claim_v1(date)', '0f857ce5a5df7bd721426d864e4144bd'),
     ('public.titan_claim_achievement(text)', '04cdfb42775223d3deb12671d7c31028'),

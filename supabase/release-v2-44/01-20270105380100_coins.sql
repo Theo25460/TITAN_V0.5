@@ -9,13 +9,13 @@ do $titan_guard$ begin
   end if;
 end $titan_guard$;
 -- >>> repository file, byte for byte
--- The coins of TITAN from the Monday of the village (package release-v2-44). PREPARED, NOT APPLIED: owner's approval required.
+-- The coins of TITAN from the day of the village (package release-v2-44). PREPARED, NOT APPLIED: owner's approval required.
 --
--- Until that Monday (private.village_settings.paid_from, empty today) every amount stays what it is: this file changes nothing that anyone can see.
--- From that Monday, for each person at midnight where they live:
+-- Until that day (any day: private.village_settings.paid_from, empty today) every amount stays what it is: this file changes nothing that anyone can see.
+-- From that day, for each person at midnight where they live:
 --   * a session gives its XP and no credit any more: the village pays the active days (160, 40, 40, 20, 20 a week). A session saved from that day on gives
 --     no credit whatever its own date, a session saved before keeps what it gave: never both. Whoever opens the village later finds these days there (v2-43);
---   * a new level gives half of what it gave; a held week gives 25, the weeks before that Monday keep their 50;
+--   * a new level gives half of what it gave; a held week gives 25, the weeks begun before that day keep their 50;
 --   * once a day, 12 coins: by an optional ad watched to its end, or without any ad for TITAN+ (Coach and Coach Ultra included). Once in all, whatever
 --     the device and even when the plan changes that day. A day missed is not caught up and nothing says so;
 --   * the achievements stay, and give no coin;
@@ -27,9 +27,9 @@ end $titan_guard$;
 -- Every amount lives in one place, private.titan_gains_v1. private.titan_village_replaces_credits_v1() tells the guard of v2-43 that the date may be written.
 -- New for the applications: public.titan_day_coins_claim_v1(), and four keys in public.titan_ad_reward_status_v1() (« coins », « direct », « ready », « week »).
 -- The applications work with and without this file. Needs 20270105370100 (the village). Idempotent. The caller owns the transaction: never BEGIN/COMMIT here.
--- Rollback: tools/db/rollback/v2-44.sql, refused while the Monday is written: sessions and village would both pay.
+-- Rollback: tools/db/rollback/v2-44.sql, refused while that day is written: sessions and village would both pay.
 
--- 1. The amounts, before and from the Monday. Everything below reads them here.
+-- 1. The amounts, before and from that day. Everything below reads them here.
 create or replace function private.titan_gains_v1(p_on boolean)
 returns table (session_ratio numeric, level_share numeric, week integer, day_coins integer, day_times integer)
 language sql immutable set search_path = ''
@@ -37,7 +37,7 @@ as $function$
   select x.session_ratio, x.level_share, x.week, x.day_coins, x.day_times from (values (false, 0.1, 1.0, 50, 25, 3), (true, 0.0, 0.5, 25, 12, 1)) x(since, session_ratio, level_share, week, day_coins, day_times)
    where x.since = coalesce(p_on, false);
 $function$;
--- Has the Monday come for this person?
+-- Has that day come for this person?
 create or replace function private.titan_coins_on_v1(p_user uuid)
 returns boolean language sql stable security definer set search_path = ''
 as $function$ select coalesce((select private.titan_user_today(p_user) >= s.paid_from from private.village_settings s), false); $function$;
@@ -160,7 +160,7 @@ begin
   select r.created_at, r.credits_granted, r.outcome into v_last from private.titan_ad_rewards r where r.user_id = v_uid order by r.created_at desc limit 1;
   return jsonb_build_object('today', v_today, 'dailyMax', g.day_times, 'left', case when v_rest then 0 else greatest(0, g.day_times - v_today) end, 'bonusCredits', g.day_coins,
     'lastAt', v_last.created_at, 'lastCredits', v_last.credits_granted, 'lastOutcome', v_last.outcome,
-    -- « coins »: the Monday has come. « direct »: this account takes them without an ad. « ready »: those of today are still there, and the village does not rest. « week »: what a held week gives.
+    -- « coins »: that day has come. « direct »: this account takes them without an ad. « ready »: those of today are still there, and the village does not rest. « week »: what a held week gives.
     'coins', v_on, 'direct', v_on and coalesce(v_plus, false), 'ready', v_on and not v_rest and v_today < g.day_times, 'week', g.week);
 end;
 $function$;
@@ -317,7 +317,7 @@ begin
   return jsonb_build_object('week', p_week, 'days', least(7, coalesce(v_days, 0)), 'target', coalesce(v_target, 3),
     'held', coalesce(v_days, 0) >= coalesce(v_target, 3),
     'claimed', exists (select 1 from private.titan_cadence_claims c where c.user_id = p_user and c.week_start = p_week),
-    -- The week decides, not the day it is claimed: a week held before the Monday keeps its amount. The days of a rest hold the
+    -- The week decides, not the day it is claimed: a week begun before that day is one promise and keeps its amount. The days of a rest hold the
     -- week, for the sport, and do not pay it.
     'reward', case when v_paid < v_days and v_paid < coalesce(v_target, 3) then 0 else (select g.week from private.titan_gains_v1(coalesce(p_week >= (select s.paid_from from private.village_settings s), false)) g) end);
 end;
@@ -352,7 +352,7 @@ begin
 end;
 $function$;
 
--- 5. The achievements: kept, without a coin from the Monday.
+-- 5. The achievements: kept, without a coin from that day.
 create or replace function public.titan_claim_achievement(p_achievement_id text)
  RETURNS TABLE(achievement_id text, unlocked boolean, reward_credits integer, credits_after integer)
  LANGUAGE plpgsql

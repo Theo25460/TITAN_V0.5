@@ -2,7 +2,7 @@
 -- Before: close the flag « screens.village ». The village then leaves the Aventure tab.
 -- Lost: the dates of convalescence, erased on purpose: without the package nobody could erase their own any more. A village at rest stays at rest.
 --   So are the English and the German of the announcements; their French stays. Nothing else. The coins given or spent in the village stay as they are in the credits of each account: there is no other balance.
--- Kept: the villages, their journal, what has been seen, the letters and pages received and the memories hidden, and the Monday of the coins, which no application can read any more. The account erased takes them away;
+-- Kept: the villages, their journal, what has been seen, the letters and pages received and the memories hidden, and the day of the coins, which no application can read any more. The account erased takes them away;
 --   the account export does not list them meanwhile. Applied again, everybody finds their village where they left it.
 -- Undo first: v2-44. Without the village, nothing would pay the active days any more.
 -- How: this file alone, in one call. It is one transaction: refused, it changes nothing. Afterwards the package can be applied again;
@@ -19,7 +19,7 @@ do $titan_guard$ declare r record; mine oid[] := array[]::oid[]; begin
   for r in select v.f, v.body, p.oid, md5(p.prosrc) as now from (values
     ('private.titan_export_extras_before_village_v1(uuid)', 'bf2c45b6b9f4a0603398910e65f7a604'),
     ('private.titan_export_extras_v1(uuid)', 'f565fe41270163a196751e1c50fe7bd0'),
-    ('private.titan_village_advance(jsonb,jsonb,jsonb,date)', '4f07565a31b77cb50a93eba0ce24b81c'),
+    ('private.titan_village_advance(jsonb,jsonb,jsonb,date)', '5dbc64e5ad3031dfe4a40b06bb12d7c3'),
     ('private.titan_village_apply(jsonb,jsonb,jsonb)', 'b1a102b579fe020340419213f04c6aa2'),
     ('private.titan_village_damage(jsonb,jsonb)', '6fa43daf388e0756643de1cd33090e74'),
     ('private.titan_village_date_guard()', 'd8becef0348ba96a9eb3104d53bbbcd2'),
@@ -44,9 +44,9 @@ do $titan_guard$ declare r record; mine oid[] := array[]::oid[]; begin
     ('private.titan_village_refuse(text)', 'aa9fe7e21fb228a5cad99cc25e40ae78'),
     ('private.titan_village_repair(jsonb,jsonb,text)', '3e0f71ec1d0f983737b8a04d8f786531'),
     ('private.titan_village_round(double precision)', '88c9a9300184d654384fbeec20480a9d'),
-    ('private.titan_village_sessions(uuid,date)', '80ea1da235c40025ababe30ed115350b'),
+    ('private.titan_village_sessions(uuid,date)', 'a5f51d489aa6ebb95bf83a4573b29605'),
     ('private.titan_village_step(jsonb,jsonb,jsonb)', '85f1be1ed83756b09b2373ccc984b40e'),
-    ('private.titan_village_turn(uuid,date,date,integer)', '5b9515787687985ba7dd3b83c33e06c6'),
+    ('private.titan_village_turn(uuid,date,date,integer)', '6f80a1e7e621e563c5f4c92261349960'),
     ('private.titan_village_unpaid(jsonb,date)', '67cb1cab676c42920883e228094be966'),
     ('private.titan_village_view(uuid,jsonb)', 'b72dece0246981aa72f4b865466cc947'),
     ('private.titan_village_wait(jsonb,jsonb,jsonb)', '90ca7a112a5b08fb59398de3702d0ad9'),

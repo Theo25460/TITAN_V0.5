@@ -116,7 +116,7 @@ Rien de ce qui suit n'est vérifiable depuis ce conteneur (consoles authentifié
 ## 6 bis. La pub au choix contre les pièces du jour (Android)
 
 - Même carte et même règle que sur iPhone : douze pièces, une fois par jour en tout, quel que soit le téléphone. Le serveur décide et paie
-  (`functions/admob-ssv.mjs`, `titan_ad_reward_grant_v1`, migration v2-44). Rien ne s'affiche avant le lundi des pièces.
+  (`functions/admob-ssv.mjs`, `titan_ad_reward_grant_v1`, migration v2-44). Rien ne s'affiche avant le jour des pièces.
 - Interrupteur à part, `ads.android.rewarded` : il n'ouvre ni bannière ni interstitiel. Il demande un build `ads=test` ou `ads=live`.
 - Demande **non personnalisée** pour tout le monde, 15 ans déclarés (13 ans le jour où `ads.teens` s'ouvre, `docs/PUB_13_14_ANS.md`), jamais pour TITAN+ ou un coach. Le formulaire de Google attend l'appui sur le
   bouton. Réglages › Confidentialité permet de revoir ce choix.

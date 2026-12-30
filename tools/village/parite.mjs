@@ -73,7 +73,7 @@ export const TEMOINS = JSON.parse(readFileSync(RACINE + "tools/grand-jeu/progres
 export function partie(graine, jours = 150, profil = PROFILS[graine % PROFILS.length]) {
   const de = hasard(graine), ouvert = cle(nombre("2027-01-01") + Math.floor(de() * 500)), quand = de();
   // Un tiers des parties commence avant le passage aux pièces, un sixième n'y passe jamais.
-  const paye = quand < 0.17 ? null : quand < 0.5 ? cle(nombre(V.lundi(ouvert)) + 7 * (1 + Math.floor(de() * 8))) : V.lundi(cle(nombre(ouvert) - 7 * Math.floor(de() * 3)));
+  const paye = quand < 0.17 ? null : cle(nombre(ouvert) + Math.floor(quand < 0.55 ? 1 + de() * 56 : de() * -21)); // n'importe quel jour de la semaine
   const debut = { ouvert, graine: Math.floor(de() * 2147483647), pieces: Math.floor(de() * 5) * (paye ? 100 : 2000), paye }, coups = [];
   let s = V.nouvelle(debut), seances = [], trou = 0;
   const noter = (quoi, faire) => { try { const r = faire(); s = r.etat; coups.push([quoi, "ok", s.pieces, r.evenements]); } catch (e) { if (!e.code) throw e; coups.push([quoi, e.code, s.pieces]); } };
@@ -85,6 +85,8 @@ export function partie(graine, jours = 150, profil = PROFILS[graine % PROFILS.le
     // Une séance ancienne ajoutée aujourd'hui, une importée qui a été créée avant l'ouverture, et une retirée.
     if (de() < 0.05) plus.push({ jour: cle(nombre(jour) - Math.floor(de() * 45)), minutes: 40, cree: jour });
     if (d === 0) plus.push({ jour: cle(nombre(jour) - 3), minutes: 50, cree: cle(nombre(jour) - 3) });
+    // Le serveur sait parfois mieux que la date qui a payé une séance : une horloge changée, un jour des pièces écrit en pleine journée.
+    if (paye) for (const x of plus) if (Math.abs(nombre(x.cree) - nombre(paye)) < 3 && de() < 0.4) x.avant = de() < 0.5;
     const moins = de() < 0.02 && seances.length ? seances[Math.floor(de() * seances.length)].jour : null;
     seances = [...seances.filter((x) => x.jour !== moins), ...plus];
     if (!plus.length && !moins && de() < 0.25) continue; // le village n'est pas ouvert ce jour-là

@@ -1,4 +1,4 @@
--- The coins of TITAN from the Monday of the village (supabase/migrations/20270105380100_coins.sql). Synthetic accounts, full rollback.
+-- The coins of TITAN from the day the village pays (supabase/migrations/20270105380100_coins.sql). Synthetic accounts, full rollback.
 begin;
 create or replace function pg_temp.err(q text) returns text language plpgsql as $f$ begin execute q; return 'ok'; exception when others then return sqlerrm; end $f$;
 create or replace function pg_temp.player(p_credits integer default 200, p_plus boolean default false) returns uuid language plpgsql as $f$
@@ -250,6 +250,98 @@ begin
     update auth.users set raw_user_meta_data = case when x.age is null then '{}' else jsonb_build_object('age_band', x.age) end where id = u;
     assert public.titan_ad_reward_grant_v1(u, 'txn-age-' || u::text, '1712485313', 'Bonus RPG', 1) = x.said, format('%s, switch %s', x.age, x.teens);
     assert pg_temp.coins(u) = case x.said when 'granted' then 12 else 0 end, 'an ad or nothing';
+  end loop;
+end $$;
+
+-- 10. Any day of the week. Each day is paid once, five a week at most: in credits when it was saved before, by the village from that day on.
+create or replace function pg_temp.saved_at(u uuid, day date, hour time, zone text) returns void language plpgsql as $f$
+declare at timestamptz := (day + hour) at time zone zone; who text := current_setting('request.jwt.claims', true);
+begin
+  perform set_config('request.jwt.claims', '', true);
+  insert into public.training_logs(user_id, sport, val, unit, xp, date, details, created_at)
+  values (u, 'yoga', 30, 'min', 10, at, jsonb_build_object('serverReward', true, 'timezone', zone, 'duration', 30, 'effort', '{"minutes":30,"effort_minutes":30}'::jsonb), at);
+  perform set_config('request.jwt.claims', coalesce(who, ''), true);
+end $f$;
+do $$
+declare u uuid; w uuid; x uuid; z text; d integer; i integer; m date := pg_temp.monday(2); v jsonb; k uuid;
+  every integer[] := '{280,260,240,200,160,0,0}'; -- seven days of sport: 5, 4, 3, 2, 1 left to pay, then none
+begin
+  foreach z in array array['Europe/Paris', 'America/Los_Angeles', 'Pacific/Kiritimati', 'Asia/Kolkata', 'Pacific/Pago_Pago'] loop
+    for d in 0 .. 6 loop
+      perform set_config('request.jwt.claims', '', true);
+      update private.village_settings set paid_from = null;
+      u := pg_temp.player(0); w := pg_temp.player(0); x := pg_temp.player(0);
+      -- u trains every day, once late at night, once just after midnight. The village was there before.
+      perform pg_temp.saved_at(u, m - 14, '10:00', z);
+      perform pg_temp.as_user(u);
+      perform public.titan_village_v1(m - 14);
+      for i in 0 .. 6 loop perform pg_temp.saved_at(u, m + i, case when i % 2 = 0 then '23:50' else '00:10' end::time, z); end loop;
+      -- w never opened the Aventure tab: one day before, one on the very day. x: the same, without any session since.
+      perform pg_temp.saved_at(w, m + d - 1, '23:50', z), pg_temp.saved_at(w, m + d, '00:10', z), pg_temp.saved_at(x, m + d - 1, '23:50', z);
+      perform set_config('request.jwt.claims', '', true);
+      update private.village_settings set paid_from = m + d;
+      perform pg_temp.as_user(u);
+      v := public.titan_village_v1();
+      assert pg_temp.coins(u) = every[d + 1] and coalesce((v #>> array['state', 'livre', m::text])::integer, 0) = every[d + 1] and (v #>> array['state', 'comptes', m::text]) = '5', format('%s, day %s: %s', z, d, v #>> '{state,livre}');
+      perform public.titan_village_v1();
+      assert pg_temp.coins(u) = every[d + 1], 'once';
+      perform pg_temp.as_user(w);
+      v := public.titan_village_v1();
+      assert v #>> '{state,ouvert}' = (m + d)::text and pg_temp.coins(w) = 160, format('%s, day %s, never opened: %s %s', z, d, v #>> '{state,ouvert}', v #>> '{state,livre}');
+      perform pg_temp.as_user(x);
+      v := public.titan_village_v1();
+      assert v #>> '{state,ouvert}' = private.titan_user_today(x)::text and pg_temp.coins(x) = 0, 'nothing since that day: it opens today, and the day before stays paid in credits';
+    end loop;
+  end loop;
+end $$;
+-- The date written in the middle of a day: the session of this morning gave its credits, and the village does not pay that day again. Tomorrow it will.
+do $$
+declare u uuid := pg_temp.player(0); r jsonb; v jsonb; n integer;
+begin
+  update private.village_settings set paid_from = null;
+  r := pg_temp.train(u);
+  n := pg_temp.coins(u);
+  assert (r ->> 'credits')::integer > 0, 'in credits';
+  perform set_config('request.jwt.claims', '', true);
+  update private.village_settings set paid_from = pg_temp.today();
+  perform pg_temp.as_user(u);
+  perform public.titan_village_v1();
+  r := pg_temp.train(u);
+  v := public.titan_village_v1();
+  assert r ->> 'credits' = '0' and v #>> '{state,livre}' = '{}' and pg_temp.coins(u) = n + (r ->> 'level_bonus')::integer, 'the day is not paid twice: ' || (v #>> '{state,livre}');
+end $$;
+-- A day of before, only written down since: part of the welcome, once, a whole week at most. Before, it was lost.
+do $$
+declare u uuid := pg_temp.player(0); d date := pg_temp.today(); i integer; v jsonb;
+begin
+  perform set_config('request.jwt.claims', '', true);
+  update private.village_settings set paid_from = null;
+  perform pg_temp.saved_at(u, d - 9, '10:00', 'Europe/Paris');
+  perform pg_temp.as_user(u);
+  perform public.titan_village_v1(d - 9);
+  perform set_config('request.jwt.claims', '', true);
+  update private.village_settings set paid_from = d;
+  for i in 2 .. 8 loop
+    insert into public.training_logs(user_id, sport, val, unit, xp, date, details, created_at)
+    values (u, 'yoga', 30, 'min', 10, now() - i * interval '1 day', '{"serverReward":true,"timezone":"Europe/Paris","duration":30,"creditRatio":0,"effort":{"minutes":30,"effort_minutes":30}}', now());
+  end loop;
+  perform pg_temp.as_user(u);
+  v := public.titan_village_v1();
+  assert pg_temp.coins(u) = 280 and v #> '{state,livre}' = jsonb_build_object(private.titan_village_monday(d - 30), 280), 'the welcome, never more than a week: ' || (v #>> '{state,livre}');
+end $$;
+-- A held week is one promise: the week cut by the date keeps its 50, claimed before or after, once.
+do $$
+declare u uuid; d integer;
+begin
+  for d in 1 .. 6 loop
+    perform set_config('request.jwt.claims', '', true);
+    update private.village_settings set paid_from = pg_temp.monday(1) + d;
+    u := pg_temp.player(0);
+    update public.profiles set game_state = '{"user":{"weeklyGoalSessions":2}}' where id = u;
+    perform pg_temp.saved(u, pg_temp.monday(1)), pg_temp.saved(u, pg_temp.monday(1) + d);
+    perform pg_temp.as_user(u);
+    assert public.titan_cadence_week_claim_v1(pg_temp.monday(1)) ->> 'credits' = '50' and pg_temp.coins(u) = 50, 'the promise of that Monday';
+    assert pg_temp.err(format('select public.titan_cadence_week_claim_v1(%L)', pg_temp.monday(1))) = 'WEEK_ALREADY_CLAIMED' and private.titan_cadence_week(u, pg_temp.monday()) ->> 'reward' = '25', 'once, then 25';
   end loop;
 end $$;
 rollback;

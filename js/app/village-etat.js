@@ -36,10 +36,11 @@
   }
 
   const jourDe = (x) => root.TitanFormat.dateKey(new Date(x)), aujourdhui = () => root.TitanFormat.dateKey(new Date());
-  /** « cree » : le jour où la séance a été ajoutée, à l'heure de la personne. Le village ne compte que ce qui s'ajoute depuis son ouverture. */
+  /** « cree » : le jour où la séance a été ajoutée, à l'heure de la personne. Le village ne compte que ce qui s'ajoute depuis son ouverture.
+      « avant » : elle a déjà donné des crédits, le compte l'a écrit dans la séance. Le village ne la paie pas une seconde fois. */
   function seances() {
     const T = root.TitanTraining;
-    return (root.state?.history || []).filter((l) => T.counted(l)).map((l) => ({ jour: T.dayOf(l), minutes: root.TitanProgress.minutesOf(l).minutes || 0, cree: jourDe(l.created_at || l.date) })).filter((x) => x.jour);
+    return (root.state?.history || []).filter((l) => T.counted(l)).map((l) => ({ jour: T.dayOf(l), minutes: root.TitanProgress.minutesOf(l).minutes || 0, cree: jourDe(l.created_at || l.date), ...(Number.isFinite(l.details?.creditRatio) && { avant: l.details.creditRatio > 0 }) })).filter((x) => x.jour);
   }
   /** Les séances de ce compte qui partent encore : ses gestes s'appuient sur elles, ils passent après. Une séance refusée ne retient rien. */
   const seancesEnRoute = (id) => (root.TitanQueue?.list?.() || []).some((x) => x.ownerId === id && x.status !== "error");

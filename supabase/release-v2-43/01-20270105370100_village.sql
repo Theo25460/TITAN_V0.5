@@ -28,7 +28,7 @@ end $titan_guard$;
 --   * public.titan_convalescence_v1(on): the person says they are recovering, or that they are back. The village rests in between.
 --
 -- Money: one balance, profiles.credits, shown as coins. The state never keeps a copy of it. Nothing is sold, TITAN+ changes nothing, and an absence costs
--- nothing. Until the Monday of village_settings.paid_from, an active day gives a building step and no coin, and a defence, a quest or a page gives nothing
+-- nothing. Until the day of village_settings.paid_from, an active day gives a building step and no coin, and a defence, a quest or a page gives nothing
 -- either: sessions keep giving credits as they do today. That date cannot be written before the later migration that takes these credits away has brought
 -- private.titan_village_replaces_credits_v1(): a session would give both.
 -- Closed in this version, its columns already in the state: the caravan (steps), and what needs the Élan of the Atlas.
@@ -46,8 +46,9 @@ create table if not exists private.village_rules (
 );
 create table if not exists private.village_settings (
   only_line boolean primary key default true check (only_line),
-  -- A Monday: a week is paid whole, or not at all.
-  paid_from date check (extract(isodow from paid_from) = 1)
+  -- Any day. The week it cuts pays the days saved from then on, five in all with those already paid in credits. Once reached, it does not move: taken
+  -- away, or written again as it was.
+  paid_from date
 );
 insert into private.village_settings (only_line) values (true) on conflict (only_line) do nothing;
 create or replace function private.titan_village_date_guard()
@@ -384,7 +385,7 @@ returns text language sql immutable set search_path = '' as $function$
 $function$;
 
 -- 3. The journal read again up to a day: coins of the active days, repairs, the traveller, the villagers, the next wave. Pure. Mirror of avancer().
--- p_sessions: [{ jour, minutes, cree }], the counted sessions of the player. Gives { etat, evenements }.
+-- p_sessions: [{ jour, minutes, cree, avant }], the counted sessions of the player. Gives { etat, evenements }.
 create or replace function private.titan_village_advance(r jsonb, p_state jsonb, p_sessions jsonb, p_day date)
 returns jsonb language plpgsql immutable set search_path = '' as $function$
 declare
@@ -397,6 +398,7 @@ declare
   v_today_week date := private.titan_village_monday(v_day);
   v_low date := private.titan_village_monday(v_day - (r ->> 'relecture')::integer);
   v_paid date := (p_state ->> 'paye')::date;
+  v_start date := greatest((p_state ->> 'ouvert')::date, (p_state ->> 'paye')::date);
   v_days date[];
   v_every date[];
   v_coins integer := (p_state ->> 'pieces')::integer;
@@ -421,18 +423,26 @@ begin
          coalesce((select array_agg(d.day order by d.day) from (select day from good group by day having floor(sum(minutes) * 10 + 0.5) / 10 >= (r ->> 'actif')::numeric) d), '{}')
     into v_days, v_every;
 
-  -- The coins. A session taken back takes back what is not spent, once: « acquis » keeps the rest from being asked for again. A week older than the days
-  -- read again is settled. A week before the Monday of paid_from is neither paid nor taken back.
+  -- The coins, from v_start: the opening of the village, or the day of paid_from when it comes later. A session already paid in credits (« avant », or saved
+  -- before paid_from) is never paid again, and its day takes one of the five of its week. A day before v_start saved since then goes into the welcome.
+  -- A session taken back takes back what is not spent, once: « acquis » keeps the rest from being asked for again. A week older than the days read again is
+  -- settled, and so is a week before v_start: neither paid nor taken back. Without a date (v_paid null), nothing moves.
   for w in
-    with weeks as (select private.titan_village_monday(d) as week, count(*)::integer as n, (count(*) filter (where d < v_opened))::integer as early from unnest(v_days) d group by 1),
+    with x as (select (t.value ->> 'jour')::date as day, (t.value ->> 'minutes')::numeric as minutes, coalesce(t.value ->> 'cree', t.value ->> 'jour')::date as made, (t.value ->> 'avant')::boolean as before
+                 from jsonb_array_elements(p_sessions) t where v_paid is not null and not private.titan_village_unpaid(p_state, (t.value ->> 'jour')::date)),
+    good as (select day, minutes, made, coalesce(before, made < v_paid) as old from x where day <= v_day and private.titan_village_monday(day) >= v_low and day >= v_start - (r ->> 'retard')::integer and day >= made - (r ->> 'retard')::integer),
+    active as (select old, day from good where old or made >= v_opened group by old, day having floor(sum(minutes) * 10 + 0.5) / 10 >= (r ->> 'actif')::numeric),
+    weeks as (select private.titan_village_monday(a.day) as week, count(*)::integer as n, (count(*) filter (where a.day < v_start))::integer as early from active a
+               where not a.old and not exists (select 1 from active o where o.old and o.day = a.day) group by 1),
+    room as (select k.week, k.n, k.early, greatest(0, (r ->> 'joursMax')::integer - (select count(*) from active o where o.old and private.titan_village_monday(o.day) = k.week))::integer as room from weeks k),
     worth as (
-      select week, (r -> 'elan' ->> least(n, 5))::integer - (r -> 'elan' ->> least(early, 5))::integer as elan from weeks
+      select week, (r -> 'elan' ->> least(n, room))::integer - (r -> 'elan' ->> least(early, room))::integer as elan from room
       union all
-      select private.titan_village_monday(v_opened - (r ->> 'retard')::integer), least((r ->> 'accueil')::integer, sum((r -> 'elan' ->> least(early, 5))::integer))::integer from weeks where early > 0 having count(*) > 0),
-    coins as (select week, case when elan = (r -> 'elan' ->> 1)::integer then (s ->> 'premier')::integer else elan * (r ->> 'parElan')::integer end as n from worth
-      where elan > 0 and (v_paid is not null and (v_opened >= v_paid or week >= v_paid) or v_book ? week::text))
+      select private.titan_village_monday(v_start - (r ->> 'retard')::integer), least((r ->> 'accueil')::integer, sum((r -> 'elan' ->> least(early, room))::integer))::integer from room where early > 0 having count(*) > 0),
+    coins as (select week, case when elan = (r -> 'elan' ->> 1)::integer then (s ->> 'premier')::integer else elan * (r ->> 'parElan')::integer end as n from worth where elan > 0)
     select k.week, coalesce(coins.n, 0) as worth, coalesce((v_book ->> k.week::text)::integer, 0) as before, coalesce((v_kept ->> k.week::text)::integer, 0) as kept
-      from (select week from coins union select key::date from jsonb_object_keys(v_book) key) k left join coins on coins.week = k.week order by k.week
+      from (select week from coins union select key::date from jsonb_object_keys(v_book) key) k left join coins on coins.week = k.week
+     where v_paid is not null and (k.week >= private.titan_village_monday(v_start) or k.week = private.titan_village_monday(v_start - (r ->> 'retard')::integer)) order by k.week
   loop
     if w.week >= v_low then
       v_delta := greatest(w.worth, w.kept) - w.before;
@@ -833,8 +843,10 @@ $function$;
 -- 5. The village of an account. The coins are read from the profile under its lock, given to the rules, and written back: there is no second balance.
 create or replace function private.titan_village_sessions(p_user uuid, p_today date)
 returns jsonb language sql stable security definer set search_path = '' as $function$
-  -- « cree » is the day the session was added, on the clock of the player: the village only counts what was added since it opened.
-  select coalesce(jsonb_agg(jsonb_build_object('jour', c.day, 'minutes', c.minutes, 'cree', (l.created_at at time zone z.zone)::date)), '[]')
+  -- « cree » is the day the session was added, on the clock of the player: the village only counts what was added since it opened. « avant »: whether it was
+  -- paid in credits, as its own line says. Neither a clock moved afterwards nor a date written in the middle of a day makes it paid twice, or never.
+  select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('jour', c.day, 'minutes', c.minutes, 'cree', (l.created_at at time zone z.zone)::date,
+      'avant', public.titan_numeric_from_json(l.details, 'creditRatio') > 0))), '[]')
     from (select private.titan_user_zone(p_user) as zone) z
     cross join private.titan_counted_sessions(p_user, (private.titan_village_monday(p_today - 120) - 1)::timestamp at time zone 'UTC', now() + interval '1 day', '-infinity') c
     join public.training_logs l on l.id = c.log_id;
@@ -863,8 +875,8 @@ $function$;
 
 -- Opens the village the first time, then reads the journal up to a day. Gives the state with its coins. The caller holds the lock of the profile.
 -- p_opened and p_seed: from a person who started without an account. Thirty days back at most, and only days that really were active count.
--- From the Monday of the coins, sessions give nothing else: whoever trains before looking at the Aventure tab finds a village opened the day their first
--- session was saved since that Monday, as far as the journal is read again. Its weeks are paid as if they had been there.
+-- From the day of the coins, sessions give nothing else: whoever trains before looking at the Aventure tab finds a village opened the day their first
+-- session was saved since that day, as far as the journal is read again. Its weeks are paid as if they had been there.
 create or replace function private.titan_village_turn(p_user uuid, p_day date, p_opened date default null, p_seed integer default null)
 returns jsonb language plpgsql security definer set search_path = '' as $function$
 declare
@@ -880,7 +892,7 @@ begin
     select rules into strict v_rules from private.village_rules order by version desc limit 1;
     p_opened := greatest(least(coalesce(p_opened, v_today), v_today), v_today - 30);
     p_opened := least(p_opened, (select min((x ->> 'cree')::date) from private.village_settings s, jsonb_array_elements(private.titan_village_sessions(p_user, v_today)) x
-      where (x ->> 'cree')::date >= greatest(s.paid_from, v_today - (v_rules ->> 'relecture')::integer)));
+      where s.paid_from is not null and not coalesce((x ->> 'avant')::boolean, (x ->> 'cree')::date < s.paid_from) and (x ->> 'cree')::date >= v_today - (v_rules ->> 'relecture')::integer));
     v_state := ((v_rules -> 'neuve') - 'pieces') || jsonb_build_object('ouvert', p_opened, 'jour', p_opened,
       'graine', case when p_seed >= 0 then p_seed else floor(random() * 2147483647)::integer end);
     insert into private.village_state (user_id, state) values (p_user, v_state);

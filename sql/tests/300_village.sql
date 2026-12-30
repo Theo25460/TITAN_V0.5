@@ -59,10 +59,11 @@ begin
   -- What the later migration will bring, for the rest of this test only.
   create function private.titan_village_replaces_credits_v1() returns boolean language sql immutable as 'select true';
   revoke all on function private.titan_village_replaces_credits_v1() from public, anon, authenticated;
-  assert pg_temp.err('update private.village_settings set paid_from = date ''2027-01-05''') like '%check%', 'the coins start on a Monday';
+  for i in 0 .. 6 loop assert pg_temp.err(format('update private.village_settings set paid_from = %L', date '2027-01-04' + i)) = 'ok', 'the coins start on any day'; end loop;
+  update private.village_settings set paid_from = null;
 end $$;
 
--- 3. Before the Monday of the coins: a day gives a step, no coin. The coins are those of the account, spent and given back there.
+-- 3. Before the day of the coins: a day gives a step, no coin. The coins are those of the account, spent and given back there.
 do $$
 declare u uuid := pg_temp.player(); v jsonb; k uuid := gen_random_uuid(); n integer;
 begin
@@ -90,7 +91,7 @@ begin
   assert pg_temp.err(format('update private.village_events set delta = 100 where user_id = %L', u)) = 'VILLAGE_JOURNAL_IS_FINAL', 'a line of the journal is never rewritten';
 end $$;
 
--- 4. The Monday of the coins: 160, 40, 40, 20, 20. The weeks before are never paid, and a session taken back takes back what is not spent.
+-- 4. The day of the coins, here a Monday: 160, 40, 40, 20, 20. The weeks before are never paid, and a session taken back takes back what is not spent.
 do $$
 declare u uuid := pg_temp.player(0); d integer; log uuid; v jsonb;
 begin

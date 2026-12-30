@@ -2,13 +2,14 @@
    Aucun nombre ici. Quatre choses seulement :
      - les gestes permis et leur forme exacte : tout le reste est refusé, ici comme sur le serveur ;
      - deux gestes de plus : « laisser » (laisser faire les habitants, gratuit) et « vivre » (un moment de vie, à son tour) ;
-     - « paye » : le lundi où les jours actifs commencent à donner des pièces. Tant qu'il est null, une séance donne une étape et des crédits, comme avant ;
+     - « paye » : le jour, n'importe lequel, où les jours actifs commencent à donner des pièces. Tant qu'il est null, une séance donne une étape et des crédits, comme avant ;
+       ce qui est enregistré avant ce jour a déjà donné ses crédits. La semaine coupée paie les autres jours, cinq en tout avec les anciens ;
      - les primes (une vague arrêtée, une quête, une page) suivent la même date : avant elle, le geste réussit et rien n'est versé.
    Source de js/core/village-moteur.js (node tools/build-village.mjs). Le serveur en est le jumeau : supabase/migrations/20270105370100_village.sql. */
 import { PERMIS, sansPieces, nouvelle as neuve, avancer as relire, agir as faire } from "../progression/partie.mjs";
 import { ARRIVEES, BATIMENTS, PIEGES } from "../progression/regles.mjs";
 import { MOMENTS, momentPret, vivre } from "../progression/habitants.mjs";
-import { ATELIER, Atlas, CLOTURE, STYLES, lundi, piecesDe } from "../economie/regles.mjs";
+import { ATELIER, Atlas, CLOTURE, JOURS_MAX, STYLES, lundi, piecesDe } from "../economie/regles.mjs";
 
 export const REGLES = 1; // le numéro de ces règles, gardé dans chaque partie : une règle nouvelle saura relire une partie ancienne
 /** Les gestes, et ce que chacun porte. */
@@ -22,7 +23,7 @@ export const FERMES = Object.freeze(["choisir", "accueillir"]);
 const copie = (x) => JSON.parse(JSON.stringify(x));
 const refus = (code) => Object.assign(new Error(code), { code });
 
-/** ouvert : le jour de la première ouverture. graine : un nombre fixe par personne. pieces : le solde du compte. paye : un lundi, ou null. */
+/** ouvert : le jour de la première ouverture. graine : un nombre fixe par personne. pieces : le solde du compte. paye : un jour, ou null. */
 export const nouvelle = ({ ouvert, graine, pieces, paye = null }) => ({ ...neuve({ ouvert, graine, pieces, permis: PERMIS }), regles: REGLES, paye, jour: ouvert });
 
 /** Une partie lue du serveur a perdu l'ordre de ses clés. Celui des arrivées compte : c'est lui qui départage deux moments de vie. */
@@ -33,16 +34,36 @@ export function ranger(etat) {
 
 /** Les primes sont-elles versées, le jour du dernier passage ? */
 export const verse = (s) => Boolean(s.paye) && s.jour >= s.paye;
-const payee = (s, semaine) => Boolean(s.paye) && (s.ouvert >= s.paye || semaine >= s.paye);
+const cree = (x) => String(x.cree || x.jour).slice(0, 10), parSemaine = (elans, s) => Object.fromEntries(Object.entries(elans).map(([k, n]) => [k, piecesDe(n, s.premier)]));
+/** Une séance déjà payée en crédits. Le serveur le sait (« avant ») ; sinon, c'est le jour où elle a été enregistrée qui le dit. */
+const ancienne = (s, x) => x.avant ?? cree(x) < s.paye;
+/** Les pièces des jours actifs. « debut » : l'ouverture du village, ou le jour des pièces s'il vient après. Un jour d'avant, enregistré depuis, entre dans l'accueil.
+    Une semaine d'avant « debut » est réglée : ni payée, ni reprise. */
+function regler(s, seances, le) {
+  if (!s.paye) return { livre: s.livre, acquis: s.acquis, pieces: s.pieces, gains: [] };
+  const debut = s.ouvert > s.paye ? s.ouvert : s.paye, actifs = (l) => Atlas.semaines(l, { ouvert: debut, aujourdhui: le }), elans = {}, accueil = Atlas.semaineAccueil(debut);
+  const vieux = actifs(seances.filter((x) => ancienne(s, x))), neufs = actifs(seances.filter((x) => !ancienne(s, x) && cree(x) >= s.ouvert));
+  let bienvenue = 0;
+  for (const [k, jours] of Object.entries(neufs)) {
+    const deja = vieux[k] || [], la = jours.filter((j) => !deja.includes(j)), place = Math.max(0, JOURS_MAX - deja.length), elan = (n) => Atlas.elanDe(Math.min(place, n)), tot = elan(la.filter((j) => j < debut).length);
+    bienvenue += tot;
+    if (elan(la.length) > tot) elans[k] = elan(la.length) - tot;
+  }
+  if (bienvenue) elans[accueil] = Math.min(Atlas.ACCUEIL, bienvenue);
+  const ouverte = (o) => Object.fromEntries(Object.entries(o).filter(([k]) => k >= lundi(debut) || k === accueil)), valeurs = parSemaine(elans, s), acquis = ouverte(s.acquis);
+  // Une séance retirée reprend ce qui n'est pas dépensé, une seule fois : « acquis » empêche de le redemander.
+  const compte = Atlas.solder(ouverte(s.livre), { ...acquis, ...Object.fromEntries(Object.entries(valeurs).map(([k, n]) => [k, Math.max(n, acquis[k] || 0)])) }, s.pieces, le);
+  for (const [k, n] of Object.entries(compte.livre)) if (n > (valeurs[k] || 0)) acquis[k] = n;
+  return { livre: { ...s.livre, ...compte.livre }, acquis: { ...s.acquis, ...acquis }, pieces: compte.elan, gains: compte.mouvements.map((m) => ({ type: "gain", semaine: m.semaine, n: m.n })) };
+}
 /** Relit le journal jusqu'à « jour ». Un jour plus ancien que le dernier vu est lu comme ce dernier : le temps du village ne recule pas. */
 export function avancer(etat, toutes, jour) {
-  const s = copie(etat), le = jour > s.jour ? jour : s.jour, hors = [], seances = toutes.filter((x) => !sansPieces(etat, x.jour)); // un jour de repos ne se paie pas, donc ne se reprend pas non plus
-  // Une semaine d'avant le passage aux pièces est tenue pour déjà réglée : elle n'est jamais payée, ni reprise. Une semaine payée le reste, même si la date change.
-  const neuves = seances.filter((x) => String(x.cree || x.jour).slice(0, 10) >= s.ouvert);
-  for (const [k, n] of Object.entries(Atlas.cibles(Atlas.semaines(neuves, { ouvert: s.ouvert, aujourdhui: le }), s.ouvert))) if (!payee(s, k) && !Object.hasOwn(s.livre, k)) { s.livre[k] = piecesDe(n, s.premier); hors.push(k); }
-  const r = relire(s, seances, le);
-  for (const k of hors) { delete r.etat.livre[k]; delete r.etat.acquis[k]; }
-  r.etat.jour = le;
+  const s = copie(etat), le = jour > s.jour ? jour : s.jour, seances = toutes.filter((x) => !sansPieces(etat, x.jour)); // un jour de repos ne se paie pas, donc ne se reprend pas non plus
+  // Les pièces se règlent ici. Les règles du jeu reçoivent ensuite un livre déjà d'accord avec le journal : elles n'y ajoutent rien.
+  const { gains, pieces, ...livres } = regler(s, seances, le), neuves = seances.filter((x) => cree(x) >= s.ouvert);
+  const r = relire({ ...s, pieces, acquis: {}, livre: parSemaine(Atlas.cibles(Atlas.semaines(neuves, { ouvert: s.ouvert, aujourdhui: le }), s.ouvert), s) }, seances, le);
+  Object.assign(r.etat, livres, { jour: le });
+  r.evenements.unshift(...gains);
   if (!verse(r.etat)) for (const e of r.evenements) if (e.type === "quete" || e.type === "page") { r.etat.pieces -= e.n; e.n = 0; }
   return r;
 }

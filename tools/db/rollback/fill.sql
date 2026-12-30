@@ -254,8 +254,8 @@ begin
     assert public.titan_convalescence_v1(true) ->> 'convalescence' is not null, 'v2-43: the village rests';
     delete from private.titan_feature_flags where key = 'screens.village';
   elsif p = 'v2-44' then
-    -- From the Monday: an ad for the first person, then the date is taken away, as the rollback asks.
-    update private.village_settings set paid_from = date '2027-01-04';
+    -- From that day: an ad for the first person, then the date is taken away, as the rollback asks.
+    update private.village_settings set paid_from = (now() at time zone 'Europe/Paris')::date - 1; -- any day of the week
     assert public.titan_ad_reward_grant_v1(rollback_test.who('1'), 'txn-rollback-44', null, 'essai', 1) in ('granted', 'not_eligible'), 'v2-44: the coins of the day';
     update private.village_settings set paid_from = null;
   end if;

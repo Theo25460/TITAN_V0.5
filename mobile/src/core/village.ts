@@ -19,7 +19,7 @@ require("./web/village-courrier.js");
 
 export type VillageAction = { v: string; id?: string; style?: string; piege?: string };
 export type VillageEvent = { type: string; id?: string; fini?: boolean; niveau?: number; etape?: number; sur?: number; piege?: string; passent?: number; fuient?: number; n?: number; pieces?: string; vague?: string };
-export type VillageSeance = { jour: string; minutes: number; cree: string };
+export type VillageSeance = { jour: string; minutes: number; cree: string; avant?: boolean };
 /** The whole state is the rules' own: the screens read `ecran()`, never this. */
 export type VillageEtatJeu = { ouvert: string; jour: string; pieces: number; degats: { choses: string[] } | null; progres: { etapes: number; habitants: Record<string, string> }; [k: string]: unknown };
 export type VillageBase = { etat: VillageEtatJeu; le: string };
@@ -98,8 +98,10 @@ export function lireLettres(langue: string): Lettres {
   return g.TitanVillageLettres as Lettres;
 }
 
-/** The journal as the village counts it: the day of a session, its minutes, and the day it was added, at the person's own hour. */
+/** The journal as the village counts it: the day of a session, its minutes, and the day it was added, at the person's own hour.
+    « avant »: it has already given credits, as the account wrote in it; the village does not pay it again. */
 export const seancesVillage = (logs: TrainingLog[]): VillageSeance[] => logs.filter((l) => Training.counted(l)).map((l) => ({
   jour: Training.dayOf(l), minutes: Progress.minutesOf(l).minutes || 0, cree: Format.dateKey(new Date((l as { created_at?: string }).created_at || l.date)),
+  ...(Number.isFinite(l.details?.creditRatio) && { avant: Number(l.details?.creditRatio) > 0 }),
 })).filter((x) => x.jour);
 export const jourVillage = () => Format.dateKey(new Date());

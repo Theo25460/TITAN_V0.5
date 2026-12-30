@@ -1,5 +1,5 @@
 // Le village : les modules communs au site et à l'application sont produits depuis tools/grand-jeu/. Ici, on refuse une copie en retard, une règle oubliée
-// par l'outil, et on éprouve la mince couche ajoutée aux règles : la forme des gestes, « laisser faire », les moments de vie et le lundi des pièces.
+// par l'outil, et on éprouve la mince couche ajoutée aux règles : la forme des gestes, « laisser faire », les moments de vie et le jour des pièces.
 import test from "node:test";
 import ts from "typescript";
 import assert from "node:assert/strict";
@@ -61,7 +61,7 @@ test("un geste a une forme exacte ; le reste est refusé, et ce qui n'est pas ou
   assert.equal(code(() => V.agir(s, { v: "batir", id: "tour" })), "ok");
 });
 
-test("les pièces : rien avant leur lundi, une fois après, et jamais deux fois la même semaine", () => {
+test("les pièces : rien avant leur jour, une fois après, et jamais deux fois la même semaine", () => {
   const quatre = (d) => d % 7 < 2; // deux jours par semaine
   assert.equal(vivreJusqua(neuf(), 28, quatre).s.pieces, 200, "sans date, une séance donne une étape et pas de pièce");
   assert.equal(V.M["progression/partie.mjs"].joursComptes(vivreJusqua(neuf(), 28, quatre).s), 8);
@@ -185,4 +185,44 @@ test("les nombres des phrases sont ceux que les règles appliquent ensuite", () 
   const { s } = vivreJusqua(neuf(), 70, (d) => d % 3 === 0), jour = jourN(s.ouvert, 69);
   const pacte = V.agir({ ...s, malus: null, degats: null, attaque: { ...s.attaque, arrive: null }, batiments: { tour: 1, auberge: 1, remparts: 2 } }, { v: "pactiser" }).etat;
   assert.equal(nombre(pacte.malus.fin) - nombre(jour), nombres(dit.signerPacte())[0] * 7);
+});
+
+/* Le village s'ouvre n'importe quel jour : la date dépend de Google et d'Apple, pas de nous. */
+const LUNDI = "2027-02-01", seance = (j, o = {}) => ({ jour: j, minutes: 30, cree: j, ...o }), semaine = [0, 1, 2, 3, 4, 5, 6];
+test("ouvrir chacun des sept jours : chaque jour payé une fois, cinq par semaine en tout", () => {
+  for (const d of semaine) {
+    const paye = jourN(LUNDI, d), jours = semaine.map((n) => seance(jourN(LUNDI, n))), fin = jourN(LUNDI, 6), pieces = (l, o = {}) => V.avancer(neuf({ ouvert: "2027-01-20", pieces: 0, paye, ...o }), l, fin).etat;
+    assert.deepEqual(pieces(jours).livre, d < 5 ? { [LUNDI]: [280, 260, 240, 200, 160][d] } : {}, `ouvert le jour ${d + 1}, sept séances`);
+    // Quelqu'un qui a bougé lundi, puis le jour de l'ouverture : ce jour-là vaut un premier jour, 160 pièces.
+    if (d) assert.equal(pieces([jours[0], jours[d]]).pieces, 160);
+    // Jamais entré dans Aventure : son village s'ouvre ce jour-là, et les jours d'avant restent payés en crédits.
+    assert.equal(pieces(jours, { ouvert: paye }).pieces, d < 5 ? [280, 260, 240, 200, 160][d] : 0);
+    // La semaine d'après est une semaine comme les autres ; relire ne change rien ; retirer une séance ne reprend que la sienne.
+    const apres = [...jours, ...semaine.map((n) => seance(jourN(LUNDI, 7 + n)))], s = V.avancer(pieces(jours), apres, jourN(LUNDI, 13)).etat;
+    assert.equal(s.livre[jourN(LUNDI, 7)], 280); assert.deepEqual(V.avancer(s, apres, s.jour).evenements.filter((e) => e.type === "gain"), []);
+    assert.equal(V.avancer(s, apres.filter((x) => x.jour !== jourN(LUNDI, 13) && x.jour !== jourN(LUNDI, 12) && x.jour !== jourN(LUNDI, 11)), s.jour).etat.pieces, s.pieces - 20);
+  }
+});
+test("qui a payé une séance : le compte le sait mieux que l'horloge", () => {
+  const paye = jourN(LUNDI, 2), s = (l) => V.avancer(neuf({ ouvert: LUNDI, pieces: 0, paye }), l, paye).etat.pieces;
+  assert.equal(s([seance(paye)]), 160);
+  assert.equal(s([seance(paye, { avant: true })]), 0, "enregistrée ce matin, avant que la date soit écrite");
+  assert.equal(s([seance(paye, { avant: true }), seance(paye, { avant: false })]), 0, "le même jour n'est pas payé deux fois");
+  assert.equal(s([seance(jourN(paye, -1), { avant: false })]), 160, "une horloge reculée ne fait rien perdre");
+  assert.equal(s([seance(jourN(paye, -1), { cree: paye })]), 160, "un jour d'avant, noté depuis, entre dans l'accueil");
+  assert.equal(s(semaine.flatMap((n) => [seance(jourN(paye, -1 - n * 3), { cree: paye })])), 280, "une semaine pleine au plus");
+});
+test("ouvrir chacun des sept jours : la première attaque vient au même moment, puis une par semaine au plus, et la quête suit la date", () => {
+  for (const d of semaine) {
+    const ouvert = jourN(LUNDI, d), vues = [];
+    vivreJusqua(neuf({ ouvert, paye: ouvert }), 70, (n) => n % 2 === 0, (s) => {
+      if (!s.attaque.arrive || s.attaque.arrive > s.jour) return null;
+      vues.push(s.jour); return { v: "regarder" };
+    });
+    assert.equal(nombre(vues[0]) - nombre(ouvert), 6 + V.PREAVIS, `le quatrième jour actif, puis deux jours d'annonce : ${ouvert}`);
+    const lundis = vues.map((j) => V.lundi(j)); assert.equal(new Set(lundis).size, lundis.length, `une par semaine : ${vues}`); assert.ok(vues.length >= 7);
+    // La quête prise avant se paie si elle finit ce jour-là ou après.
+    const quete = (paye) => V.avancer({ ...neuf({ ouvert, pieces: 0, paye }), quete: { etat: "prise", but: 1, depuis: 0 } }, [seance(ouvert)], ouvert).evenements.find((e) => e.type === "quete").n;
+    assert.deepEqual([quete(jourN(ouvert, 1)), quete(ouvert), quete(jourN(ouvert, -3))], [0, 60, 60]);
+  }
 });
