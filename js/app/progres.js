@@ -339,7 +339,7 @@
   colonne?.addEventListener?.("change", () => { const h = root.document.querySelector(".pg-main > header:not(.fille)"); if (h) h.querySelector("h1").textContent = titreVue(h); });
   function entete(page, fille) {
     const h = page.querySelector("header");
-    /** @type {HTMLElement} */ (page).dataset.vue = fille?.vue || "";
+    if (fille) /** @type {HTMLElement} */ (page).dataset.vue = fille.vue; else page.removeAttribute("data-vue");
     h.classList.toggle("fille", Boolean(fille));
     h.querySelector("h1").textContent = fille?.titre || titreVue(h);
     root.document.body.toggleAttribute("data-fille", Boolean(fille));

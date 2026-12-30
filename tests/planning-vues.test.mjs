@@ -56,6 +56,8 @@ test("le compte de la semaine : fait sur prévu, sans zéro", () => {
   const compte = (s) => plat(V.compte(semaine([], s)));
   // Changé exprès (29/12/2026) : « 2 sur 4 » seul ne disait pas de quoi il parlait. Ce qui se dit se voit aussi.
   assert.equal(V.compte(semaine([], {})).replace(/\s/g, " "), "2 sur 4 faites");
+  // Le lundi, sous « Semaine dernière : 5 sur 8 » : on voit « 2 sur 4 », on entend « 2 sur 4 faites ».
+  assert.match(V.compte(semaine([], {}), true).replace(/\s/g, " "), /aria-hidden="true">2 sur 4<\/span><span class="hors-ecran">2 sur 4 faites</);
   assert.equal(compte({ faites: 3, prevues: 2, restantes: 0, enPlus: 1 }), "3 faites");
   assert.equal(compte({ faites: 3, prevues: 4, enPlus: 1 }), "3 sur 5 faites");
   assert.equal(compte({ faites: 0, prevues: 4, enPlus: 0 }), "4 prévues");
