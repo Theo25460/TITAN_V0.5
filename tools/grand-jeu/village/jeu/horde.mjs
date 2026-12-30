@@ -96,7 +96,7 @@ export class Horde {
   }
   // jeu : ce qui répond dans le village (vague.mjs) : surgit(o), pas(o), coup(o, ou, premier), casser(n, o), tirer(o, battu), evaporer(o), pieger(piège, L), retourne(o), fuite(o), entre(groupe), resiste(o)
   avance(dt, jeu) {
-    this.jeu = jeu; const t = (this.t += dt), P = this.plan; this.entrer(jeu); let vivants = this.vivants; for (const o of this.L) {
+    this.jeu = jeu; const t = (this.t += dt), P = this.plan; this.ceder(); this.entrer(jeu); let vivants = this.vivants; for (const o of this.L) {
       if (o.etat === "fini") continue; if (o.etat === "attend") { if (!(t >= o.part) || vivants >= A_LA_FOIS) continue; vivants++; o.q = this.o.naitre(o.m.sorte, { ...o.q, graine: o.m.k }); this.viser(o); jeu.surgit(o); } const q = o.q; if (o.etat !== "fuit") q.presence = Math.min(1, q.presence + dt / 0.25);
       if (o.etat === "battu") { o.tb += dt; this.jeter(o, dt); if (o.tb > 0.17 && !o.fume) { o.fume = 1; this.o.evaporer(q); jeu.evaporer(o); } if (o.tb > 1.12) o.etat = "fini"; continue; }
       if (o.etat === "frappe") { this.frapper(o, dt); continue; }
@@ -143,9 +143,13 @@ export class Horde {
   bondir(o) { const q = o.q, g = this.o.portee(q.nom), t = o.place?.saut && q.geste === "frappe" ? 1 - ((q.t - g.quand) / g.quand) ** 2 : 0; q.saut = t > 0 ? o.place.saut * t : 0; q.y = this.ch.sol(q.x, q.z) + q.saut; }
   // un coup porte. Le bâtiment cède sous un coup de celui qui doit le casser (ou d'un autre, s'il n'est pas arrivé), jamais tout seul. Si la tour doit battre le coupable, c'est juste après, sous nos yeux
   choc(o, ou) {
-    if (o.etat !== "frappe") return; const j = o.m.suite[o.j], c = this.plan.casses[j], sien = o.m.casse.includes(j), dure = (o.frappes++, this.o.portee(o.m.sorte).dure / o.s.vif); this.jeu.coup(o, ou, sien && !c.fait);
-    if (!c || c.fait || this.fait !== j || this.t < c.t - Math.min(0.5, dure * 0.5) || !(sien ? o.place.pres || this.t > c.t + 0.3 : o.m.meurt === null && o.place.pres && this.t > c.t + 0.35)) return;
-    c.fait = true; c.quand = this.t; this.fait++; this.jeu.casser(c.n, o); let k = 0; for (const b of this.L) if (b.m.apres === j) b.m.meurt = this.t + 0.42 + k++ * 0.17 + (b.pv - 1) * 0.55;
+    if (o.etat !== "frappe") return; const j = o.m.suite[o.j], c = this.plan.casses[j], sien = o.m.casse.includes(j), dure = (o.frappes++, this.o.portee(o.m.sorte).dure / o.s.vif); if (sien && !c.fait) c.fendu ??= this.t; this.jeu.coup(o, ou, sien && !c.fait);
+    if (!c || c.fait || c.cede || this.fait !== j || this.t < c.t - Math.min(0.5, dure * 0.5) || !(sien ? o.place.pres || this.t > c.t + 0.3 : o.m.meurt === null && o.place.pres && this.t > c.t + 0.35)) return;
+    c.cede = { o, t: Math.max(this.t, (c.fendu ?? -1) + 0.3) }; this.ceder();
+  }
+  // le premier coup a déjà tout emporté : on voit d'abord le trou sous la patte, puis le reste qui suit
+  ceder() {
+    const j = this.fait, c = this.plan.casses[j]; if (!c?.cede || this.t < c.cede.t) return; const { o } = c.cede; c.fait = true; c.quand = this.t; this.fait++; this.jeu.casser(c.n, o); let k = 0; for (const b of this.L) if (b.m.apres === j) b.m.meurt = this.t + 0.42 + k++ * 0.17 + (b.pv - 1) * 0.55;
   }
   // un point du chemin est atteint : au suivant
   passe(o) { o.R.shift(); if (o.pasAPas > 0 && !--o.pasAPas && o.R.length > 1) { const [u, v] = o.R.at(-1); o.R = this.ch.aller(o.q.x, o.q.z, u, v); } }
