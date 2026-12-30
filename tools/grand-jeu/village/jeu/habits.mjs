@@ -19,9 +19,11 @@ vec3 habit(vec3 alb, vec3 ng, vec3 n, float sorte){
   float b = 1. - nv; c += alb * (uSolC * s * .5 + ciel) * laine * pow(b, 2.4) * .55; c += (ciel * .55 + uSolC * s * .18) * (.25 + alb) * pow(b, 3.2) * mix(.20, .62, loin) * smoothstep(-.35, .35, n.y + .25);
   return c;
 }`;
+// un tablier (cuir ou lin, sous la ceinture) passe devant la jupe et le pantalon : il est dessiné à sa place, mais compté onze centimètres plus près de l'œil. Quand on se baisse, les plis ne le percent plus
+const DEVANT = (sorte, haut) => /* glsl */ `{ float k = floor(${sorte} * 8. + .5), d = .11 * step(.5, float(k == 3. || k == 5.)) * smoothstep(.16, .04, ${haut}); vec4 q = projectionMatrix * viewMatrix * vec4(vP + normalize(cameraPosition - vP) * d, 1.); gl_Position.z = q.z / q.w * gl_Position.w; }`;
 const RELIEF = /* glsl */ `vec3 plis(sampler2D uR, vec2 uvr, vec3 ng, float fort){ vec2 r = texture2D(uR, uvr).ra * 2. - 1.; vec3 px = dFdx(vP), py = dFdy(vP); vec2 ux = dFdx(uvr), uy = dFdy(uvr); vec3 a = cross(py, ng), b = cross(ng, px), tg = a * ux.x + b * uy.x, bt = a * ux.y + b * uy.y; float q = inversesqrt(max(dot(tg, tg), dot(bt, bt)) + 1e-12); return normalize(ng + (tg * r.x - bt * r.y) * q * fort); }`;
 export function villageois(carte, relief) {
-  return L.matiere(L.GENS_V.replace("varying vec2 vU;", "varying vec2 vU; attribute vec4 _mat; varying float vK; varying vec3 vTe;").replace("vU = uv;", "vU = uv; vK = _mat.x; vTe = _mat.yzw;"), HABITS + RELIEF + /* glsl */ `uniform sampler2D uC, uR; uniform float uCligne; uniform vec3 uPaupiere; varying vec2 vU; varying vec3 vN, vTe; varying float vK;
+  return L.matiere(L.GENS_V.replace("varying vec2 vU;", "varying vec2 vU; attribute vec4 _mat; varying float vK; varying vec3 vTe;").replace("vU = uv;", "vU = uv; vK = _mat.x; vTe = _mat.yzw;").replace("* P; }", "* P; " + DEVANT("_mat.x", "position.y") + " }"), HABITS + RELIEF + /* glsl */ `uniform sampler2D uC, uR; uniform float uCligne; uniform vec3 uPaupiere; varying vec2 vU; varying vec3 vN, vTe; varying float vK;
 void main(){ vec3 ng = normalize(vN) * (gl_FrontFacing ? 1. : -1.), n = plis(uR, vU, ng, 1.); float k = vK;
   // une étoffe, un cuir, des cheveux : la teinte vient des points, l'image ne donne que la clarté (sa compression fait des carrés de couleur). La peau et l'œil gardent leur image
   vec3 fin = texture2D(uC, vU).rgb, flou = texture2D(uC, vU, 1.7).rgb, te = vTe * vTe, g = vec3(.3, .55, .15), c = k > .19 ? te * dot(fin, g) / max(dot(te, g), .02) : flou * dot(fin, g) / max(dot(flou, g), .003); if (abs(k * 8. - 1.) < .5) { c = fin; if (uCligne > .5) { c = uPaupiere * .82; k = 0.; } }
@@ -30,7 +32,7 @@ void main(){ vec3 ng = normalize(vN) * (gl_FrontFacing ? 1. : -1.), n = plis(uR,
 // toute la foule vue de loin, en un dessin (foule.mjs) : les mêmes matières et la même lumière que de près. Sans cela, quelqu'un devient gris quand on recule.
 // aTeinte.w > .5 : la forme la plus simple n'a pas d'image, sa couleur est dans ses points
 export function foule(carte, os) {
-  return L.matiere(L.FOULE + "attribute vec4 aMatiere; varying vec4 vT, vM; varying vec3 vN; void main(){ mat4 m = peau(); vec4 P = m * vec4(position, 1.); vP = P.xyz; vN = mat3(m) * normal; vT = aTeinte; vM = aMatiere; gl_Position = projectionMatrix * viewMatrix * P; }", HABITS + /* glsl */ `uniform sampler2D uC; varying vec4 vT, vM; varying vec3 vN;
+  return L.matiere(L.FOULE + "attribute vec4 aMatiere; varying vec4 vT, vM; varying vec3 vN; void main(){ mat4 m = peau(); vec4 P = m * vec4(position, 1.); vP = P.xyz; vN = mat3(m) * normal; vT = aTeinte; vM = aMatiere; gl_Position = projectionMatrix * viewMatrix * P; " + DEVANT("aMatiere.x", "position.y") + " }", HABITS + /* glsl */ `uniform sampler2D uC; varying vec4 vT, vM; varying vec3 vN;
 void main(){ vec3 n = normalize(vN) * (gl_FrontFacing ? 1. : -1.), te = vM.yzw * vM.yzw, g = vec3(.3, .55, .15), fin = pow(texture2D(uC, vT.xy).rgb, vec3(2.2)), c = vM.x > .19 ? te * dot(fin, g) / max(dot(te, g), .02) : fin;
   if (vT.w > .5) c = pow(vT.rgb, vec3(2.2)); gl_FragColor = vec4(finir(habit(c, n, n, vM.x)), 1.); }`, { uC: L.u(carte), uSquelettes: L.u(os) }, {}, { side: T.DoubleSide });
 }
