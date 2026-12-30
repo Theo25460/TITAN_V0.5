@@ -196,21 +196,45 @@ Note sur 20 par point, donnée en regardant chaque personne à la taille du jeu,
 | Maïa | 13 | 12 | 6 | 8 | 8 | 11 | 9 | 15 | 4 | 9,6 |
 | Lison | 12 | 13 | 7 | 8 | 8 | 11 | 10 | 14 | 4 | 9,7 |
 | Nine | 12 | 12 | 8 | 7 | 9 | 10 | 9 | 15 | 5 | 9,7 |
-| **Isaure, refait** | 15 | 16 | 15 | 14 | 15 | 11 | 14 | 15 | 15 | **14,4** |
-| **Tomaz, refait** | 14 | 14 | 15 | 14 | 15 | 11 | 15 | 15 | 15 | **14,2** |
+
+Les seize, refaits (30/12) :
+
+| Après | de haut | silhouette | visage | mains | vêtements | marche | gestes | contact | regard | moyenne |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Tomaz | 15 | 15 | 15 | 14 | 15 | 14 | 15 | 15 | 15 | **14,8** |
+| Sacha | 14 | 14 | 15 | 14 | 14 | 14 | 14 | 15 | 15 | **14,3** |
+| Cyprien | 15 | 15 | 14 | 14 | 15 | 14 | 14 | 15 | 12 | **14,2** |
+| Gil | 14 | 14 | 14 | 14 | 14 | 14 | 14 | 15 | 12 | **13,9** |
+| Anselme | 14 | 14 | 14 | 14 | 14 | 14 | 14 | 15 | 14 | **14,1** |
+| Ruben | 14 | 14 | 14 | 13 | 13 | 14 | 14 | 15 | 14 | **13,9** |
+| Thaïs | 14 | 14 | 14 | 14 | 14 | 14 | 14 | 15 | 15 | **14,2** |
+| Joren | 14 | 15 | 15 | 14 | 14 | 14 | 14 | 13 | 15 | **14,2** |
+| Isaure | 15 | 16 | 15 | 14 | 15 | 14 | 14 | 15 | 15 | **14,8** |
+| Marthe | 15 | 15 | 12 | 14 | 13 | 14 | 14 | 15 | 10 | **13,6** |
+| Odile | 15 | 15 | 14 | 14 | 15 | 14 | 14 | 13 | 14 | **14,2** |
+| Solène | 15 | 14 | 14 | 13 | 14 | 14 | 14 | 15 | 14 | **14,1** |
+| Basile | 14 | 14 | 13 | 14 | 14 | 14 | 14 | 15 | 14 | **14,0** |
+| Maïa | 15 | 14 | 14 | 14 | 14 | 14 | 14 | 15 | 15 | **14,3** |
+| Lison | 15 | 15 | 15 | 14 | 15 | 14 | 14 | 14 | 15 | **14,6** |
+| Nine | 14 | 14 | 14 | 12 | 14 | 14 | 14 | 15 | 15 | **14,0** |
 
 Ce qui baisse les notes de tous, avant : tête en facettes, sourcils en taches, cheveux d'un bloc, bras pendants, carrés de couleur dus à la compression, regard fixe et souvent caché par le chapeau.
-Ce qui reste à reprendre sur Isaure et Tomaz : à moins d'un mètre, les cheveux gardent des taches ; la capuche a encore des facettes ; le bord du gilet est dentelé sous l'aisselle quand le bras se tend ; la marche est encore celle d'avant.
+Ce qui reste, vu en agrandissant (invisible à la taille du jeu) : à moins d'un mètre, les cheveux sont une masse peinte, pas des brins ; le bord des manches retroussées et des tabliers est un peu dentelé ; le chapeau de Marthe, et un peu ceux de Gil et de Cyprien, cachent les yeux ; un éclat de cheveux dépasse derrière l'oreille de Solène, d'Odile et d'Anselme.
 
 `apercu/9-temoins.webp` : avant et après, même caméra. `apercu/10-tomaz-bois.webp` et `apercu/11-isaure-feu.webp` : une image toutes les 0,35 s et 0,6 s.
 
-### État au 29/12, 22 h UTC
+`apercu/17-seize-refaits-a.webp` et `18-seize-refaits-b.webp` : chacun de haut, en pied et de près.
 
-- Fait : Isaure et Tomaz ; trois personnes détaillées au plus à l'écran (deux de haut et sur ordinateur) ; la bûche se fend en deux moitiés qui sautent et tombent.
-- Écrit, pas encore vu sur un corps : la nouvelle marche (`foulee` et `VIE` dans `habitants_du_jeu.py`). Elle entre dans le jeu au prochain `habitants_village.py gestes <nom>`.
-- Cousus, pas encore cuits : Sacha, Cyprien, Gil, Anselme. Coudre prend 8 minutes par personne, à quatre de front ; le résultat reste hors du dépôt.
-- Ensuite : `cuire` puis `gestes` pour ces quatre ; Isaure plus claire de haut, sa frange et sa capuche ; les dix autres par lots de quatre ; les animaux ; ce qu'ils font ensemble.
-- Poids, sans attaque sur ordinateur : 149 887 triangles, pour une limite de 150 000. Il faut alléger avant d'ajouter.
+### État au 30/12
+
+- Les seize sont refaits et dans le jeu ; la nouvelle marche aussi. `node atelier/pas.mjs` mesure les pieds : 1,3 cm de glisse au plus par appui.
+- Trois personnes détaillées au plus à l'écran (`PLEINS`, `jeu/gens.mjs`). `FINS` liste celles qui ont une image de relief (`-r.ktx2`) : n'y mettre un nom qu'une fois son fichier là, sinon la page ne s'ouvre pas.
+- Poids mesuré : voir le compte rendu de la branche ; `node atelier/poids.mjs 390x844` et `node atelier/mesure.mjs vague`.
+- Non faits, retirés de la commande : les animaux et les scènes à plusieurs.
+
+### Un portrait
+
+`python tools/atlas-3d/grand-jeu/portrait.py <nom> sortie.webp` : tête et épaules, lumière dorée, 512 sur 512, trois à cinq minutes. Il part de la personne cousue, avec ses vrais cheveux. Un seul essai à ce jour, `apercu/19-portrait-isaure.webp`, à valider avant d'en faire d'autres.
 
 ## Les monstres du brouillard
 

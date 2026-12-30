@@ -806,6 +806,10 @@ def gestes(nom):
     s = np.array([0, 0, sol])
     J, Wq = TR.quatre(W)
     N_ = TR.normales(V, F_)
+    if fin:
+        d = dict(d)
+        d['n'], adoucir = gens_fins.coins_des_levres(d)
+        N_ = adoucir(N_)
     # une seule image : les plis et les creux y sont peints
     ao, pli = np.clip(d['a'][..., :1] * 1.12, 0, 1), np.clip(d['n'][..., 2:3] * 2 - 1, 0, 1)
     c = teinter(nom, d['c'], d) * (.30 + .70 * ao) * (.50 + .50 * pli ** 2.2)

@@ -115,6 +115,10 @@ def deplier(objs, morceaux, tailles, marge=.0035):
             L_ = np.zeros(len(F), int)
             L_[~plat] = lot + 1
             lot, rond = L_, plat
+        elif 'natte' in o:                                                     # une tresse : une bande par côté de chaque brin, sinon chaque facette aurait sa couture
+            an, co = o['natte']
+            k = np.arange(len(F))
+            lot = k // (an * co * 2) * 1000 + k // (co * 2) % an // 12 * 10 + k // 2 % co
         else:
             lot = patrons(P, F, morceaux.get(o['part'], 3))
         bm.edges.ensure_lookup_table()

@@ -384,6 +384,36 @@ def chevelure(K, nom, B, M, n, V, F, r=.0066, creux=.0016, enfouit=.0040, garde=
     return sans_iles(alleger(K, K.reduire(nom, [(P, I)], 10 ** 9), n), 40)
 
 
+def natte(K, nom, L, anneaux=84, cotes=4):
+    """Une vraie tresse garde ses trois brins : chacun redevient un tube simple, posé sur son propre fil. Une réduction à l'aveugle en faisait des pointes."""
+    lots = []
+    for P, F in L:
+        n = np.unique(np.abs(np.diff(np.array([f[:4] for f in F]), axis=1)).ravel(), return_counts=True)
+        s = [int(q) for q in n[0][np.argsort(-n[1])] if 3 <= q <= 64][0]       # le nombre de points d'un anneau
+        R = P[:len(P) // s * s].reshape(-1, s, 3)
+        c, r = R.mean(1), np.linalg.norm(R - R.mean(1, keepdims=True), axis=2).mean()
+        i = np.linspace(0, len(c), anneaux, endpoint=False).astype(int)
+        c = c[i]
+        t = np.roll(c, -1, 0) - np.roll(c, 1, 0)
+        t /= np.linalg.norm(t, axis=1, keepdims=True)
+        a = c - c.mean(0)
+        a -= (a * t).sum(1, keepdims=True) * t
+        a /= np.linalg.norm(a, axis=1, keepdims=True)
+        b = np.cross(t, a)
+        f = np.arange(cotes) / cotes * 2 * np.pi + np.pi / cotes
+        V = (c[:, None] + 1.12 * r * (np.cos(f)[None, :, None] * a[:, None] + np.sin(f)[None, :, None] * b[:, None])).reshape(-1, 3)
+        j = lambda x, y: (x % anneaux) * cotes + y % cotes
+        G_ = [q for x in range(anneaux) for y in range(cotes) for q in ((j(x, y), j(x + 1, y), j(x + 1, y + 1)), (j(x, y), j(x + 1, y + 1), j(x, y + 1)))]
+        N_ = K.normales(V, G_)
+        if (N_ * (V - np.repeat(c, cotes, 0))).sum() < 0:
+            G_ = [q[::-1] for q in G_]
+        lots.append((V, G_))
+        print('   brin de tresse', s, 'points par anneau, rayon', round(float(r), 4), flush=True)
+    o = K.reduire(nom, lots, 10 ** 9)
+    o['natte'] = [anneaux, cotes]
+    return o
+
+
 def touffe(K, nom, P, F, n, r=.0065):
     """Des couettes faites de brins épais deviennent deux touffes pleines : de près on voit des cheveux, pas des pailles."""
     from skimage import measure
@@ -682,6 +712,8 @@ def cuire(nom):
             T_ = BVHTree.FromPolygons(P_.tolist(), G_)
             from mathutils import Vector
             o = tailler(K, a, [(P_, G_)], n, lambda c, m: a == 'revers' or T_.ray_cast(Vector(c + m * .002), Vector(m), .12)[0] is None)
+        elif a == 'tresse' and nom == 'solene':
+            o = natte(K, a, L, 72, 3)
         elif a == 'tresse' and nom == 'nine':
             o = touffe(K, a, np.concatenate([x for x, _ in L]), [tuple(i + d for i in f) for (x, y), d in zip(L, np.r_[0, np.cumsum([len(x) for x, _ in L])]) for f in y], n)
         else:
@@ -702,8 +734,12 @@ def cuire(nom):
     if cheveux is not None:
         ajoute(cheveux, os_tete(cheveux), [K.fige(cheveux)])
     if 'barbe' in B and nom not in HV.RAS:
+        if nom == 'basile':                                                    # une moustache et rien d'autre : resserrée, d'un seul tenant au-dessus de la lèvre, les pointes un peu plus bas
+            q = B['barbe']
+            q[..., 0] *= .74
+            q[..., 2] = np.maximum(q[..., 2], 1.5605 - .013 * lisse(.018, .040, np.abs(q[..., 0])))
         ME['barbe'] = Meches(B['barbe'], 300)
-        o = chevelure(K, 'barbe', B['barbe'], Meches(B['barbe'], 60), 620, VS['corps'], F['corps'], .0055, yeux=yeux)
+        o = chevelure(K, 'barbe', B['barbe'], Meches(B['barbe'], 60), 620, VS['corps'], F['corps'], .0055 if nom != 'basile' else .0036, yeux=yeux if nom != 'basile' else None)
         ajoute(o, os_tete(o), [K.fige(o)])
     import depliage
     depliage.deplier(parts, dict(tete=3, bas=2, mains=8, oeil=2, cape=5, haut=7, gilet=4, pantalon=6, revers=6, tablier=2, jupe=4, chale=4, coiffe=3, cheveux=7, barbe=4, **{'botte-G': 5, 'botte-D': 5}), dict(tete=2.5, oeil=3.6, cheveux=1.5, barbe=1.6, mains=1.25))
@@ -747,6 +783,42 @@ def cuire(nom):
 
 # ------------------------------------------------------------------ gestes : ce qui change dans le fichier du jeu
 TETE, MAIN = 1.075, 1.12                                                       # de haut, un visage et des mains à la taille exacte ne se lisent pas : un rien de plus, sans caricature
+
+
+def coins_des_levres(d):
+    """Au coin de la bouche, trois facettes se pincent et accrochent la lumière d'un trait clair : la peau y reprend la pente de la joue. Rend l'image de relief adoucie et de quoi adoucir les normales."""
+    noms, V, F = [str(q) for q in d['parts']], d['V'], d['F']
+    k = np.flatnonzero(d['P'] == noms.index('tete'))
+    f = F[d['P'][F[:, 0]] == noms.index('tete')]
+    devant = V[k][np.abs(V[k][:, 0]) < .02]
+    nez = devant[devant[:, 1].argmin()]
+    _, u = np.unique(V.round(5), axis=0, return_inverse=True)
+    u = u.ravel()
+    E = np.sort(u[np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])], 1)
+    e, n = np.unique(E, axis=0, return_counts=True)
+    b = k[np.isin(u[k], e[n == 1].ravel())]
+    b = b[(np.abs(V[b, 0]) < .042) & (V[b, 2] < nez[2] - .012) & (V[b, 2] > nez[2] - .070) & (V[b, 1] < nez[1] + .05)]
+    if len(b) < 4:
+        return d['n'], lambda N: N
+    C = V[b[[V[b, 0].argmin(), V[b, 0].argmax()]]]
+    print('   coins des lèvres', C.round(3).tolist(), flush=True)
+    r = lambda P: np.linalg.norm(P[:, None] - C[None], axis=2)
+
+    def normales(N):
+        N, D = N.copy(), r(V[k])
+        M = N[k].copy()
+        for c in (0, 1):
+            autour = np.exp(-((D[:, c] - .021) / .006) ** 2) * (D[:, c] > .011)
+            m = (N[k] * autour[:, None]).sum(0)
+            w = lisse(.019, .009, D[:, c])[:, None]
+            M = M * (1 - w) + m / np.linalg.norm(m) * w
+        N[k] = M / np.linalg.norm(M, axis=1, keepdims=True)
+        return N
+    t = AG.Toile(V, d['U'], f, len(d['n']), 2)
+    w = lisse(.017, .009, r(t.P[t.m]).min(1))[:, None]
+    n_ = np.array(d['n'])
+    n_[t.m] = n_[t.m] * (1 - w) + np.array([.5, .5, 1.]) * w
+    return n_, normales
 
 
 def rendre_au_tronc(d, c, NOMS, G, nom=''):

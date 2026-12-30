@@ -48,7 +48,23 @@ def coiffure(v, nom, c):
             a = me.attributes['radius']
             q = np.zeros(len(a.data), np.float32)
             a.data.foreach_get('value', q)
-            a.data.foreach_set('value', q * 1.9)
+            a.data.foreach_set('value', q * 1.5)
+            from scipy.spatial import cKDTree
+            P = np.zeros(len(me.points) * 3, np.float32)                       # leurs racines ondulaient : elles suivent une seule courbe, un peu plus fournie, et restent sur la peau
+            me.points.foreach_get('position', P)
+            P = P.reshape(len(me.curves), -1, 3)
+            peau = np.array([q.co for q in next(o_ for n_, o_ in v.O.items() if HV.base(n_) == 'corps').data.vertices])
+            peau, al = peau[(peau[:, 1] < P[..., 1].max() + .01)], np.random.default_rng(2)
+            for k in (P[:, 0, 0] < 0, P[:, 0, 0] >= 0):
+                x, z = np.abs(P[k, 0, 0]), P[k, 0, 2]
+                e = (x - x.min()) / np.ptp(x)
+                f = np.polyval(np.polyfit(x, z, 2), x)
+                dz = f + .30 * (z - f) + al.normal(0, .0013, len(x)) * np.clip(1.25 - e, .3, 1) - z
+                avant = peau[cKDTree(peau[:, [0, 2]]).query(P[k, 0][:, [0, 2]])[1], 1]
+                apres = peau[cKDTree(peau[:, [0, 2]]).query(np.c_[P[k, 0, 0], z + dz])[1], 1]
+                P[k, :, 2] += dz[:, None]
+                P[k, :, 1] += np.clip(apres - avant, -.002, .002)[:, None] - .0003
+            me.points.foreach_set('position', P.astype(np.float32).ravel())
         elif T and 'cil' not in n:
             P = np.zeros(len(me.points) * 3, np.float32)
             me.points.foreach_get('position', P)
@@ -86,6 +102,17 @@ def portrait(nom, sortie, spp=110, geste='debout', t=0., tour=12., cote=1024):
     c = np.mean([q.mean(0) for q in yeux], 0)
     e = np.linalg.norm(yeux[0].mean(0) - yeux[1].mean(0)) / .062                # l'échelle de la personne
     coiffure(v, nom, c)
+    import gens_fins
+    iris = np.array(gens_fins.IRIS.get(nom) or HV.IRIS[nom])                   # les yeux qu'elle a dans le jeu
+    for n, o in v.O.items():
+        if HV.base(n) == 'oeil':
+            d = o.data.attributes['teinte'].data
+            C = np.zeros(len(d) * 4, np.float32)
+            d.foreach_get('color', C)
+            C = C.reshape(-1, 4)
+            k = (C[:, 0] > .03) & (C[:, 0] < .20) & (C[:, 0] > 1.9 * C[:, 2])
+            C[k, :3] = iris * (C[k, 0] / C[k, 0].mean())[:, None] * 1.3
+            d.foreach_set('color', C.ravel())
     vise = Vector(c + np.array([0, .05, -.050]) * e)
     a = math.radians(tour)
     cam = bpy.data.cameras.new('portrait')
