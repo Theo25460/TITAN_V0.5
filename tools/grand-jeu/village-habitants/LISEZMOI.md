@@ -227,7 +227,7 @@ Ce qui reste, vu en agrandissant (invisible à la taille du jeu) : à moins d'un
 
 ### État au 30/12
 
-- Les seize sont refaits et dans le jeu ; la nouvelle marche aussi. `node atelier/pas.mjs` mesure les pieds : 1,3 cm de glisse au plus par appui.
+- Les seize sont refaits et dans le jeu ; la nouvelle marche aussi. `node atelier/pas.mjs` mesure les pieds : à la marche, 1,3 cm de glisse au plus par appui ; à la course, 2,9 cm au pire (Nine).
 - Trois personnes détaillées au plus à l'écran (`PLEINS`, `jeu/gens.mjs`). `FINS` liste celles qui ont une image de relief (`-r.ktx2`) : n'y mettre un nom qu'une fois son fichier là, sinon la page ne s'ouvre pas.
 - Poids mesuré : voir le compte rendu de la branche ; `node atelier/poids.mjs 390x844` et `node atelier/mesure.mjs vague`.
 - Non faits, retirés de la commande : les animaux et les scènes à plusieurs.
