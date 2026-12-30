@@ -71,7 +71,8 @@ const DESSINS = [
     c.strokeStyle = gris(0.8, 0.35); c.lineWidth = 3; c.beginPath(); c.moveTo(118, 256); c.quadraticCurveTo(116, 190, 105, 130); c.stroke(); },
 ];
 export function atlas() {
-  const o = document.createElement("canvas"); o.width = CASE * COLONNES; o.height = CASE * RANGS; const c = o.getContext("2d");
+  // Peint par le processeur, une seule fois : confiée à la carte graphique, cette toile faisait tomber l'émulateur d'Android tout entier (mobile/e2e/village-tree.sh).
+  const o = document.createElement("canvas"); o.width = CASE * COLONNES; o.height = CASE * RANGS; const c = o.getContext("2d", { willReadFrequently: true });
   DESSINS.forEach((d, i) => { c.save(); c.translate((i % COLONNES) * CASE, Math.floor(i / COLONNES) * CASE); c.beginPath(); c.rect(0, 0, CASE, CASE); c.clip(); d(c); c.restore(); });
   return o;
 }

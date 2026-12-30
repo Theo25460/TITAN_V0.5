@@ -1,5 +1,4 @@
-/* La lumière, en WebGL 2 et sans bibliothèque. Chaque dessin reçoit de vrais sommets, même un plein écran : sans aucun, ou avec seulement des données
-   par exemplaire, un pilote peut s'y perdre (l'arbre s'ouvre sur un Android dans mobile/e2e/village-tree.sh). Deux dessins par image : l'intérieur du tronc, à demi-définition, puis toutes les bulles d'un coup.
+/* La lumière, en WebGL 2 et sans bibliothèque. Deux dessins par image : l'intérieur du tronc, à demi-définition, puis toutes les bulles d'un coup.
    Rien n'est téléchargé : le bois et les reflets sont calculés au démarrage (images.mjs). */
 import { atlas, bois, COLONNES, RANGS } from "./images.mjs";
 

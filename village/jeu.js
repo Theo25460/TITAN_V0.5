@@ -89,7 +89,8 @@ const DESSINS = [
     c.strokeStyle = gris(0.8, 0.35); c.lineWidth = 3; c.beginPath(); c.moveTo(118, 256); c.quadraticCurveTo(116, 190, 105, 130); c.stroke(); },
 ];
 function atlas() {
-  const o = document.createElement("canvas"); o.width = CASE * COLONNES; o.height = CASE * RANGS; const c = o.getContext("2d");
+  // Peint par le processeur, une seule fois : confiée à la carte graphique, cette toile faisait tomber l'émulateur d'Android tout entier (mobile/e2e/village-tree.sh).
+  const o = document.createElement("canvas"); o.width = CASE * COLONNES; o.height = CASE * RANGS; const c = o.getContext("2d", { willReadFrequently: true });
   DESSINS.forEach((d, i) => { c.save(); c.translate((i % COLONNES) * CASE, Math.floor(i / COLONNES) * CASE); c.beginPath(); c.rect(0, 0, CASE, CASE); c.clip(); d(c); c.restore(); });
   return o;
 }
@@ -103,8 +104,7 @@ function bois(n = 256) {
 return { CASE, COLONNES, RANGS, IMAGE, imageDe, atlas, bois };
   })();
   M["memoire/arbre/scene.mjs"] = (() => {
-/* La lumière, en WebGL 2 et sans bibliothèque. Chaque dessin reçoit de vrais sommets, même un plein écran : sans aucun, ou avec seulement des données
-   par exemplaire, un pilote peut s'y perdre (l'arbre s'ouvre sur un Android dans mobile/e2e/village-tree.sh). Deux dessins par image : l'intérieur du tronc, à demi-définition, puis toutes les bulles d'un coup.
+/* La lumière, en WebGL 2 et sans bibliothèque. Deux dessins par image : l'intérieur du tronc, à demi-définition, puis toutes les bulles d'un coup.
    Rien n'est téléchargé : le bois et les reflets sont calculés au démarrage (images.mjs). */
 const { atlas, bois, COLONNES, RANGS } = M["memoire/arbre/images.mjs"];
 

@@ -101,7 +101,11 @@ test("accessibilité : la liste et l'arbre", async (t) => {
 
 test("avec le mouvement : les bulles, puis la sortie", async (t) => {
   const f = await pret(t, { mouvement: "no-preference" }), { arbre, page } = f;
+  // Une toile peinte par la carte graphique fait tomber un Android d'essai tout entier : ici, le processeur les peint toutes.
+  await page.addInitScript(() => { const vrai = HTMLCanvasElement.prototype.getContext; window.toiles = []; HTMLCanvasElement.prototype.getContext = function (quoi, o) { if (quoi === "2d") window.toiles.push(o?.willReadFrequently === true); return vrai.call(this, quoi, o); }; });
   await entrer(f);
+  const toiles = await page.locator(".vi-cadre").elementHandle().then((e) => e.contentFrame()).then((c) => c.evaluate(() => window.toiles));
+  assert.ok(toiles.length > 0 && toiles.every(Boolean), JSON.stringify(toiles));
   await arbre.getByRole("button", { name: "Voir en liste" }).click();
   await arbre.locator('[data-r="liste"] ol button').first().waitFor();
   await arbre.getByRole("button", { name: "Sortir de l’arbre" }).click();
