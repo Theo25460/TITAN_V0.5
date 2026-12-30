@@ -12,7 +12,9 @@ import forge from "./fiche-forge.mjs"; import ecurie from "./fiche-ecurie.mjs"; 
 const puits = {
   max: 1, nom: "Le puits", le: "le puits", de: "du puits", e: "", apporte: ["Le village aura de l’eau. C’est offert."], fini: ["Le puits est réparé. Le village a de l’eau."], travaux: "Les habitants réparent le puits.", haut: 2.0, devant: { dz: -2.0, zoom: 0.22 },
   reserve: { L: 1.5, pierres: { x: 8.9, z: 2.55, n: 4 }, murs: [[6.40, 4.47, 0.20], [7.46, 4.99, -1.12]], etabli: { x: 4.3, z: 4.5, n: 2 }, toit: { bois: [6.6, 2.0, 5.2] } },
-  chantier: { d: 9, base: 0.2, vue: { x: 6.4, z: 6.4, zoom: 0.37 }, tour: 1.4, haut: [1.2], mur: 0.80, pas: 1.0, fond: 0.06, fete: [6.6, 2.1, 5.0] }, photo: [0, 1.25, 0, 6.4, 12, 34, -0.5],
+  chantier: { d: 9, base: 0.2, vue: { x: 6.4, z: 6.4, zoom: 0.37 }, tour: 1.4, haut: [1.2], mur: 0.80, pas: 1.0, fond: 0.06, fete: [6.6, 2.1, 5.0] },
+  // les règles ne cassent jamais le puits (vague.mjs, village) ; ses dégâts sont prêts si elles changent
+  trou: { 1: { ou: [6.6, 2.7, 5.4], r: 0.6 }, L: 1.5, chevre: { x: 9.0, z: 2.6, quoi: "bois", n: 3 }, sol: [[6.3, 1.8, 0.10], [7.4, 1.3, -0.30], [5.7, 0.9, 0.40]], attend: [7.6, 0.4], vue: { x: 6.6, z: 5.2, zoom: 0.34 }, haut: 0.4 }, photo: [0, 1.25, 0, 6.4, 12, 34, -0.5],
 };
 export const FICHES = { puits, auberge, tour, remparts, forge, ecurie, renard, infirmerie, marche, four, moulin, scene };
 // ce qui change avec le niveau que l'on bâtit : reserve et chantier disent la règle, puis l'exception, { …, 2: { … } }
