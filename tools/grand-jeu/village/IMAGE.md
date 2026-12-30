@@ -49,6 +49,10 @@ Une liste de 17 défauts vus dans les dix premières secondes, corrigés par pet
 | Barques sèches | `BARQUES`, dans `jeu/lumiere.mjs` | l'eau ne se dessine pas dans leur coque : leur place y est recopiée de `atelier/village.py`, à changer aux deux endroits |
 | Herbe | `SOL_F` : `bosse` | des mottes avec un côté au soleil ; elles restent visibles quand le brin ne l'est plus |
 | Arbre à souvenirs | `effacer`, dans `jeu/souvenirs.mjs` ; `TROUEE`, dans `FEUILLE_F` | les feuilles s'ouvrent devant ceux qui passent derrière, trois trouées au plus ; il ne se vide que pendant une attaque |
+| Ombres douces | `douce`, dans `jeu/lumiere.mjs` | une ombre jetée de loin a un bord flou, celle d'un objet proche reste nette ; pas au niveau « léger » |
+| Toits de planchettes | `DECOR_F` | une seule famille de couleur, usée par grandes plages ; les planchettes gardent un peu de leur teinte |
+| Écorce | `DECOR_F`, matière 3 | deux tailles de la même image et de longues crevasses |
+| Seaux, bols | `tour`, dans `jeu/choses.mjs` | 1,7 fois plus de côtés de près |
 | Remparts de près | `voileBas`, dans leur fiche | la hauteur où commence l'effacement : ici tout s'efface, sinon des morceaux restaient en l'air |
 
 Avec `PAGES=1`, `atelier/vues.mjs` ne dessine qu'un village à la fois : plus long (sept minutes pour le décor), mais une petite machine le supporte.
