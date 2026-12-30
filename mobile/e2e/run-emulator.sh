@@ -81,6 +81,7 @@ if [ -n "${TITAN_E2E_ONLY:-}" ]; then
       if timeout 1500 "$ROOT/mobile/e2e/village-android.sh" "$OUT/village" texte; then echo "::error::the memory test no longer sees a leak"; status=1
       elif [ -f "$OUT/village/memory-refused" ]; then echo "memory test: the former leak is seen, as it must be"
       else echo "::error::the journey stopped before it could judge the memory"; status=1; fi ;;
+    ab-*) timeout 2400 "$ROOT/mobile/e2e/village-ab.sh" "$OUT/ab" "${TITAN_E2E_ONLY#ab-}" || status=$? ;;
     attaque*) timeout 2100 "$ROOT/mobile/e2e/village-attack.sh" "$OUT/attaque" || status=$? ;;
     arbre) timeout 900 "$ROOT/mobile/e2e/village-tree.sh" "$OUT/arbre" || status=$? ;;
     effets) timeout 2100 "$ROOT/mobile/e2e/village-tree-effects.sh" "$OUT/effets" || status=$? ;;

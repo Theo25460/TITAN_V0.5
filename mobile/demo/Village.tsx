@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { VillageArbre, VillageListe, VillageMoteur, VillageVies, type VillageEtatJeu, type VillageEvent } from "../src/core/village";
-import { lirePage } from "../src/screens/village/fichiers";
+import { lirePage, versionAvant } from "../src/screens/village/fichiers";
 import type { TrainingLog } from "../src/core/types";
 import { JeuVillage } from "../src/screens/village/Jeu";
 import { motsDuJeu } from "../src/screens/village/mots";
@@ -91,9 +91,10 @@ type Effet = keyof typeof EFFETS;
 /** The page with that prelude. Its rule of security keeps everything closed but the scripts of this test. */
 const prive = (page: string, effet: Effet) => page.replace("<script>", () => `<script>(() => { ${OUTILS} ${EFFETS[effet]} })();</script>\n<script>`).replace(/script-src [^;]+/, "script-src 'unsafe-inline' 'wasm-unsafe-eval'");
 
-export const VUES = ["jeu", "souvenirs", "evasion", "evasionfichier", "rien", "vide", "garde", "cache", "poids", "texte", "attaque", ...(Object.keys(EFFETS) as Effet[]).flatMap((e) => [`souvenirs${e}`, `jeu${e}`] as const)] as const;
+export const VUES = ["jeu", "souvenirs", "evasion", "evasionfichier", "rien", "vide", "garde", "cache", "poids", "texte", "attaque", "mesureavant", "mesureapres", ...(Object.keys(EFFETS) as Effet[]).flatMap((e) => [`souvenirs${e}`, `jeu${e}`] as const)] as const;
 export type DemoVue = (typeof VUES)[number];
 export function DemoVillage({ vue }: { vue: DemoVue }) {
+  versionAvant(vue === "mesureavant");
   const evade = vue === "evasion", poids = vue === "poids", texte = vue === "texte", effet = (/^(?:souvenirs|jeu)(.+)$/.exec(vue)?.[1] ?? null) as Effet | null, dedans = vue.startsWith("souvenirs");
   const [arbre] = useState(() => (dedans ? { entree: souvenirs(), calme: effet === "liste", liste: effet === "liste", seul: true } : null));
   const insets = useSafeAreaInsets(), [recu, setRecu] = useState<string[]>([]), [donnees, setDonnees] = useState<ReturnType<typeof etat> | ReturnType<typeof soir>>(() => (vue === "attaque" ? soir(assaut()) : etat())), [page, setPage] = useState<string | undefined>(vue === "vide" ? "<!doctype html><title>.</title>" : undefined);
@@ -102,7 +103,7 @@ export function DemoVillage({ vue }: { vue: DemoVue }) {
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top, display: vue === "cache" ? "none" : "flex" }}>
       <ScreenHead title="Village" />
       <View style={{ paddingHorizontal: layout.margin }}><Txt testID="demo-recu">{recu.join(" ") || "rien"}</Txt></View>
-      {vue === "rien" || recu.includes("panne") || recu.includes("arbre-sort") || ((evade || effet || poids || texte) && !page) ? null : <JeuVillage titre="Le village, vu de dessus" page={page} essai={vue === "evasionfichier" ? ESSAIS : undefined} etat={donnees} arbre={arbre} onArbreRate={() => setRecu((r) => [...r, "rate"])} onDit={(m) => { if (vue === "attaque" && m.type === "geste" && m.action.v === "regarder") { const r = VillageMoteur.agir(donnees.etat, m.action); setDonnees(soir(r.etat, r.evenements)); } setRecu((r) => [...r, m.type === "geste" ? m.action.id ?? m.action.v : m.type === "arbre" ? (m.ouvert ? "arbre-ouvre" : "arbre-sort") : m.type]); }} patience={180_000} onDebout={(_, apres) => setRecu((r) => [...r, "debout", `${Math.round(apres / 1000)}s`])} onPanne={() => setRecu((r) => [...r, "panne"])} />}
+      {vue === "rien" || recu.includes("panne") || recu.includes("arbre-sort") || ((evade || effet || poids || texte) && !page) ? null : <JeuVillage titre="Le village, vu de dessus" page={page} essai={vue === "evasionfichier" ? ESSAIS : undefined} etat={donnees} arbre={arbre} onArbreRate={() => setRecu((r) => [...r, "rate"])} onDit={(m) => { if (vue === "attaque" && m.type === "geste" && m.action.v === "regarder") { const r = VillageMoteur.agir(donnees.etat, m.action); setDonnees(soir(r.etat, r.evenements)); } setRecu((r) => [...r, m.type === "geste" ? m.action.id ?? m.action.v : m.type === "arbre" ? (m.ouvert ? "arbre-ouvre" : "arbre-sort") : m.type]); }} patience={180_000} temps={vue.startsWith("mesure") ? (q) => setRecu((r) => [...r, q]) : undefined} onDebout={(_, apres) => setRecu((r) => [...r, "debout", `${Math.round(apres / 1000)}s`])} onPanne={() => setRecu((r) => [...r, "panne"])} />}
     </View>
   );
 }

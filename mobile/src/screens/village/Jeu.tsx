@@ -17,12 +17,18 @@ const AUCUN: "none"[] = ["none"];
 const SANS_ADRESSE = /^(?:null|about:blank|data:text\/html[^/]*)?$/;
 /** What Android says of a message from a page read in the application: where it comes from, never its address. */
 const ORIGINE = /^(?:null|file:\/\/\/?)$/;
+/** MESURE : ce que la page fait entre ses données et « debout ». */
+const SONDE = `(() => { if (window.__T) return; const P = WebGL2RenderingContext.prototype, T = window.__T = { dessin: 0, j: 0, ms: {}, n: {} };
+  for (const k of ["compileShader", "linkProgram", "getProgramParameter", "getShaderParameter", "getProgramInfoLog", "getShaderInfoLog", "getUniformLocation", "getActiveUniform", "compressedTexSubImage2D", "compressedTexImage2D", "texSubImage2D", "texImage2D", "bufferData", "readPixels", "drawElements", "drawArrays", "drawElementsInstanced", "drawArraysInstanced", "getError", "clear", "blitFramebuffer"]) {
+    const f = P[k]; if (!f) continue; P[k] = function (...a) { const d = performance.now(); if (!T.dessin && k.startsWith("draw")) T.dessin = Date.now(); const r = f.apply(this, a); T.ms[k] = (T.ms[k] || 0) + performance.now() - d; T.n[k] = (T.n[k] || 0) + 1; return r; }; }
+  const v = setInterval(() => { if (window.J) { T.j = Date.now(); clearInterval(v); } }, 50); })();true;`;
+const RAPPORT = `(() => { const T = window.__T; window.ReactNativeWebView.postMessage("TEMPS:" + JSON.stringify({ dessin: T.dessin, j: T.j, gl: Object.keys(T.ms).filter((k) => T.ms[k] > 100).map((k) => k + "x" + T.n[k] + "=" + Math.round(T.ms[k])).join(",") })); })();true;`;
 export type JeuDit = Exclude<VillageMessage, { type: "pret" } | { type: "besoin" } | { type: "recu" } | { type: "debout" } | { type: "panne" }>;
 export type Dire = (type: "etat" | "refus" | "parole" | "souvenirs", corps: object) => void;
 
 /** The memory tree in the same view: over the game, or alone (`seul`), and then the view receives neither the game's data nor the village. */
 export type Arbre = { entree: VillageSouvenirs; calme: boolean; /** With a screen reader: its list at once. */ liste: boolean; seul: boolean };
-export function JeuVillage({ titre, etat, arbre = null, onDit, onPanne, onArbreRate, onDebout, page, essai, patience = DEBOUT }: { /** Tests only: an emulator draws without a graphics card; there, how long the village takes is written down, not judged (demo/Village.tsx). */ patience?: number; /** Tests only: what a hostile page would try, run inside the real one, which then receives nothing (demo/Village.tsx). */ essai?: string; arbre?: Arbre | null; /** The tree did not open in time, or the person went back before (`retour`); the game itself is fine. */ onArbreRate?: (retour?: boolean) => void; /** Tests only: a page that tries to get out (demo/village.ts). */ page?: string; titre: string; /** What the game shows. The same object is not sent twice. */ etat: object; onDit: (m: JeuDit, dire: Dire) => void; onPanne: () => void; /** The village is on the screen, with the buildings this version draws. */ onDebout?: (dessine: string[], /** Since the last of its data, in ms: what `DEBOUT` limits. */ apres: number) => void }) {
+export function JeuVillage({ titre, etat, arbre = null, onDit, onPanne, onArbreRate, onDebout, page, essai, patience = DEBOUT, temps }: { /** MESURE */ temps?: (quoi: string) => void; /** Tests only: an emulator draws without a graphics card; there, how long the village takes is written down, not judged (demo/Village.tsx). */ patience?: number; /** Tests only: what a hostile page would try, run inside the real one, which then receives nothing (demo/Village.tsx). */ essai?: string; arbre?: Arbre | null; /** The tree did not open in time, or the person went back before (`retour`); the game itself is fine. */ onArbreRate?: (retour?: boolean) => void; /** Tests only: a page that tries to get out (demo/village.ts). */ page?: string; titre: string; /** What the game shows. The same object is not sent twice. */ etat: object; onDit: (m: JeuDit, dire: Dire) => void; onPanne: () => void; /** The village is on the screen, with the buildings this version draws. */ onDebout?: (dessine: string[], /** Since the last of its data, in ms: what `DEBOUT` limits. */ apres: number) => void }) {
   const vue = useRef<WebView>(null), pret = useRef(false), passe = useRef(VillageMessages.debit()), dernier = useRef(etat), panne = useRef(onPanne);
   const [html, setHtml] = useState(page), [adresse] = useState(() => (page === undefined ? adressePage() : null)), source = useMemo(() => (adresse ? { uri: adresse } : { html: html ?? "" }), [adresse, html]), minuterie = useRef<ReturnType<typeof setTimeout>>(undefined), la = useRef(true);
   const seul = arbre?.seul === true, porte = useRef(arbre), rate = useRef(onArbreRate), arbreLa = useRef(false), plante = useRef(false), attente = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -36,6 +42,7 @@ export function JeuVillage({ titre, etat, arbre = null, onDit, onPanne, onArbreR
   const envoyer = useCallback((type: string, corps: object) => vue.current?.injectJavaScript(`window.TitanPont&&TitanPont.recevoir&&TitanPont.recevoir(JSON.parse(${JSON.stringify(JSON.stringify(VillageMessages.ecrire(type, corps)))}));true;`), []), dire: Dire = envoyer;
   /** What a gesture did is told once: a later state (the mail of the day, a calmer phone) must not play the same attack again. */
   const dits = useRef<unknown>(undefined), direEtat = useCallback((e: { evenements?: unknown }) => { envoyer("etat", e.evenements === dits.current ? { ...e, evenements: [] } : e); dits.current = e.evenements; }, [envoyer]);
+  const ne = useRef(Date.now()), noter = (quoi: string, quand = Date.now()) => temps?.(`${quoi}=${((quand - ne.current) / 1000).toFixed(1)}`);
   const depuis = useRef(0), attendre = useCallback((ms: number) => { depuis.current = Date.now(); clearTimeout(minuterie.current); minuterie.current = setTimeout(() => panne.current(), ms); }, []);
   useEffect(() => {
     la.current = true;
@@ -47,8 +54,9 @@ export function JeuVillage({ titre, etat, arbre = null, onDit, onPanne, onArbreR
   const file = useRef<Promise<void>>(undefined), debout = useRef(false);
   const lire = (lot?: string) => {
     if (!debout.current) attendre(patience);
+    const de = Date.now();
     return lireDonnees((octets) => new Promise<void>((arrive) => { suite.current = arrive; envoyer("donnees", { ...(lot && { lot }), octets }); }), () => la.current, lot)
-      .then(() => { if (la.current) { if (!debout.current) attendre(patience); envoyer("donnees", { ...(lot && { lot }), fin: true }); } });
+      .then(() => { if (la.current) { noter(`${lot ?? "base"}+${((Date.now() - de) / 1000).toFixed(1)}`); if (!debout.current) attendre(patience); envoyer("donnees", { ...(lot && { lot }), fin: true }); } });
   };
   const nourrir = () => { file.current = lire().catch(() => { if (la.current) panne.current(); }); };
   const apporter = (lots: string[]) => { for (const lot of lots) file.current = file.current?.then(() => (la.current ? lire(lot).catch(() => { if (la.current) envoyer("donnees", { lot, absent: true }); }) : undefined)); };
@@ -73,15 +81,16 @@ export function JeuVillage({ titre, etat, arbre = null, onDit, onPanne, onArbreR
   /** Our page and nothing else: the text without an address, or this one file of the application. */
   const chezNous = (url?: string) => (adresse ? url === adresse : SANS_ADRESSE.test(url ?? ""));
   function entendre({ nativeEvent: { data, url } }: WebViewMessageEvent) {
+    if (temps && typeof data === "string" && data.startsWith("TEMPS:")) { const r = JSON.parse(data.slice(6)) as { dessin: number; j: number; gl: string }; noter("dessin", r.dessin); noter("jeu", r.j); temps(`gl:${r.gl}`); temps("fini"); return; }
     if (typeof data !== "string" || data.length > 4000 || !(chezNous(url) || (adresse && ORIGINE.test(url ?? "")))) return;
     let lu: unknown;
     try { lu = JSON.parse(data); } catch { return; }
     const m = VillageMessages.lire(lu);
     if (m?.type === "recu") { const arrive = suite.current; suite.current = undefined; return arrive?.(); } // one per slice, nothing without a slice
     if (!m || !passe.current(performance.now())) return;
-    if (m.type === "pret") { if (!pret.current) { pret.current = true; if (essai) { vue.current?.injectJavaScript(`${essai};true;`); return; } if (porte.current?.seul) attendre(ATTENTE); else { direEtat(dernier.current); nourrir(); } planter(); } return; }
+    if (m.type === "pret") { if (!pret.current) { pret.current = true; if (temps) { noter("page"); vue.current?.injectJavaScript(SONDE); } if (essai) { vue.current?.injectJavaScript(`${essai};true;`); return; } if (porte.current?.seul) attendre(ATTENTE); else { direEtat(dernier.current); nourrir(); } planter(); } return; }
     if (m.type === "besoin") return apporter(m.lots);
-    if (m.type === "debout") { debout.current = true; clearTimeout(minuterie.current); onDebout?.(m.dessine, Date.now() - depuis.current); return; }
+    if (m.type === "debout") { if (temps && !debout.current) { noter("debout"); vue.current?.injectJavaScript(RAPPORT); } debout.current = true; clearTimeout(minuterie.current); onDebout?.(m.dessine, Date.now() - depuis.current); return; }
     if (m.type === "panne") return onPanne();
     if (!pret.current) return;
     if (m.type === "arbre" && m.ouvert) { arbreLa.current = true; clearTimeout(attente.current); if (seul) clearTimeout(minuterie.current); }
