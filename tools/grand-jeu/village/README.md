@@ -156,8 +156,6 @@ une forme deux fois plus légère.
 
 ## Ce qui reste faible
 
-- Au retour d'un groupe, la caméra passe une demi-seconde sur un pré vide avant que le suivant sorte du brouillard.
-- Le poteau d'une lanterne du décor, au bord du chemin du lac, se tient devant le piège à clochettes.
 - Personne n'a encore écouté les sons de l'attaque. Ce sont ceux de la proposition A, en attendant un choix.
 - Assise et vue de loin, la jupe de Solène perce encore un peu son tablier ; sa forme complète n'a pas ce défaut. Et quand on touche quelqu'un toutes les cinq secondes pendant les réparations, Joren prend un sac à 3,1 cm de sa main, pour une limite de 3.
 - Dans un passage étroit, deux personnes bloquées face à face se serrent pour passer : on les voit à 37 cm l'une de l'autre, un court instant.

@@ -6,7 +6,7 @@ const GAINS = [160, 40, 40, 20, 20], DEPART_PIECES = 200, P = new Vector3();
 const DEGAGER = [[-4.3, 1.4, -6.4, 2.4], [0, 1, 0, 2], [-2.5, 1.2, 13, 2.5], [-2.5, 1.2, 21, 3], [3.5, 1.2, 12, 2.5], [4, 1.2, 20, 2.5], [-6.5, 4, 8, 2.5], [9, 6, 22, 3]].map(([x, y, z, r]) => ({ x, y, z, r }));
 // la tour se répare d'abord, puis les remparts (regles de la progression)
 // le râtelier de Thaïs, vu de près : sous le bord du toit de l'écurie, qui le cacherait vu de plus haut
-const etal = (large) => ({ de: [RATELIER.x, large ? 3.0 : 3.6, RATELIER.z - (large ? 4.2 : 5.7)], vers: [RATELIER.x, -0.27, RATELIER.z], f: 58, vif: 5 });
+const etal = (large) => ({ de: [RATELIER.x, large ? 3.0 : 3.6, RATELIER.z - (large ? 4.2 : 5.7)], vers: [RATELIER.x, large ? 0.2 : -0.27, RATELIER.z], f: 58, vif: 5 });
 const rang = (n) => (DABORD.includes(n) ? DABORD.indexOf(n) : 9);
 export class Partie {
   constructor(o) { Object.assign(this, o); this.pieces = DEPART_PIECES; // depuis : les semaines passées sans poser une étape ; jours : dans cette semaine ; actifs : depuis le début ; semaines : celles où l'on a bougé ; comptes : les jours qui donnent des étapes, posees : les étapes déjà posées
