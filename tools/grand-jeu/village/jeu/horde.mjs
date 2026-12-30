@@ -132,9 +132,9 @@ export class Horde {
   }
   // la lumière le frappe : il recule d'un coup, puis part en fumée
   battre(o, jeu) { o.etat = "battu"; o.tb = 0; o.rx = -Math.sin(o.q.cap) * 5; o.rz = -Math.cos(o.q.cap) * 5; o.place = null; this.o.jouer(o.q, "touche", { fondu: 0.04, vitesse: 1.4 }); jeu.tirer(o, true); }
-  // il frappe sans s'arrêter
+  // il frappe sans s'arrêter. Tout près de la forêt, il s'acharne un instant de plus sur ce qui tombe : sinon il a disparu avant les derniers morceaux
   frapper(o, dt) {
-    const q = o.q, c = this.plan.casses[o.m.suite[o.j]], a = Math.atan2(o.place.mur[0] - q.x, o.place.mur[1] - q.z); q.cap += borne(a - q.cap) * Math.min(1, dt * 14); if (c?.fait) { if (o.m.apres === o.m.suite[o.j]) { if (o.m.meurt === null) o.m.meurt = this.t + 0.05; } else if (q.geste !== "frappe" || q.t > 0.75 * this.o.portee(q.nom).dure) { o.j++; return this.viser(o); } }
+    const q = o.q, c = this.plan.casses[o.m.suite[o.j]], a = Math.atan2(o.place.mur[0] - q.x, o.place.mur[1] - q.z); q.cap += borne(a - q.cap) * Math.min(1, dt * 14); if (c?.fait) { if (o.m.apres === o.m.suite[o.j]) { if (o.m.meurt === null) o.m.meurt = this.t + 0.05; } else if ((q.geste !== "frappe" || q.t > 0.75 * this.o.portee(q.nom).dure) && (Math.abs(q.x) < 14 || o.j < o.m.suite.length - 1 || this.t > (c.quand ?? 0) + 0.5)) { o.j++; return this.viser(o); } }
     // celui qui ne casse rien frappe deux fois, puis la lumière le bat, ou il file
     if (!c && o.m.frappes && o.frappes >= o.m.frappes && o.m.meurt === null && (q.geste !== "frappe" || q.t > 0.75 * this.o.portee(q.nom).dure)) { if (o.m.apres === undefined) return this.rejoindre(o); o.m.meurt = this.t + 0.05; }
     this.bondir(o); if (q.geste !== "frappe") this.o.jouer(q, "frappe", { fondu: 0.08, vitesse: o.s.vif, choc: (ou) => this.choc(o, ou) }); o.tc += dt;
