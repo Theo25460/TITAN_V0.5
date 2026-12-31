@@ -547,7 +547,7 @@ declare found text[];
 begin
   select array_agg(distinct n.nspname || '.' || p.proname order by n.nspname || '.' || p.proname) into found from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname in ('public', 'private') and p.prosrc ~ '\m(titan_moment_traces|titan_trace_friends_v1|titan_session_trace_v1)\M';
-  assert found = array['private.titan_export_extras_v1', 'private.titan_session_trace_v1', 'private.titan_trace_words', 'private.titan_trace_zone_changed', 'public.titan_moment_share_trace_v1', 'public.titan_moment_trace_preview_v1',
+  assert found = array['private.titan_export_extras_before_village_v1', 'private.titan_session_trace_v1', 'private.titan_trace_words', 'private.titan_trace_zone_changed', 'public.titan_moment_share_trace_v1', 'public.titan_moment_trace_preview_v1',
     'public.titan_moment_trace_remove_v1', 'public.titan_moment_traces_v1'], 'not reviewed: ' || found::text;
 end $$;
 

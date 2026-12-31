@@ -19,6 +19,7 @@
     [1240, 0, "1 240"], [15.8, 1, "15,8"], [18, 1, "18"]
   ],
   "insecables": [
+    ["Trail (32 km, 1 600 m de dénivelé)", "Trail (32~km, 1~600~m de dénivelé)"],
     ["L’ancienne : 14,2 km.", "L’ancienne~: 14,2~km."],
     ["Tu cours plus : 18 km par semaine, contre 13 cet été", "Tu cours plus~: 18~km par semaine, contre 13 cet été"],
     ["2 h 24, 5:11 /km", "2~h~24, 5:11~/km"],

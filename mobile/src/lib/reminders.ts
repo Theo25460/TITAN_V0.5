@@ -109,7 +109,7 @@ export type HabitContext = {
 /* ---------- What TITAN has planned on this phone ----------
    Each notification carries its own name, so re-planning one kind never touches another: a letter to oneself used to disappear with the
    next session (R8, point 6). The same name replaces the same notification: two re-plannings at once never ring twice. */
-export const HABIT = "titan.rappel.", LETTER = "titan.lettre.", SESSION = "titan.seance-prevue";
+export const HABIT = "titan.rappel.", LETTER = "titan.lettre.", SESSION = "titan.seance-prevue", NOUVELLES = "titan.nouvelles.";
 /** What versions before R8 planned had no name of ours: they are known by the screen they open. */
 const BEFORE: Record<string, string[]> = { [HABIT]: ["titan://plan", "titan://seance"], [LETTER]: ["titan://capsules"] };
 const isOf = (family: string, n: Notifications.NotificationRequest) => n.identifier.startsWith(family) || (!n.identifier.startsWith("titan") && Boolean(BEFORE[family]?.includes(String(n.content?.data?.url ?? ""))));
@@ -167,6 +167,10 @@ export async function planLetters(waiting: { id: string; deliverOn: string }[], 
   await replan(LETTER, waiting.map((l) => ({ l, at: new Date(`${l.deliverOn.slice(0, 10)}T09:00:00`) })).filter((x) => x.at.getTime() > now.getTime())
     .map(({ l, at }) => ({ identifier: LETTER + l.id, at, channelId: CHANNELS.recap.id, content: { title: t("progress.capsule.notifTitle"), body: t("progress.capsule.notifBody"), data: { url: "titan://capsules" } } })));
 }
+
+/** « Des nouvelles du village » (lot K): on these days at six in the evening. It can be read on a locked screen, so it never says why the village rests. */
+export const planNouvelles = (days: string[], now = new Date()) => replan(NOUVELLES, days.map((d) => ({ d, at: new Date(`${d}T18:00:00`) })).filter((x) => x.at.getTime() > now.getTime())
+  .map(({ d, at }) => ({ identifier: NOUVELLES + d, at, channelId: CHANNELS.recap.id, content: { title: t("convalescence.nouvelles.titre"), body: t("convalescence.nouvelles.corps"), data: { url: "titan://aventure" } } })));
 
 /** The session planned on one day, at the hour the person chose for it (R8, point 2). `null`: no reminder any more. */
 export const planSession = (r: { at: Date; title: string } | null) =>

@@ -110,6 +110,16 @@
       "ref": "SEO ASCENSION III",
       "approvedBy": "Claude (mission SEO ASCENSION III confiée par le propriétaire le 23 décembre)",
       "expires": "2027-03-23"
+    },
+    {
+      "id": "2026-12-31-titan-plus-courte",
+      "path": "/titan-plus",
+      "rule": "content-reduced",
+      "to": "68d7a40652e498e7",
+      "reason": "Page de l’abonnement raccourcie volontairement : le prix en haut, un seul tableau, moins de répétitions (1 159 mots contre 1 632). Ce qui reste gratuit et l’achat dans Google Play y sont toujours écrits.",
+      "ref": "Demande de fusion nº 263",
+      "approvedBy": "Propriétaire du projet, accord écrit du 31 décembre 2026",
+      "expires": "2027-03-31"
     }
   ]
 }

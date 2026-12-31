@@ -88,7 +88,7 @@ const headerHtml = ({ route, nav, more = nav, home = "/", brand, skip, main, men
 /** `options` : une page qui reconnaît une personne déjà connectée sur cet appareil (js/passage.js). */
 const header = (route, options = {}) => headerHtml({
   route, nav: NAV, more: [...NAV, ["/debuter-titan", "Bien démarrer"], ["/comprendre-mes-donnees", "Comprendre mes données"]],
-  brand: "TITAN, accueil", skip: "Aller au contenu", main: "Navigation principale", menu: "Menu", login: "Se connecter", start: "Commencer", ...options,
+  brand: "TITAN, accueil", skip: "Aller au contenu", main: "Navigation principale", menu: "Menu", login: "Se connecter", start: "Commencer", attrs: " data-sans-compte", connu: "Ouvrir TITAN", ...options,
 });
 const PLAY = playStoreUrl();
 // Hidden until js/play-store.js has confirmed that the visitor is not already inside the Android app and has added the tracking
@@ -201,7 +201,7 @@ const faq = (items, title = "Les questions qu’on nous pose") => ({
   schema: { "@type": "FAQPage", mainEntity: items.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a.replace(/<[^>]+>/g, "") } })) },
 });
 /** L'invitation du bas de page. `discret` : la page a déjà son bouton plein, Google Play sur celle de TITAN+ (DES-08). */
-const finalCta = ({ sport = null, visuel = "", discret = false } = {}) => `<section class="pub-section"><div class="pub-wrap"><div class="pub-final">${visuel}<h2>Essaie sans compte.</h2><p class="pub-lead">Choisis ton sport et note ta première séance, sans carte bancaire.</p>
+const finalCta = ({ sport = null, visuel = "", discret = false } = {}) => `<section class="pub-section" data-sans-compte><div class="pub-wrap"><div class="pub-final">${visuel}<h2>Essaie sans compte.</h2><p class="pub-lead">Choisis ton sport et note ta première séance, sans carte bancaire.</p>
   <div class="pub-cta"><a class="asc-btn asc-btn-${discret ? "secondary" : "primary"}" href="${sport ? `/onboarding?sport=${sport}` : "/onboarding"}">Commencer</a><a class="asc-btn asc-btn-ghost" href="/login">J’ai un compte</a></div></div></div></section>`;
 
 const cards = (list, cols = 3) => `<div class="pub-grid cols-${cols}">${list.map(([ic, t, d, link]) => `<${link ? `a href="${link}"` : "article"} class="pub-card pub-feature">${icon(ic)}<h3>${t}</h3><p>${d}</p></${link ? "a" : "article"}>`).join("")}</div>`;

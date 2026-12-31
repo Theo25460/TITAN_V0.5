@@ -40,7 +40,7 @@ export function TitanPlusScreen({ navigation, route }: { navigation?: Pick<Nativ
   const onStats = navigation ? (e: ExempleMontre | null) => navigation.navigate("Analyse", { kind: "comparison", ...(e ? { weeks: e.semaines, sport: e.sport } : {}) }) : undefined;
   const onCoach = navigation ? () => navigation.navigate("MyCoach") : undefined;
   // Chaque avantage de l'offre s'ouvre dans l'application, jamais sur le site.
-  const onAvantage = navigation ? (id: AvantageOuvert) => (id === "routines" ? navigation.navigate("Routines") : id === "laboratoire" ? navigation.navigate("Laboratoire") : navigation.navigate("Analyse", { kind: id === "bilans" ? "report" : "comparison" })) : undefined;
+  const onAvantage = navigation ? (id: AvantageOuvert) => (id === "routines" ? navigation.navigate("Routines") : id === "laboratoire" ? navigation.navigate("Laboratoire") : id === "piecesDuJour" ? navigation.navigate("Atelier") : navigation.navigate("Analyse", { kind: id === "bilans" ? "report" : "comparison" })) : undefined;
   return Platform.OS === "ios" && IOS_BILLING_BUILD ? <TitanPlusIos coachs={coachs} onStats={onStats} onAvantage={onAvantage} onCoach={onCoach} onSaveAccount={navigation ? () => navigation.navigate("SaveAccount") : undefined} /> : <TitanPlusPlay coachs={coachs} onStats={onStats} onAvantage={onAvantage} onCoach={onCoach} />;
 }
 

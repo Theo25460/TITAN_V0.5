@@ -61,5 +61,6 @@ export const Compagnon = (globalThis as unknown as { TitanCompagnon: unknown }).
   /** The name of the picture of this companion, in this gesture. */
   image(e: { qui: CompagnonEtat["qui"]; age: CompagnonAge | null; geste?: CompagnonGeste }, geste?: CompagnonGeste): string;
   nouveau(log: TrainingLog, logs: TrainingLog[], o?: CompagnonOptions): { age: CompagnonAge | null; gestes: CompagnonGeste[]; venus: CompagnonAutre[]; etat: CompagnonEtat } | null;
+  /** The fox of the village: grown up, alone, and it knows every trick. */ auVillage(geste?: CompagnonGeste): CompagnonEtat;
   retenir(memoire: CompagnonMemoire | null | undefined, e: CompagnonEtat, o?: { vu?: boolean }): CompagnonMemoire;
 };

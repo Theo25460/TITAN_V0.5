@@ -2,7 +2,8 @@
    Une seule règle pour le site et l'application (copie exacte par mobile/scripts/sync-web-core.mjs). Module pur : il ne lit et
    n'écrit rien. Les réponses vivent dans les métadonnées du compte (Supabase Auth, `user_metadata`), avec leur date.
    - L'âge est une tranche, jamais une date de naissance : TITAN n'a pas besoin d'en savoir plus.
-   - La publicité demande 15 ans ou plus, l'âge auquel une personne consent seule en France au suivi publicitaire.
+   - La publicité demande un âge déclaré. À 13 et 14 ans, elle attend le drapeau « ads.teens », et n'est jamais personnalisée.
+   - Le suivi publicitaire demande 15 ans, l'âge auquel une personne y consent seule en France : avant, aucun formulaire ne le propose.
    - Les données de santé (fréquence cardiaque, gêne, point de la semaine) demandent un accord séparé, donné avant le premier
      enregistrement. Un refus ne retire rien d'autre : la séance part sans ces valeurs. */
 (function (root) {
@@ -11,7 +12,7 @@
   /** @typedef {{ extras?: Record<string, unknown>|null, live?: any, completed?: any, [k: string]: unknown }} Details */
 
   // Les mêmes nombres que tools/content/etat-commercial.json (tests/etat-commercial.test.mjs refuse un écart).
-  const AGE_MIN = 13, AGE_PUBLICITE = 15, CONDITIONS_VERSION = 14, SANTE_VERSION = 1;
+  const AGE_MIN = 13, AGE_PUBLICITE = 13, AGE_SUIVI = 15, CONDITIONS_VERSION = 14, SANTE_VERSION = 1;
   const TRANCHES = Object.freeze(["15+", "13-14"]);
   // Un compte né à partir de ce jour a déclaré son âge à l'inscription. S'il ne l'a pas fait (retour de Google interrompu), la question
   // passe avant le reste. Un compte plus ancien peut répondre plus tard ; en attendant, il ne voit aucune publicité.
@@ -35,8 +36,11 @@
   const ageManque = (compte) => Boolean(compte) && compte?.is_anonymous !== true && !ageDe(compte?.user_metadata);
   /** @param {{ is_anonymous?: unknown, created_at?: unknown, user_metadata?: Meta|null }|null|undefined} compte */
   const ageObligatoire = (compte) => ageManque(compte) && Date.parse(String(compte?.created_at)) >= Date.parse(AGE_DEPUIS);
-  /** @param {Meta|null|undefined} meta */
-  const publicitePermise = (meta) => ageDe(meta) === "15+";
+  /** Peut-on demander à cette personne si elle accepte d'être suivie par la publicité ? @param {Meta|null|undefined} meta */
+  const suiviPermis = (meta) => ageDe(meta) === "15+";
+  /** Une publicité peut-elle se montrer ? ados : le drapeau « ads.teens » est ouvert. Sans âge déclaré, jamais.
+      @param {Meta|null|undefined} meta @param {boolean} [ados] */
+  const publicitePermise = (meta, ados = false) => suiviPermis(meta) || (ados === true && ageDe(meta) === "13-14");
   const accepterConditions = (quand = Date.now()) => ({ terms_version: CONDITIONS_VERSION, terms_accepted_at: iso(quand) });
 
   /** La dernière réponse sur les données de santé, ou null si la question n'a jamais reçu de réponse. @param {Meta|null|undefined} meta */
@@ -83,7 +87,7 @@
     return la.length ? { extras: Object.fromEntries(la.map((k) => [k, null])) } : null;
   }
 
-  const api = { AGE_MIN, AGE_PUBLICITE, CONDITIONS_VERSION, SANTE_VERSION, TRANCHES, AGE_DEPUIS, SIGNALEMENT_HEURES, CHAMPS_SANTE, ageDe, declarerAge, ageManque, ageObligatoire, publicitePermise, accepterConditions, santeDe, santeAccordee, repondreSante, plusRecente, porteSante, sansSante, pourEnvoi, patchPourEnvoi, ajoutPourEnvoi, effacerSante };
+  const api = { AGE_MIN, AGE_PUBLICITE, AGE_SUIVI, CONDITIONS_VERSION, SANTE_VERSION, TRANCHES, AGE_DEPUIS, SIGNALEMENT_HEURES, CHAMPS_SANTE, ageDe, declarerAge, ageManque, ageObligatoire, suiviPermis, publicitePermise, accepterConditions, santeDe, santeAccordee, repondreSante, plusRecente, porteSante, sansSante, pourEnvoi, patchPourEnvoi, ajoutPourEnvoi, effacerSante };
   /** @type {any} */ (root).TitanAccords = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

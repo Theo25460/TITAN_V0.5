@@ -37,3 +37,10 @@ test("F36 : un jour d'une autre année dit son année, un jour de cette année n
   assert.equal(F.fullDay("2026-12-26T12:00:00", maintenant), "samedi 26 décembre");
   assert.equal(F.fullDay("rien", maintenant), "—");
 });
+
+test("une date proche ne dit pas l'année, même quand l'année vient de changer", () => {
+  const dit = (d, now) => net(F.relativeDay(new Date(d), new Date(now)));
+  assert.equal(dit("2026-12-28T18:00:00", "2027-01-04T18:00:00"), "28 déc.");
+  assert.equal(dit("2026-12-28T18:00:00", "2027-07-15T18:00:00"), "28 déc. 2026");
+  assert.equal(dit("2026-01-05T18:00:00", "2026-12-20T18:00:00"), "5 janv.");
+});

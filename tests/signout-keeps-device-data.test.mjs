@@ -132,6 +132,13 @@ test("l'Atlas : la partie sans compte et les actions en attente survivent à la 
   assert.deepEqual(Object.keys(store), ["titan_atlas_v1:guest_1"], "effacer le compte emporte aussi ce qui attendait");
 });
 
+test("le village : la même règle, pour la partie sans compte et les gestes en attente", () => {
+  const p = (...file) => JSON.stringify({ base: { etat: {} }, file, actes: [] });
+  const { window, store } = device({ "titan_village_v1:guest_1": p(), "titan_village_v1:user-a": p({ id: "x" }), "titan_village_v1:user-b": p() });
+  window.titanSafeClearCache();
+  assert.deepEqual(Object.keys(store).sort(), ["titan_village_v1:guest_1", "titan_village_v1:user-a"]);
+});
+
 // F37 : le journal gardé dans le navigateur n'est qu'une copie du compte. Il part avec la session ; ce qui attend l'envoi et la découverte restent.
 test("se déconnecter retire la copie du journal de chaque compte, et garde les séances à envoyer et la découverte", async () => {
   const { window, store } = device({ titan_supabase_auth_v1: "token" }), file = window.TitanQueue;

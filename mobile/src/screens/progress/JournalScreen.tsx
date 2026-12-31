@@ -116,8 +116,8 @@ export function JournalScreen({ navigation, route, tab = false }: NativeStackScr
                   <>
                     {vide ? null : <IconButton icon="search" label={t("progres.chercher")} onPress={() => setRecherche("")} testID="seances-chercher" />}
                     {vide ? null : <IconButton icon="calendar" label={t("progres.calendrier")} onPress={() => setFeuille("calendrier")} testID="seances-calendrier" />}
-                    {/* Même sans séance : les archives et les parcours s'ouvrent d'ici. */}
-                    {tab ? <IconButton icon="more" label={t("progres.menu")} onPress={() => setFeuille("menu")} testID="seances-menu" /> : null}
+                    {/* Sans séance, les archives gardent leur porte. Sans archive non plus, un menu seul au-dessus du vide n'aide personne. */}
+                    {tab && (!vide || q.archived.length) ? <IconButton icon="more" label={t("progres.menu")} onPress={() => setFeuille("menu")} testID="seances-menu" /> : null}
                   </>
                 }>
                   {vide ? null : <EtiquetteSport sports={sports} sport={sport} onChange={changer} />}

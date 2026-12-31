@@ -11,7 +11,10 @@
     pages: "Les pages du carnet",
     toutes: "Les quatre-vingts sont là. Le carnet est complet.",
     chercher: {
-      titre: "La prochaine"
+      titre: {
+        un: "La prochaine",
+        plusieurs: "Les prochaines"
+      }
     },
     ombre: "{nom}, pas encore trouvée",
     ici: {
@@ -30,6 +33,16 @@
     complete: "Page complète. Son paysage est à toi.",
     mettre: "Le mettre derrière mon compagnon",
     nouvelle: "Nouvelle trouvaille",
+    taniere: {
+      titre: "Tanière du renard",
+      ligne: "Ton renard rapporte : {nom}",
+      rapporte: {
+        un: "Ton renard te rapporte une trouvaille",
+        plusieurs: "Ton renard te rapporte {n} trouvailles"
+      },
+      attente: "Tes trouvailles t’attendent telles quelles.",
+      mettre: "Le mettre derrière mon renard"
+    },
     condition: {
       familles: "Pratiquer {n} familles de sport.",
       "familles-mois": "Pratiquer {n} familles de sport dans le même mois.",

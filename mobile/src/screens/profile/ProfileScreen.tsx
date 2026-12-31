@@ -4,6 +4,7 @@ import { useNavigation } from "@react-navigation/native";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { Avatar } from "../../components/Avatar";
+import { FeuilleBlessure, LigneConvalescence } from "../../components/Convalescence";
 import { CoverageNote } from "../../components/CoverageNote";
 import { Insigne, RankCrest, rankIdOf } from "../../components/Crest";
 import { Icon, type IconName } from "../../components/Icon";
@@ -16,6 +17,8 @@ import { EffortRules, Format, Progress as Regles, Sports } from "../../core";
 import type { AdventureSnapshot } from "../../core/types";
 import { useAuth } from "../../data/auth";
 import { useCoachMemory } from "../../data/coachMemory";
+import { useConvalescence } from "../../data/convalescence";
+import { montant, usePieces } from "../../data/gains";
 import { useAdventure, useLogs, useProfile } from "../../data/hooks";
 import { useMontrer, usePionnier, usePorte, usePorter, useTitres, useVitrine } from "../../data/profil";
 import { formatDate, t, useLocale } from "../../i18n";
@@ -39,7 +42,7 @@ import { PersonnageProfil } from "./PersonnageProfil";
 import { Trio } from "./Vitrine";
 
 const VITRINE = 3, COUVERTURE = 200;
-type Feuille = "niveau" | "titre" | "vitrine" | null;
+type Feuille = "niveau" | "titre" | "vitrine" | "blessure" | null;
 const grade = (level: number) => { const r = EffortRules.rank(level); return rankName(r.level, r.name); };
 const nomNiveau = (level: number) => t("profil.niveau", { n: level, grade: grade(level) });
 
@@ -49,6 +52,7 @@ export function ProfileScreen() {
   const { owner } = useAuth();
   const coaching = useCoachMemory(owner ?? "");
   const profile = useProfile();
+  const pieces = usePieces(), soin = useConvalescence();
   // Sur un téléphone neuf, « Espace coach » attend de savoir si ce compte accompagne quelqu'un (F3).
   useCoachLearning(!!profile.data);
   const adventure = useAdventure();
@@ -96,7 +100,7 @@ export function ProfileScreen() {
               <Txt as="screen">{p?.username || t("profil.nomVide")}</Txt>
               {porteNom || (porte.data && recompenses.length) ? (
                 <Tap onPress={() => setFeuille("titre")} accessibilityLabel={porteNom ? t("profil.porte", { titre: porteNom }) : t("profil.porterTitre")} style={styles.porte} testID="profile-title">
-                  <Txt as="secondary">{porteNom || t("profil.porterTitre")}</Txt>
+                  <Txt as="secondary">{porteNom ? t("profil.titreCourt", { titre: porteNom }) : t("profil.porterTitre")}</Txt>
                   <Icon name="chevronDown" size={18} color={colors.tx2} />
                 </Tap>
               ) : null}
@@ -123,6 +127,7 @@ export function ProfileScreen() {
           </View>
 
           {lues ? <Coupure /> : null}
+          <LigneConvalescence />
           <PersonnageProfil />
           {level !== undefined ? (
             <Tap onPress={() => setFeuille("niveau")} accessibilityLabel={nomNiveau(level)} style={styles.niveau} testID="profile-level">
@@ -151,9 +156,10 @@ export function ProfileScreen() {
             {/* This phone has read that there is no coach: the row invites one. Without that reading, it keeps its name (L8, COA-06). */}
             <ListRow dense visual={visuel("shield")} title={t(coaching?.coaches.length === 0 ? "coach.inviter.titre" : "coach.mien")} onPress={() => navigation.navigate("MyCoach")} testID="profile-coach" />
             {coaching?.space ? <ListRow dense visual={visuel("group")} title={t("coach.espace")} onPress={() => navigation.navigate("Coach")} testID="profile-coach-space" /> : null}
-            <ListRow dense visual={visuel("sparkle")} title={t("common.nav.atelier")} note={a ? t("profil.credits", { count: Math.round(a.credits ?? 0), n: Format.number(a.credits ?? 0) }) : undefined} onPress={() => navigation.navigate("Atelier")} testID="profile-atelier" />
-            <ListRow dense visual={visuel("eye")} title={t("common.nav.publicCard")} onPress={() => navigation.navigate("PublicCard")} testID="profile-card" last={!offre} />
-            {offre ? <ListRow dense visual={visuel("star")} title="TITAN+" note={plus ? t("profil.plusActif") : undefined} onPress={() => navigation.navigate("TitanPlus")} testID="profile-subscription" last /> : null}
+            <ListRow dense visual={visuel("sparkle")} title={t("common.nav.atelier")} note={a ? montant(a.credits ?? 0, pieces) : undefined} onPress={() => navigation.navigate("Atelier")} testID="profile-atelier" />
+            <ListRow dense visual={visuel("eye")} title={t("common.nav.publicCard")} onPress={() => navigation.navigate("PublicCard")} testID="profile-card" last={!offre && !soin.ouvert} />
+            {offre ? <ListRow dense visual={visuel("star")} title="TITAN+" note={plus ? t("profil.plusActif") : undefined} onPress={() => navigation.navigate("TitanPlus")} testID="profile-subscription" last={!soin.ouvert} /> : null}
+            {soin.ouvert ? <ListRow dense visual={visuel("pansement")} title={t("convalescence.rangee")} note={soin.depuis ? t("convalescence.auRepos") : undefined} onPress={() => setFeuille("blessure")} testID="profile-blessure" last /> : null}
           </View>
         </View>
       </Screen>
@@ -161,6 +167,7 @@ export function ProfileScreen() {
       <LocalSheet visible={feuille === "niveau" && level !== undefined} onClose={() => setFeuille(null)} title={level !== undefined ? nomNiveau(level) : ""} tall>
         {level !== undefined ? <Niveau a={a} level={level} logs={logs.active} depuis={p?.created_at} /> : null}
       </LocalSheet>
+      <FeuilleBlessure visible={feuille === "blessure"} onClose={() => setFeuille(null)} />
       <FeuilleTitre visible={feuille === "titre"} onClose={() => setFeuille(null)} liste={liste} porte={porte.data?.key ?? null} attente={titres.isLoading} />
       <FeuilleVitrine visible={feuille === "vitrine"} onClose={() => setFeuille(null)} liste={liste} montres={(vitrine.data ?? []).map((x) => x.key)} attente={titres.isLoading} />
     </View>

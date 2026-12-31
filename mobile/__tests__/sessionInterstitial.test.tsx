@@ -12,7 +12,7 @@ const mockStorage = { failWrites: false };
 const mockDisk = new Map<string, unknown>();
 const mockIdentity = { owner: "owner-a" };
 const mockRights = { is_elite: false };
-const mockAds = { phase: "ready", canRequestAds: true, privacyOptions: false };
+const mockAds = { phase: "ready", canRequestAds: true, privacyOptions: false, teen: false };
 const mockInter = { prepare: jest.fn(), ready: true, show: jest.fn(async () => true) };
 const mockFlags: Record<string, boolean> = {};
 jest.mock("../src/data/auth", () => ({ useOwner: () => mockIdentity.owner }));

@@ -20,7 +20,7 @@ for (const width of [390, 1440]) test(`avant les scripts, à ${width} px : chaqu
   const f = await ouvrir("nouveau", "/aujourdhui", { width, height: 844 });
   t.after(() => f.context.close());
   // Les scripts du bas de page n'arrivent jamais : seuls ceux de l'en-tête sont servis.
-  const debut = new Set(["icons", "sport-icons", "crest", "cime", "shell-nav", "passage", "profil-adresses", "theme"].map((n) => `${n}.js`));
+  const debut = new Set(["avance", "icons", "sport-icons", "crest", "cime", "shell-nav", "passage", "profil-adresses", "theme"].map((n) => `${n}.js`));
   await f.context.route((u) => u.pathname.startsWith("/js/") && !debut.has(u.pathname.split("/").pop()), () => {});
   for (const nom of PAGES) {
     const page = await f.context.newPage();
@@ -51,13 +51,20 @@ test("une fois l'écran prêt, plus aucune forme d'attente ; aucune image cassé
 for (const width of [390, 1440]) test(`un nouveau compte à ${width} px : Séances et Records montrent la forme de leur contenu, après le bouton ; la Communauté, un exemple nommé au-dessus du sien`, async (t) => {
   const f = await ouvrir("nouveau", "/journal", { width, height: 844, changer: scout });
   t.after(async () => { await f.context.close(); assert.deepEqual(f.erreurs, []); });
+  // Une action se propose une fois : quand la page porte « Nouvelle séance », la colonne de l'ordinateur ne la répète pas.
+  for (const chemin of ["/aujourdhui", "/journal", "/records"]) {
+    await f.aller(chemin);
+    await f.page.locator('main a.bt[href="/training"]').first().waitFor();
+    assert.equal(await f.page.locator('a[href="/training"].bt:visible, .coq-nouvelle:visible').count(), 1, chemin);
+  }
   for (const chemin of ["/journal", "/records"]) {
     await f.aller(chemin);
     const formes = f.page.locator("main .a-venir").first();
     await formes.waitFor();
     assert.equal(await formes.evaluate((e) => e.inert && e.getAttribute("aria-hidden") === "true" && !e.querySelector("a, button, input")), true, chemin);
     const bouton = await f.page.locator("main .bt").first().boundingBox(), boite = await formes.boundingBox();
-    assert.ok(bouton.y + bouton.height <= boite.y || bouton.x >= boite.x + boite.width, `${chemin} : le bouton d'abord`);
+    // Changé exprès : sur un ordinateur, le bouton est à gauche et l'exemple à sa droite ; la moitié de la page restait vide.
+    assert.ok(bouton.y + bouton.height <= boite.y || bouton.x >= boite.x + boite.width || bouton.x + bouton.width <= boite.x, `${chemin} : le bouton d'abord`);
     assert.equal(await f.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   }
   // F39 (changé exprès, avis du 28/12) : un partage d'exemple à la place des trois chemins, puis l'invitation ; les deux se voient sans défiler.

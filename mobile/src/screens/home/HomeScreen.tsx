@@ -6,6 +6,7 @@ import { Children, useMemo, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { AdBanner } from "../../components/AdBanner";
+import { LigneConvalescence } from "../../components/Convalescence";
 import { ImageDepart } from "../../components/ImageSeance";
 import { Publication, useLargeur } from "../../components/Publication";
 import { Screen } from "../../components/Screen";
@@ -14,6 +15,7 @@ import { Accueil, Prevision } from "../../core/planning";
 import { Reponses } from "../../core/reponses";
 import { useAuth } from "../../data/auth";
 import { placeCoach, useCoachMemory } from "../../data/coachMemory";
+import { useConvalescence } from "../../data/convalescence";
 import { useDrafts } from "../../data/drafts";
 import { useAdventure, useGoals, useLogs, usePrefs, useProfile } from "../../data/hooks";
 import { useLiveFlag, useSavedLive } from "../../data/live";
@@ -59,6 +61,8 @@ export function HomeScreen() {
   const { isDiscovery: visiteur, owner } = useAuth();
   const q = useLogs(), objectifs = useGoals(), prefs = usePrefs(), aventure = useAdventure(), profil = useProfile();
   const online = useOnline();
+  // Convalescence (lot K) : seulement ce qui est fait. Ni objectif, ni séance prévue, ni question ; une séance commencée reste à finir.
+  const calme = Boolean(useConvalescence().depuis);
   // L'ouverture de l'Accueil relit les pas du jour (data/steps.ts). Ils se lisent dans Statistiques.
   const pas = useSteps();
   const { active } = q, jour = todayKey(), plan = useWeekPlan();
@@ -66,15 +70,18 @@ export function HomeScreen() {
   // L'heure vraie, relue quand le carnet ou le jour change : lue à midi, une séance de ce soir ne compterait que demain.
   const maintenant = useMemo(() => new Date(), [active, jour]); // eslint-disable-line react-hooks/exhaustive-deps
   const siennes = useMemo(() => active.slice().sort((a, b) => Date.parse(b.date) - Date.parse(a.date)), [active]);
-  const semaine = useMemo(() => Prevision.semaine(plan, active, { today: jour, zone: null }), [plan, active, jour]);
+  const semaine = useMemo(() => {
+    const s = Prevision.semaine(plan, active, { today: jour, zone: null });
+    return calme ? { ...s, prevues: 0, jours: s.jours.map((j) => ({ ...j, prevues: [] })) } : s;
+  }, [plan, active, jour, calme]);
   // Un 3 écrit par une ancienne version attend deux semaines sur un compte tout neuf ; un choix se montre tout de suite.
   const { reponses } = usePremieres(owner ?? ""), choisie = prefs.weeklyGoalSessions !== null && (prefs.weeklyGoalSessions !== 3 || reponses?.choisie === true);
-  const tete = useMemo(() => Accueil.tete(active, { cible: prefs.weeklyGoalSessions, choisie, pauses: prefs.cadencePauses, now: maintenant }), [active, prefs.weeklyGoalSessions, choisie, prefs.cadencePauses, maintenant]);
-  const habitude = useMemo(() => (active.length ? Accueil.comparaison(active, { now: maintenant }) : null), [active, maintenant]);
+  const tete = useMemo(() => Accueil.tete(active, { cible: calme ? null : prefs.weeklyGoalSessions, choisie, pauses: prefs.cadencePauses, now: maintenant }), [active, prefs.weeklyGoalSessions, choisie, prefs.cadencePauses, maintenant, calme]);
+  const habitude = useMemo(() => (active.length && !calme ? Accueil.comparaison(active, { now: maintenant }) : null), [active, maintenant, calme]);
   // Les séances d'un coach qui n'ont pas de ligne au planning, comme sur le Planning (data/coachMemory.ts).
-  const memoire = useCoachMemory(owner ?? ""), duCoach = useMemo(() => placeCoach(memoire, semaine.jours, prefs.schedule, jour).alone, [memoire, semaine, prefs.schedule, jour]);
+  const memoire = useCoachMemory(owner ?? ""), duCoach = useMemo(() => (calme ? new Map() as ReturnType<typeof placeCoach>["alone"] : placeCoach(memoire, semaine.jours, prefs.schedule, jour).alone), [memoire, semaine, prefs.schedule, jour, calme]);
   const ceJour = (duCoach.get(jour) ?? []).filter((s) => s.state === "accepted").map((s) => ({ titre: s.title, sport: s.sport, coach: s.coach }));
-  const propose = Accueil.aujourdhui({ logs: active, semaine, sortie, direct, brouillon, coach: ceJour });
+  const possible = Accueil.aujourdhui({ logs: active, semaine, sortie, direct, brouillon, coach: ceJour }), propose = calme && possible?.etat !== "reprendre" ? null : possible;
   const objectif = useMemo(() => Accueil.prochainObjectif(objectifs.data ?? [], active, { now: maintenant }), [objectifs.data, active, maintenant]);
   const premier = siennes.length === 1;
   // Un ami se lit après le premier affichage : l'Accueil s'ouvre avec ce que le téléphone sait déjà.
@@ -85,14 +92,14 @@ export function HomeScreen() {
   useCoachLearning(apres && !visiteur);
   const attend = q.isLoading && !q.data, panne = enPanne(q);
   const [posee, setPosee] = useState(""), compteLu = useCompteLu();
-  const { suite: premiere, repondre } = useSuite({ logs: active, propose, premier, posee, today: jour, pret: !attend && !panne && compteLu });
+  const { suite: question, repondre } = useSuite({ logs: active, propose, premier, posee, today: jour, pret: !attend && !panne && compteLu }), premiere = calme ? null : question;
 
   const relire = () => {
     void q.refetch(); void profil.refetch(); void aventure.refetch(); void objectifs.refetch();
     if (pas.connected) pas.refresh(false).catch(() => {});
   };
   const suite = [
-    objectif && !panne ? <RangeeObjectif key="objectif" objectif={objectif.objectif} etat={objectif.etat} seul={premier} /> : null,
+    objectif && !panne && !calme ? <RangeeObjectif key="objectif" objectif={objectif.objectif} etat={objectif.etat} seul={premier} /> : null,
     // F23, F24, F25 : le personnage, les trouvailles ou le hameau, celui dont la suite est la plus proche. Les autres sont dans l'Aventure.
     panne || !siennes.length ? null : <RangeeJeu key="jeu" jour={jour} />,
     // Une question à la fois : la mission parle aussi de la prochaine séance, elle revient après la réponse.
@@ -114,6 +121,7 @@ export function HomeScreen() {
     <Screen tab padded={false} refreshing={q.isRefetching} onRefresh={relire}>
       <View style={styles.corps}>
         <VerificationBanner />
+        <LigneConvalescence />
         {attend ? <View style={styles.attente}><Skeleton rows={4} /></View> : (
           <>
             {/* Sans le carnet, on sait ce qui est prévu, pas ce qui a été fait : aucun nombre, et rien de ce qu'on dit à un compte neuf. */}

@@ -47,7 +47,8 @@
     "react-native-screens": "~4.26.0",
     "react-native-svg": "15.15.4",
     "react-native-url-polyfill": "^2.0.0",
-    "react-native-view-shot": "5.1.0"
+    "react-native-view-shot": "5.1.0",
+    "react-native-webview": "13.16.1"
   },
   "devDependencies": {
     "@expo/metro-runtime": "~57.0.17",

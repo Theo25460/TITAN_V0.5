@@ -30,7 +30,9 @@ test("regeneration preserves the permanent inventory policy in visible and struc
 test("both generated offers explain temporary access and free acquisition", () => {
   for (const name of ["index.html", "titan-plus.html"]) {
     const html = generated(name);
-    assert.ok(/Accès temporaire à Aegis, Givre, Aurores et Obsidienne, aussi gagnables gratuitement avec les crédits d’activité/.test(html), `${name}: explain the free acquisition path`);
+    assert.ok(/Quatre styles de plus pour ton profil et tes images, le temps de l’abonnement\s; ils se gagnent aussi gratuitement en faisant du sport/.test(html), `${name}: explain the free acquisition path`);
+    assert.ok(!/Aegis|Givre|Obsidienne/.test(html), `${name}: a name nobody knows yet explains nothing`);
+    assert.ok(!/album|lettres de tes habitants|bilan du mois d/.test(html), `${name}: the village is not promised while its flag is closed`);
     assert.ok(!/4 pièces de collection TITAN\+/.test(html), `${name}: no exclusive collection promise`);
   }
 });
@@ -52,10 +54,31 @@ test("committed landing and prices are reproducible from the offer generator", (
   }
 });
 
+test("the price of TITAN+ in France is the one of the offer screen, everywhere the same, with its renewal; Coach states none", () => {
+  // Changed on purpose (owner's written agreement, 29/12/2026). One source: PRIX_FRANCE, in js/app/titan-plus.js.
+  const source = /const PRIX_FRANCE = (\d+\.\d{2});/.exec(readFileSync(join(root, "js/app/titan-plus.js"), "utf8"))[1], fr = source.replace(".", ",");
+  for (const [name, dit, regle, fois] of [
+    ["titan-plus.html", `${fr}\u00a0€ <small>par mois</small>`, /Renouvelé chaque mois jusqu’à ce que tu l’arrêtes.*Prix français\. Ailleurs, vois Google Play\./, 2],
+    ["index.html", `${fr}\u00a0€ <small>par mois</small>`, /Renouvelé chaque mois jusqu’à ce que tu l’arrêtes/, 1],
+    ["en/index.html", `€${source} <small>per month</small>`, /Renews every month until you stop it.*Price in France\. Elsewhere, see Google Play\./, 1],
+    ["de/index.html", `${fr}\u00a0€ <small>pro Monat</small>`, /Verlängert sich jeden Monat.*Preis in Frankreich\. Anderswo siehe Google Play\./, 1],
+  ]) {
+    const html = readFileSync(join(root, name), "utf8");
+    assert.equal(html.split(dit).length - 1, fois, name);
+    assert.match(html, regle, name);
+    for (const carte of html.match(/<article class="pub-card" data-plan="coach">[^]*?<\/article>/g)) assert.doesNotMatch(carte, /€/, `${name}: Coach states no amount`);
+  }
+  const page = readFileSync(join(root, "titan-plus.html"), "utf8");
+  assert.ok(page.indexOf("tp-prix") < page.indexOf('id="concret"'), "the price is in the head of the page");
+  const { offers } = JSON.parse(page.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1])["@graph"].find((x) => x["@type"] === "Product");
+  assert.deepEqual([offers.price, offers.priceCurrency, offers.eligibleRegion.name], [source, "EUR", "FR"]);
+  assert.deepEqual([offers.priceSpecification.price, offers.priceSpecification.priceCurrency, offers.priceSpecification.unitCode], [source, "EUR", "MON"]);
+});
+
 test("paid offers defer regional prices to Play on every public entry point", () => {
   for (const name of ["index.html", "titan-plus.html", "pour-les-coachs.html"]) {
     const html = generated(name);
-    assert.doesNotMatch(html, /(?:\d+[,.]\d{2})\s*€/, name);
+    assert.deepEqual([...new Set(html.match(/\d+[,.]\d{2}\s*€/g) || [])], name === "pour-les-coachs.html" ? [] : ["4,99\u00a0€"], name);
     assert.match(html, /tarif applicable.*Google Play|Tarif affiché par Google Play/, name);
     assert.equal(html, readFileSync(join(root, name), "utf8"), name);
   }
@@ -86,18 +109,16 @@ test("generated report offer explains aggregated CSV, provisional periods and fr
   assert.match(html, /href="\/stats#bilans"/);
   assert.match(generated("index.html"), /Bilans mensuels et annuels détaillés par sport, avec calendrier et CSV agrégé/);
   assert.equal(graph.find(x => x["@type"] === "Product").offers.availability, "https://schema.org/InStock");
-  assert.ok(!("price" in graph.find(x => x["@type"] === "Product").offers), "the current local price is supplied by Google Play");
 });
 
 test("saved views offer describes private parameters, retention, free favorites and unchanged price", () => {
   const html=generated('titan-plus.html');
   const graph=JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1])['@graph'];
-  const answer=graph.find(x=>x['@type']==='FAQPage').mainEntity.find(x=>/vues sauvegardées/.test(x.name))?.acceptedAnswer.text;
-  assert.ok(answer,'saved views FAQ');assert.match(answer,/10 vues/);assert.match(answer,/paramètres/);assert.match(answer,/conservées.*supprimées/);
+  const answer=graph.find(x=>x['@type']==='FAQPage').mainEntity.find(x=>/garde une comparaison ou un bilan/.test(x.name))?.acceptedAnswer.text;
+  assert.ok(answer,'saved views FAQ');assert.match(answer,/en garde 10 pour toi/);assert.match(answer,/réglages, que toi seul vois/);assert.match(answer,/conservés.*supprimés/);
   assert.match(answer,/favoris.*gratuits/);assert.doesNotMatch(answer,/mise à jour/i);assert.ok(shows(html, answer));
-  assert.match(html,/href="\/stats#vues"/);assert.match(generated('index.html'),/10 vues d’analyse privées pour retrouver tes filtres/);
+  assert.match(html,/href="\/stats#vues"/);assert.match(generated('index.html'),/10 comparaisons ou bilans gardés avec leurs réglages/);
   assert.equal(graph.find(x=>x['@type']==='Product').offers.availability,'https://schema.org/InStock');
-  assert.ok(!('price' in graph.find(x=>x['@type']==='Product').offers));
 });
 
 // These contracts exercise the generated XML and HTML, not the generator's source text.

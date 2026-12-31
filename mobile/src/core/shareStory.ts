@@ -154,7 +154,6 @@ const STORY_WORDS: Record<string, MessageKey> = {
   "Jeux": "session.story.games",
   "Points": "session.story.points",
   "Victoires – défaites": "session.story.winsLosses",
-  "Tous tes sports. Une seule progression.": "session.story.tagline",
 };
 
 /** One line the shared layout draws, in the app language: known words and sentence shapes, the discipline's own field names and
@@ -182,7 +181,7 @@ function storyText(text: string, model: StoryCardModel, fields: Map<string, stri
   if (m) return t("session.story.personalRecordSport", { sport: m[1]! });
   m = /^Record sur (.+)$/.exec(text);
   if (m) return t("session.story.recordOver", { distance: m[1]! });
-  m = /^(.+) avant$/.exec(text);
+  m = /^Ancien record : (.+)$/.exec(text);
   if (m) return t("session.story.valueEarlier", { value: m[1]! });
   m = /^Record, (.+)$/.exec(text);
   if (m) return t("session.story.recordLabel", { label: named(m[1]!) });

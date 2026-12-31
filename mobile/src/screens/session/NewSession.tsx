@@ -27,6 +27,7 @@ import { ButtonRow } from "../../ui/Button";
 import { ListRow, Sport } from "../../ui/Rows";
 import { SheetBody } from "../../ui/Sheet";
 import { SportGrid, Tile, TileRow } from "../../ui/Tiles";
+import { Txt } from "../../ui/Txt";
 import { useAujourdhui } from "../planning/donnees";
 
 /** Where a choice leads. In the sheet the destination takes the place of the sheet: going back returns to the screen under it. */
@@ -74,9 +75,12 @@ export function NewSession({ go }: { go: Go }) {
       {waiting.length ? <View testID="record-waiting">{waiting.map((w, i) => <ListRow key={w.key} testID={w.key} visual={w.visual} title={w.title} detail={w.detail} onPress={w.open} last={i === waiting.length - 1} />)}</View> : null}
       {structured ? <Planned go={go} active={active} library={library} /> : null}
       {repeats.length ? (
+        <View style={{ gap: 10 }}>
+        <Txt as="label" tone="secondary" accessibilityRole="header">{t("entry.new.repeat")}</Txt>
         <TileRow testID="record-repeat">
           {repeats.map((r) => <Tile key={r.key} testID={r.key} icon={Sports.iconOf(r.sport)} family={Sports.familyOf(r.sport)} title={r.name} detail={r.detail} accessibilityLabel={t("entry.new.again", { name: r.name, detail: r.detail })} onPress={() => go("SessionForm", r.params)} />)}
         </TileRow>
+        </View>
       ) : null}
       <SportGrid sports={eight.map((id) => ({ id, name: shortSport(id), label: Sports.label(id), icon: Sports.iconOf(id), family: Sports.familyOf(id) }))} onPress={(sport) => go("SessionForm", { sport })} />
       <ButtonRow buttons={[

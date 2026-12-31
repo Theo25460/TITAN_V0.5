@@ -101,6 +101,7 @@ export function installConnected(fx) {
       shop_history: () => clone(fx.shopHistory || []),
       social_challenges: () => [],
       analytics_events: () => [],
+      announcements: () => clone(fx.announcements || []),
       // Ce qu'un coach lit d'un coup pour ses sportifs : les mêmes propositions que titan_coach_portal, rangées par suivi.
       coach_assignments: () => Object.entries(fx.rpc.titan_coach_portal?.cases?.assignments?.cases || {}).flatMap(([link_id, v]) => v.rows.map(t => ({ link_id, ...clone(t) }))),
     };

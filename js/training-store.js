@@ -222,9 +222,11 @@
   }
   /* Bounds shared by the website and the Android app, aligned on the server trigger (titan_validate_training_log) so that a
      session the server would refuse is refused in the form, with a message, instead of failing later in the offline queue. */
-  const BOUNDS = { maxKm: 1000, kmWithoutDuration: 300, maxKmh: 120, maxMeters: 300000, maxMinutes: 1440, maxElevation: 12000, maxExercises: 30 };
+  const BOUNDS = { maxKm: 1000, kmWithoutDuration: 300, maxKmh: 120, maxFootKmh: 45, maxMeters: 300000, maxMinutes: 1440, maxElevation: 12000, maxExercises: 30 };
+  /** The average speed a form accepts. On foot, 45 km/h is already beyond any sprinter: 5 km « in 3 min » is a slip of the finger (30 min). */
+  const maxKmhOf = (sport) => (sport && root.TitanSports?.paceMode?.(sport) === "pace" ? BOUNDS.maxFootKmh : BOUNDS.maxKmh);
   /** Issues of the measured part of a session: [{ code, field, message }]. Empty means plausible, not true. */
-  function measureIssues({ km = null, minutes = null, meters = null, exercises = null } = {}) {
+  function measureIssues({ sport = null, km = null, minutes = null, meters = null, exercises = null } = {}) {
     const out = [];
     const add = (code, field, message) => out.push({ code, field, message });
     const k = number(km), m = number(minutes), w = number(meters);
@@ -233,7 +235,7 @@
       if (k <= 0) add("DISTANCE_ZERO", "distance", "Indique la distance.");
       else if (k > BOUNDS.maxKm) add("DISTANCE_RANGE", "distance", `La distance d’une séance est limitée à ${BOUNDS.maxKm} km.`);
       else if (k > BOUNDS.kmWithoutDuration && m === null) add("ULTRA_NEEDS_DURATION", "duration", `Au-delà de ${BOUNDS.kmWithoutDuration} km, indique aussi la durée.`);
-      else if (m !== null && m > 0 && k / (m / 60) > BOUNDS.maxKmh) add("SPEED_IMPLAUSIBLE", "distance", "Cette vitesse moyenne semble irréaliste : vérifie la distance et la durée.");
+      else if (m !== null && m > 0 && k / (m / 60) > maxKmhOf(sport)) add("SPEED_IMPLAUSIBLE", "distance", "Cette vitesse moyenne semble irréaliste : vérifie la distance et la durée.");
     }
     if (w !== null && (w <= 0 || w > BOUNDS.maxMeters)) add("METERS_RANGE", "meters", "La distance nagée va de 1 m à 300 km.");
     if (Array.isArray(exercises) && exercises.length > BOUNDS.maxExercises) add("EXERCISES_RANGE", "exercises", `Une séance compte au plus ${BOUNDS.maxExercises} exercices.`);
@@ -286,6 +288,7 @@
     sendFailure,
     wronglyRefused,
     measureIssues,
+    maxKmhOf,
     counted,
     plausible,
     number,
@@ -313,7 +316,7 @@
     "titan_trouvailles_v1:", // F25 : ce qui a déjà été trouvé et vu, qui accompagne et devant quel paysage
     "titan_accords_v1:"]; // R7 : la réponse sur les données de santé, tant que le compte ne l'a pas reçue
   const GUEST_ONLY = ["titan_goals_v1:", "titan_adventure_v1:"]; // la découverte n'a pas de serveur
-  const ATLAS = "titan_atlas_v1:"; // N5 : la partie sans compte, ou les actions que le compte n'a pas encore reçues
+  const PARTIES = ["titan_atlas_v1:", "titan_village_v1:"]; // N5 et le village : la partie sans compte, ou les gestes que le compte n'a pas encore reçus
   const PLACES = "titan.places.v1:", ROUTES = "titan.routes.offline.v1:", LABO = "titan_labo_v1:", ASIDE = "titan_pending_training_logs_v1_aside_";
   /** Les clés à ne pas prendre pour des copies : celles de tous les comptes, ou d'un seul (`only`). */
   function deviceOnlyKeys(keys, read, only) {
@@ -322,7 +325,7 @@
     const found = new Set();
     for (const key of keys) {
       if (key.startsWith(ASIDE) || under(key, DEVICE_ONLY) || under(key, GUEST_ONLY)?.startsWith("guest_")) found.add(key);
-      else if (under(key, [ATLAS])) { if (under(key, [ATLAS])?.startsWith("guest_") || json(key)?.file?.length) found.add(key); }
+      else if (under(key, PARTIES)) { if (under(key, PARTIES)?.startsWith("guest_") || json(key)?.file?.length) found.add(key); }
       else if (under(key, [PLACES])) { const points = json(key); if (Array.isArray(points) && points.some((p) => p?.dirty)) found.add(key); }
       else if (under(key, [LABO])) { if (json(key)?.attend === true) found.add(key); } // N7 : reçu par le compte, ce n'est plus qu'une copie
       else if (under(key, [ROUTES])) {
@@ -385,7 +388,7 @@
     }
     // R6 (F5) : ce que titanSafeClearCache garde parce qu'il n'existe qu'ici part avec le compte.
     try {
-      const mine = [...DEVICE_ONLY, ...GUEST_ONLY, ATLAS, PLACES, ROUTES, LABO].map((start) => start + ownerId);
+      const mine = [...DEVICE_ONLY, ...GUEST_ONLY, ...PARTIES, PLACES, ROUTES, LABO].map((start) => start + ownerId);
       for (const key of Object.keys(localStorage)) {
         if (mine.includes(key) || key.startsWith(`${ROUTES}${ownerId}:`)) localStorage.removeItem(key);
         else if (key.startsWith(ASIDE)) {

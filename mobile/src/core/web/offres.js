@@ -28,6 +28,8 @@
     { id: "pieces", groupe: "ajoute", acces: NOMBRES.pieces },
     { id: "sansPub", groupe: "ajoute", acces: abonne },
     { id: "laboratoire", groupe: "ajoute", acces: abonne, drapeau: "screens.laboratoire" },
+    // Les mêmes pièces qu'avec une pub, une fois par jour en tout (migration v2-44, private.titan_gains_v1).
+    { id: "piecesDuJour", groupe: "ajoute", acces: abonne, drapeau: "screens.village" },
     { id: "series", groupe: "ajoute", acces: ultra, drapeau: "screens.coach_series" },
     { id: "rapports", groupe: "ajoute", acces: ultra, drapeau: "screens.coach_reports" },
     { id: "journal", groupe: "identique", acces: tous },

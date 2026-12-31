@@ -53,6 +53,8 @@ function installerServeur({ depart, cibles }) {
     }
     return s.snapshot;
   };
+  // Une seule monnaie : quand le village est ouvert (_village.mjs), le solde du compte est le sien, comme sur le vrai serveur.
+  const bourse = (x) => { const v = JSON.parse(localStorage.getItem("__serveur_village") || "null"); return v?.etat ? { ...x, credits: v.etat.pieces } : x; };
   // Les séances envoyées restent dans l'historique relu à la page suivante.
   fx.history.unshift(...lire().logs.map(l => ({ category: "training", unit: "km", xp: 50, credits: 5, revision: 1, archived_at: null, ...l })));
   const RPC = {
@@ -71,7 +73,8 @@ function installerServeur({ depart, cibles }) {
       for (const j of s.lieux.career.milestones) if (j.level <= s.lieux.career.level) j.earnedAt ||= le;
       return s.lieux;
     },
-    titan_adventure_snapshot: (s) => compter(s),
+    titan_adventure_snapshot: (s) => bourse(compter(s)),
+    titan_atelier: () => bourse(fx.rpc.titan_atelier),
     titan_adventure_action: (s, p) => {
       const a = compter(s), c = a.campaigns.find(x => x.id === p.p_world);
       if (p.p_revision !== a.revision) throw { message: "ADVENTURE_CONFLICT" };
@@ -113,7 +116,8 @@ function installerServeur({ depart, cibles }) {
   };
   async function repondre(nom, p) {
     const court = nom === "titan_adventure_action" ? p.p_action : { titan_adventure_snapshot: "snapshot", titan_submit_training_session: "seance", titan_periodic_quests_v1: "quetes", titan_journey_snapshot_v1: "lieux", titan_journey_sync_v1: "lieux notes", titan_periodic_quest_claim_v1: `prise ${p.p_scope}` }[nom];
-    localStorage.setItem(onglet, JSON.stringify([...JSON.parse(localStorage.getItem(onglet) || "[]"), { t: performance.timeOrigin + performance.now(), nom: court }]));
+    // titan_atelier ne sert ici qu'au solde : aucun essai ne le compte.
+    if (court) localStorage.setItem(onglet, JSON.stringify([...JSON.parse(localStorage.getItem(onglet) || "[]"), { t: performance.timeOrigin + performance.now(), nom: court }]));
     const mode = lire().modes[court];
     if (mode === "muet") return new Promise(() => {});
     if (typeof mode === "number") await new Promise(ok => setTimeout(ok, mode));

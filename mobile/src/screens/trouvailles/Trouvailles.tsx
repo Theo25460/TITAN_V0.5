@@ -1,7 +1,7 @@
 /* F25 — the page of the finds: the companion, what to look for next, and the notebook with its eight pages. The same screen as
    js/app/trouvailles.js on the website. Rules: core/web/trouvailles.js and compagnon.js. It works without network, without the Atlas, and still. */
 import { useNavigation } from "@react-navigation/native";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { AttenteJournal } from "../../components/AttenteJournal";
 import { Icon } from "../../components/Icon";
@@ -10,7 +10,8 @@ import { Screen } from "../../components/Screen";
 import { Trouvailles, type CompagnonGeste, type Milieu } from "../../core/trouvailles";
 import { useServerFlag } from "../../data/flags";
 import { useLogs } from "../../data/hooks";
-import { TROUVAILLES_FLAG, useTrouvailles, type Decor, type EtatTrouvailles, type VueTrouvailles } from "../../data/trouvailles";
+import { useTaniere } from "../../data/village";
+import { TROUVAILLES_FLAG, useTrouvailles, useTrouvaillesDuRenard, type Decor, type EtatTrouvailles, type VueTrouvailles } from "../../data/trouvailles";
 import { t } from "../../i18n";
 import { ditTrouvaille as dit } from "../../i18n/trouvailles";
 import { useSpace } from "../../theme/space";
@@ -23,10 +24,11 @@ import { cheminsDe, compter, nomDe, pageDe, phraseDe, rangement, sportsDe, suite
 import { MiniPaysage, Objet, Scene, Vignette } from "./Images";
 
 export function TrouvaillesScreen() {
-  const vue = useTrouvailles(), navigation = useNavigation(), ouvert = useServerFlag(TROUVAILLES_FLAG), { width } = useWindowDimensions();
+  const jeu = useTrouvailles(), renard = useTrouvaillesDuRenard(), vue = renard ?? jeu, navigation = useNavigation(), drapeau = useServerFlag(TROUVAILLES_FLAG), taniere = useTaniere(), ouvert = drapeau || taniere, { width } = useWindowDimensions();
+  useLayoutEffect(() => { if (taniere) navigation.setOptions({ title: t("trouvailles.taniere.titre") }); }, [navigation, taniere]);
   // A link of the website may lead here while the flag is closed: the map is the way in.
   useEffect(() => { if (!ouvert) navigation.navigate("Tabs", { screen: "Adventure" }); }, [navigation, ouvert]);
-  return <Screen>{!vue ? null : vue.attente ? <View style={styles.page} testID="trouvailles"><View style={[styles.large, styles.place, { width: Math.min(width, 560) }]} testID="compagnon-place"><Icon name="heart" size={40} color={colors.tx3} /></View><AttenteJournal raison={vue.attente} suite={t("trouvailles.attente")} /></View> : <Page vue={vue} />}</Screen>;
+  return <Screen>{!vue ? null : vue.attente ? <View style={styles.page} testID="trouvailles"><View style={[styles.large, styles.place, { width: Math.min(width, 560) }]} testID="compagnon-place"><Icon name="heart" size={40} color={colors.tx3} /></View><AttenteJournal raison={vue.attente} suite={t(vue.taniere ? "trouvailles.taniere.attente" : "trouvailles.attente")} /></View> : <Page vue={vue} />}</Screen>;
 }
 
 /** The page to open: the one of something new, else the most practised one that is not complete, else the one of the next find, else the first. */
@@ -40,7 +42,7 @@ function Page({ vue }: { vue: VueTrouvailles }) {
   // What this visit shows as new stays new until the screen closes, even once it is noted as seen.
   const [neuves, noter] = useState(vue.neuves), arrivent = vue.neuves.filter((id) => !neuves.includes(id));
   if (arrivent.length) noter([...neuves, ...arrivent]);
-  const [page, ouvrir] = useState(() => premierePage(etat, vue.neuves)), [geste, faire] = useState<CompagnonGeste | null>(null), [voir, montrer] = useState<string | null>(null), [choix, choisir] = useState(false);
+  const [page, ouvrir] = useState(() => premierePage(etat, vue.neuves)), [geste, faire] = useState<CompagnonGeste | null>(vue.taniere && vue.neuves.length ? "porte" : null), [voir, montrer] = useState<string | null>(null), [choix, choisir] = useState(false);
   useEffect(() => { retenir({ vu: true }); }, [retenir]);
   const { compagnon: c } = etat, dite = phraseDe(c, geste), suite = suiteDe(c), aChercher = Trouvailles.aChercher(carnet), { width } = useWindowDimensions(), large = [styles.large, { width: Math.min(width, 560) }];
   const image = <Scene c={c} decor={etat.decor} geste={geste} />;
@@ -54,14 +56,14 @@ function Page({ vue }: { vue: VueTrouvailles }) {
           <View accessibilityLiveRegion="polite"><Txt as="row" testID="compagnon-phrase">{dite}</Txt></View>
           {suite ? <Txt as="secondary" testID="compagnon-reste">{suite}</Txt> : null}
         </View>
-        {c.venus.length || Trouvailles.decors(carnet).length > 1 ? <Button kind="secondary" label={t("trouvailles.compagnon.choisir")} onPress={() => choisir(true)} testID="compagnon-choisir" /> : null}
+        {!vue.taniere && (c.venus.length || Trouvailles.decors(carnet).length > 1) ? <Button kind="secondary" label={t("trouvailles.compagnon.choisir")} onPress={() => choisir(true)} testID="compagnon-choisir" /> : null}
       </View>
       {!carnet.entier ? <Txt as="secondary" testID="trouvailles-incomplet">{t("trouvailles.incomplet")}</Txt> : carnet.total >= carnet.sur ? <Txt testID="trouvailles-toutes">{t("trouvailles.toutes")}</Txt> : (
-        <Section title={t("trouvailles.chercher.titre")} first>
+        <Section title={t("trouvailles.chercher.titre", { count: aChercher.length })} first>
           <View>{aChercher.map((x, i) => <ListRow key={x.id} visual={<Vignette id={x.id} ombre />} visualWidth={56} title={nomDe(x.id)} detail={x.milieu ? dit("ici", { count: x.dans!, sports: sportsDe(x.milieu, logs) }) : cheminsDe(carnet, x.id, logs)[0]} chevron={false} last={i === aChercher.length - 1} onPress={() => montrer(x.id)} testID={`chercher-${x.id}`} />)}</View>
         </Section>
       )}
-      <Livre etat={etat} page={page} neuves={neuves} onPage={ouvrir} onVoir={montrer} onMettre={(decor) => vue.choisir({ decor })} />
+      <Livre taniere={vue.taniere} etat={etat} page={page} neuves={neuves} onPage={ouvrir} onVoir={montrer} onMettre={(decor) => vue.choisir({ decor })} />
       {voir ? <DePres id={voir} etat={etat} onClose={() => montrer(null)} /> : null}
       {choix ? <Choisir vue={vue} onClose={() => choisir(false)} onChange={() => faire(null)} /> : null}
     </View>
@@ -69,7 +71,7 @@ function Page({ vue }: { vue: VueTrouvailles }) {
 }
 
 /** The notebook: eight pages under the same tabs as the views of a screen, then the finds on the ground itself. */
-function Livre({ etat: { carnet, decor }, page, neuves, onPage, onVoir, onMettre }: { etat: EtatTrouvailles; page: Milieu; neuves: string[]; onPage: (id: Milieu) => void; onVoir: (id: string) => void; onMettre: (d: Decor) => void }) {
+function Livre({ taniere, etat: { carnet, decor }, page, neuves, onPage, onVoir, onMettre }: { taniere: boolean; etat: EtatTrouvailles; page: Milieu; neuves: string[]; onPage: (id: Milieu) => void; onVoir: (id: string) => void; onMettre: (d: Decor) => void }) {
   const p = pageDe(carnet, page), { width, fontScale } = useWindowDimensions(), bande = useRef<ScrollView>(null), places = useRef<Record<string, { x: number; width: number }>>({}), { accent } = useSpace();
   const colonnes = Math.max(fontScale > LARGE && width < 340 ? 1 : 2, Math.floor((width - 2 * layout.margin) / 160));
   const viser = (id: string) => { const la = places.current[id]; if (la) bande.current?.scrollTo({ x: Math.max(0, la.x - (width - la.width) / 2), animated: false }); };
@@ -104,7 +106,7 @@ function Livre({ etat: { carnet, decor }, page, neuves, onPage, onVoir, onMettre
               );
             })}
           </View>
-          {p.complete ? <View style={styles.fin}><Txt as="row" testID="feuillet-complet">{t("trouvailles.complete")}</Txt>{decor === p.id ? null : <Button kind="secondary" label={t("trouvailles.mettre")} onPress={() => onMettre(p.id)} testID="feuillet-mettre" />}</View> : null}
+          {p.complete ? <View style={styles.fin}><Txt as="row" testID="feuillet-complet">{t("trouvailles.complete")}</Txt>{decor === p.id ? null : <Button kind="secondary" label={t(taniere ? "trouvailles.taniere.mettre" : "trouvailles.mettre")} onPress={() => onMettre(p.id)} testID="feuillet-mettre" />}</View> : null}
         </View>
     </View>
   );

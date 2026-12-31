@@ -68,11 +68,11 @@ test("F36, défaut 1 : la séance acceptée d'un coach se démarre ou se note, e
 
 test("ACC-01 : rien de prévu, « Refaire » ; déjà faite, aucun bloc ; une séance commencée passe avant", () => {
   const refaire = V.aujourdhuiHtml({ etat: "refaire", log: course() });
-  assert.match(plat(refaire), /^Course à pied Comme \S+ : 8 km, 45 min Refaire 10 min$/);
+  assert.match(plat(refaire), /^Course à pied Comme \S+ : 8 km, 45 min Refaire Juste 10 min$/);
   assert.equal(boutons(refaire).length, 2);
   // Peu de temps aujourd'hui : la même séance, dix minutes (ordre de mission, table des fonctions).
   assert.match(refaire, /href="\/seance-live\?sport=running"[^>]*data-demarrer="running" data-minutes="10"/);
-  assert.match(refaire, /aria-label="10 minutes, course à pied"/);
+  assert.match(refaire, /aria-label="Juste 10 minutes, course à pied"/);
   assert.match(plat(V.aujourdhuiHtml({ etat: "refaire", log: course({ date: new Date(Date.now() - 9 * 86400000).toISOString() }) })), /Comme le \d/);
   assert.equal(V.aujourdhuiHtml(null), "");
   assert.equal(plat(V.aujourdhuiHtml({ etat: "reprendre", quoi: "brouillon", statut: null, sport: "running" })), "Séance à terminer Course à pied Reprendre Effacer");
@@ -112,7 +112,7 @@ test("ACC-04, ACC-09 : ce qu'il reste à faire ; avec une seule séance, son nom
   assert.equal(net(V.resteHtml(e({ mesure: "minutes", valeur: 90, reste: 45, jours: 2 }))), "1 h 30, encore 45 min en 2 jours");
   assert.equal(net(V.resteHtml(e(), { premier: true })), "Encore 28 km en 8 jours");
   const premier = plat(V.teteHtml({ etat: "jours", jours: 1, cible: null, minutes: 82 }, null, { premier: true }));
-  assert.match(premier, /Ton premier sommet/);
+  assert.match(premier, /Ta première semaine/);
   assert.doesNotMatch(premier, /1 h 22/);
   assert.equal(V.objectifHtml(null), "");
 });
@@ -124,7 +124,9 @@ test("ACC-07 : l'Accueil cite la même balise que l'Aventure", () => {
     const a = V.aventure({ selected_world: w.id, campaigns: [p] }, TitanCodex), h = V.aventureHtml(a);
     assert.deepEqual(a.mission, m);
     if (m.chapitre) assert.match(h, new RegExp(`data-balise="${m.chapitre}"`));
-    if (m.titre) assert.ok(plat(h).startsWith(plat(TitanUI.ecrire(m.titre))));
+    // Changé exprès (29/12/2026) : « Aventure », puis ce qu'il reste à faire ; le nom de l'étape se lit sur son écran.
+    assert.match(plat(h), /^Aventure \S+/);
+    if (m.titre) assert.ok(!plat(h).includes(plat(TitanUI.ecrire(m.titre))));
   }
   assert.equal(V.aventure(null), null);
   assert.equal(V.aventureHtml(null), "");

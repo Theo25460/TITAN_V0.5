@@ -12,8 +12,10 @@
   const DRAPEAUX = [
     ["ads.android", [A], "Toutes les publicités de l'application Android."],
     ["ads.android.interstitial", [A], "Publicité plein écran après une séance, sur Android. Demande aussi ads.android."],
-    ["ads.ios", [A], "Toutes les publicités de l'application iPhone."],
-    ["ads.ios.rewarded", [A], "Publicité facultative contre un bonus dans l'Atelier, sur iPhone. Demande aussi ads.ios."],
+    ["ads.android.rewarded", [S, A], "Publicité au choix contre les pièces du jour, sur Android. N'ouvre aucune autre publicité. Rien ne s'affiche avant le jour des pièces."],
+    ["ads.ios", [S, A], "Toutes les publicités de l'application iPhone."],
+    ["ads.ios.rewarded", [S, A], "Publicité facultative contre un bonus dans l'Atelier, sur iPhone. Demande aussi ads.ios."],
+    ["ads.teens", [S, A, B], "Les publicités à 13 et 14 ans : jamais personnalisées, sans formulaire de suivi. N'ouvre aucune publicité à lui seul. À ouvrir après la relecture d'un avocat et l'essai sur un vrai téléphone."],
     ["auth.anonymous", [A], "Découvrir l'application sans créer de compte."],
     ["auth.google", [S], "Bouton « Continuer avec Google » du site."],
     ["content_report_v1", [S, A], "Signaler un membre, un Moment, un défi ou une guilde."],
@@ -73,6 +75,7 @@
     ["screens.traces", [S, A], "Garder le tracé d'un fichier de montre, et les pauses d'une sortie GPS. Sur le site, demande aussi screens.routes ou screens.gps."],
     ["screens.traces_amis", [S, A, B], "Communauté : la case « Montrer le tracé » d'un partage, et le dessin que voient les amis. Rien ne s'affiche tant que le serveur n'a pas la version 2.42."],
     ["screens.trouvailles", [S, A], "Aventure : le carnet de quatre-vingts trouvailles et le compagnon qui grandit, leur ligne sur l'Accueil et leur scène de fin de séance."],
+    ["screens.village", [S, A, B], "Aventure : le village vu de dessus, bâti avec les jours actifs. Rien ne s'affiche tant que le serveur n'a pas la version 2.43."],
     ["screens.worldgoal", [S, A], "Objectif mondial."],
   ].map(([cle, ou, texte]) => ({ cle, ou, texte }));
 

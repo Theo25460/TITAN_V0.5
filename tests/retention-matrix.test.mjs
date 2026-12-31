@@ -61,12 +61,12 @@ test('the privacy policy and the deletion page state the executed durations and 
   assert.match(read('js/app/invitation.js'), /DUREE = 7 \* 86400000;/);
   // R7: the age groups declared at sign-up are ages, not durations. Same rule: these exact texts, and the figures of the code.
   const { age } = JSON.parse(read('tools/content/etat-commercial.json'));
-  const ages = [`13 ou 14 ans, ou ${age.publicite} ans ou plus`, `n’a pas déclaré ${age.publicite} ans ou plus`, `Avant ${age.publicite} ans, demande l’accord d’un parent.`,
+  const ages = [`13 ou 14 ans, ou ${age.suivi} ans ou plus`, `n’a pas déclaré ${age.suivi} ans ou plus`, `Avant ${age.suivi} ans, demande l’accord d’un parent.`,
     // F41: the track shown to friends, for the older age group only, checked by the server.
-    `réservé aux comptes qui déclarent ${age.publicite} ans ou plus`, `Il n’est plus montré si tu déclares avoir ${age.minimum} ou ${age.publicite - 1} ans`];
+    `réservé aux comptes qui déclarent ${age.suivi} ans ou plus`, `Il n’est plus montré si tu déclares avoir ${age.minimum} ou ${age.suivi - 1} ans`];
   for (const texte of ages) assert.ok(privacy.includes(texte), texte);
-  assert.match(read('js/core/accords.js'), new RegExp(`AGE_MIN = ${age.minimum}, AGE_PUBLICITE = ${age.publicite}\\b`));
-  assert.match(read('supabase/migrations/20270105360100_friend_traces.sql'), new RegExp(`'age_band' = '${age.publicite}\\+'`));
+  assert.match(read('js/core/accords.js'), new RegExp(`AGE_MIN = ${age.minimum}, AGE_PUBLICITE = ${age.publicite}, AGE_SUIVI = ${age.suivi}\\b`));
+  assert.match(read('supabase/migrations/20270105360100_friend_traces.sql'), new RegExp(`'age_band' = '${age.suivi}\\+'`));
   const durees = [marker, suite, ...ages].reduce((t, s) => t.replaceAll(s, ""), privacy);
   for (const found of new Set([...(durees + page).matchAll(/(\d+) (mois|jours|ans?|heures?|semaines?)/g)].map((m) => m[0]))) {
     // "30 jours" (unconfirmed sign-ups), "3 ans" (inactive accounts), "72 heures" (breach notification), "13 ans" (minimum age) and "un mois" (answer time) belong to older rules and to the rights procedure

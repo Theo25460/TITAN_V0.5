@@ -22145,7 +22145,7 @@
         {
           "source": "js/app/accueil.js",
           "lines": [
-            112
+            116
           ],
           "evidence": "literal"
         },
@@ -23771,7 +23771,7 @@
           "lines": [
             67,
             68,
-            164
+            160
           ],
           "evidence": "literal"
         },
@@ -24062,7 +24062,7 @@
           "source": "js/app/commune.js",
           "lines": [
             69,
-            162
+            158
           ],
           "evidence": "literal"
         },
@@ -55238,13 +55238,6 @@
           "source": "mobile/src/core/web/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
-        },
-        {
-          "source": "titan-plus.html",
-          "lines": [
-            43
-          ],
-          "evidence": "literal"
         }
       ],
       "platform": "web",
@@ -55272,8 +55265,7 @@
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/renaissance-catalog.js",
-          "mobile/src/core/web/renaissance-catalog.js",
-          "titan-plus.html"
+          "mobile/src/core/web/renaissance-catalog.js"
         ]
       },
       "rpgUsage": true,
@@ -55743,13 +55735,6 @@
           "source": "mobile/src/core/web/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
-        },
-        {
-          "source": "titan-plus.html",
-          "lines": [
-            43
-          ],
-          "evidence": "literal"
         }
       ],
       "platform": "web",
@@ -55777,8 +55762,7 @@
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/renaissance-catalog.js",
-          "mobile/src/core/web/renaissance-catalog.js",
-          "titan-plus.html"
+          "mobile/src/core/web/renaissance-catalog.js"
         ]
       },
       "rpgUsage": true,
@@ -56046,13 +56030,6 @@
           "source": "mobile/src/core/web/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
-        },
-        {
-          "source": "titan-plus.html",
-          "lines": [
-            43
-          ],
-          "evidence": "literal"
         }
       ],
       "platform": "web",
@@ -56080,8 +56057,7 @@
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/renaissance-catalog.js",
-          "mobile/src/core/web/renaissance-catalog.js",
-          "titan-plus.html"
+          "mobile/src/core/web/renaissance-catalog.js"
         ]
       },
       "rpgUsage": true,
@@ -58111,13 +58087,6 @@
           "source": "mobile/src/core/web/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
-        },
-        {
-          "source": "titan-plus.html",
-          "lines": [
-            43
-          ],
-          "evidence": "literal"
         }
       ],
       "platform": "web",
@@ -58145,8 +58114,7 @@
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/renaissance-catalog.js",
-          "mobile/src/core/web/renaissance-catalog.js",
-          "titan-plus.html"
+          "mobile/src/core/web/renaissance-catalog.js"
         ]
       },
       "rpgUsage": true,
@@ -58258,6 +58226,116 @@
       "capture": null
     },
     {
+      "path": "assets/village/platre-1-petit.webp",
+      "family": "brand",
+      "bytes": 2588,
+      "sha256": "04f1b9493285bd7a2bc31394d9c585ed77142968eef9e3096090699506d80e6e",
+      "version": "sha256:04f1b9493285bd7a2bc31394d9c585ed77142968eef9e3096090699506d80e6e",
+      "format": "webp",
+      "width": 144,
+      "height": 190,
+      "ratio": 0.7579,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "js/app/convalescence.js",
+          "lines": [
+            53
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/components/Convalescence.tsx",
+          "lines": [
+            19
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 2588,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "js/app/convalescence.js",
+          "mobile/src/components/Convalescence.tsx"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/village/platre-1.webp",
+      "family": "brand",
+      "bytes": 21838,
+      "sha256": "53f8f4cc3875976bfac0c38fbc6c8a308294f249238b5ad6068c24d02b9fc09f",
+      "version": "sha256:53f8f4cc3875976bfac0c38fbc6c8a308294f249238b5ad6068c24d02b9fc09f",
+      "format": "webp",
+      "width": 600,
+      "height": 800,
+      "ratio": 0.75,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "js/app/convalescence.js",
+          "lines": [
+            53
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/components/Convalescence.tsx",
+          "lines": [
+            19
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 21838,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "js/app/convalescence.js",
+          "mobile/src/components/Convalescence.tsx"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "path": "css/fonts/archivo-latin-variable.woff2",
       "family": "typography",
       "bytes": 90104,
@@ -58280,7 +58358,7 @@
         {
           "source": "adventure.html",
           "lines": [
-            13
+            14
           ],
           "evidence": "literal"
         },
@@ -58308,7 +58386,7 @@
         {
           "source": "aujourdhui.html",
           "lines": [
-            13
+            14
           ],
           "evidence": "literal"
         },
@@ -58426,6 +58504,13 @@
         },
         {
           "source": "cotations-voies-escalade.html",
+          "lines": [
+            15
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "credits.html",
           "lines": [
             15
           ],
@@ -58849,6 +58934,7 @@
           "comparer-chronos.html",
           "comprendre-mes-donnees.html",
           "cotations-voies-escalade.html",
+          "credits.html",
           "css/ascension.css",
           "css/carnet.css",
           "css/fonts.css",
@@ -58971,7 +59057,50 @@
       "ratio": null,
       "source": "existing repository asset",
       "visualOwner": "not established",
-      "usage": [],
+      "usage": [
+        {
+          "source": "js/core/village-lettres.js",
+          "lines": [
+            1443
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "js/core/village-phrases.js",
+          "lines": [
+            1795
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "js/core/village-souvenirs.js",
+          "lines": [
+            249
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/core/web/village-lettres.js",
+          "lines": [
+            1443
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/core/web/village-phrases.js",
+          "lines": [
+            1795
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/core/web/village-souvenirs.js",
+          "lines": [
+            249
+          ],
+          "evidence": "literal"
+        }
+      ],
       "platform": "web",
       "distribution": "store-marketing-reference",
       "expectedDeliveredBytes": 0,
@@ -58987,7 +59116,14 @@
       },
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
-        "sourceEvidence": []
+        "sourceEvidence": [
+          "js/core/village-lettres.js",
+          "js/core/village-phrases.js",
+          "js/core/village-souvenirs.js",
+          "mobile/src/core/web/village-lettres.js",
+          "mobile/src/core/web/village-phrases.js",
+          "mobile/src/core/web/village-souvenirs.js"
+        ]
       },
       "rpgUsage": false,
       "decision": "fix",
@@ -59063,7 +59199,7 @@
         {
           "source": "adventure.html",
           "lines": [
-            11
+            12
           ],
           "evidence": "literal"
         },
@@ -59091,7 +59227,7 @@
         {
           "source": "aujourdhui.html",
           "lines": [
-            11
+            12
           ],
           "evidence": "literal"
         },
@@ -59209,6 +59345,13 @@
         },
         {
           "source": "cotations-voies-escalade.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "credits.html",
           "lines": [
             14
           ],
@@ -59619,6 +59762,7 @@
           "comparer-chronos.html",
           "comprendre-mes-donnees.html",
           "cotations-voies-escalade.html",
+          "credits.html",
           "debuter-titan.html",
           "defi.html",
           "defis-sportifs.html",
@@ -59821,6 +59965,13 @@
         },
         {
           "source": "cotations-voies-escalade.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "credits.html",
           "lines": [
             14
           ],
@@ -60086,6 +60237,7 @@
           "comparer-chronos.html",
           "comprendre-mes-donnees.html",
           "cotations-voies-escalade.html",
+          "credits.html",
           "debuter-titan.html",
           "defis-sportifs.html",
           "distance-tapis-course.html",
@@ -63023,6 +63175,13 @@
           "evidence": "literal"
         },
         {
+          "source": "credits.html",
+          "lines": [
+            18
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "debuter-titan.html",
           "lines": [
             19
@@ -63302,6 +63461,7 @@
           "comparer-chronos.html",
           "comprendre-mes-donnees.html",
           "cotations-voies-escalade.html",
+          "credits.html",
           "debuter-titan.html",
           "defis-sportifs.html",
           "distance-tapis-course.html",
@@ -64907,6 +65067,14 @@
           "evidence": "literal"
         },
         {
+          "source": "credits.html",
+          "lines": [
+            12,
+            13
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "debuter-titan.html",
           "lines": [
             13,
@@ -65218,6 +65386,7 @@
           "comparer-chronos.html",
           "comprendre-mes-donnees.html",
           "cotations-voies-escalade.html",
+          "credits.html",
           "debuter-titan.html",
           "defi.html",
           "defis-sportifs.html",
@@ -65358,9 +65527,9 @@
     {
       "path": "image/produit/accueilDe-petite.webp",
       "family": "brand",
-      "bytes": 34760,
-      "sha256": "f4027bdedb5b26bb931248c5a36740befe0eda764f60edfcae53c2a97d3c5b2a",
-      "version": "sha256:f4027bdedb5b26bb931248c5a36740befe0eda764f60edfcae53c2a97d3c5b2a",
+      "bytes": 33322,
+      "sha256": "908cbddec90fbd4d241246ecf56486b2aef3dfc9f29c577d02f63f5f39eabdfb",
+      "version": "sha256:908cbddec90fbd4d241246ecf56486b2aef3dfc9f29c577d02f63f5f39eabdfb",
       "format": "webp",
       "width": 760,
       "height": 834,
@@ -65370,7 +65539,7 @@
       "usage": [],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 34760,
+      "expectedDeliveredBytes": 33322,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -65395,9 +65564,9 @@
     {
       "path": "image/produit/accueilDe.webp",
       "family": "brand",
-      "bytes": 58824,
-      "sha256": "e29cf1ba50da7149f9af4920b5e6a1266ea63261d9063edf84b97b1b01cac4e7",
-      "version": "sha256:e29cf1ba50da7149f9af4920b5e6a1266ea63261d9063edf84b97b1b01cac4e7",
+      "bytes": 57826,
+      "sha256": "b98a95b3d0372ce3920ef479f9551886012a09fd66c66d38f108d2603e2c037d",
+      "version": "sha256:b98a95b3d0372ce3920ef479f9551886012a09fd66c66d38f108d2603e2c037d",
       "format": "webp",
       "width": 1240,
       "height": 1360,
@@ -65407,7 +65576,7 @@
       "usage": [],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 58824,
+      "expectedDeliveredBytes": 57826,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -65432,9 +65601,9 @@
     {
       "path": "image/produit/accueilEn-petite.webp",
       "family": "brand",
-      "bytes": 33536,
-      "sha256": "3811a740b00ce8b88095aae874fe69d39a8d15afa0ad0c564538c54a96c458c9",
-      "version": "sha256:3811a740b00ce8b88095aae874fe69d39a8d15afa0ad0c564538c54a96c458c9",
+      "bytes": 32412,
+      "sha256": "7d14cefde7ec9e397663d0a2df1dec928674fcd8ac6f04ab6be4bbfbeb120c8b",
+      "version": "sha256:7d14cefde7ec9e397663d0a2df1dec928674fcd8ac6f04ab6be4bbfbeb120c8b",
       "format": "webp",
       "width": 760,
       "height": 834,
@@ -65444,7 +65613,7 @@
       "usage": [],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 33536,
+      "expectedDeliveredBytes": 32412,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -65469,9 +65638,9 @@
     {
       "path": "image/produit/accueilEn.webp",
       "family": "brand",
-      "bytes": 57888,
-      "sha256": "d7995d723ffe39fb9558a7998aa1c2c2d9caf0f3ac50dafbd3a0f3486bf70e38",
-      "version": "sha256:d7995d723ffe39fb9558a7998aa1c2c2d9caf0f3ac50dafbd3a0f3486bf70e38",
+      "bytes": 56932,
+      "sha256": "2ddd6f3e641a6aa9afcbae4322e3b7a4c0d1e012ba399746b6b558d87cdeabcc",
+      "version": "sha256:2ddd6f3e641a6aa9afcbae4322e3b7a4c0d1e012ba399746b6b558d87cdeabcc",
       "format": "webp",
       "width": 1240,
       "height": 1360,
@@ -65481,7 +65650,7 @@
       "usage": [],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 57888,
+      "expectedDeliveredBytes": 56932,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -66651,6 +66820,13 @@
       "visualOwner": "not established",
       "usage": [
         {
+          "source": "credits.html",
+          "lines": [
+            34
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "fonctionnalites.html",
           "lines": [
             33
@@ -66716,6 +66892,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "credits.html",
           "fonctionnalites.html",
           "legal_cgu.html",
           "legal_hub.html",
@@ -66745,6 +66922,13 @@
       "source": "existing repository asset",
       "visualOwner": "not established",
       "usage": [
+        {
+          "source": "credits.html",
+          "lines": [
+            34
+          ],
+          "evidence": "literal"
+        },
         {
           "source": "fonctionnalites.html",
           "lines": [
@@ -66811,6 +66995,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "credits.html",
           "fonctionnalites.html",
           "legal_cgu.html",
           "legal_hub.html",
@@ -66978,9 +67163,9 @@
     {
       "path": "image/produit/saisie-petite.webp",
       "family": "brand",
-      "bytes": 9386,
-      "sha256": "1ac19283870781734f1efc66b8e5b1a7ca204aa3d3ee229048b888eb572d9f85",
-      "version": "sha256:1ac19283870781734f1efc66b8e5b1a7ca204aa3d3ee229048b888eb572d9f85",
+      "bytes": 8756,
+      "sha256": "a38f60ca39cd2af38373ea9ef90c8898b8f729b6404da14d0a00ca1c184e69cd",
+      "version": "sha256:a38f60ca39cd2af38373ea9ef90c8898b8f729b6404da14d0a00ca1c184e69cd",
       "format": "webp",
       "width": 440,
       "height": 722,
@@ -67012,7 +67197,7 @@
       ],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 9386,
+      "expectedDeliveredBytes": 8756,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -67041,9 +67226,9 @@
     {
       "path": "image/produit/saisie.webp",
       "family": "brand",
-      "bytes": 18138,
-      "sha256": "1b2a95cc76ccc8d23b0c99a2288dd0e87c15a9ee2aeea33288abaefc1c8a8f62",
-      "version": "sha256:1b2a95cc76ccc8d23b0c99a2288dd0e87c15a9ee2aeea33288abaefc1c8a8f62",
+      "bytes": 17302,
+      "sha256": "57be3756c21fbfeed51a5764b1a96aaa35db69b18be3fc7d3d67b94459bd71fc",
+      "version": "sha256:57be3756c21fbfeed51a5764b1a96aaa35db69b18be3fc7d3d67b94459bd71fc",
       "format": "webp",
       "width": 780,
       "height": 1280,
@@ -67075,7 +67260,7 @@
       ],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 18138,
+      "expectedDeliveredBytes": 17302,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -67104,9 +67289,9 @@
     {
       "path": "image/produit/saisieDe-petite.webp",
       "family": "brand",
-      "bytes": 10138,
-      "sha256": "dfab37cb5c1bbd1e8b78b7c655e31bfb3ddd44af0045ecaba8adfceef3231cd1",
-      "version": "sha256:dfab37cb5c1bbd1e8b78b7c655e31bfb3ddd44af0045ecaba8adfceef3231cd1",
+      "bytes": 11174,
+      "sha256": "628aed309b80c21955bec3cc50bf564fdac95d3104d0af9bba9e78f7e78fe9ad",
+      "version": "sha256:628aed309b80c21955bec3cc50bf564fdac95d3104d0af9bba9e78f7e78fe9ad",
       "format": "webp",
       "width": 440,
       "height": 722,
@@ -67116,7 +67301,7 @@
       "usage": [],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 10138,
+      "expectedDeliveredBytes": 11174,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -67141,9 +67326,9 @@
     {
       "path": "image/produit/saisieDe.webp",
       "family": "brand",
-      "bytes": 19984,
-      "sha256": "9247fc9819c9abf02c54a9def7614ec048ca2f32a622c05047d27b88c4a61562",
-      "version": "sha256:9247fc9819c9abf02c54a9def7614ec048ca2f32a622c05047d27b88c4a61562",
+      "bytes": 22138,
+      "sha256": "7e2237a325f609d499447e92ced7966a8cb605381638c89be35e2d615a2aab93",
+      "version": "sha256:7e2237a325f609d499447e92ced7966a8cb605381638c89be35e2d615a2aab93",
       "format": "webp",
       "width": 780,
       "height": 1280,
@@ -67153,7 +67338,7 @@
       "usage": [],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 19984,
+      "expectedDeliveredBytes": 22138,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -67178,9 +67363,9 @@
     {
       "path": "image/produit/saisieEn-petite.webp",
       "family": "brand",
-      "bytes": 9884,
-      "sha256": "c8e2cbba26ef0d79163574e34482b86ba8cb345bdda73defb42014473ebd8ae2",
-      "version": "sha256:c8e2cbba26ef0d79163574e34482b86ba8cb345bdda73defb42014473ebd8ae2",
+      "bytes": 10756,
+      "sha256": "a49ac9941880af6ef42f120915eb1abde069774541b6affc428ed14d57d9852f",
+      "version": "sha256:a49ac9941880af6ef42f120915eb1abde069774541b6affc428ed14d57d9852f",
       "format": "webp",
       "width": 440,
       "height": 722,
@@ -67190,7 +67375,7 @@
       "usage": [],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 9884,
+      "expectedDeliveredBytes": 10756,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -67215,9 +67400,9 @@
     {
       "path": "image/produit/saisieEn.webp",
       "family": "brand",
-      "bytes": 19586,
-      "sha256": "bdb910b6c4bbb3c6aad952bc4025fbb033aa313b75e41107eb4ce086cb4227c8",
-      "version": "sha256:bdb910b6c4bbb3c6aad952bc4025fbb033aa313b75e41107eb4ce086cb4227c8",
+      "bytes": 21220,
+      "sha256": "b31fedb67620ca1e954796031418230321ea06d1d5b3a7417bf9fdd37a406d9d",
+      "version": "sha256:b31fedb67620ca1e954796031418230321ea06d1d5b3a7417bf9fdd37a406d9d",
       "format": "webp",
       "width": 780,
       "height": 1280,
@@ -67227,7 +67412,7 @@
       "usage": [],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 19586,
+      "expectedDeliveredBytes": 21220,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -67828,7 +68013,7 @@
         {
           "source": "css/titan/public.css",
           "lines": [
-            154
+            162
           ],
           "evidence": "literal"
         }
@@ -67916,13 +68101,6 @@
             29
           ],
           "evidence": "literal"
-        },
-        {
-          "source": "titan-plus.html",
-          "lines": [
-            43
-          ],
-          "evidence": "literal"
         }
       ],
       "platform": "web",
@@ -67941,8 +68119,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "aventures-sportives.html",
-          "titan-plus.html"
+          "aventures-sportives.html"
         ]
       },
       "rpgUsage": true,
@@ -68065,13 +68242,6 @@
             29
           ],
           "evidence": "literal"
-        },
-        {
-          "source": "titan-plus.html",
-          "lines": [
-            43
-          ],
-          "evidence": "literal"
         }
       ],
       "platform": "web",
@@ -68090,8 +68260,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "aventures-sportives.html",
-          "titan-plus.html"
+          "aventures-sportives.html"
         ]
       },
       "rpgUsage": true,
@@ -68306,13 +68475,6 @@
             29
           ],
           "evidence": "literal"
-        },
-        {
-          "source": "titan-plus.html",
-          "lines": [
-            43
-          ],
-          "evidence": "literal"
         }
       ],
       "platform": "web",
@@ -68331,8 +68493,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "aventures-sportives.html",
-          "titan-plus.html"
+          "aventures-sportives.html"
         ]
       },
       "rpgUsage": true,
@@ -68508,13 +68669,6 @@
             29
           ],
           "evidence": "literal"
-        },
-        {
-          "source": "titan-plus.html",
-          "lines": [
-            43
-          ],
-          "evidence": "literal"
         }
       ],
       "platform": "web",
@@ -68533,8 +68687,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "aventures-sportives.html",
-          "titan-plus.html"
+          "aventures-sportives.html"
         ]
       },
       "rpgUsage": true,
@@ -91431,7 +91584,7 @@
         {
           "source": "js/app/accueil.js",
           "lines": [
-            112
+            116
           ],
           "evidence": "literal"
         },
@@ -93057,7 +93210,7 @@
           "lines": [
             67,
             68,
-            164
+            160
           ],
           "evidence": "literal"
         },
@@ -93348,7 +93501,7 @@
           "source": "js/app/commune.js",
           "lines": [
             69,
-            162
+            158
           ],
           "evidence": "literal"
         },
@@ -112606,6 +112759,13 @@
           "evidence": "literal"
         },
         {
+          "source": "credits.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "debuter-titan.html",
           "lines": [
             15
@@ -112872,6 +113032,7 @@
           "comparer-chronos.html",
           "comprendre-mes-donnees.html",
           "cotations-voies-escalade.html",
+          "credits.html",
           "debuter-titan.html",
           "defis-sportifs.html",
           "distance-tapis-course.html",
@@ -113055,6 +113216,116 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "mobile/app.config.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/convalescence/platre-1-petit.webp",
+      "family": "brand",
+      "bytes": 2588,
+      "sha256": "04f1b9493285bd7a2bc31394d9c585ed77142968eef9e3096090699506d80e6e",
+      "version": "sha256:04f1b9493285bd7a2bc31394d9c585ed77142968eef9e3096090699506d80e6e",
+      "format": "webp",
+      "width": 144,
+      "height": 190,
+      "ratio": 0.7579,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "js/app/convalescence.js",
+          "lines": [
+            53
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/components/Convalescence.tsx",
+          "lines": [
+            19
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 2588,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "js/app/convalescence.js",
+          "mobile/src/components/Convalescence.tsx"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/convalescence/platre-1.webp",
+      "family": "brand",
+      "bytes": 21838,
+      "sha256": "53f8f4cc3875976bfac0c38fbc6c8a308294f249238b5ad6068c24d02b9fc09f",
+      "version": "sha256:53f8f4cc3875976bfac0c38fbc6c8a308294f249238b5ad6068c24d02b9fc09f",
+      "format": "webp",
+      "width": 600,
+      "height": 800,
+      "ratio": 0.75,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "js/app/convalescence.js",
+          "lines": [
+            53
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/components/Convalescence.tsx",
+          "lines": [
+            19
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 21838,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "js/app/convalescence.js",
+          "mobile/src/components/Convalescence.tsx"
         ]
       },
       "rpgUsage": false,
@@ -120569,6 +120840,156 @@
       "capture": null
     },
     {
+      "path": "mobile/assets/village/donnees.bin",
+      "family": "brand",
+      "bytes": 16785176,
+      "sha256": "d9829aaf4d1e66e356530ce687c10cda3c464c96c3a8c28da0286d3904be1ca4",
+      "version": "sha256:d9829aaf4d1e66e356530ce687c10cda3c464c96c3a8c28da0286d3904be1ca4",
+      "format": "bin",
+      "width": null,
+      "height": null,
+      "ratio": null,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "js/app/village.js",
+          "lines": [
+            9
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/screens/village/fichiers.ts",
+          "lines": [
+            27
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 16785176,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "js/app/village.js",
+          "mobile/src/screens/village/fichiers.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "non-raster or dimensions unavailable",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/village/jeu.html",
+      "family": "brand",
+      "bytes": 2183497,
+      "sha256": "1a33deeff8f933a4d07c20f8ad5efa583e348a86282b070a12b79f215bb554a7",
+      "version": "sha256:1a33deeff8f933a4d07c20f8ad5efa583e348a86282b070a12b79f215bb554a7",
+      "format": "html",
+      "width": null,
+      "height": null,
+      "ratio": null,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/screens/village/fichiers.ts",
+          "lines": [
+            17,
+            20
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 2183497,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/screens/village/fichiers.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "non-raster or dimensions unavailable",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/village/lots.json",
+      "family": "brand",
+      "bytes": 3246,
+      "sha256": "d8b98c1d48e68b1e647dd3d8509d815ca062a133000041bbf532b235390a8554",
+      "version": "sha256:d8b98c1d48e68b1e647dd3d8509d815ca062a133000041bbf532b235390a8554",
+      "format": "json",
+      "width": null,
+      "height": null,
+      "ratio": null,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/screens/village/fichiers.ts",
+          "lines": [
+            6
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 3246,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/screens/village/fichiers.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "non-raster or dimensions unavailable",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "path": "mobile/docs/play-store/README.md",
       "family": "store-listing",
       "bytes": 1588,
@@ -120580,7 +121001,50 @@
       "ratio": null,
       "source": "existing repository asset",
       "visualOwner": "not established",
-      "usage": [],
+      "usage": [
+        {
+          "source": "js/core/village-lettres.js",
+          "lines": [
+            1443
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "js/core/village-phrases.js",
+          "lines": [
+            1795
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "js/core/village-souvenirs.js",
+          "lines": [
+            249
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/core/web/village-lettres.js",
+          "lines": [
+            1443
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/core/web/village-phrases.js",
+          "lines": [
+            1795
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/core/web/village-souvenirs.js",
+          "lines": [
+            249
+          ],
+          "evidence": "literal"
+        }
+      ],
       "platform": "native",
       "distribution": "store-marketing-reference",
       "expectedDeliveredBytes": 0,
@@ -120596,7 +121060,14 @@
       },
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
-        "sourceEvidence": []
+        "sourceEvidence": [
+          "js/core/village-lettres.js",
+          "js/core/village-phrases.js",
+          "js/core/village-souvenirs.js",
+          "mobile/src/core/web/village-lettres.js",
+          "mobile/src/core/web/village-phrases.js",
+          "mobile/src/core/web/village-souvenirs.js"
+        ]
       },
       "rpgUsage": false,
       "decision": "fix",
@@ -120839,8 +121310,8 @@
       ],
       "source": "index.html",
       "description": "Inline SVG brand and public header",
-      "bytes": 50031,
-      "version": "sha256:527901d9bae429e886038615e0deac9d8f46228310b137ebae41b149b1f59f9b",
+      "bytes": 49541,
+      "version": "sha256:4fbcdc2eebc111927c3c61941f553ec6b218f142ce346401ce87e0b57509a130",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -120870,8 +121341,8 @@
       ],
       "source": "js/app/icons.js",
       "description": "Shared vector icon catalogue",
-      "bytes": 10408,
-      "version": "sha256:68eae229f2138736a44c5464425982fae8ca2c7e21833d21b66924dcd34fcff4",
+      "bytes": 10589,
+      "version": "sha256:b3f672918d33b7a797577085bcf06ad19253d528a9de499b2b85ba470fa9a1e2",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -120900,8 +121371,8 @@
       ],
       "source": "mobile/src/core/icons.generated.ts",
       "description": "Native vector icon catalogue",
-      "bytes": 98002,
-      "version": "sha256:697f339bc1f71dd3a56c27bd04da6b9c26b782fc0e1f609b948571b30dd65830",
+      "bytes": 98184,
+      "version": "sha256:f9634f8deacbfed3facfdd4c54dbbe77ba4f944482fd4e169f6ccaa61e81b0b7",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -120953,8 +121424,8 @@
       ],
       "source": "js/app/shell.js",
       "description": "Navigation, avatar and menu",
-      "bytes": 26292,
-      "version": "sha256:3f34ec8b4761274580675bc3618dca42a7aa6c115e73f60ec39e8002cc9654b5",
+      "bytes": 26610,
+      "version": "sha256:6ae0214804f3abe71b2c419c32aca03c30fe2b1f004071476f4834aa0ffd1146",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -121007,8 +121478,8 @@
       ],
       "source": "js/app/profil.js",
       "description": "Earned distinctions and passport",
-      "bytes": 28584,
-      "version": "sha256:ded88fa2b52fbf0ff424a61f1434630a87df44eb9af3c44df4ee39a8f44250ba",
+      "bytes": 29416,
+      "version": "sha256:afbaa3ebbe362a9748fe6814de78a4974df6e84fe8d080a078f2791ecf54ea06",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -121026,8 +121497,8 @@
       ],
       "source": "js/app/aventure.js",
       "description": "Landscapes, guardian and chapters",
-      "bytes": 43541,
-      "version": "sha256:60a1170a1627a8ce47c89b553a4302f90f280b3c6be817a8c4b0275a84c9c361",
+      "bytes": 46599,
+      "version": "sha256:70ff09e77df36c3c0478fc077cd5afa4b54b170ef151340cf55a770eb6e64abd",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -121116,8 +121587,8 @@
       ],
       "source": "js/app/atelier.js",
       "description": "Cosmetic frames, map and card styles",
-      "bytes": 22805,
-      "version": "sha256:3136b0fb8dc4edda2a871869b6766d4ececf0f3877cbdb991faa97c69cf8b946",
+      "bytes": 26637,
+      "version": "sha256:dd098514e6383fda70b35dc127ffe54c3569b154b24289a7533d2b20ac0045bc",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -121151,8 +121622,8 @@
       ],
       "source": "js/app/records.js",
       "description": "Statistics and record source",
-      "bytes": 13861,
-      "version": "sha256:9a8fc40ff7297919a43db138fa4308de38db0824970166405f5eef4f34f1d3ec",
+      "bytes": 13274,
+      "version": "sha256:c0d65d664adf8560e37b07498bfc59c04f9fbf4e6821723fe5f8f54d9c69a886",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -121657,6 +122128,14 @@
       "strokeWidth": 1.65,
       "source": "js/app/icons.js",
       "sha256": "5405c31b8eb0658522987119fecdd5714ea38183e317cace9c6366b8c3227e3e",
+      "capture": null
+    },
+    {
+      "name": "pansement",
+      "viewBox": "0 0 24 24",
+      "strokeWidth": 1.65,
+      "source": "js/app/icons.js",
+      "sha256": "2b201217a89b9e32c14c71e49e9e222062696a157796f10884013cc6bef41ed0",
       "capture": null
     },
     {
@@ -125747,6 +126226,11 @@
       "capture": null
     },
     {
+      "source": "credits.html",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "debuter-titan.html",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -125818,6 +126302,11 @@
     },
     {
       "source": "js/app/analytics.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/annonces.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -126148,6 +126637,11 @@
     },
     {
       "source": "js/app/consultations.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/convalescence.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -126532,12 +127026,27 @@
       "capture": null
     },
     {
+      "source": "js/app/traces-amis.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "js/app/trouvailles.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
     {
       "source": "js/app/update-password.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/village-etat.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/village.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -127347,6 +127856,11 @@
       "capture": null
     },
     {
+      "source": "mobile/src/screens/session/ChoixPartage.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "mobile/src/screens/session/ClimbingEditor.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -127373,6 +127887,11 @@
     },
     {
       "source": "mobile/src/screens/session/NewSession.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/session/PartageTrace.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -127633,6 +128152,16 @@
     },
     {
       "source": "mobile/src/screens/trouvailles/fin.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/village/Jeu.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/village/VillageAventure.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },

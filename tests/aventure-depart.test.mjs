@@ -157,3 +157,11 @@ test("deux onglets : l'autre a échoué ; après un quart de seconde au plus, ce
   assert.equal(await deux.TitanDepart.ouverture(MOI), "parti");
   assert.equal(m.minuteurs.length, 0);
 });
+
+test("village ouvert : l'ancienne Aventure ne part plus, ni à l'envoi ni à l'ouverture, et rien n'est noté", async () => {
+  const m = monde(), w = m.onglet();
+  w.titanFlags = { enabled: (cle) => cle === "screens.village" };
+  assert.equal(await w.TitanDepart.avant(MOI), "village");
+  assert.deepEqual(m.serveur.appels, []);
+  assert.equal(m.etat(), null);
+});

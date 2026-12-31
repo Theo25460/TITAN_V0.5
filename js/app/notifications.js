@@ -27,11 +27,14 @@
   const deLaCordee = (r) => CORDEE.flatMap(([cle, mot, icone, href]) => liste(r?.[cle]).map((x) => ({ id: `${mot}-${x.id || x.crew}`, icone, titre: t(mot, { nom: (x.who || x.from)?.name || t("quelquun"), cordee: x.name || "" }), href: href(x) })));
 
   /** Les lignes, dans l'ordre où l'on y répond : les personnes, la Cordée, les défis, le coach, puis les nouvelles. */
-  function lignes({ vue = null, nouvelles = null, coach = null, cordee = null, now = Date.now() }) {
+  function lignes({ vue = null, nouvelles = null, coach = null, cordee = null, annonces = [], now = Date.now() }) {
     const jour = (iso) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
     const voir = (href) => ({ libelle: t("voir"), href });
     const ailleurs = (href) => (String(href).startsWith("#") ? `/social${href}` : href);
+    // Les annonces (js/core/annonces.js) : une maintenance passe devant, les autres après tout le reste. Elles n'attendent rien : le point de la cloche les ignore.
+    const dites = (maintenance) => annonces.filter((a) => a.cloche && a.maintenance === maintenance).map((a) => ({ id: a.id, icone: "info", titre: a.titre, detail: a.texte, action: a.lien }));
     return [
+      ...dites(true),
       ...liste(vue?.requests_in).map((r) => ({ id: `ami-${r.id}`, portrait: root.TitanCime.adresse(r.avatar, r.id), titre: t("ami", { nom: r.name }), nom: r.name, action: { libelle: t("accepter"), geste: "ami", cible: r.id, principal: true } })),
       ...deLaCordee(cordee).map(({ href, ...l }) => ({ ...l, action: voir(href) })),
       ...liste(vue?.challenges).filter(attend).map((c) => ({ id: `defi-${c.id}`, icone: "target", titre: t("defi", { nom: c.title }), nom: c.title,
@@ -41,6 +44,7 @@
       // Les demandes d'ami sont déjà en tête ; une suggestion n'est pas une nouvelle.
       ...(nouvelles ? root.TitanSocialDigest.lines(nouvelles, now) : []).filter((l) => l.id !== "requests" && l.kind !== "suggest")
         .map((l) => ({ id: l.id, icone: ICONES[l.kind] || "bell", ...(l.id.startsWith("summit-") ? { dessin: "expedition" } : {}), titre: l.text, action: voir(ailleurs(l.href)) })),
+      ...dites(false),
     ];
   }
   /** Ce qui attend une réponse. Une lecture manquée (`manques`) n'est pas zéro : la cloche garde ce qu'elle savait. */
@@ -140,10 +144,10 @@
 
   function ligneHtml(l, _, toutes) {
     // Un seul bouton plein par écran : la première réponse attendue.
-    const premiere = l === toutes.find((x) => x.action.principal);
-    const occupe = reponse?.cible === l.action.cible && l.action.cible !== undefined;
+    const premiere = l === toutes.find((x) => x.action?.principal);
+    const occupe = l.action && reponse?.cible === l.action.cible && l.action.cible !== undefined;
     const visuel = l.portrait ? `<img class="av" src="${esc(l.portrait)}" alt="" width="44" height="44">` : `<span class="nt-icone">${l.dessin ? root.TitanCrest.signe(l.dessin) : icone(l.icone)}</span>`;
-    const action = l.action.href
+    const action = !l.action ? "" : l.action.href
       ? bouton({ libelle: l.action.libelle, genre: "second", petit: true, href: l.action.href, attrs: { "aria-label": `${l.action.libelle} : ${l.titre}` } })
       : bouton({ libelle: l.action.libelle, genre: premiere ? "principal" : "second", petit: true, inactif: Boolean(reponse), attrs: { "data-geste": l.action.geste, "data-cible": l.action.cible, "data-nom": l.nom, "aria-label": `${l.action.libelle} : ${l.titre}`, "aria-busy": occupe ? "true" : null } });
     return `<li class="lig" data-notification="${esc(l.id)}">${visuel}<span class="c"><span class="t-ligne">${ecrire(l.titre)}</span>${l.detail ? `<span class="t-secondaire">${ecrire(l.detail)}</span>` : ""}</span>${action}</li>`;
@@ -151,9 +155,9 @@
   function dessiner() {
     if (!hote) return;
     const reessayer = { libelle: root.titanTexte("commun.reessayer"), genre: "second", attrs: { "data-relire": true } };
-    const l = visiteur() ? [] : lignes(donnees), phrase = t(horsLigne ? "horsLigne" : l.length ? "partie" : "erreur"), manque = !enCours && manques.length > 0;
+    const annonces = root.TitanAnnoncesPage?.toutes() || [], l = lignes({ ...(visiteur() ? {} : donnees), annonces }), phrase = t(horsLigne ? "horsLigne" : l.length ? "partie" : "erreur"), manque = !enCours && manques.length > 0;
     const liste = l.length ? `<ul>${l.map(ligneHtml).join("")}</ul>` : "";
-    const html = visiteur() ? vide({ phrase: t("visiteur"), bouton: { libelle: root.titanTexte("reglages.creer"), href: "/login?mode=signup&next=%2Fnotifications" } })
+    const html = visiteur() ? liste + vide({ phrase: t("visiteur"), bouton: { libelle: root.titanTexte("reglages.creer"), href: "/login?mode=signup&next=%2Fnotifications" } })
       : enCours ? (liste ? liste + squelette({ nombre: 1 }) : UI.ouverture(hote, { nombre: 3 }))
       : manque && liste ? `<div class="nt-manque"><p class="t-secondaire" role="status">${ecrire(phrase)}</p>${bouton({ ...reessayer, petit: true })}</div>${liste}`
       : manque ? vide({ phrase, bouton: reessayer })
@@ -211,12 +215,14 @@
     }
     if (vuePour && vuePour !== contexte().owner) oublier();
     if (!vuePour) charger(); else dessiner();
+    void root.titanAnnonces?.().then((a) => { if (a) dessiner(); });
   }
   function oublier() { sequence++; donnees = {}; manques = []; enCours = false; horsLigne = false; vuePour = null; reponse = null; }
   root.addEventListener("titan:account-changing", () => { oublier(); enCours = true; dessiner(); });
   root.addEventListener("titan:account-changed", start);
   // Le drapeau des nouvelles s'ouvre après la première lecture : une seule relecture. Le réseau revient : on relit ce qui manquait.
   root.addEventListener("titan:flags-updated", () => { if (hote && ((nouvellesOuvertes() && !avecNouvelles) || (cordeeOuverte() && !avecCordee))) charger(); });
+  root.addEventListener("titan:annonces", () => dessiner());
   root.addEventListener("online", () => { if (hote && !enCours && manques.length) charger(); });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(start, 0));
   else setTimeout(start, 0);

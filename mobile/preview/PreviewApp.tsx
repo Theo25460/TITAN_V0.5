@@ -36,7 +36,10 @@ import { openCarte } from "../src/data/carte";
 import { decodeTrack } from "../src/lib/gpsTrack";
 import { CARTE, id, traceApercu } from "./carte";
 import { traceInventee } from "./trace";
-import { ANALYSE, JOURNAL, OWNER, previewState, REPERES, TRACE_AMIS } from "./state";
+import { oublierAnnoncesPourLesEssais } from "../src/data/annonces";
+import { setCoverage } from "../src/data/historyCoverage";
+import { avant } from "../test-fixtures/village";
+import { ANALYSE, COURRIER, JOURNAL, OWNER, previewState, REPERES, SOIN, TRACE_AMIS } from "./state";
 import { choisirFiltre } from "../src/lib/progresFiltre";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { _setAppleIapForTests, IOS_PLANS } from "../src/lib/appleBilling";
@@ -109,6 +112,11 @@ if (!previewState.empty) {
   if (memoire) client.setQueryData(memoryKey("owner-a"), memoire);
   const course = logs.find((l) => l.sport === "running");
   if (course) client.setQueryData(["routes", "owner-a", "event", course.client_event_id], CARTE ? { id: id(0), track: decodeTrack(traceApercu()), doc: traceApercu() } : { id: "apercu", track: traceInventee(course) });
+}
+if (SOIN) for (const c of [client, queryClient]) c.setQueryData(flagsKey(OWNER), { flags: { "screens.village": true } });
+if (COURRIER) {
+  setCoverage(OWNER, { complete: true } as NonNullable<Parameters<typeof setCoverage>[1]>);
+  oublierAnnoncesPourLesEssais([{ id: "a", title: "Le village est ouvert", message: "Il t’attend dans l’Aventure.\nBonne visite.", type: "info", placement: "mailbox", starts_at: `${avant(1)}T08:00:00Z`, is_active: true }]);
 }
 openCarte(CARTE);
 const theme = (): Theme => ({

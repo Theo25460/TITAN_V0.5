@@ -3,7 +3,7 @@
 -- Lost: nothing.
 -- Kept: the encouragements of the last two weeks, which no application reads any more. The usual cleaning still deletes them after two weeks, and an
 --   erased account takes them away. The account export does not list them meanwhile.
--- Undo first: v2-42, v2-39, v2-38, v2-36. Refused as long as one of them is applied.
+-- Undo first: v2-44, v2-43, v2-42, v2-39, v2-38, v2-36. Refused as long as one of them is applied.
 -- How: this file alone, in one call. It is one transaction: refused, it changes nothing. Afterwards the package can be applied again;
 --   supabase/release-v2-34/00-check-before.sql says ok = true once every later package is undone too.
 -- The lines that start with --ERASE also delete these encouragements. Only the owner decides that.

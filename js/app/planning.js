@@ -25,11 +25,12 @@
   }
   /** « Décembre » ; l'année seulement quand ce n'est pas celle d'aujourd'hui. */
   const nomMois = (cle, today) => majuscule(date(`${cle}-01`).toLocaleDateString("fr-FR", { month: "long", ...(cle.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" }) }));
-  /** On voit « 2 sur 4 », sous la semaine ; on entend « 2 sur 4 faites ». Jamais un zéro : une semaine sans séance dit ce qui est prévu. */
-  function compte(s) {
+  /** « 2 sur 4 faites », sous la semaine. Jamais un zéro : une semaine sans séance dit ce qui est prévu.
+      Le lundi, « Semaine dernière : 5 sur 8 » est écrit juste au-dessus : « 1 sur 5 » se lit pareil, et « faites » reste dit au lecteur d'écran. */
+  function compte(s, sousLundi = false) {
     const de = s.prevues + s.enPlus;
     if (!s.faites) return s.prevues ? ecrire(T("prevues", { n: s.prevues })) : "";
-    return de > s.faites ? deux(T("sur", { n: s.faites, de }), T("faitesSur", { n: s.faites, de })) : ecrire(T("faites", { n: s.faites }));
+    return de > s.faites ? deux(T(sousLundi ? "sur" : "faitesSur", { n: s.faites, de }), T("faitesSur", { n: s.faites, de })) : ecrire(T("faites", { n: s.faites }));
   }
   const compteMois = (m) => ecrire([m.faites ? T("faites", { n: m.faites }) : "", m.prevues ? T("prevues", { n: m.prevues }) : ""].filter(Boolean).join(", "));
 
@@ -243,8 +244,9 @@
       UI.poser(partie("bas"), (ici ? decide(W().weekOf(today)) : "") + basHtml({ objectifs: enCours(cetteSemaine.s), programme, perdu, illisibles }));
     } else {
       const k = lundi(), { vue: v, s } = ou.recul ? lireSemaine(k) : cetteSemaine, rien = !perdu && !ou.recul && !s.prevues && !s.faites && !programme, jours = perdu ? connus(s.jours.filter((j) => !j.passe)) : s.jours;
-      UI.poser(partie("lundi"), haut || (ou.recul ? "" : lundiHtml(semaineDerniere(today))));
-      barre(periode(), perdu ? "" : compte(s), { ici: !ou.recul, noms: [T("avant"), T("apres")], seul: !rien && !aFaire(jours) });
+      const derniere = haut || ou.recul ? "" : lundiHtml(semaineDerniere(today));
+      UI.poser(partie("lundi"), haut || derniere);
+      barre(periode(), perdu ? "" : compte(s, Boolean(derniere)), { ici: !ou.recul, noms: [T("avant"), T("apres")], seul: !rien && !aFaire(jours) });
       UI.poser(partie("jours"), `${pauseHtml(v)}${jours.length ? joursHtml({ jours }, { vide: rien }) : ""}${arrivent(k, "partielle")}${rien ? UI.bouton({ libelle: T("prevoirSeance"), attrs: { "data-prevoir": "", "aria-haspopup": "dialog" } }) : ""}`);
       UI.poser(partie("bas"), `${decide(k)}${ou.recul > 0 ? "" : basHtml({ objectifs: enCours(cetteSemaine.s), programme, perdu, illisibles, modeles: rien ? root.TitanProgramme.modelesHtml({ logs: D().logs(), favoris: root.state?.user?.favoriteSports, schedule: root.state?.user?.schedule || {}, today }) : "" })}`);
     }

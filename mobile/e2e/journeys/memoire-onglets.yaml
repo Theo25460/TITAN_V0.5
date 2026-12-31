@@ -1,0 +1,14 @@
+# The four tabs, one after the other, as many times as asked (navigation-memory.sh). Starts and ends on Accueil.
+appId: fr.titanapp.app
+---
+- repeat:
+    times: ${FOIS}
+    commands:
+      - tapOn:
+          id: "tab-progress"
+      - tapOn:
+          id: "tab-adventure"
+      - tapOn:
+          id: "tab-community"
+      - tapOn:
+          id: "tab-qg"

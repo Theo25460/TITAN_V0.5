@@ -68,7 +68,6 @@ export function NotificationsScreen() {
 
   return (
     <Screen>
-      <T tone="muted">{t("settings.notifications.intro")}</T>
       <Group>
         <ToggleRow label={t("settings.notifications.recap")} hint={t("settings.notifications.recapHint")} value={s.weeklyRecap} onChange={(v) => update({ ...s, weeklyRecap: v })} />
         <ToggleRow label={t("settings.notifications.training")} hint={t("settings.notifications.trainingHint")} value={s.training} onChange={(v) => update({ ...s, training: v })} last />

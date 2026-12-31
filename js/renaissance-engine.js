@@ -290,6 +290,12 @@
     if (owner() !== id) throw new Error("ACCOUNT_CHANGED");
     return value;
   }
+  /** One currency: the village has just changed the balance of this account. The next read of the server still has the last word. */
+  api.balance = function (credits) {
+    const s = api.snapshot || readLocal(owner());
+    if (!s || s.local || s.owner !== owner() || s.credits === credits) return;
+    publish({ ...s, credits }, api.status === "loading" ? "cached" : api.status);
+  };
   api.refresh = async function ({ force = false } = {}) {
     const id = owner();
     if (!id) return;

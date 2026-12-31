@@ -3,7 +3,7 @@ begin;
 do $$
 declare a uuid := gen_random_uuid(); b uuid := gen_random_uuid(); r text; c0 integer; x0 integer; l0 integer; used0 integer; ok boolean; s jsonb;
 begin
-  insert into auth.users(id, raw_user_meta_data) values (a, '{}'), (b, '{}');
+  insert into auth.users(id, raw_user_meta_data) values (a, '{"age_band": "15+"}'), (b, '{"age_band": "15+"}');
   perform set_config('titan.ar_a', a::text, true);
   select credits, xp, level into c0, x0, l0 from public.profiles where id = a;
 

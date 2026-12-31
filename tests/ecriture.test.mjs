@@ -38,3 +38,10 @@ test("les anciens fichiers ne font que s'améliorer", () => {
   assert.deepEqual(montees, [], "un texte ou une forme refusés sont apparus");
   assert.deepEqual(baisses, [], "bravo : enregistre le progrès avec « node tools/ecriture.mjs --baisser »");
 });
+
+test("une liste de sports n'est pas une phrase, mais une vraie phrase cachée dedans est refusée", () => {
+  const liste = "football futsal krav_maga judo boxing kickboxing karate taekwondo aikido bjj mma wrestling sambo sumo";
+  const longues = (t) => textesDuScript(`const x = ${JSON.stringify(t)};`).flatMap(phrasesLongues).length;
+  assert.equal(longues(liste), 0);
+  for (const cachee of [`${liste} reviens`, `ton village attend ${liste}`, "tu dois revenir demain matin pour finir la course_du_jour avant que tout le village ne ferme", liste.replace("judo", "Judo")]) assert.equal(longues(cachee), 1, cachee);
+});

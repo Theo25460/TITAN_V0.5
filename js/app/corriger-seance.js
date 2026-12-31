@@ -144,7 +144,7 @@
         if (vide ? !duree : m === Number(duree)) { delete patch.duration; if (auTemps) delete patch.val; }
       }
       const finale = "duration" in patch ? patch.duration : duree || null, valeur = "val" in patch ? patch.val : Number(l.val);
-      const faute = (root.TitanTraining.measureIssues?.({ km: l.unit === "km" ? valeur : null, meters: l.unit === "m" ? valeur : null, minutes: finale }) || [])[0];
+      const faute = (root.TitanTraining.measureIssues?.({ sport: l.sport, km: l.unit === "km" ? valeur : null, meters: l.unit === "m" ? valeur : null, minutes: finale }) || [])[0];
       if (faute) return { champ: (faute.field === "duration" ? de("durM") : de("distance")) || de("durM"), phrase: faute.message };
       if (grimpe) {
         const best = lu("best"), systeme = avant.grade_system || "Fontainebleau bloc", n = (k) => (lu(k) === "" ? null : Math.round(nombre(lu(k))));

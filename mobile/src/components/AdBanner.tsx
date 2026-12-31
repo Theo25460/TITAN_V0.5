@@ -77,7 +77,7 @@ const AndroidBanner = memo(function AndroidBanner({ placement }: { placement: Pl
         unitId={bannerUnit(placement)}
         size={size}
         maxHeight={90}
-        requestOptions={{ requestNonPersonalizedAdsOnly: false }}
+        requestOptions={{ requestNonPersonalizedAdsOnly: c.teen === true }}
         onAdLoaded={(d?: { height?: number }) => {
           if (d?.height) setH(Math.min(90, Math.max(50, d.height)));
           setState("shown");

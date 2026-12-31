@@ -67,6 +67,36 @@ adb shell am start -W -n fr.titanapp.app/.MainActivity > "$OUT/startup-resume.tx
 adb shell am force-stop fr.titanapp.app
 cd "$OUT"
 status=0
+# What Android itself wrote about a stop of the application, native or not. The live journal is not enough: its lines read « AndroidRuntime( 1234): ».
+crash_trace() { timeout 30 adb logcat -b crash -d -v brief 2>/dev/null | grep -vE "^-+ beginning" | tail -n 120 || true; }
+# One short test instead of the whole journey, each on a phone of its own and within its time (e2e_village_only).
+if [ -n "${TITAN_E2E_ONLY:-}" ]; then
+  # What this machine has left, every five seconds: an emulator that disappears says nothing by itself.
+  while sleep 5; do echo "$(date -u +%T) free $(free -m | awk '/^Mem/ { print $7 }') MB, emulator $(ps -eo rss,comm | awk '/qemu-system/ { s += $1 } END { print int(s / 1024) }') MB"; done > "$OUT/machine.txt" 2>&1 &
+  WATCH=$!
+  case "$TITAN_E2E_ONLY" in
+    controle*) timeout 1500 "$ROOT/mobile/e2e/village-android.sh" "$OUT/village" || status=$? ;;
+    # The proof that the memory test still sees a leak: a former one is put back, and the test must refuse it, for its memory and nothing else.
+    fuite*)
+      if timeout 1500 "$ROOT/mobile/e2e/village-android.sh" "$OUT/village" texte; then echo "::error::the memory test no longer sees a leak"; status=1
+      elif [ -f "$OUT/village/memory-refused" ]; then echo "memory test: the former leak is seen, as it must be"
+      else echo "::error::the journey stopped before it could judge the memory"; status=1; fi ;;
+    attaque*) timeout 2100 "$ROOT/mobile/e2e/village-attack.sh" "$OUT/attaque" || status=$? ;;
+    arbre) timeout 900 "$ROOT/mobile/e2e/village-tree.sh" "$OUT/arbre" || status=$? ;;
+    effets) timeout 2100 "$ROOT/mobile/e2e/village-tree-effects.sh" "$OUT/effets" || status=$? ;;
+    # The game as it is, opened twenty times: how often does this phone fall?
+    jeu-*) EFFECTS="$(printf 'jeutemoin %.0s' {1..20})" timeout 3000 "$ROOT/mobile/e2e/village-tree-effects.sh" "$OUT/effets" || status=$? ;;
+    visites-*) timeout 1500 "$ROOT/mobile/e2e/village-memory.sh" "$OUT/village-memory" "${TITAN_E2E_ONLY#visites-}" || status=$? ;;
+    comparaison) timeout 1500 "$ROOT/mobile/e2e/village-memory.sh" "$OUT/village-memory" || status=$? ;;
+    navigation) timeout 1200 "$ROOT/mobile/e2e/navigation-memory.sh" "$OUT/navigation" || status=$? ;;
+    *) echo "::error::unknown part: $TITAN_E2E_ONLY"; status=1 ;;
+  esac
+  kill "$WATCH" 2>/dev/null || true
+  timeout 10 adb get-state > /dev/null 2>&1 || { echo "::error::the emulator itself is gone"; sudo dmesg 2>/dev/null | grep -iE "out of memory|oom|qemu|segfault|general protection" | tail -n 8 || true; status=1; }
+  echo "::group::La machine et les traces d'arrêt"; sort -t' ' -k3n "$OUT/machine.txt" | head -n 1; tail -n 12 "$OUT/machine.txt"; crash_trace; grep -E "fr\.titanapp|chromium|WebView|lowmemory|gralloc|EGL|OpenGL" "$OUT/logcat.txt" | tail -n 100 || true; echo "::endgroup::"
+  kill "$LOGCAT" 2>/dev/null || true
+  exit "$status"
+fi
 echo "screens.live for A: ${E2E_LIVE_FOR_A:?missing replica capability check}" > "$OUT/live-capability.txt"
 "$HOME/.maestro/bin/maestro" test -e LIVE_FOR_A="$E2E_LIVE_FOR_A" "$ROOT/mobile/e2e/flows" --format junit --output "$OUT/maestro-report.xml" --test-output-dir "$OUT/maestro" || status=$?
 # Exercise the same installed APK at 320 and 800 dp, including search with the keyboard open.
@@ -104,6 +134,13 @@ fi
 if [ "$status" -eq 0 ]; then
   "$ROOT/mobile/e2e/demonstration-android.sh" "$OUT/demonstration" || status=$?
 fi
+# The village: the only web view of the application, what it refuses, and the memory it gives back.
+if [ "$status" -eq 0 ]; then
+  "$ROOT/mobile/e2e/village-android.sh" "$OUT/village" || status=$?
+fi
+if [ "$status" -eq 0 ]; then
+  "$ROOT/mobile/e2e/village-attack.sh" "$OUT/attaque" || status=$?
+fi
 # On failure, print what the device was showing and the app's errors, so the cause is readable in the job log itself.
 if [ "$status" -ne 0 ]; then
   echo "::group::Diagnostic : écran de l'appareil et erreurs de l'application"
@@ -111,13 +148,15 @@ if [ "$status" -ne 0 ]; then
   echo "--- éléments visibles (texte, identifiant, description) ---"
   adb shell cat /sdcard/ui.xml 2>/dev/null | sed 's/></>\n</g' | grep -oE '(text|resource-id|content-desc)="[^"]+"' | sort -u | head -80 || true
   echo "--- journal de l'application ---"
-  grep -E "ReactNativeJS|AndroidRuntime|ReactNative|fr\.titanapp" "$OUT/logcat.txt" | grep -vE "chatty|ActivityManager" | tail -70 || true
+  grep -E "ReactNativeJS|AndroidRuntime|ReactNative|fr\.titanapp" "$OUT/logcat.txt" | grep -vE "chatty|ActivityManager|uiautomator|RuntimeInit|Using default boot image|lock profiling|Shutting down VM" | tail -70 || true
+  echo "--- traces d'arrêt ---"
+  crash_trace
   echo "::endgroup::"
 fi
 kill "$LOGCAT" 2>/dev/null || true
 # A crash or an uncaught JavaScript error fails the run even if every screen was reached.
 # Only a crash of OUR process counts: a generic "FATAL EXCEPTION" also matches the test driver's own threads (Maestro), which is not the app.
-if grep -E "AndroidRuntime: Process: fr.titanapp.app|ReactNativeJS.*(TypeError|ReferenceError|Unhandled)" "$OUT/logcat.txt" > "$OUT/crashes.txt"; then
+if grep -E "AndroidRuntime ?(\( *[0-9]+\))?: Process: fr.titanapp.app|ReactNativeJS.*(TypeError|ReferenceError|Unhandled)" "$OUT/logcat.txt" > "$OUT/crashes.txt"; then
   echo "::error::crash or JavaScript error in logcat (see crashes.txt)"; cat "$OUT/crashes.txt" | head -40; status=1
 fi
 exit $status

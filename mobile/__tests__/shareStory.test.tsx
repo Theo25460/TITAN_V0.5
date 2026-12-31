@@ -186,7 +186,7 @@ describe("the preview screen", () => {
     expect(allText()).not.toContain("Athlète Test");
     fireEvent.press(screen.getByTestId("story-option-name"));
     expect(allText()).toContain("Athlète Test");
-    expect(screen.getByText(/Jamais dessus : fond de carte, coordonnées/)).toBeTruthy();
+    expect(screen.getByText(/Jamais sur l’image : le lieu, tes notes/)).toBeTruthy();
   });
 
   test("the start is hidden by default, right under the route; the sentence follows the switch, and the switch follows the route", async () => {
@@ -207,9 +207,9 @@ describe("the preview screen", () => {
 
   test("the three styles are offered; the week is a choice of Champ and Feuille only", async () => {
     open(request);
-    for (const label of ["Champ", "Feuille", "Carnet"]) expect(screen.getByText(label)).toBeTruthy();
+    for (const label of ["Cyan", "Sobre", "Cahier"]) expect(screen.getByText(label)).toBeTruthy();
     expect(screen.getByTestId("story-option-week")).toBeTruthy();
-    fireEvent.press(screen.getByText("Carnet"));
+    fireEvent.press(screen.getByText("Cahier"));
     await waitFor(() => expect(screen.queryByTestId("story-option-week")).toBeNull());
   });
 
@@ -315,7 +315,7 @@ describe("F39: the image of a record", () => {
     const dits = ambre(input);
     // F39 (changé exprès, avis du 29/12) : le record est le grand chiffre, sur le cyan ; l'ambre ne dit plus que l'ancien.
     expect(dits).toHaveLength(1);
-    expect(dits[0]).toMatch(/ avant$/);
+    expect(dits[0]).toMatch(/^Ancien record : /);
     expect(story(far, { logs: [far] }).record).toBeNull();
     expect(ambre(story(far, { logs: [far] }))).toEqual([]);
     expect(ambre(story(again, { logs: [far, slow, fast, again] }))).toEqual([]);

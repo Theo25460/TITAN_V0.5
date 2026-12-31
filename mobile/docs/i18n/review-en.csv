@@ -13,7 +13,7 @@ key;fr;en;status
 "adventure.mission.light";"Allumer la balise";"Light the beacon";"généré, non relu"
 "adventure.mission.arriving";"Ta carte arrive";"Your map is on its way";"généré, non relu"
 "adventure.mission.depart";"Ta prochaine séance compte pour la première balise.";"Your next session counts for the first beacon.";"généré, non relu"
-"adventure.mission.waiting";"L’aventure démarrera toute seule, avec ta prochaine séance.";"The adventure will start by itself, with your next session.";"généré, non relu"
+"adventure.mission.waiting";"L’aventure n’a pas encore démarré. Ta prochaine séance la lancera.";"The adventure has not started yet. Your next session will start it.";"généré, non relu"
 "adventure.mission.jours";"one: Bouge {count} jour pour la balise {b}. | other: Bouge {count} jours pour la balise {b}.";"one: Move on {count} day for beacon {b}. | other: Move on {count} days for beacon {b}.";"généré, non relu"
 "adventure.mission.joursNote";"one: Bouge {count} jour et note comment tu t’es senti. | other: Bouge {count} jours et note comment tu t’es senti.";"one: Move on {count} day and note how you felt. | other: Move on {count} days and note how you felt.";"généré, non relu"
 "adventure.mission.reste";"one: Encore {count} jour de sport pour la balise {b}. | other: Encore {count} jours de sport pour la balise {b}.";"one: {count} more day of sport for beacon {b}. | other: {count} more days of sport for beacon {b}.";"généré, non relu"

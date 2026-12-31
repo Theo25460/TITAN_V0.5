@@ -1,13 +1,13 @@
 /* The banner is a policy-gated, labelled, collapsible slot: it renders nothing unless everything allows it, and gives its
    space back at once when there is no ad. The native SDK is replaced by a fake; no network, no real ad unit. */
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { declaredAdult, undeclared } from "../test-fixtures/accords";
+import { declaredAdult, declaredTeen, undeclared } from "../test-fixtures/accords";
 
 process.env.EXPO_PUBLIC_TITAN_ADS = "1";
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 require("react-native").Platform.OS = "android";
 const mockState = { profile: { is_elite: false } as { is_elite: boolean } | undefined, online: true, effort: null as unknown, timer: { elapsed: 0, started: null as number | null }, draftsReady: true, gpsReadFails: false };
-const mockAds = { phase: "ready", canRequestAds: true, privacyOptions: false };
+const mockAds = { phase: "ready", canRequestAds: true, privacyOptions: false, teen: false };
 const mockProps: { current: Record<string, unknown> | null } = { current: null };
 const mockStart = jest.fn();
 const mockFlags: Record<string, boolean> = {};
@@ -162,4 +162,25 @@ test("an SDK that cannot be loaded leaves the screen intact: no banner, no crash
   await act(async () => {});
   expect(screen.queryByTestId("fake-banner")).toBeNull();
   expect(screen.queryByTestId("ad-journal")).toBeNull();
+});
+
+test("13 and 14: nothing while « ads.teens » is closed; open, a banner that is never personalised, and only once Google is set for this age", async () => {
+  await declaredTeen("owner-a");
+  mockFlags["ads.android"] = true;
+  const closed = render(<AdBanner placement="journal" />);
+  await act(async () => {});
+  expect(screen.queryByTestId("fake-banner")).toBeNull();
+  expect(mockStart).not.toHaveBeenCalled();
+  closed.unmount();
+  mockFlags["ads.teens"] = true;
+  const other = render(<AdBanner placement="journal" />); // the phone was set for an older account
+  await act(async () => {});
+  expect(screen.queryByTestId("fake-banner")).toBeNull();
+  expect(mockStart).toHaveBeenCalledWith(true);
+  other.unmount();
+  Object.assign(mockAds, { teen: true });
+  render(<AdBanner placement="journal" />);
+  expect(await screen.findByTestId("fake-banner")).toBeTruthy();
+  expect(mockProps.current).toMatchObject({ requestOptions: { requestNonPersonalizedAdsOnly: true } });
+  Object.assign(mockAds, { teen: false });
 });

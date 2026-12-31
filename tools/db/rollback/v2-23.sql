@@ -3,7 +3,7 @@
 -- Lost: the shared totals, the states and the settings of the package, which it computes again. The rule of the receipts must never have been
 --   switched on: refused otherwise (F4_ROLLBACK), because a receipt replaced by its fingerprint is only read by the newer function.
 -- Kept: every session, account and reward; the two deferrable keys of 20270105170100, without which some accounts cannot be erased.
--- Undo first: v2-42, v2-39, v2-38, v2-36, v2-34, v2-27. Refused as long as one of them is applied.
+-- Undo first: v2-44, v2-43, v2-42, v2-39, v2-38, v2-36, v2-34, v2-27. Refused as long as one of them is applied.
 -- How: this file alone, in one call. It is one transaction: refused, it changes nothing. Afterwards the package can be applied again;
 --   supabase/release-v2-23/00-check-before.sql says ok = true once every later package is undone too.
 -- Replayed by tools/db/rollback/run.sh.

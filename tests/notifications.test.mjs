@@ -84,3 +84,12 @@ test("ce que la Cordée attend : une ligne par chose, après les demandes d'amis
   assert.deepEqual([meme.titre, meme.action.href], ["Lina te propose de faire la même séance", "/social?vue=defis"]);
   assert.equal(compte({ vue, nouvelles: null, coach: null, cordee: plus }).communaute, 7);
 });
+
+test("une annonce de TITAN : une maintenance en tête, les autres à la fin ; elle se lit sur place et ne compte pas dans le point de la cloche", () => {
+  const a = (o) => ({ id: `annonce/${o.titre}`, titre: o.titre, texte: "Le texte.", lien: null, maintenance: false, cloche: true, boite: false, ...o });
+  const l = lignes({ vue, annonces: [a({ titre: "Nouveau" }), a({ titre: "Coupure", maintenance: true }), a({ titre: "Au village", cloche: false }), a({ titre: "Avec lien", lien: { href: "/records", libelle: "Voir" } })], now });
+  assert.deepEqual([l[0].titre, ...l.slice(-2).map((x) => x.titre)], ["Coupure", "Nouveau", "Avec lien"]);
+  assert.ok(!l.some((x) => x.titre === "Au village"), "elle est dans la boîte aux lettres");
+  assert.deepEqual([l[0].detail, l[0].action, l.at(-1).action], ["Le texte.", null, { href: "/records", libelle: "Voir" }]);
+  assert.deepEqual(compte({ vue, nouvelles: {}, coach: null, cordee: null }), compte({ vue, nouvelles: {}, coach: null, cordee: null, annonces: l }));
+});

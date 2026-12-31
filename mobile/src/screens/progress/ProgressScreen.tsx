@@ -29,7 +29,7 @@ import { GhostRidge, Places } from "../../ui/Charts";
 import { ListRow, Section } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 import { Skeleton } from "../../ui/Skeleton";
-import { Figure, LARGE, Txt } from "../../ui/Txt";
+import { Figure, LARGE, lineOf, Txt, wordOf } from "../../ui/Txt";
 import { EtiquettePeriode, EtiquetteSport, RangeeFiltres } from "./Filtres";
 import { FeuilleValeurs, Reponse } from "./Reponse";
 
@@ -94,8 +94,9 @@ export function ProgressScreen() {
 function Totaux({ f, face, owner }: { f: Faits; face: Comparaison | null; owner: string }) {
   const [choix, garder] = useTotauxChoisis(owner), [ouvert, setOuvert] = useState(false);
   const montres = totauxMontres(f, face, choix), { width, fontScale } = useWindowDimensions(), grand = fontScale > LARGE;
-  // Quatre chiffres sur une ligne dès qu'ils y tiennent ; le réglage est au bout.
-  const enLigne = width / fontScale >= 350;
+  // Quatre chiffres sur une ligne si tous leurs mots y tiennent entiers (l'allemand est plus long) ; le réglage est au bout.
+  const liste = totaux(f, face, choix), libre = width - 2 * layout.margin - (face ? 0 : 40) - 8 * (liste.length - 1);
+  const enLigne = width / fontScale >= 350 && libre >= liste.reduce((n, x) => n + Math.max(wordOf("secondary", x.nom, fontScale), lineOf("figureRow", x.valeur, fontScale) + (x.unite ? lineOf("secondary", ` ${x.unite}`, fontScale) : 0)), 0);
   const regler = <View style={styles.regler}><IconButton icon="settings" color={colors.tx2} label={t("progres.choisirTotaux")} onPress={() => setOuvert(true)} testID="choisir-totaux" /></View>;
   useEffect(() => setOuvert(false), [owner]);
   // i18n-dynamic: "progres.nomTotal."
@@ -106,7 +107,7 @@ function Totaux({ f, face, owner }: { f: Faits; face: Comparaison | null; owner:
       {face && face.semaines !== Analyses.FREE_WEEKS ? <Txt as="legend" testID="progres-avant">TITAN+</Txt> : null}
       <View style={styles.tete}>
       <View style={[styles.grille, enLigne && styles.ligne]} accessibilityLabel={t("progres.totaux")}>
-        {totaux(f, face, choix).map((x) => (
+        {liste.map((x) => (
           <View key={x.id} style={[enLigne ? styles.un : styles.total, grand && { flexBasis: "100%" }]} accessible accessibilityLabel={`${x.valeur}${x.unite ? ` ${x.unite}` : ""} ${x.nom}${x.avant ? `, ${x.avant}` : ""}`} testID={`total-${x.id}`}>
             <Figure value={x.valeur} unit={x.unite || undefined} />
             <Txt as="secondary">{x.nom}</Txt>

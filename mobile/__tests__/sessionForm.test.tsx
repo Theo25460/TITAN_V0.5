@@ -57,16 +57,22 @@ beforeEach(async () => {
 });
 afterEach(async () => { drafts.setStopwatch("owner-a", { elapsed: 0, started: null }); await drafts.discardDraft("owner-a"); });
 
-describe("the last time, in grey", () => {
-  test("it is said in the fields and never becomes a value: saving an untouched form says what is missing, under the first field", async () => {
+describe("the last time, over empty fields", () => {
+  test("it is said in one line, taken again with one touch, and never becomes a value by itself: saving an untouched form says what is missing, under the first field", async () => {
     bag.logs = [run()];
     show({ sport: "running" });
-    expect(screen.getByTestId("distance").props).toMatchObject({ value: "", placeholder: "8,2" });
-    expect(screen.getByTestId("duration-m").props).toMatchObject({ value: "", placeholder: "45" });
-    expect(screen.getByTestId("pace").props.accessibilityLabel).toBe("Allure (min/km) Dernière fois : 5:30");
+    expect(screen.getByTestId("distance").props).toMatchObject({ value: "", placeholder: "0" });
+    expect(screen.getByTestId("duration-m").props).toMatchObject({ value: "", placeholder: "00" });
+    // Changed on purpose: grey figures read as already filled in; the line above says them, the pace waits for real ones.
+    expect(screen.getByTestId("pace").props.accessibilityLabel).toBe("Allure (min/km)");
+    expect(screen.getByTestId("last-time").props.accessibilityLabel).toMatch(/8,2\skm, 45\smin/);
     await press("session-save");
     expect(mockSave).not.toHaveBeenCalled();
     expect(screen.getByTestId("distance-error").props.children).toMatch(/distance/i);
+    await press("last-time");
+    expect(screen.getByTestId("distance").props.value).toBe("8,2");
+    expect(screen.getByTestId("duration-m").props.value).toBe("45");
+    expect(screen.queryByTestId("last-time")).toBeNull();
   });
   test("SEA-06: no bound is written before it is passed, then only under its field", async () => {
     show({ sport: "running" });
@@ -130,12 +136,12 @@ describe("what can be added (SEA-05)", () => {
     expect(screen.getByTestId("elevation")).toBeTruthy();
     expect(screen.queryByTestId("metric-avg_hr")).toBeNull();
   });
-  test("a measure used last time is open from the start, its last value in grey", () => {
+  test("a measure used last time is open from the start, and empty: a grey value read as already written (changed on purpose)", () => {
     healthAgreed("owner-a");
     bag.logs = [log("trail", 8, "km", 45, { elevation: 86, extras: { avg_hr: 148 } })];
     show({ sport: "trail" });
-    expect(screen.getByTestId("elevation").props).toMatchObject({ value: "", placeholder: "86" });
-    expect(screen.getByTestId("metric-avg_hr").props).toMatchObject({ value: "", placeholder: "148" });
+    expect(screen.getByTestId("elevation").props).toMatchObject({ value: "", placeholder: "0" });
+    expect(screen.getByTestId("metric-avg_hr").props).toMatchObject({ value: "", placeholder: "0" });
   });
   test("the GPX file is in « Autre », and nothing there lists refused formats (SEA-27)", async () => {
     show({ sport: "running" });

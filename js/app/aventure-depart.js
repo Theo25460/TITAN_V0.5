@@ -15,6 +15,8 @@
   const noter = (id, etat) => { ecrite = Date.now(); try { root.localStorage.setItem(`${CLE}:${id}`, JSON.stringify({ etat, le: ecrite })); } catch { /* le serveur reste la seule preuve */ } };
   /** L'Atlas a pris la place (N6) : l'ancienne Aventure ne démarre plus. Si le serveur ne connaît pas encore l'Atlas, elle démarre comme avant. */
   const atlas = () => root.titanFlags?.enabled?.("screens.atlas", false) === true && (!root.TitanAtlasEtat || root.TitanAtlasEtat.ouvert());
+  /** Le village aussi (« screens.village ») : l'ancienne Aventure reste telle quelle, sans départ. */
+  const village = () => root.titanFlags?.enabled?.("screens.village", false) === true;
   const lance = (s) => (s?.campaigns || []).some((c) => c.chapter > 0);
   let vol = null;
 
@@ -64,6 +66,7 @@
   function demander(id, envoi = false) {
     if (!id) return Promise.resolve("indisponible");
     if (atlas()) return Promise.resolve("atlas");
+    if (village()) return Promise.resolve("village");
     if (vol?.id === id) return vol.promesse;
     const locks = root.navigator?.locks, faire = () => partir(id, envoi);
     const promesse = Promise.resolve(locks ? locks.request(`titan-depart:${id}`, faire) : faire()).catch(() => "echec").finally(() => { if (vol?.promesse === promesse) vol = null; });

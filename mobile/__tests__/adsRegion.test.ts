@@ -16,7 +16,7 @@ const NOT_REQUIRED: ConsentInfo = { status: "NOT_REQUIRED", canRequestAds: true,
 
 test("in Europe, « not required » asks for no ad, at the start and from the privacy settings", async () => {
   const s = sdk(NOT_REQUIRED), m = createAdsManager(() => s.api, Date.now, () => true);
-  expect(await m.start()).toEqual({ phase: "unasked", canRequestAds: false, privacyOptions: false });
+  expect(await m.start()).toEqual({ phase: "unasked", canRequestAds: false, privacyOptions: false, teen: false });
   expect(await m.openPrivacyOptions()).toMatchObject({ phase: "unasked", canRequestAds: false });
   await m.start();
   expect(s.calls).toEqual([]);

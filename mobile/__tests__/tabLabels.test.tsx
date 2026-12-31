@@ -66,3 +66,8 @@ test("large-text navigation retains selection, labels, badges and preventable ev
  fireEvent.press(screen.getByRole("tab", { name: "Aventure" }));
  expect(navigate).toHaveBeenCalledTimes(1);
 });
+test("at 200 percent a 390 point phone keeps the bar on two rows: a third one hid a third of the screen", () => {
+ expect(tabLayout(390, 2, 16).columns).toBe(3);
+ expect(tabLayout(360, 2, 16).columns).toBe(3);
+ expect(tabLayout(390, 2, 16).height).toBeLessThan(tabLayout(320, 2, 16).height);
+});

@@ -20,6 +20,7 @@ import { momentShare } from "../../data/api";
 import { useAuth, useOwner } from "../../data/auth";
 import { dit } from "../../core/atlas";
 import { useAtlasBilan, useAtlasOuvert } from "../../data/atlas";
+import { useVillageOuvert } from "../../data/village";
 import { useAdventure, useAdventureAction, useLogs, usePrefs, useProfile } from "../../data/hooks";
 import { dedans, ideeAtlas } from "../atlas/jeu";
 import { useMomentHameau, type MomentHameau } from "../../data/hameauMoment";
@@ -39,6 +40,7 @@ import { noter } from "../../lib/premiereSemaine";
 import { recordLabel } from "../../lib/recordBook";
 import { beaconNear, firstSentence, isOld, measuresFor, resultBeacon, resultSentence, resultSuccess, resultXp, successRange, type BeaconStep } from "../../lib/result";
 import { maybeAskForReview } from "../../lib/review";
+import { TuReprends } from "../../components/Convalescence";
 import { CarteApercu, useSuite, type Trace } from "../../components/CarteApercu";
 import { useCarte } from "../../data/carte";
 import { sessionRoute } from "../../lib/storyRoute";
@@ -119,7 +121,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [traced, owner, eventId]);
 
-  const atlas = useAtlasOuvert(), bilan = useAtlasBilan(atlas && status === "confirmed", log, logs);
+  const atlasOuvert = useAtlasOuvert(), villageOuvert = useVillageOuvert(), atlas = atlasOuvert || villageOuvert, bilan = useAtlasBilan(atlasOuvert && status === "confirmed", log, logs);
   // F23: what this session changed on the character. The scene is taken from the journal while it is open, so it survives the memory it writes.
   const vuePersonnage = usePersonnage();
   const personnage = useMemo(() => (vuePersonnage && log && status !== "error" ? bilanDe(vuePersonnage, log, logs, status === "confirmed") : null), [vuePersonnage, log, logs, status]);
@@ -153,7 +155,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
   const step = resultBeacon({ logId: receipt?.log_id ?? log?.id, owner, status, held, historical: old, fresh, snapshot });
   const lighting = useRef(false);
   useEffect(() => {
-    // N6: once the Atlas is open, no beacon of the old Adventure is asked for: the passage has already counted it.
+    // N6: once the Atlas or the village is open, no beacon of the old Adventure is asked for: the passage has already counted it.
     if (atlas || !step?.ready || !online || lighting.current) return;
     lighting.current = true;
     setClaim({ step, state: "sending" });
@@ -289,6 +291,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
   return (
     <SpaceProvider space="seance">
       <View style={styles.root} testID="result">
+        {status === "confirmed" ? <TuReprends eventId={eventId} libre={!scene} /> : null}
         <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: 16 }}>
           <InkContext.Provider value={ink ?? null}>
             <FillContext.Provider value={colors.bg}>

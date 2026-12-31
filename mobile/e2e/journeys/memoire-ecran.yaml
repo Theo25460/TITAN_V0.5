@@ -1,0 +1,21 @@
+# Accueil opens the Planning, « back » closes it: as many times as asked (navigation-memory.sh).
+appId: fr.titanapp.app
+---
+- repeat:
+    times: ${FOIS}
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: "accueil-semaine"
+          direction: DOWN
+      - tapOn:
+          id: "accueil-semaine"
+      - extendedWaitUntil:
+          visible:
+            id: "planning-titre"
+          timeout: 20000
+      - back
+      - extendedWaitUntil:
+          visible:
+            id: "accueil-semaine"
+          timeout: 20000
