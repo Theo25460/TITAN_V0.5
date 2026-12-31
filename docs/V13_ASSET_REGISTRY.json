@@ -54444,7 +54444,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            28
+            21
           ],
           "evidence": "literal"
         }
@@ -54542,7 +54542,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            27
+            20
           ],
           "evidence": "literal"
         }
@@ -54640,7 +54640,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            30
+            23
           ],
           "evidence": "literal"
         }
@@ -54738,7 +54738,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            29
+            22
           ],
           "evidence": "literal"
         }
@@ -54836,7 +54836,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            31
+            24
           ],
           "evidence": "literal"
         }
@@ -55914,7 +55914,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            24
+            17
           ],
           "evidence": "literal"
         },
@@ -56696,13 +56696,6 @@
           "evidence": "dynamic-family"
         },
         {
-          "source": "mobile/src/core/images.ts",
-          "lines": [
-            15
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "mobile/src/core/web/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -56732,7 +56725,6 @@
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/renaissance-catalog.js",
-          "mobile/src/core/images.ts",
           "mobile/src/core/web/renaissance-catalog.js"
         ]
       },
@@ -56890,13 +56882,6 @@
           "evidence": "dynamic-family"
         },
         {
-          "source": "mobile/src/core/images.ts",
-          "lines": [
-            18
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "mobile/src/core/web/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -56926,7 +56911,6 @@
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/renaissance-catalog.js",
-          "mobile/src/core/images.ts",
           "mobile/src/core/web/renaissance-catalog.js"
         ]
       },
@@ -57084,13 +57068,6 @@
           "evidence": "dynamic-family"
         },
         {
-          "source": "mobile/src/core/images.ts",
-          "lines": [
-            17
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "mobile/src/core/web/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -57120,7 +57097,6 @@
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/renaissance-catalog.js",
-          "mobile/src/core/images.ts",
           "mobile/src/core/web/renaissance-catalog.js"
         ]
       },
@@ -57278,13 +57254,6 @@
           "evidence": "dynamic-family"
         },
         {
-          "source": "mobile/src/core/images.ts",
-          "lines": [
-            16
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "mobile/src/core/web/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -57314,7 +57283,6 @@
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/renaissance-catalog.js",
-          "mobile/src/core/images.ts",
           "mobile/src/core/web/renaissance-catalog.js"
         ]
       },
@@ -57474,7 +57442,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            23
+            16
           ],
           "evidence": "literal"
         },
@@ -57668,7 +57636,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            25
+            18
           ],
           "evidence": "literal"
         },
@@ -57862,7 +57830,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            22
+            15
           ],
           "evidence": "literal"
         },
@@ -58054,13 +58022,6 @@
           "evidence": "dynamic-family"
         },
         {
-          "source": "mobile/src/core/images.ts",
-          "lines": [
-            21
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "mobile/src/core/web/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -58090,7 +58051,6 @@
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/renaissance-catalog.js",
-          "mobile/src/core/images.ts",
           "mobile/src/core/web/renaissance-catalog.js"
         ]
       },
@@ -58155,13 +58115,6 @@
           "evidence": "dynamic-family"
         },
         {
-          "source": "js/ui.js",
-          "lines": [
-            505
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "mobile/src/core/web/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -58191,7 +58144,6 @@
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/renaissance-catalog.js",
-          "js/ui.js",
           "mobile/src/core/web/renaissance-catalog.js"
         ]
       },
@@ -58258,7 +58210,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            26
+            19
           ],
           "evidence": "literal"
         },
@@ -63339,15 +63291,7 @@
       "ratio": 1.7759,
       "source": "existing repository asset",
       "visualOwner": "not established",
-      "usage": [
-        {
-          "source": "mobile/src/core/images.ts",
-          "lines": [
-            33
-          ],
-          "evidence": "literal"
-        }
-      ],
+      "usage": [],
       "platform": "web",
       "distribution": "web-public-build-candidate",
       "expectedDeliveredBytes": 32704,
@@ -63363,13 +63307,11 @@
       },
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
-        "sourceEvidence": [
-          "mobile/src/core/images.ts"
-        ]
+        "sourceEvidence": []
       },
       "rpgUsage": false,
-      "decision": "retain",
-      "reason": "preserve existing artwork and usage",
+      "decision": "fix",
+      "reason": "no literal usage found, verify dynamic consumers before archiving",
       "technicalValidation": "dimensions-read",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -119876,7 +119818,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            28
+            21
           ],
           "evidence": "literal"
         }
@@ -119923,7 +119865,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            27
+            20
           ],
           "evidence": "literal"
         }
@@ -119970,7 +119912,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            30
+            23
           ],
           "evidence": "literal"
         }
@@ -120017,7 +119959,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            29
+            22
           ],
           "evidence": "literal"
         }
@@ -120064,7 +120006,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            31
+            24
           ],
           "evidence": "literal"
         }
@@ -121060,43 +121002,6 @@
       "capture": null
     },
     {
-      "path": "mobile/assets/rpg/archipelago-small.webp",
-      "family": "worlds",
-      "bytes": 112454,
-      "sha256": "b77658d4590c75ddbbc70d6f7ae37ac9035b9826f2f8bec6d2e34eaa2902fffe",
-      "version": "sha256:b77658d4590c75ddbbc70d6f7ae37ac9035b9826f2f8bec6d2e34eaa2902fffe",
-      "format": "webp",
-      "width": 800,
-      "height": 450,
-      "ratio": 1.7778,
-      "source": "existing bundled reuse of Web artwork",
-      "visualOwner": "not established",
-      "usage": [],
-      "platform": "native",
-      "distribution": "native-bundle-candidate",
-      "expectedDeliveredBytes": 112454,
-      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
-      "crop": "cover, protect horizon and focal subject",
-      "safeArea": "focal bounds to measure on rendered surfaces",
-      "background": "dark #05070A and card surface",
-      "colorMode": "dark intended, system/light contrast pending",
-      "density": {
-        "oneX": "rendered size pending",
-        "twoX": "rendered size pending",
-        "threeX": "rendered size pending"
-      },
-      "accessibleAlternative": {
-        "status": "check surrounding label or decorative role",
-        "sourceEvidence": []
-      },
-      "rpgUsage": true,
-      "decision": "fix",
-      "reason": "no literal usage found, verify dynamic consumers before archiving",
-      "technicalValidation": "dimensions-read",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
       "path": "mobile/assets/rpg/artisan-s.webp",
       "family": "avatars",
       "bytes": 10612,
@@ -121112,7 +121017,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            24
+            17
           ],
           "evidence": "literal"
         }
@@ -121144,325 +121049,6 @@
       "capture": null
     },
     {
-      "path": "mobile/assets/rpg/aurora-small.webp",
-      "family": "worlds",
-      "bytes": 92238,
-      "sha256": "6ede4e21d7924c384059d9220428ae71a9e3fd5177ed5033d045b65489ec39d5",
-      "version": "sha256:6ede4e21d7924c384059d9220428ae71a9e3fd5177ed5033d045b65489ec39d5",
-      "format": "webp",
-      "width": 800,
-      "height": 450,
-      "ratio": 1.7778,
-      "source": "existing bundled reuse of Web artwork",
-      "visualOwner": "not established",
-      "usage": [
-        {
-          "source": "js/app/camp.js",
-          "lines": [
-            110
-          ],
-          "evidence": "literal"
-        }
-      ],
-      "platform": "native",
-      "distribution": "native-bundle-candidate",
-      "expectedDeliveredBytes": 92238,
-      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
-      "crop": "cover, protect horizon and focal subject",
-      "safeArea": "focal bounds to measure on rendered surfaces",
-      "background": "dark #05070A and card surface",
-      "colorMode": "dark intended, system/light contrast pending",
-      "density": {
-        "oneX": "rendered size pending",
-        "twoX": "rendered size pending",
-        "threeX": "rendered size pending"
-      },
-      "accessibleAlternative": {
-        "status": "check surrounding label or decorative role",
-        "sourceEvidence": [
-          "js/app/camp.js"
-        ]
-      },
-      "rpgUsage": true,
-      "decision": "retain",
-      "reason": "preserve existing artwork and usage",
-      "technicalValidation": "dimensions-read",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
-      "path": "mobile/assets/rpg/forge-small.webp",
-      "family": "worlds",
-      "bytes": 106664,
-      "sha256": "07d0ae6df7d525d379d33e2167ad25ef281b629357e0852b859c1b9b7cf31558",
-      "version": "sha256:07d0ae6df7d525d379d33e2167ad25ef281b629357e0852b859c1b9b7cf31558",
-      "format": "webp",
-      "width": 800,
-      "height": 450,
-      "ratio": 1.7778,
-      "source": "existing bundled reuse of Web artwork",
-      "visualOwner": "not established",
-      "usage": [],
-      "platform": "native",
-      "distribution": "native-bundle-candidate",
-      "expectedDeliveredBytes": 106664,
-      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
-      "crop": "cover, protect horizon and focal subject",
-      "safeArea": "focal bounds to measure on rendered surfaces",
-      "background": "dark #05070A and card surface",
-      "colorMode": "dark intended, system/light contrast pending",
-      "density": {
-        "oneX": "rendered size pending",
-        "twoX": "rendered size pending",
-        "threeX": "rendered size pending"
-      },
-      "accessibleAlternative": {
-        "status": "check surrounding label or decorative role",
-        "sourceEvidence": []
-      },
-      "rpgUsage": true,
-      "decision": "fix",
-      "reason": "no literal usage found, verify dynamic consumers before archiving",
-      "technicalValidation": "dimensions-read",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
-      "path": "mobile/assets/rpg/guardian-aube-s.webp",
-      "family": "guardians",
-      "bytes": 18940,
-      "sha256": "2bc0115e9137fea1eb1be9b45a86f579516359f458e6a444ef2126590d814e0f",
-      "version": "sha256:2bc0115e9137fea1eb1be9b45a86f579516359f458e6a444ef2126590d814e0f",
-      "format": "webp",
-      "width": 256,
-      "height": 256,
-      "ratio": 1,
-      "source": "existing bundled reuse of Web artwork",
-      "visualOwner": "not established",
-      "usage": [
-        {
-          "source": "mobile/src/core/images.ts",
-          "lines": [
-            15
-          ],
-          "evidence": "literal"
-        }
-      ],
-      "platform": "native",
-      "distribution": "native-bundle-candidate",
-      "expectedDeliveredBytes": 18940,
-      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
-      "crop": "contain, protect full silhouette",
-      "safeArea": "focal bounds to measure on rendered surfaces",
-      "background": "dark #05070A and card surface",
-      "colorMode": "dark intended, system/light contrast pending",
-      "density": {
-        "oneX": "rendered size pending",
-        "twoX": "rendered size pending",
-        "threeX": "rendered size pending"
-      },
-      "accessibleAlternative": {
-        "status": "check surrounding label or decorative role",
-        "sourceEvidence": [
-          "mobile/src/core/images.ts"
-        ]
-      },
-      "rpgUsage": true,
-      "decision": "retain",
-      "reason": "preserve existing artwork and usage",
-      "technicalValidation": "dimensions-read",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
-      "path": "mobile/assets/rpg/guardian-aurores-s.webp",
-      "family": "guardians",
-      "bytes": 17652,
-      "sha256": "b9c82f681f5e4b94d987eb4c197714d58c804ac614bbc4819a28663b7c529d79",
-      "version": "sha256:b9c82f681f5e4b94d987eb4c197714d58c804ac614bbc4819a28663b7c529d79",
-      "format": "webp",
-      "width": 256,
-      "height": 256,
-      "ratio": 1,
-      "source": "existing bundled reuse of Web artwork",
-      "visualOwner": "not established",
-      "usage": [
-        {
-          "source": "mobile/src/core/images.ts",
-          "lines": [
-            18
-          ],
-          "evidence": "literal"
-        }
-      ],
-      "platform": "native",
-      "distribution": "native-bundle-candidate",
-      "expectedDeliveredBytes": 17652,
-      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
-      "crop": "contain, protect full silhouette",
-      "safeArea": "focal bounds to measure on rendered surfaces",
-      "background": "dark #05070A and card surface",
-      "colorMode": "dark intended, system/light contrast pending",
-      "density": {
-        "oneX": "rendered size pending",
-        "twoX": "rendered size pending",
-        "threeX": "rendered size pending"
-      },
-      "accessibleAlternative": {
-        "status": "check surrounding label or decorative role",
-        "sourceEvidence": [
-          "mobile/src/core/images.ts"
-        ]
-      },
-      "rpgUsage": true,
-      "decision": "retain",
-      "reason": "preserve existing artwork and usage",
-      "technicalValidation": "dimensions-read",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
-      "path": "mobile/assets/rpg/guardian-forge-s.webp",
-      "family": "guardians",
-      "bytes": 17508,
-      "sha256": "9c11bb5dfef294509b7a45b7caf03fdbed7b8177394aab9c9330a980c50df490",
-      "version": "sha256:9c11bb5dfef294509b7a45b7caf03fdbed7b8177394aab9c9330a980c50df490",
-      "format": "webp",
-      "width": 256,
-      "height": 256,
-      "ratio": 1,
-      "source": "existing bundled reuse of Web artwork",
-      "visualOwner": "not established",
-      "usage": [
-        {
-          "source": "mobile/src/core/images.ts",
-          "lines": [
-            17
-          ],
-          "evidence": "literal"
-        }
-      ],
-      "platform": "native",
-      "distribution": "native-bundle-candidate",
-      "expectedDeliveredBytes": 17508,
-      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
-      "crop": "contain, protect full silhouette",
-      "safeArea": "focal bounds to measure on rendered surfaces",
-      "background": "dark #05070A and card surface",
-      "colorMode": "dark intended, system/light contrast pending",
-      "density": {
-        "oneX": "rendered size pending",
-        "twoX": "rendered size pending",
-        "threeX": "rendered size pending"
-      },
-      "accessibleAlternative": {
-        "status": "check surrounding label or decorative role",
-        "sourceEvidence": [
-          "mobile/src/core/images.ts"
-        ]
-      },
-      "rpgUsage": true,
-      "decision": "retain",
-      "reason": "preserve existing artwork and usage",
-      "technicalValidation": "dimensions-read",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
-      "path": "mobile/assets/rpg/guardian-marees-s.webp",
-      "family": "guardians",
-      "bytes": 16322,
-      "sha256": "57d2945658f9589e754263d9aecdb3760d451fd91d5b41f37efa0486f4457308",
-      "version": "sha256:57d2945658f9589e754263d9aecdb3760d451fd91d5b41f37efa0486f4457308",
-      "format": "webp",
-      "width": 256,
-      "height": 256,
-      "ratio": 1,
-      "source": "existing bundled reuse of Web artwork",
-      "visualOwner": "not established",
-      "usage": [
-        {
-          "source": "mobile/src/core/images.ts",
-          "lines": [
-            16
-          ],
-          "evidence": "literal"
-        }
-      ],
-      "platform": "native",
-      "distribution": "native-bundle-candidate",
-      "expectedDeliveredBytes": 16322,
-      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
-      "crop": "contain, protect full silhouette",
-      "safeArea": "focal bounds to measure on rendered surfaces",
-      "background": "dark #05070A and card surface",
-      "colorMode": "dark intended, system/light contrast pending",
-      "density": {
-        "oneX": "rendered size pending",
-        "twoX": "rendered size pending",
-        "threeX": "rendered size pending"
-      },
-      "accessibleAlternative": {
-        "status": "check surrounding label or decorative role",
-        "sourceEvidence": [
-          "mobile/src/core/images.ts"
-        ]
-      },
-      "rpgUsage": true,
-      "decision": "retain",
-      "reason": "preserve existing artwork and usage",
-      "technicalValidation": "dimensions-read",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
-      "path": "mobile/assets/rpg/hero-small.webp",
-      "family": "public-auth-hero",
-      "bytes": 32704,
-      "sha256": "f1da90ecd6e838badb0d5db36fcf96ee5067943c2f32d290df2e5323380e806d",
-      "version": "sha256:f1da90ecd6e838badb0d5db36fcf96ee5067943c2f32d290df2e5323380e806d",
-      "format": "webp",
-      "width": 840,
-      "height": 473,
-      "ratio": 1.7759,
-      "source": "existing bundled reuse of Web artwork",
-      "visualOwner": "not established",
-      "usage": [
-        {
-          "source": "mobile/src/core/images.ts",
-          "lines": [
-            33
-          ],
-          "evidence": "literal"
-        }
-      ],
-      "platform": "native",
-      "distribution": "native-bundle-candidate",
-      "expectedDeliveredBytes": 32704,
-      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
-      "crop": "cover, protect horizon and focal subject",
-      "safeArea": "focal bounds to measure on rendered surfaces",
-      "background": "dark #05070A and card surface",
-      "colorMode": "dark intended, system/light contrast pending",
-      "density": {
-        "oneX": "rendered size pending",
-        "twoX": "rendered size pending",
-        "threeX": "rendered size pending"
-      },
-      "accessibleAlternative": {
-        "status": "check surrounding label or decorative role",
-        "sourceEvidence": [
-          "mobile/src/core/images.ts"
-        ]
-      },
-      "rpgUsage": false,
-      "decision": "retain",
-      "reason": "preserve existing artwork and usage",
-      "technicalValidation": "dimensions-read",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
       "path": "mobile/assets/rpg/keeper-s.webp",
       "family": "avatars",
       "bytes": 11606,
@@ -121478,7 +121064,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            23
+            16
           ],
           "evidence": "literal"
         }
@@ -121525,7 +121111,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            25
+            18
           ],
           "evidence": "literal"
         }
@@ -121572,7 +121158,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            22
+            15
           ],
           "evidence": "literal"
         }
@@ -121580,53 +121166,6 @@
       "platform": "native",
       "distribution": "native-bundle-candidate",
       "expectedDeliveredBytes": 11200,
-      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
-      "crop": "protect face in square and circular masks",
-      "safeArea": "focal bounds to measure on rendered surfaces",
-      "background": "dark #05070A and card surface",
-      "colorMode": "dark intended, system/light contrast pending",
-      "density": {
-        "oneX": "rendered size pending",
-        "twoX": "rendered size pending",
-        "threeX": "rendered size pending"
-      },
-      "accessibleAlternative": {
-        "status": "check surrounding label or decorative role",
-        "sourceEvidence": [
-          "mobile/src/core/images.ts"
-        ]
-      },
-      "rpgUsage": true,
-      "decision": "retain",
-      "reason": "preserve existing artwork and usage",
-      "technicalValidation": "dimensions-read",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
-      "path": "mobile/assets/rpg/scout-s.webp",
-      "family": "avatars",
-      "bytes": 10936,
-      "sha256": "06e57962b7551d11251118534daccdcb969c5754005129b23dc8d9c671653816",
-      "version": "sha256:06e57962b7551d11251118534daccdcb969c5754005129b23dc8d9c671653816",
-      "format": "webp",
-      "width": 192,
-      "height": 192,
-      "ratio": 1,
-      "source": "existing bundled reuse of Web artwork",
-      "visualOwner": "not established",
-      "usage": [
-        {
-          "source": "mobile/src/core/images.ts",
-          "lines": [
-            21
-          ],
-          "evidence": "literal"
-        }
-      ],
-      "platform": "native",
-      "distribution": "native-bundle-candidate",
-      "expectedDeliveredBytes": 10936,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "protect face in square and circular masks",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -121666,7 +121205,7 @@
         {
           "source": "mobile/src/core/images.ts",
           "lines": [
-            26
+            19
           ],
           "evidence": "literal"
         }
@@ -121693,43 +121232,6 @@
       "rpgUsage": true,
       "decision": "retain",
       "reason": "preserve existing artwork and usage",
-      "technicalValidation": "dimensions-read",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
-      "path": "mobile/assets/rpg/valley-small.webp",
-      "family": "worlds",
-      "bytes": 83722,
-      "sha256": "af000a3593a5d37fd173f3ca06f4028d8f9f382f6a72dddd083bf1805b47b84b",
-      "version": "sha256:af000a3593a5d37fd173f3ca06f4028d8f9f382f6a72dddd083bf1805b47b84b",
-      "format": "webp",
-      "width": 800,
-      "height": 450,
-      "ratio": 1.7778,
-      "source": "existing bundled reuse of Web artwork",
-      "visualOwner": "not established",
-      "usage": [],
-      "platform": "native",
-      "distribution": "native-bundle-candidate",
-      "expectedDeliveredBytes": 83722,
-      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
-      "crop": "cover, protect horizon and focal subject",
-      "safeArea": "focal bounds to measure on rendered surfaces",
-      "background": "dark #05070A and card surface",
-      "colorMode": "dark intended, system/light contrast pending",
-      "density": {
-        "oneX": "rendered size pending",
-        "twoX": "rendered size pending",
-        "threeX": "rendered size pending"
-      },
-      "accessibleAlternative": {
-        "status": "check surrounding label or decorative role",
-        "sourceEvidence": []
-      },
-      "rpgUsage": true,
-      "decision": "fix",
-      "reason": "no literal usage found, verify dynamic consumers before archiving",
       "technicalValidation": "dimensions-read",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -122085,9 +121587,9 @@
     {
       "path": "mobile/docs/play-store/de/04-statistiques.jpg",
       "family": "store-listing",
-      "bytes": 179433,
-      "sha256": "4ab580c8fa18fbcdbcab029d5056a47954faa87cf26c5fd796643f3d1a704069",
-      "version": "sha256:4ab580c8fa18fbcdbcab029d5056a47954faa87cf26c5fd796643f3d1a704069",
+      "bytes": 182761,
+      "sha256": "9197955ac77334180d81bb8af47a4264487b2d4817a20acf8953b4836755ed22",
+      "version": "sha256:9197955ac77334180d81bb8af47a4264487b2d4817a20acf8953b4836755ed22",
       "format": "jpg",
       "width": 1080,
       "height": 2160,
@@ -122307,9 +121809,9 @@
     {
       "path": "mobile/docs/play-store/en/04-statistiques.jpg",
       "family": "store-listing",
-      "bytes": 183137,
-      "sha256": "4ba02ef3764d9e34e3ce463270b35b53d8492db7b91a14cbb607e42862fb461b",
-      "version": "sha256:4ba02ef3764d9e34e3ce463270b35b53d8492db7b91a14cbb607e42862fb461b",
+      "bytes": 182769,
+      "sha256": "6960fd589f9c31e9f965b11ee33a894f6b608edf690c1ed74730aac79f398890",
+      "version": "sha256:6960fd589f9c31e9f965b11ee33a894f6b608edf690c1ed74730aac79f398890",
       "format": "jpg",
       "width": 1080,
       "height": 2160,
@@ -122529,9 +122031,9 @@
     {
       "path": "mobile/docs/play-store/fr/04-statistiques.jpg",
       "family": "store-listing",
-      "bytes": 183896,
-      "sha256": "b15a42d98caa0d305a0ae57341e5ffb690218df80ac827edbed3977b6e40380b",
-      "version": "sha256:b15a42d98caa0d305a0ae57341e5ffb690218df80ac827edbed3977b6e40380b",
+      "bytes": 184216,
+      "sha256": "ab3c2e9352a411f9ab9f983733dec8220845d6173ab6962e25be9b9267733db3",
+      "version": "sha256:ab3c2e9352a411f9ab9f983733dec8220845d6173ab6962e25be9b9267733db3",
       "format": "jpg",
       "width": 1080,
       "height": 2160,
@@ -122649,8 +122151,8 @@
       ],
       "source": "index.html",
       "description": "Inline SVG brand and public header",
-      "bytes": 49541,
-      "version": "sha256:4fbcdc2eebc111927c3c61941f553ec6b218f142ce346401ce87e0b57509a130",
+      "bytes": 49797,
+      "version": "sha256:0202ad4a2da07ee46485248ca1f81a2c40fa6159aec6c14cfb66e4734d28494d",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -122836,8 +122338,8 @@
       ],
       "source": "js/app/aventure.js",
       "description": "Landscapes, guardian and chapters",
-      "bytes": 46599,
-      "version": "sha256:70ff09e77df36c3c0478fc077cd5afa4b54b170ef151340cf55a770eb6e64abd",
+      "bytes": 46182,
+      "version": "sha256:ccf6f30bc42e227076eb3bce75927a1fcc7e90eef5741e654dc61f62453d5e7a",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -127338,64 +126840,8 @@
   ],
   "comparisons": [
     {
-      "native": "mobile/assets/rpg/archipelago-small.webp",
-      "web": "assets/renaissance/archipelago-small.webp",
-      "byteIdentical": true,
-      "renderComparison": "pending",
-      "capture": null
-    },
-    {
       "native": "mobile/assets/rpg/artisan-s.webp",
       "web": "assets/renaissance/artisan-s.webp",
-      "byteIdentical": true,
-      "renderComparison": "pending",
-      "capture": null
-    },
-    {
-      "native": "mobile/assets/rpg/aurora-small.webp",
-      "web": "assets/renaissance/aurora-small.webp",
-      "byteIdentical": true,
-      "renderComparison": "pending",
-      "capture": null
-    },
-    {
-      "native": "mobile/assets/rpg/forge-small.webp",
-      "web": "assets/renaissance/forge-small.webp",
-      "byteIdentical": true,
-      "renderComparison": "pending",
-      "capture": null
-    },
-    {
-      "native": "mobile/assets/rpg/guardian-aube-s.webp",
-      "web": "assets/renaissance/guardian-aube-s.webp",
-      "byteIdentical": true,
-      "renderComparison": "pending",
-      "capture": null
-    },
-    {
-      "native": "mobile/assets/rpg/guardian-aurores-s.webp",
-      "web": "assets/renaissance/guardian-aurores-s.webp",
-      "byteIdentical": true,
-      "renderComparison": "pending",
-      "capture": null
-    },
-    {
-      "native": "mobile/assets/rpg/guardian-forge-s.webp",
-      "web": "assets/renaissance/guardian-forge-s.webp",
-      "byteIdentical": true,
-      "renderComparison": "pending",
-      "capture": null
-    },
-    {
-      "native": "mobile/assets/rpg/guardian-marees-s.webp",
-      "web": "assets/renaissance/guardian-marees-s.webp",
-      "byteIdentical": true,
-      "renderComparison": "pending",
-      "capture": null
-    },
-    {
-      "native": "mobile/assets/rpg/hero-small.webp",
-      "web": "image/editorial/hero-small.webp",
       "byteIdentical": true,
       "renderComparison": "pending",
       "capture": null
@@ -127422,22 +126868,8 @@
       "capture": null
     },
     {
-      "native": "mobile/assets/rpg/scout-s.webp",
-      "web": "assets/renaissance/scout-s.webp",
-      "byteIdentical": true,
-      "renderComparison": "pending",
-      "capture": null
-    },
-    {
       "native": "mobile/assets/rpg/sentinel-s.webp",
       "web": "assets/renaissance/sentinel-s.webp",
-      "byteIdentical": true,
-      "renderComparison": "pending",
-      "capture": null
-    },
-    {
-      "native": "mobile/assets/rpg/valley-small.webp",
-      "web": "assets/renaissance/valley-small.webp",
       "byteIdentical": true,
       "renderComparison": "pending",
       "capture": null

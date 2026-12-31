@@ -59,17 +59,17 @@
       ...C().avatars.filter((a) => a.level <= niveau).map((a) => ({ id: a.id, nom: a.name, mot: a.role })),
     ];
   }
-  const carte = (x) => `<button type="button" class="cr-visage" data-carnet="visage" data-visage="${x.id}"><img src="/assets/renaissance/${x.id}-s.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><span class="t-etiquette">${ecrire(x.nom)}</span></button>`;
 
   /** Les lignes du bas : une par collection, seulement quand elle existe pour ce compte. */
   function lignes() {
     const inscrit = Boolean(compte()) && !visiteur(), r = root.TitanRpgPanel?.bilan?.(monde), saison = root.TitanSeason?.brief?.() || "", faction = root.TitanFactions?.mienne?.(), lieux = root.TitanJourneyPanel?.lire?.();
-    const attend = rencontrePrete(), jeu = `${root.TitanPersonnageLigne?.() || ""}${root.TitanTrouvaillesLigne?.().html || ""}`;
+    const gens = croises().length, attend = rencontrePrete(), jeu = `${root.TitanPersonnageLigne?.() || ""}${root.TitanTrouvaillesLigne?.().html || ""}`;
     const rencontres = inscrit ? rangee({ visuel: visuel("compass"), titre: T("carnetVue.rencontres"), detail: attend ? "" : r?.actif ? T("carnetVue.rencontresFaites", { n: r.gardes }) : T("carnetVue.rencontresAide"), alerte: attend ? T("carnetVue.rencontrePrete") : "", href: "#rencontres", attrs: { "data-ligne": "rencontres" } }) : "";
     const bas = [
       attend ? "" : rencontres,
       inscrit && drapeau("screens.live") ? rangee({ visuel: visuel("mountain"), titre: T("carnetVue.camp"), detail: T("carnetVue.campAide"), href: "/seance-live?vue=camp", attrs: { "data-ligne": "camp" } }) : "",
       rangee({ visuel: visuel("medal"), titre: T("carnetVue.insignes"), complement: F().number(nombreInsignes()), action: true, attrs: { "data-carnet": "insignes", "data-ligne": "insignes" } }),
+      gens ? rangee({ visuel: visuel("group"), titre: T("carnetVue.croises"), complement: F().number(gens), action: true, attrs: { "data-carnet": "croises", "data-ligne": "croises" } }) : "",
       root.TitanPantheon?.la?.() ? rangee({ visuel: visuel("star"), titre: T("carnetVue.distinctions"), detail: T("carnetVue.distinctionsAide"), action: true, attrs: { "data-carnet": "distinctions", "data-ligne": "distinctions" } }) : "",
       saison ? rangee({ visuel: visuel("calendar"), titre: T("carnetVue.saison"), detail: saison, action: true, attrs: { "data-carnet": "saison", "data-ligne": "saison" } }) : "",
       faction ? rangee({ visuel: visuel("flag"), titre: T("carnetVue.faction"), detail: faction.name, action: true, attrs: { "data-carnet": "faction", "data-ligne": "faction" } }) : "",
@@ -82,9 +82,8 @@
   const atlasHtml = () => (root.TitanAtlasEtat?.ouvert() && root.TitanAtlasPage?.carnetHtml()) || "";
   function carnetHtml() {
     if (!s) return `<div class="cr-carnet">${UI.squelette({ nombre: 5 })}</div>`;
-    const l = lignes(), gens = croises();
+    const l = lignes();
     return `<div class="cr-carnet">${gradeHtml()}${atlasHtml()}${l.haut ? `<div>${l.haut}</div>` : ""}${C().worlds.map(mondeHtml).join("")}
-      ${gens.length ? `<h2 class="t-section">${ecrire(T("carnetVue.croises"))}</h2><div class="cr-visages">${gens.map(carte).join("")}</div>` : ""}
       <div data-lignes>${l.bas}</div>${visiteur() ? `<p class="t-secondaire">${ecrire(T("carnetVue.compte"))}</p>` : ""}</div>`;
   }
 
@@ -118,8 +117,8 @@
     const html = carnetHtml();
     if (dessine !== html || !hote.firstElementChild) {
       dessine = html;
-      const actif = hote.contains(document.activeElement) ? document.activeElement.closest("[data-ligne], [data-recit], [data-visage], .cr-grade") : null;
-      const cle = actif && ["ligne", "recit", "visage"].find((k) => actif.dataset[k]);
+      const actif = hote.contains(document.activeElement) ? document.activeElement.closest("[data-ligne], [data-recit], .cr-grade") : null;
+      const cle = actif && ["ligne", "recit"].find((k) => actif.dataset[k]);
       hote.innerHTML = html;
       if (actif) hote.querySelector(cle ? `[data-${cle}="${CSS.escape(actif.dataset[cle])}"]` : ".cr-grade")?.focus({ preventScroll: true });
     }
@@ -217,15 +216,12 @@
     } catch { UI.message({ texte: T("insignes.image") }); }
   }
 
-  function visage(id) {
-    const x = croises().find((v) => v.id === id);
-    if (!x) return;
-    ouvrir("visage", x.nom, () => `<img class="grand" src="/assets/renaissance/${x.id}.webp" alt="" width="640" height="640" decoding="async"><p class="t-texte">${ecrire(x.mot)}</p>`);
-  }
+  /** Chaque personne : son nom, puis sa phrase. */
+  const personnes = () => croises().map((x) => `<div data-croise="${x.id}"><h3 class="t-ligne">${ecrire(x.nom)}</h3><p class="t-secondaire">${ecrire(x.mot)}</p></div>`).join("");
   const FEUILLES = {
     grades: () => ouvrir("grades", T("grades.titre"), grades),
     recit: (b) => ouvrir("recit", C().worlds.find((w) => w.id === b.dataset.recit).name, () => recit(b.dataset.recit)),
-    visage: (b) => visage(b.dataset.visage),
+    croises: () => ouvrir("croises", T("carnetVue.croises"), personnes),
     insignes: () => ouvrir("insignes", T("insignes.titre"), insignes),
     exploit: () => void partagerExploit(),
     distinctions: () => ouvrir("distinctions", T("distinctions.titre"), () => root.TitanPantheon.html()),

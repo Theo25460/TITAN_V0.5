@@ -1,6 +1,6 @@
 # Registre des assets V1.3
 
-Le JSON couvre 2520 fichiers physiques, 17 familles en code, 350 glyphes, 260 entrées sport du catalogue hors ligne et 447 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
+Le JSON couvre 2510 fichiers physiques, 17 familles en code, 350 glyphes, 260 entrées sport du catalogue hors ligne et 447 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
 
 Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. Les références littérales et les usages par catalogue sont distingués. Le registre précise cadrage, décision, statut visuel et mesures restantes. Les captures Play Store sont incluses. Les captures de recette restent dans les preuves.
 
@@ -8,19 +8,19 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 
 | Famille | Fichiers | Octets dépôt | Octets candidats à la distribution |
 |---|---:|---:|---:|
-| avatars | 38 | 44963566 | 1771536 |
+| avatars | 37 | 44952630 | 1760600 |
 | brand | 2000 | 54778479 | 54778479 |
-| guardians | 12 | 574642 | 574642 |
+| guardians | 8 | 504220 | 504220 |
 | insignes | 275 | 5769679 | 5769679 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
 | notifications | 1 | 1382 | 1382 |
-| public-auth-hero | 17 | 770878 | 770878 |
+| public-auth-hero | 16 | 738174 | 738174 |
 | ranks | 28 | 859472 | 859472 |
-| store-listing | 21 | 4610761 | 0 |
+| store-listing | 21 | 4614041 | 0 |
 | subscription | 6 | 217932 | 217932 |
 | typography | 7 | 401339 | 401339 |
 | world-map-decoration | 1 | 28400 | 28400 |
-| worlds | 34 | 3606240 | 3606240 |
+| worlds | 30 | 3211162 | 3211162 |
 
 Le builder public écarte les originaux avatar, mob et boss lorsqu’un WebP existe. Les valeurs de distribution indiquent le coût brut des fichiers candidats. Le poids du bundle natif et le trafic du premier écran requièrent leurs propres mesures.
 
@@ -50,21 +50,11 @@ Le builder public écarte les originaux avatar, mob et boss lorsqu’un WebP exi
 
 | Android | Web | Octets identiques |
 |---|---|---|
-| `mobile/assets/rpg/archipelago-small.webp` | `assets/renaissance/archipelago-small.webp` | oui |
 | `mobile/assets/rpg/artisan-s.webp` | `assets/renaissance/artisan-s.webp` | oui |
-| `mobile/assets/rpg/aurora-small.webp` | `assets/renaissance/aurora-small.webp` | oui |
-| `mobile/assets/rpg/forge-small.webp` | `assets/renaissance/forge-small.webp` | oui |
-| `mobile/assets/rpg/guardian-aube-s.webp` | `assets/renaissance/guardian-aube-s.webp` | oui |
-| `mobile/assets/rpg/guardian-aurores-s.webp` | `assets/renaissance/guardian-aurores-s.webp` | oui |
-| `mobile/assets/rpg/guardian-forge-s.webp` | `assets/renaissance/guardian-forge-s.webp` | oui |
-| `mobile/assets/rpg/guardian-marees-s.webp` | `assets/renaissance/guardian-marees-s.webp` | oui |
-| `mobile/assets/rpg/hero-small.webp` | `image/editorial/hero-small.webp` | oui |
 | `mobile/assets/rpg/keeper-s.webp` | `assets/renaissance/keeper-s.webp` | oui |
 | `mobile/assets/rpg/navigator-s.webp` | `assets/renaissance/navigator-s.webp` | oui |
 | `mobile/assets/rpg/ranger-s.webp` | `assets/renaissance/ranger-s.webp` | oui |
-| `mobile/assets/rpg/scout-s.webp` | `assets/renaissance/scout-s.webp` | oui |
 | `mobile/assets/rpg/sentinel-s.webp` | `assets/renaissance/sentinel-s.webp` | oui |
-| `mobile/assets/rpg/valley-small.webp` | `assets/renaissance/valley-small.webp` | oui |
 
 ## Inventaire physique
 
@@ -1363,7 +1353,7 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `image/boss/boss_8.webp` | legacy-encounters | 103894 | 1024×559 | fix |
 | `image/boss/boss_9.png` | legacy-encounters | 2975699 | 1600×893 | retain |
 | `image/boss/boss_9.webp` | legacy-encounters | 225906 | 1280×714 | fix |
-| `image/editorial/hero-small.webp` | public-auth-hero | 32704 | 840×473 | retain |
+| `image/editorial/hero-small.webp` | public-auth-hero | 32704 | 840×473 | fix |
 | `image/editorial/hero.webp` | public-auth-hero | 81724 | 1680×946 | fix |
 | `image/editorial/valley-hero-1600.webp` | worlds | 150000 | 1600×900 | fix |
 | `image/editorial/valley-hero-800.webp` | worlds | 56972 | 800×450 | fix |
@@ -2555,21 +2545,11 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `mobile/assets/relief/forge.webp` | worlds | 125154 | 2400×1350 | retain |
 | `mobile/assets/relief/lac.webp` | brand | 16982 | 1200×640 | retain |
 | `mobile/assets/relief/valley.webp` | worlds | 120126 | 2400×1350 | retain |
-| `mobile/assets/rpg/archipelago-small.webp` | worlds | 112454 | 800×450 | fix |
 | `mobile/assets/rpg/artisan-s.webp` | avatars | 10612 | 192×192 | retain |
-| `mobile/assets/rpg/aurora-small.webp` | worlds | 92238 | 800×450 | retain |
-| `mobile/assets/rpg/forge-small.webp` | worlds | 106664 | 800×450 | fix |
-| `mobile/assets/rpg/guardian-aube-s.webp` | guardians | 18940 | 256×256 | retain |
-| `mobile/assets/rpg/guardian-aurores-s.webp` | guardians | 17652 | 256×256 | retain |
-| `mobile/assets/rpg/guardian-forge-s.webp` | guardians | 17508 | 256×256 | retain |
-| `mobile/assets/rpg/guardian-marees-s.webp` | guardians | 16322 | 256×256 | retain |
-| `mobile/assets/rpg/hero-small.webp` | public-auth-hero | 32704 | 840×473 | retain |
 | `mobile/assets/rpg/keeper-s.webp` | avatars | 11606 | 192×192 | retain |
 | `mobile/assets/rpg/navigator-s.webp` | avatars | 10130 | 192×192 | retain |
 | `mobile/assets/rpg/ranger-s.webp` | avatars | 11200 | 192×192 | retain |
-| `mobile/assets/rpg/scout-s.webp` | avatars | 10936 | 192×192 | retain |
 | `mobile/assets/rpg/sentinel-s.webp` | avatars | 8926 | 192×192 | retain |
-| `mobile/assets/rpg/valley-small.webp` | worlds | 83722 | 800×450 | fix |
 | `mobile/assets/village/donnees.bin` | brand | 16785176 | sans dimension raster | retain |
 | `mobile/assets/village/jeu.html` | brand | 2186681 | sans dimension raster | retain |
 | `mobile/assets/village/lots.json` | brand | 3246 | sans dimension raster | retain |
@@ -2577,19 +2557,19 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `mobile/docs/play-store/de/01-accueil.jpg` | store-listing | 176271 | 1080×2160 | fix |
 | `mobile/docs/play-store/de/02-village.jpg` | store-listing | 567893 | 1080×2160 | fix |
 | `mobile/docs/play-store/de/03-seance.jpg` | store-listing | 125713 | 1080×2160 | fix |
-| `mobile/docs/play-store/de/04-statistiques.jpg` | store-listing | 179433 | 1080×2160 | fix |
+| `mobile/docs/play-store/de/04-statistiques.jpg` | store-listing | 182761 | 1080×2160 | fix |
 | `mobile/docs/play-store/de/05-records.jpg` | store-listing | 128876 | 1080×2160 | fix |
 | `mobile/docs/play-store/de/06-communaute.jpg` | store-listing | 166436 | 1080×2160 | fix |
 | `mobile/docs/play-store/en/01-accueil.jpg` | store-listing | 171227 | 1080×2160 | fix |
 | `mobile/docs/play-store/en/02-village.jpg` | store-listing | 568848 | 1080×2160 | fix |
 | `mobile/docs/play-store/en/03-seance.jpg` | store-listing | 122466 | 1080×2160 | fix |
-| `mobile/docs/play-store/en/04-statistiques.jpg` | store-listing | 183137 | 1080×2160 | fix |
+| `mobile/docs/play-store/en/04-statistiques.jpg` | store-listing | 182769 | 1080×2160 | fix |
 | `mobile/docs/play-store/en/05-records.jpg` | store-listing | 126031 | 1080×2160 | fix |
 | `mobile/docs/play-store/en/06-communaute.jpg` | store-listing | 169919 | 1080×2160 | fix |
 | `mobile/docs/play-store/fr/01-accueil.jpg` | store-listing | 169774 | 1080×2160 | fix |
 | `mobile/docs/play-store/fr/02-village.jpg` | store-listing | 573397 | 1080×2160 | fix |
 | `mobile/docs/play-store/fr/03-seance.jpg` | store-listing | 133700 | 1080×2160 | fix |
-| `mobile/docs/play-store/fr/04-statistiques.jpg` | store-listing | 183896 | 1080×2160 | fix |
+| `mobile/docs/play-store/fr/04-statistiques.jpg` | store-listing | 184216 | 1080×2160 | fix |
 | `mobile/docs/play-store/fr/05-records.jpg` | store-listing | 132813 | 1080×2160 | fix |
 | `mobile/docs/play-store/fr/06-communaute.jpg` | store-listing | 173167 | 1080×2160 | fix |
 

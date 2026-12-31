@@ -53,14 +53,16 @@ test("un seul compteur, en jours de sport ou en minutes d'effort, jamais en séa
   await essai(avec("marees", { fige: true, chapter: 9, route: "rhythm", target: 4, effort_target: 150, evidence: { days: 1, effort: 140, source_ids: [] } }), /Encore 3 jours de sport/, 1, 0);
 });
 
-test("le gardien prend la place de la mission avec son portrait ; sa feuille dit les deux conditions", async () => {
+test("le gardien prend la place de la mission avec son nom, sans image ; sa feuille dit les deux conditions", async () => {
   const { page, context } = await ouvrir("regulier", "/adventure", { changer: (d) => { d.rpc.titan_adventure_snapshot.selected_world = "marees"; Object.assign(monde(d, "marees"), { fige: true, chapter: 9, target: 4, effort_target: 150, evidence: { days: 2, effort: 140, source_ids: [] } }); } });
   try {
     await posee(page);
-    assert.match(await mission(page).locator("img").getAttribute("src"), /guardian-marees-s\.webp/);
-    const [img, titre] = [await boite(page, "[data-mission] img"), await boite(page, "[data-mission] h2")];
-    assert.ok(img.right <= titre.left + 1, "le portrait est à gauche du titre");
+    assert.match(plat(await mission(page).innerText()), /^La Gardienne des courants/);
+    assert.equal(await mission(page).locator("img").count(), 0);
+    const [carte, titre] = [await boite(page, "[data-mission]"), await boite(page, "[data-mission] h2")];
+    assert.ok(titre.left - carte.left < 40, "le nom commence au bord de la carte : aucune place vide");
     await page.locator('[data-balise="9"]').click();
+    assert.equal(await feuille(page).locator("img").count(), 0);
     const texte = plat(await feuille(page).innerText());
     assert.match(texte, /Balise 9/);
     assert.match(texte, /2 .*4/);

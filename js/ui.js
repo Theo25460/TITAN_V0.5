@@ -502,7 +502,7 @@ window.injectSidebar = function() {
     if (!sb) return;
     const u = (window.state && window.state.user) ? window.state.user : { name: '...', level: 0, avatar: null };
     const userAvatar = u.avatar;
-    const avatarHTML = userAvatar ? `<img src="${window.getAvatarUrl(userAvatar)}" class="avatar-img" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" data-img-fallback="./image/logo.png" alt="Avatar du joueur">` : `<img src="/assets/renaissance/scout.webp" width="640" height="640" class="avatar-img" style="width:100%;height:100%;object-fit:cover;border-radius:50%" alt="L’Éclaireuse">`;
+    const avatarHTML = userAvatar ? `<img src="${window.getAvatarUrl(userAvatar)}" class="avatar-img" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" data-img-fallback="./image/logo.png" alt="Avatar du joueur">` : `<img src="./image/logo.png" class="avatar-img" style="width:100%;height:100%;object-fit:cover;border-radius:50%" alt="">`;
     
     // Fonction helper pour class active
     const pg = (n) => window.location.pathname.includes(n) ? 'active' : '';

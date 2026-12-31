@@ -119,12 +119,6 @@ button.cr-lieu > .i { position: relative; width: 16px; height: 16px; }
 .cr-mission > .cr-dit + :is(.cr-segments, .bar) { margin-top: 16px; }
 .cr-mission h2:focus { outline: none; }
 .cr-dit { display: grid; gap: 4px; }
-.cr-dit.avec { grid-template-columns: 64px minmax(0, 1fr); column-gap: 14px; align-items: center; }
-.cr-dit.avec > img { grid-row: 1 / span 2; width: 64px; height: 64px; object-fit: cover; border-radius: var(--r-moyen); }
-.cr-dit.avec > h2 { align-self: end; }
-.cr-dit.avec > p { align-self: start; }
-/* Très petit écran : le portrait laisse sa place à la phrase, sinon la carte grandit d'une ligne et couvre la balise en cours. */
-@media (max-width: 340px) { .cr-dit.avec { grid-template-columns: minmax(0, 1fr); } .cr-dit.avec > img { display: none; } }
 .cr-segments { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; height: 10px; }
 .cr-segments > i { border-radius: var(--r-petit); background: var(--creux-2); }
 .cr-segments > .fait { background: var(--espace); }
@@ -157,8 +151,6 @@ button.cr-lieu > .i { position: relative; width: 16px; height: 16px; }
 .cr-gain { display: inline-flex; align-items: center; gap: 6px; color: var(--encre-2); }
 .cr-gain .i { width: 20px; height: 20px; }
 .cr-gain.gagnee { color: var(--espace); }
-.cr-feuille > img.gardien { margin-inline: auto; width: 96px; height: 96px; border-radius: 50%; object-fit: cover; }
-.cr-feuille > img.grand { width: 128px; height: auto; aspect-ratio: 1; object-position: 50% 20%; }
 
 /* ---------- Le Carnet et les Rencontres : deux pages qui défilent ---------- */
 @media (max-width: 699.98px) { body[data-fille] .asc-topbar { display: none; } }
@@ -180,16 +172,13 @@ button.cr-lieu > .i { position: relative; width: 16px; height: 16px; }
 .cr-ronds { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; }
 .cr-ronds > i { aspect-ratio: 1; max-width: 44px; }
 .cr-ronds .signe-plat { width: 100%; height: 100%; }
-.cr-visages { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(4.2rem, min(30%, 150px)), 1fr)); gap: 20px 12px; margin-top: -12px; }
-.titan .cr-visage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
-.cr-visage > img { width: 100%; height: auto; aspect-ratio: .82; object-fit: cover; border-radius: var(--r-moyen); }
-.titan :is(.cr-grade, .cr-recit, .cr-visage):focus-visible { outline: 3px solid var(--espace); outline-offset: 4px; border-radius: var(--r-petit); }
+.titan :is(.cr-grade, .cr-recit):focus-visible { outline: 3px solid var(--espace); outline-offset: 4px; border-radius: var(--r-petit); }
 .cr-carnet .lig .sp, .cr-feuille .lig .sp { color: var(--encre); }
 .cr-carnet [data-alerte] { color: var(--espace); }
 @media (min-width: 700px) { .cr-carnet { max-width: 720px; } }
 @media (min-width: 1100px) {
   .cr-carnet { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px 64px; max-width: 1100px; }
-  .cr-carnet > :is(.cr-grade, h2, .cr-visages, p) { grid-column: 1 / -1; }
+  .cr-carnet > :is(.cr-grade, h2, p) { grid-column: 1 / -1; }
   .cr-carnet > .cr-grade { max-width: 520px; }
   .cr-carnet > [data-lignes] { grid-column: 1 / -1; columns: 2; column-gap: 64px; }
   .cr-carnet > [data-lignes] > .lig { break-inside: avoid; border-top: 1px solid var(--trait); }
@@ -243,14 +232,6 @@ button.cr-lieu > .i { position: relative; width: 16px; height: 16px; }
 .titan button.cr-reponse:disabled { opacity: .45; }
 .cr-retour { padding-inline-start: 12px; border-inline-start: 3px solid var(--espace); }
 .cr-retour:is([data-guardian-feedback="wrong"], [data-quest-feedback="wrong"], [data-consequence-feedback="wrong"], [data-chronicle-feedback="wrong"], [data-quest-notice], [data-consequence-notice], [data-chronicle-notice]) { border-color: var(--ambre); }
-.cr-scene { display: grid; gap: 10px; }
-.cr-scene-cadre { display: block; height: 220px; overflow: hidden; border-radius: var(--r-moyen); background: var(--creux); }
-.cr-scene-cadre > img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 28%; }
-@media (prefers-reduced-motion: no-preference) { :root:not([data-motion="reduced"]) .cr-scene-cadre > img { transition: transform .9s cubic-bezier(.2, .8, .2, 1), filter .9s; } }
-.cr-scene[data-pose="far"] img { transform: scale(.86); filter: brightness(.6); }
-.cr-scene:is([data-pose="watching"], [data-pose="answered"]) img { transform: scale(1.08); }
-.cr-scene[data-pose="aside"] img { transform: translateX(12%) scale(1.04); }
-.cr-scene[data-pose="bowing"] img { transform: translateY(6%) scale(1.06) rotate(-2deg); }
 .cr-phases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .cr-phases > li { padding-top: 10px; border-top: 6px solid var(--creux-2); color: var(--encre-2); font-size: var(--t-14); }
 .cr-phases > [data-phase="done"] { border-color: var(--espace); }
@@ -272,4 +253,4 @@ button.cr-lieu > .i { position: relative; width: 16px; height: 16px; }
 .cr-partie > .cr-bloc { padding-block: 4px 20px; }
 .cr-partie > .lig > .i { flex: none; width: 20px; height: 20px; color: var(--encre-2); }
 .cr-recits { display: grid; gap: 14px; }
-@media (hover: hover) { .titan button.cr-reponse:hover { background: var(--creux-2); } .cr-visage:hover .t-etiquette, button.cr-recit:hover .t-section { text-decoration: underline; text-underline-offset: 3px; } }
+@media (hover: hover) { .titan button.cr-reponse:hover { background: var(--creux-2); } button.cr-recit:hover .t-section { text-decoration: underline; text-underline-offset: 3px; } }

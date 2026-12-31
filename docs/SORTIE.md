@@ -9,7 +9,8 @@
   Les cinq portraits du village remplacent les anciens. Les images du site et des deux magasins sont refaites avec eux, en trois langues.
 - **D'où viennent les retraits d'images.** Portraits : à la question « Tu es d'accord pour remplacer les cinq portraits proposés par cinq images du
   village ? », Théo a répondu le 31/12/2026 : « Oui je suis daccord ». Paysages : à la question « Tu es d'accord pour retirer les quatre paysages
-  peints des pages publiques du site ? », il a répondu le même jour : « Oui pour tout ».
+  peints des pages publiques du site ? », il a répondu le même jour : « Oui pour tout ». Personnages : à la question « Tu es d'accord pour
+  retirer ces personnages peints du carnet ? », il a répondu le même jour : « Oui ». Leurs noms et leurs phrases restent, en texte.
 - **Le plus sûr :** le site d'abord, village fermé. Puis la base. Puis Google et Apple examinent les applications, qui attendent. Enfin, le jour choisi par
   Théo, le village et les deux applications sortent ensemble. Ce jour peut être n'importe lequel.
 
@@ -20,7 +21,7 @@
 | Nº | À faire | Qui | Fini quand |
 |---|---|---|---|
 | 1 | **La dernière branche** (`claude/controle-final`) entre dans `design/hd3` | Nous | Les quatre contrôles GitHub sont verts sur le même commit |
-| 2 | **Les textes légaux ne parlent que d'Android.** La confidentialité et les conditions doivent dire que l'iPhone a de la publicité et des abonnements, avant l'envoi à Apple | Nous écrivons, un avocat relit | Les pages, en trois langues, disent la même chose que la fiche iPhone |
+| 2 | **Les textes légaux ne parlent que d'Android.** La confidentialité et les conditions doivent dire que l'iPhone a de la publicité et des abonnements, avant l'envoi à Apple. Textes de confidentialité et conditions à compléter et relire avant d'ouvrir la vidéo au choix et l'iPhone | Nous écrivons, un avocat relit | Les pages, en trois langues, disent la même chose que la fiche iPhone |
 | 3 | **L'avocat relit** l'accord « Une blessure ? » (donnée de santé, dès 13 ans) et les textes légaux. Sans réponse, le village peut s'ouvrir sans cette question : à décider, puis à coder | Théo | Une réponse écrite |
 | 4 | **Une restauration de la base sur GitHub.** Obligatoire avant le premier paquet | Théo ajoute la clé et la lance, nous lisons | « Restaurer et vérifier » est verte, pas grise, et finit par « exercice de restauration réussi » |
 | 5 | **Le paquet `v2-09c`**, avant le nouveau site, après une sauvegarde | Théo dit oui, nous faisons | Les contrôles du paquet disent `ok = true` |
