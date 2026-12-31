@@ -70,7 +70,7 @@ test("the price of TITAN+ in France is the one of the offer screen, everywhere t
   }
   const page = readFileSync(join(root, "titan-plus.html"), "utf8");
   assert.ok(page.indexOf("tp-prix") < page.indexOf('id="concret"'), "the price is in the head of the page");
-  const { offers } = JSON.parse(page.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1])["@graph"].find((x) => x["@type"] === "Product");
+  const { offers } = JSON.parse(page.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1])["@graph"].find((x) => x["@type"] === "Service");
   assert.deepEqual([offers.price, offers.priceCurrency, offers.eligibleRegion.name], [source, "EUR", "FR"]);
   assert.deepEqual([offers.priceSpecification.price, offers.priceSpecification.priceCurrency, offers.priceSpecification.unitCode], [source, "EUR", "MON"]);
 });
@@ -108,7 +108,7 @@ test("generated report offer explains aggregated CSV, provisional periods and fr
   assert.ok(shows(html, answer));
   assert.match(html, /href="\/stats#bilans"/);
   assert.match(generated("index.html"), /Bilans mensuels et annuels détaillés par sport, avec calendrier et CSV agrégé/);
-  assert.equal(graph.find(x => x["@type"] === "Product").offers.availability, "https://schema.org/InStock");
+  assert.equal(graph.find(x => x["@type"] === "Service").offers.availability, "https://schema.org/InStock");
 });
 
 test("saved views offer describes private parameters, retention, free favorites and unchanged price", () => {
@@ -118,7 +118,24 @@ test("saved views offer describes private parameters, retention, free favorites 
   assert.ok(answer,'saved views FAQ');assert.match(answer,/en garde 10 pour toi/);assert.match(answer,/réglages, que toi seul vois/);assert.match(answer,/conservés.*supprimés/);
   assert.match(answer,/favoris.*gratuits/);assert.doesNotMatch(answer,/mise à jour/i);assert.ok(shows(html, answer));
   assert.match(html,/href="\/stats#vues"/);assert.match(generated('index.html'),/10 comparaisons ou bilans gardés avec leurs réglages/);
-  assert.equal(graph.find(x=>x['@type']==='Product').offers.availability,'https://schema.org/InStock');
+  assert.equal(graph.find(x=>x['@type']==='Service').offers.availability,'https://schema.org/InStock');
+});
+
+test("Search Console : TITAN+ est un service au prix écrit sur la page, jamais la fiche d'un marchand", () => {
+  const blocs = (html) => [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].flatMap((m) => { const x = JSON.parse(m[1]); return x["@graph"] || [x]; });
+  const tout = (x) => (x && typeof x === "object" ? [x, ...Object.values(x).flatMap(tout)] : []);
+  const pages = sitemapUrls().map((u) => new URL(u).pathname).map((p) => (p === "/" ? "index.html" : p.endsWith("/") ? `${p.slice(1)}index.html` : `${p.slice(1)}.html`));
+  assert.ok(pages.length > 50);
+  // Les pages telles qu'elles sont livrées, y compris celles que ce générateur ne produit pas.
+  for (const page of pages) for (const x of blocs(readFileSync(join(root, page), "utf8")).flatMap(tout)) {
+    assert.ok(!["Product", "ProductGroup", "AggregateRating", "Review", "OfferShippingDetails", "MerchantReturnPolicy"].includes(x["@type"]), `${page} : ${x["@type"]}`);
+    if ("availability" in x) assert.equal(x.availability, "https://schema.org/InStock", `${page} : ComingSoon n'existe pas chez schema.org`);
+  }
+  const html = generated("titan-plus.html"), service = blocs(html).find((x) => x["@type"] === "Service");
+  assert.equal(service.provider["@id"], blocs(html).find((x) => x["@type"] === "Organization")["@id"]);
+  const affiche = html.match(/<p class="pub-price tp-prix">([\d,]+)\s€/)[1].replace(",", ".");
+  const accueil = blocs(generated("index.html")).find((x) => x["@type"] === "WebApplication").offers.find((o) => o.name === "TITAN+");
+  for (const o of [service.offers, accueil]) assert.deepEqual([o.price, o.priceCurrency, o.priceSpecification.price, o.priceSpecification.unitCode, o.url], [affiche, "EUR", affiche, "MON", "https://titan-app.fr/titan-plus"]);
 });
 
 // These contracts exercise the generated XML and HTML, not the generator's source text.
