@@ -323,6 +323,17 @@ test("après l'attaque, un seul compte : les bâtiments abîmés, ceux que l'on 
   await finirChantier(cadre);
   await jeu.getByText("Encore deux bâtiments abîmés").waitFor();
 });
+test("à 360 px : le nom du village est au milieu de sa ligne, et un message ne couvre ni la phrase du jeu ni son bouton", async (t) => {
+  const f = await village(t, { depart: await partie({ actifs: [0], pieces: 500 }), width: 360, height: 740 }), { page } = f;
+  await debout(page);
+  await page.evaluate(() => { window.TitanUI.message({ texte: "Quête gagnée : Varier les sports", duree: 60000 }); });
+  await page.locator(".messages > .toast").getByText("Varier les sports").waitFor();
+  const m = await page.evaluate(() => { const c = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return { haut: r.top, bas: r.bottom, milieu: (r.top + r.bottom) / 2 }; }, h = document.querySelector(".cr-nom h1"), l = document.createRange(); l.selectNodeContents(h); const r = l.getBoundingClientRect(); return { nom: (r.top + r.bottom) / 2, portrait: c(".coq-portrait"), message: c(".toast"), cadre: c(".vi-cadre") }; });
+  assert.ok(Math.abs(m.nom - m.portrait.milieu) <= 2, JSON.stringify(m));
+  const pieces = await f.jeu().locator(".bourse").boundingBox(), geste = await f.jeu().locator(".seance").boundingBox();
+  assert.ok(m.message.haut >= pieces.y + pieces.height && m.message.bas < m.cadre.haut + (m.cadre.bas - m.cadre.haut) / 2, JSON.stringify([m, pieces, geste]));
+});
+
 test("un jeu qui s'emballe : trente messages passent, pas trois cents", async (t) => {
   const f = await village(t, { depart: await partie({ actifs: [0], pieces: 500 }) });
   await debout(f.page);
