@@ -58,7 +58,7 @@ test("a real draft says its sport, its day and its last change, with an explicit
   assert.equal(a.cta.href, "/training?sport=swimming");
   assert.match(a.title, /natation/);
   assert.match(a.text, /30 novembre/);
-  assert.match(a.text, /09:42|9 h 42|09 h 42/);
+  assert.match(a.text, / à 9:42\./);
   assert.deepEqual(a.secondary, { label: "Écarter ce brouillon", action: "discard-draft" });
 });
 

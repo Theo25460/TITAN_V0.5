@@ -20,7 +20,7 @@
 
   const jour = (d) => d.toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
   const dans = (n) => jour(new Date(Date.now() + n * 86400000));
-  const heure = (iso) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Europe/Paris" }).replace(/\D/, ":").slice(0, 5);
+  const heure = (iso) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Europe/Paris" }).replace(/\D/, ":").slice(0, 5).replace(/^0/, "");
   const sport = (id) => root.TitanSports?.label?.(id) || id;
   /** Une action du serveur, puis la relecture de ce qu'elle change. refus : les mots du module concerné. */
   const appeler = (nom, params, j, module) => root.TitanClubs.appeler(nom, params, j, (e) => module()?.message?.(e));

@@ -2090,7 +2090,7 @@ direct: {
         titre: "Le sport à plusieurs",
         phrase: "Invite un ami : vous verrez vos séances partagées.",
         ouvert: "Un défi ouvert à tous",
-        exemple: { mot: "Exemple, personne inventée", nom: "Camille", quand: "Hier, 18 h 40", titre: "Course du soir" },
+        exemple: { mot: "Exemple, personne inventée", nom: "Camille", quand: "Hier, 18:40", titre: "Course du soir" },
         retirerTrace: "Retirer le tracé",
         traceRetire: "Tracé retiré. Ton partage reste.",
         supprimer: "Supprimer ce partage",
