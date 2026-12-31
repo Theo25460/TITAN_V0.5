@@ -9,7 +9,7 @@ import { sportif, sportifPrecharge } from "./lib/vitrine.mjs";
 import { createRequire } from "node:module";
 import vm from "node:vm";
 import { grades, gradeLookup, routeGrades, routeGradeLookup, volumeTool } from "./lib/public-calculators.mjs";
-import { CSV_PATH, csv, templateBlock } from "./lib/training-templates.mjs";
+import { CSV_PATH, csv, templateBlock, templateLinks } from "./lib/training-templates.mjs";
 import { icon, SITE, E, typical, page, breadcrumbTrail, faq, finalCta, cards, esc } from "./lib/public-template.mjs";
 import { previewSection, EXAMPLES } from "./lib/m1-preview.mjs";
 import { CREDITS_LANGUES } from "./carte/credits.mjs";
@@ -480,7 +480,7 @@ const relatedGuides = (routes) => `<section class="pub-section"><div class="pub-
 // sport (M1): the page is about one sport of the catalogue; its buttons carry it to /onboarding (`?sport=`, read and checked there) and
 // an example of that sport sits under the header (tools/lib/m1-preview.mjs: HTML and CSS only, nothing stored, nothing sent).
 function seoGuide({ tool, lookup = gradeLookup, extra, route, file, title, h1, eyebrow, description, lead, sections, faqItems, parent, related = [], cta = "Commencer", sport = null }) {
-  const f = faq(faqItems, "Questions fréquentes");
+  const f = faqItems?.length ? faq(faqItems, "Questions fréquentes") : { html: "", schema: null };
   const breadcrumb = breadcrumbTrail(route, eyebrow, parent);
   const isVolume = tool === "volume", athlete = sportif(route);
   const demo = EXAMPLES.some((e) => e.id === sport) && !isVolume ? previewSection({ only: sport }) : "";
@@ -491,12 +491,12 @@ function seoGuide({ tool, lookup = gradeLookup, extra, route, file, title, h1, e
       route,
       title,
       description,
-      schema: [f.schema],
+      schema: f.schema ? [f.schema] : [],
       styles: tool ? ["/css/public-calculators.css?v=3"] : extra?.styles || [],
       scripts: tool ? [`/js/public-${tool}.js?v=1`] : extra?.scripts || [],
       precharge: athlete ? precharge(route) + sportifPrecharge(route) : "",
       breadcrumb,
-      body: `<header class="pub-page-head"><div class="pub-wrap">${breadcrumb.html}<h1>${h1}</h1>${tool === "grade" ? lookup : ""}<p class="pub-lead">${lead}</p><div class="pub-cta">${isVolume ? `<a class="asc-btn asc-btn-primary" href="#calc-title">Calculer mes séries ↓</a>` : extra?.first ? `<a class="asc-btn asc-btn-primary" href="${more[0]}">${more[1]}</a><a class="asc-btn asc-btn-secondary" href="/onboarding">${cta}</a>` : `<a class="asc-btn asc-btn-primary" href="${sport ? `/onboarding?sport=${sport}` : "/onboarding"}">${cta}</a><a class="asc-btn asc-btn-secondary" href="${more[0]}">${more[1]}</a>`}</div>${athlete}${ecran(route, { tot: !athlete })}</div></header>
+      body: `<header class="pub-page-head"><div class="pub-wrap">${breadcrumb.html}<h1>${h1}</h1>${tool === "grade" ? lookup : ""}<p class="pub-lead">${lead}</p>${extra?.links ? `${extra.links}</div></header>` : `<div class="pub-cta">${isVolume ? `<a class="asc-btn asc-btn-primary" href="#calc-title">Calculer mes séries ↓</a>` : extra?.first ? `<a class="asc-btn asc-btn-primary" href="${more[0]}">${more[1]}</a><a class="asc-btn asc-btn-secondary" href="/onboarding">${cta}</a>` : `<a class="asc-btn asc-btn-primary" href="${sport ? `/onboarding?sport=${sport}` : "/onboarding"}">${cta}</a><a class="asc-btn asc-btn-secondary" href="${more[0]}">${more[1]}</a>`}</div>${athlete}${ecran(route, { tot: !athlete })}</div></header>`}
         ${extra?.html || ""}${isVolume ? volumeTool : tool === "grade" ? "" : demo}<div class="pub-wrap"><article class="pub-article">${sections.map(([t, body, id]) => `<section${id ? ` id="${id}"` : ""}><h2>${t}</h2><div class="pub-prose">${body}</div></section>`).join("")}${toolsFor(route)}</article></div>${tool === "grade" ? demo : ""}${related.length ? relatedGuides(related) : ""}${f.html}${finalCta({ sport })}`,
     }),
   );
@@ -657,23 +657,17 @@ seoGuide({
   cta: "Essayer le journal",
   parent: ["/journal-entrainement", "Journal d’entraînement"],
   file: "modele-carnet-entrainement.html",
-  title: "Carnet d’entraînement à imprimer et modèle tableur | TITAN",
-  h1: "Carnet d’entraînement<br>à imprimer, gratuit",
+  title: "Carnet de musculation et de sport à imprimer, PDF | TITAN",
+  h1: "Carnet d’entraînement<br>à imprimer, en PDF",
   eyebrow: "Modèles",
-  description: "Trois feuilles A4 à imprimer ou à enregistrer en PDF : multisport, musculation, course à pied. Et un modèle CSV pour Excel ou LibreOffice. Sans inscription.",
-  lead: "Une feuille pour la salle, une pour tes sorties, une pour tout le reste. Imprime-les, ou ouvre le modèle dans ton tableur. Aucun compte n’est demandé.",
-  extra: { first: true, link: ["#modeles", "Voir les trois feuilles ↓"], html: templateBlock, styles: ["/css/print-templates.css?v=1"], scripts: ["/js/public-print.js?v=1"] },
+  description: "Fiche de musculation, carnet de course ou de tous tes sports : trois PDF gratuits au format A4. Mets tes propres exercices sur la fiche avant de l’imprimer.",
+  lead: "Trois feuilles A4 gratuites, sans compte. Télécharge, imprime, écris.",
+  extra: { links: templateLinks, html: templateBlock, styles: ["/css/print-templates.css?v=2"], scripts: ["/js/public-print.js?v=2"] },
   sections: [
-    ["Le modèle pour Excel ou LibreOffice", `<p><a href="${CSV_PATH}" download>Télécharger le modèle (CSV)</a>. Il s’ouvre dans Excel, LibreOffice et Google Sheets. Trois lignes d’exemple montrent le format ; efface-les avant de commencer.</p>${table(["Colonne", "À écrire"], [["date, heure", "02/11/2026 et 18:30"], ["sport", "Course à pied, Natation…"], ["durée", "0:44:00, en heures, minutes, secondes"], ["distance, unité", "8 et km, ou 1500 et m. Vide si le sport n’a pas de distance"], ["ressenti", "De 1, très facile, à 10, effort maximal"], ["note", "Ce que tu veux retrouver"]])}`],
-    ["Enregistrer une feuille en PDF", `<p>Appuie sur « Imprimer », puis choisis « Enregistrer au format PDF » à la place de ton imprimante. Sur téléphone, l’option se trouve dans le menu d’impression ou de partage. Les feuilles sont prévues en A4, au format portrait.</p>`],
+    ["Le modèle pour Excel ou LibreOffice", `<p><a href="${CSV_PATH}" download>Télécharger le modèle (CSV)</a>. Il s’ouvre dans Excel, LibreOffice et Google Sheets. Trois lignes d’exemple montrent le format ; efface-les avant de commencer. Garde la date, l’heure, le sport et la durée si tu comptes importer le fichier plus tard.</p>${table(["Colonne", "À écrire"], [["date, heure", "02/11/2026 et 18:30"], ["sport", "Course à pied, Natation…"], ["durée", "0:44:00, en heures, minutes, secondes"], ["distance, unité", "8 et km, ou 1500 et m. Vide si le sport n’a pas de distance"], ["ressenti", "De 1, très facile, à 10, effort maximal"], ["note", "Ce que tu veux retrouver"]])}`],
     ["Que noter, sans y passer dix minutes", `<p>Trois choses suffisent pour relire une séance dans deux mois : <strong>ce que tu as fait</strong>, <strong>combien</strong> et <strong>comment tu l’as senti</strong>. « 8 km, 44 min, 6/10 » en dit déjà plus que « footing ».</p><p>En musculation, note la charge et les répétitions réelles de chaque série, y compris celle que tu n’as pas finie. « 60 × 8, 60 × 8, 60 × 7 » te dit quoi tenter la prochaine fois. En course, garde le parcours : une allure se compare mieux sur la même boucle.</p>`],
     ["Relire ton carnet une fois par mois", `<p>Prends deux séances comparables, à quatre semaines d’écart. Même exercice ou même distance, ressenti proche. Si la charge monte ou si le chrono baisse pour un effort égal, tu progresses. Pour le calcul, sers-toi du <a href="/comparer-chronos">comparateur de chronos</a> ou du <a href="/calcul-volume-musculation">calculateur de volume</a>.</p>`],
-    ["Papier, tableur ou application ?", `<p>Le papier va vite et ne tombe pas en panne de batterie. Le tableur calcule ce que tu lui demandes. Une application retrouve ta dernière séance et tes records sans formule à écrire. Si tu veux ça, le <a href="/journal-entrainement">journal TITAN</a> est gratuit et s’essaie sans compte.</p><p>Tu n’as pas à recopier ton tableur. Avec un compte gratuit, ouvre « Réglages », puis « Importer » et « Un historique ». Choisis ton fichier. Un aperçu s’affiche avant l’ajout. L’import prend les séances de plus de 30 jours ; les plus récentes se saisissent à la main. Les séances importées rejoignent ton historique sans donner d’XP.</p>`],
-  ],
-  faqItems: [
-    ["Les modèles sont-ils vraiment gratuits ?", "Oui, sans inscription ni adresse e-mail. Tu peux les imprimer autant de fois que tu veux, y compris pour ton club ou tes élèves."],
-    ["Puis-je modifier les colonnes du tableur ?", "Oui. Pour l’importer ensuite dans TITAN, garde au moins la date, l’heure, le sport et la durée. Tu peux indiquer à l’import à quoi correspond chaque colonne."],
-    ["Les séries de musculation sont-elles importées ?", "Non. L’import reprend la date, la durée, la distance, le ressenti et la note. Écris tes séries dans la note, ou saisis les prochaines dans le carnet de musculation."],
+    ["Papier, tableur ou application ?", `${ecran("/modele-carnet-entrainement")}<p>Le papier va vite et ne tombe pas en panne de batterie. Le tableur calcule ce que tu lui demandes. Une application retrouve ta dernière séance et tes records sans formule à écrire. Si tu veux ça, le <a href="/journal-entrainement">journal TITAN</a> est gratuit et s’essaie sans compte.</p><p>Tu n’as pas à recopier ton tableur. Avec un compte gratuit, ouvre « Réglages », puis « Importer » et « Un historique ». Choisis ton fichier. Un aperçu s’affiche avant l’ajout. L’import prend les séances de plus de 30 jours ; les plus récentes se saisissent à la main. Les séances importées rejoignent ton historique sans donner d’XP. Tes séries de musculation ne sont pas reprises une par une : écris-les dans la note.</p>`],
   ],
   related: ["/journal-entrainement", "/carnet-musculation", "/journal-course-a-pied", "/comprendre-mes-donnees"],
 });

@@ -58,8 +58,46 @@ explicite, demandé à part, retirable à tout moment.
 - **English**: Your village, its log, its memory and, if you noted it, the date your rest began.
 - **Deutsch**: Dein Dorf, sein Protokoll, sein Gedächtnis und, falls eingetragen, das Anfangsdatum deiner Ruhezeit.
 
+## 6. La page du jeu, /aventures-sportives, avec le village
+
+À publier le jour où `screens.village` s'ouvre pour tout le monde, pas avant. Aujourd'hui la page en ligne ne parle que des mondes et des balises.
+Où : `tools/build-public-site.mjs`, le bloc `guide({ route: "/aventures-sportives", … })`. L'adresse ne change pas. Les ancres `#aube`, `#marees`,
+`#forge` et `#aurores` restent. L'image du haut devient une capture du village, prise par `tools/visual/public-images.mjs` : ajouter un écran
+`village` à `ECRANS`, puis changer la ligne de `PLACES`.
+
+**Ce que le bouclier SEO demandera d'approuver** : `title-changed` pour ce titre exact. Le H1 et la description ne sont que des avertissements.
+
+- **Titre** : Jeu de sport : bâtis ton village en bougeant | TITAN
+- **Titre de la page (H1)** : Fais du sport,<br>ton village grandit
+- **Description** : Course, salle, piscine, marche : chaque jour où tu bouges donne de quoi bâtir ton village. Une absence ne détruit rien. Gratuit, sans compte pour essayer.
+- **Phrase du haut** : Tu notes ta séance. Tes habitants posent la suite du chantier.
+
+Sections, dans l'ordre. Les quatre premières passent avant tout ce qui est en ligne aujourd'hui.
+
+1. **Un village qui vit de tes séances** : Le brouillard est tombé sur la vallée. Il reste un feu, une place et quelques ruines. Chaque jour où tu fais du
+   sport, même dix minutes, tu gagnes des pièces. Avec elles, tu relèves une tour, un rempart, une auberge, morceau par morceau. Courir deux heures ou
+   nager vingt minutes donne la même chose : ce qui compte, c'est le jour.
+2. **Seize habitants à accueillir** : Isaure et Joren t'attendent dès le premier jour. Les autres arrivent un par un pendant la première année. Chacun a son
+   histoire, en six moments. Ils ne s'effacent pas si tu les manques : ils attendent.
+3. **Quand les monstres sortent du brouillard** : Une fois par semaine au plus, et seulement si tu as bougé. L'attaque est annoncée deux jours avant, avec ce
+   qui va se passer. La tour et le rempart défendent seuls. Si un monstre abîme un bâtiment, tu le répares, ou les habitants le font gratuitement. Aucun
+   niveau n'est perdu.
+4. **Tu t'arrêtes une semaine ? Rien ne tombe.** : Aucune attaque ne vient pendant ton absence. En vacances ou en cas de blessure, mets le village en pause.
+   Il t'attend tel que tu l'as laissé.
+5. **Payer ne bâtit rien** : TITAN+ ne donne ni pièce, ni mur, ni défense de plus.
+6. Ensuite, inchangés : « Combien de temps pour finir un monde ? », les quatre mondes, les balises, le gardien, les défis de saison, les insignes, « TITAN
+   ou un autre jeu de sport ? ». Dans ce dernier tableau, la ligne de TITAN devient : « Que ta salle, ta piscine et tes sorties bâtissent un village ».
+
+**À ne jamais écrire** : « le seul », « le premier » ou « unique ». Des jeux où les pas bâtissent une ville ou un village existent déjà, dont Step City sur
+l'App Store et Step Village sur les montres Garmin (recherche du 31/12/2026). La différence, vraie, est ailleurs : TITAN compte tous les sports, pas les pas.
+
+**À relire le jour de l'ouverture**, parce que ces règles peuvent encore bouger : le seuil de dix minutes, les seize habitants, les six moments, l'annonce deux
+jours avant, « une fois par semaine au plus ». Et si le village se joue sans compte : sinon, retirer la fin de la description.
+
 ## Ce qui a été vérifié dans le code
 
 - Les lettres, les pages et les souvenirs masqués sont gardés par un nom et un jour, sans texte ; export et suppression : `sql/tests/300_village.sql`.
 - La date de repos est effacée à la reprise, au retrait de l'accord et avec le compte : `docs/DATA_RETENTION.md`.
+- Pour la page du jeu : habitants et moments (`ARRIVEES`, `MOMENTS_PAR_HABITANT`), annonce (`PREAVIS`) dans `js/core/village-moteur.js` ; le reste dans
+  `docs/human-design-iii/grand-jeu/progression.md` et `regles-definitives.md`.
 - Les trois tables et la date ne sont pas en production : la migration `v2-43` n'est pas appliquée.

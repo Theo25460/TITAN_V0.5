@@ -1,6 +1,6 @@
 # Registre des assets V1.3
 
-Le JSON couvre 2487 fichiers physiques, 17 familles en code, 350 glyphes, 260 entrées sport du catalogue hors ligne et 447 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
+Le JSON couvre 2490 fichiers physiques, 17 familles en code, 350 glyphes, 260 entrées sport du catalogue hors ligne et 447 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
 
 Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. Les références littérales et les usages par catalogue sont distingués. Le registre précise cadrage, décision, statut visuel et mesures restantes. Les captures Play Store sont incluses. Les captures de recette restent dans les preuves.
 
@@ -9,7 +9,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | Famille | Fichiers | Octets dépôt | Octets candidats à la distribution |
 |---|---:|---:|---:|
 | avatars | 38 | 44963566 | 1771536 |
-| brand | 1979 | 54345139 | 54345139 |
+| brand | 1982 | 54546530 | 54546530 |
 | guardians | 12 | 574642 | 574642 |
 | insignes | 275 | 5769679 | 5769679 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
@@ -1220,6 +1220,9 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `assets/insignes/tenue-256.webp` | insignes | 14484 | 256×256 | retain |
 | `assets/insignes/tenue-512.webp` | insignes | 32812 | 512×512 | retain |
 | `assets/modeles/carnet-entrainement-titan.csv` | brand | 355 | sans dimension raster | retain |
+| `assets/modeles/fiche-course.pdf` | brand | 67616 | sans dimension raster | retain |
+| `assets/modeles/fiche-musculation.pdf` | brand | 69153 | sans dimension raster | retain |
+| `assets/modeles/fiche-semaine.pdf` | brand | 64622 | sans dimension raster | retain |
 | `assets/objects/coffre-tactique-256.webp` | brand | 12952 | 256×256 | fix |
 | `assets/objects/coffre-tactique-512.webp` | brand | 34678 | 512×512 | fix |
 | `assets/objects/coffre-tactique-96.webp` | brand | 3630 | 96×96 | fix |

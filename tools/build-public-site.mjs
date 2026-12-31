@@ -2,6 +2,7 @@
 // Every claim here must match what the app and the server actually do (see docs/ASCENSION_300.md).
 // Usage: node tools/build-public-site.mjs   (rewrites the HTML files listed in PAGES and the sitemap)
 import { tools, hub } from "./lib/sports-catalogue.mjs";
+import * as aventure from "./lib/aventure-public.mjs";
 import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { playStoreUrl, icon, C, E, SITE, typical, monthsTo, fmtMonths, MASTERY, page, header, breadcrumbTrail, faq, finalCta, cards, TRANSLATIONS, LANGS } from "./lib/public-template.mjs";
@@ -205,13 +206,15 @@ guide({
   lead: "Chaque jour de sport te rapproche de la prochaine balise. Au bout de neuf balises, un gardien t’attend.",
   sections: [
     ["principe", "Un jeu qui avance quand tu bouges", `<p>Mardi, tu cours 40 minutes. Jeudi, tu vas à la salle. Tu notes les deux séances dans ton <a href="/journal-entrainement">journal</a>, et ta campagne compte deux jours actifs. Si le chapitre en demandait deux, tu allumes la balise et tu découvres la suite.</p><p>Rester sur l’application ne rapporte rien, et aucun achat ne fait avancer plus vite. Tu veux seulement un journal ? Laisse l’aventure de côté : tes statistiques et tes records n’en dépendent pas.</p>`],
+    ["duree", "Combien de temps pour finir un monde ?", aventure.duree()],
     ["mondes", "Les quatre mondes", `<div class="pub-grid cols-2">${C.worlds.map((w) => `<div class="pub-world" id="${w.id}"><img src="/assets/renaissance/${w.image}-xs.webp" width="480" height="270" alt="" loading="lazy" decoding="async"><span class="pub-tier${w.tier === "plus" ? " plus" : ""}">${w.tier === "plus" ? "TITAN+" : "Gratuit"}</span><h3>${w.name}</h3><p>${w.subtitle}. Gardien : ${w.guardian}.</p></div>`).join("")}</div>
-      <p>Les quatre campagnes sont gratuites : la vallée de l’Aube, l’archipel des Marées, les forges d’Obsidienne et la citadelle des Aurores, avec exactement les mêmes règles.</p>`],
+      <p>Les quatre campagnes sont gratuites : la vallée de l’Aube, l’archipel des Marées, les forges d’Obsidienne et la citadelle des Aurores, avec exactement les mêmes règles.</p>${aventure.chapitres(C.worlds)}`],
     ["balises", "Comment une balise s’allume", `<ol><li>Démarre une campagne, choisis ton chemin : <strong>Rythme</strong> (jours actifs) ou <strong>Journal</strong> (jours avec une note de séance d’au moins 10 caractères).</li><li>Chaque chapitre demande un, deux ou trois jours actifs, enregistrés après son départ.</li><li>Un jour compte une fois, quel que soit le volume : trois séances le même jour valent un jour.</li><li>Quand la mission est remplie, allume la balise : l’insigne rejoint ta collection et le chapitre suivant commence.</li></ol>
       <p>Les chapitres n’expirent pas. Les séances archivées, signalées ou ajoutées plus de 30 jours après leur date ne comptent pas.</p>`],
     ["gardiens", "Le gardien du neuvième chapitre", `<p>La cible des nouveaux chapitres est figée au départ selon les 28 derniers jours admissibles. Au neuvième chapitre, le gardien attend <strong>deux à trois jours actifs et 30 à 135 minutes d’effort</strong>, avec <strong>90 minutes au plus par jour</strong>. Les insignes sont les mêmes pour tous, sans record à battre ni échéance. Les chapitres déjà commencés gardent leurs conditions. En mode découverte, le gardien demande toujours trois jours et 150 minutes.</p><p>Tu avances à ton rythme, sans échéance. <a href="/motivation-sport">Trouver un rythme qui tient</a>.</p>`],
     ["expeditions", "Les défis de saison", `<p>Plusieurs fois par an, un défi commun rassemble toute la communauté face à un gardien de saison. Chaque minute d’effort compte pareil, quel que soit ton sport, 90 au plus par jour. Un objectif personnel (par exemple 4 jours et 300 minutes sur la période) donne un titre à garder dans ta collection.</p><p>Tu préfères te mesurer à quelques amis ? <a href="/defis-sportifs">Lance un défi d’une semaine</a>.</p>`],
     ["recompenses", "Insignes, titres et cadres", `<p>Ils décorent ton profil. Ils ne donnent ni XP ni crédits, et ne se perdent pas après une correction de journal ou la fin d’un abonnement.</p>`],
+    ["choisir", "TITAN ou un autre jeu de sport ?", aventure.choisir()],
   ],
   faqItems: [
     ["Dois-je faire du sport tous les jours ?", "Non. Les chapitres comptent des jours actifs sans échéance. Tu avances à ton rythme."],

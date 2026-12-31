@@ -54058,8 +54058,8 @@
         {
           "source": "modele-carnet-entrainement.html",
           "lines": [
-            28,
-            46
+            27,
+            49
           ],
           "evidence": "literal"
         }
@@ -54067,6 +54067,147 @@
       "platform": "web",
       "distribution": "web-public-build-candidate",
       "expectedDeliveredBytes": 355,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "modele-carnet-entrainement.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "non-raster or dimensions unavailable",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/modeles/fiche-course.pdf",
+      "family": "brand",
+      "bytes": 67616,
+      "sha256": "0b3ed9e9b791bb2915e4eaea88c500d7c7574e7147b4eca867c4a22981090a2c",
+      "version": "sha256:0b3ed9e9b791bb2915e4eaea88c500d7c7574e7147b4eca867c4a22981090a2c",
+      "format": "pdf",
+      "width": null,
+      "height": null,
+      "ratio": null,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "modele-carnet-entrainement.html",
+          "lines": [
+            38
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 67616,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "modele-carnet-entrainement.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "non-raster or dimensions unavailable",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/modeles/fiche-musculation.pdf",
+      "family": "brand",
+      "bytes": 69153,
+      "sha256": "15e0b197787eb157f7cb9bdddccca51ad6db5157d8c802c090f80d279bf40822",
+      "version": "sha256:15e0b197787eb157f7cb9bdddccca51ad6db5157d8c802c090f80d279bf40822",
+      "format": "pdf",
+      "width": null,
+      "height": null,
+      "ratio": null,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "modele-carnet-entrainement.html",
+          "lines": [
+            29
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 69153,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "modele-carnet-entrainement.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "non-raster or dimensions unavailable",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/modeles/fiche-semaine.pdf",
+      "family": "brand",
+      "bytes": 64622,
+      "sha256": "fd4b8923608fd8a943de2fa8d53bc53b6f0f30bb040ba361d22c08e0e3948798",
+      "version": "sha256:fd4b8923608fd8a943de2fa8d53bc53b6f0f30bb040ba361d22c08e0e3948798",
+      "format": "pdf",
+      "width": null,
+      "height": null,
+      "ratio": null,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "modele-carnet-entrainement.html",
+          "lines": [
+            44
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 64622,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -55190,7 +55331,7 @@
         {
           "source": "aventures-sportives.html",
           "lines": [
-            29
+            31
           ],
           "evidence": "literal"
         },
@@ -55687,7 +55828,7 @@
         {
           "source": "aventures-sportives.html",
           "lines": [
-            29
+            31
           ],
           "evidence": "literal"
         },
@@ -55982,7 +56123,7 @@
         {
           "source": "aventures-sportives.html",
           "lines": [
-            29
+            31
           ],
           "evidence": "literal"
         },
@@ -58039,7 +58180,7 @@
         {
           "source": "aventures-sportives.html",
           "lines": [
-            29
+            31
           ],
           "evidence": "literal"
         },
@@ -66023,7 +66164,7 @@
         {
           "source": "distance-tapis-course.html",
           "lines": [
-            41
+            71
           ],
           "evidence": "literal"
         },
@@ -66037,14 +66178,14 @@
         {
           "source": "temps-passage-course.html",
           "lines": [
-            41
+            66
           ],
           "evidence": "literal"
         },
         {
           "source": "temps-tour-piste.html",
           "lines": [
-            41
+            72
           ],
           "evidence": "literal"
         }
@@ -66118,7 +66259,7 @@
         {
           "source": "distance-tapis-course.html",
           "lines": [
-            41
+            71
           ],
           "evidence": "literal"
         },
@@ -66132,14 +66273,14 @@
         {
           "source": "temps-passage-course.html",
           "lines": [
-            41
+            66
           ],
           "evidence": "literal"
         },
         {
           "source": "temps-tour-piste.html",
           "lines": [
-            41
+            72
           ],
           "evidence": "literal"
         }
@@ -66490,7 +66631,7 @@
         {
           "source": "calcul-1rm-musculation.html",
           "lines": [
-            41
+            63
           ],
           "evidence": "literal"
         },
@@ -66554,7 +66695,7 @@
         {
           "source": "calcul-1rm-musculation.html",
           "lines": [
-            41
+            63
           ],
           "evidence": "literal"
         },
@@ -67450,7 +67591,7 @@
         {
           "source": "allure-natation-100m.html",
           "lines": [
-            41
+            58
           ],
           "evidence": "literal"
         },
@@ -67464,7 +67605,7 @@
         {
           "source": "barriere-horaire-trail.html",
           "lines": [
-            41
+            58
           ],
           "evidence": "literal"
         },
@@ -67492,14 +67633,14 @@
         {
           "source": "longueurs-piscine.html",
           "lines": [
-            41
+            58
           ],
           "evidence": "literal"
         },
         {
           "source": "modele-carnet-entrainement.html",
           "lines": [
-            27
+            49
           ],
           "evidence": "literal"
         },
@@ -67577,7 +67718,7 @@
         {
           "source": "allure-natation-100m.html",
           "lines": [
-            41
+            58
           ],
           "evidence": "literal"
         },
@@ -67591,7 +67732,7 @@
         {
           "source": "barriere-horaire-trail.html",
           "lines": [
-            41
+            58
           ],
           "evidence": "literal"
         },
@@ -67619,14 +67760,14 @@
         {
           "source": "longueurs-piscine.html",
           "lines": [
-            41
+            58
           ],
           "evidence": "literal"
         },
         {
           "source": "modele-carnet-entrainement.html",
           "lines": [
-            27
+            49
           ],
           "evidence": "literal"
         },
@@ -67846,7 +67987,7 @@
         {
           "source": "calcul-braquet-velo.html",
           "lines": [
-            41
+            68
           ],
           "evidence": "literal"
         },
@@ -67926,7 +68067,7 @@
         {
           "source": "calcul-braquet-velo.html",
           "lines": [
-            41
+            68
           ],
           "evidence": "literal"
         },
@@ -68098,7 +68239,7 @@
         {
           "source": "aventures-sportives.html",
           "lines": [
-            29
+            31
           ],
           "evidence": "literal"
         }
@@ -68239,7 +68380,7 @@
         {
           "source": "aventures-sportives.html",
           "lines": [
-            29
+            31
           ],
           "evidence": "literal"
         }
@@ -68472,7 +68613,7 @@
         {
           "source": "aventures-sportives.html",
           "lines": [
-            29
+            31
           ],
           "evidence": "literal"
         }
@@ -68666,7 +68807,7 @@
         {
           "source": "aventures-sportives.html",
           "lines": [
-            29
+            31
           ],
           "evidence": "literal"
         }

@@ -8,28 +8,28 @@
   "hash": "ec91897a1056f82a"
  },
  "/temps-passage-course": {
-  "date": "2026-12-25",
-  "hash": "45cce122cfcc8198"
+  "date": "2026-12-31",
+  "hash": "650b64702068deca"
  },
  "/calcul-seance-fractionne": {
   "date": "2026-12-25",
   "hash": "1ab5992941102ccb"
  },
  "/temps-tour-piste": {
-  "date": "2026-12-25",
-  "hash": "4f077ad742446486"
+  "date": "2026-12-31",
+  "hash": "c76cd5b69bf64ab7"
  },
  "/distance-tapis-course": {
-  "date": "2026-12-25",
-  "hash": "f89d6fb9d5dd5679"
+  "date": "2026-12-31",
+  "hash": "06c6ebaeca2e1b66"
  },
  "/calcul-ftp-watts-kg": {
   "date": "2026-12-25",
   "hash": "c4b2905e4b8a4a06"
  },
  "/calcul-braquet-velo": {
-  "date": "2026-12-25",
-  "hash": "1195176a012b6bd2"
+  "date": "2026-12-31",
+  "hash": "e568c416e736d97a"
  },
  "/calcul-pente-pourcentage": {
   "date": "2026-12-25",
@@ -44,24 +44,24 @@
   "hash": "d3487e41575f3e10"
  },
  "/barriere-horaire-trail": {
-  "date": "2026-12-25",
-  "hash": "fd57e0fcd492c4d2"
+  "date": "2026-12-31",
+  "hash": "a572ab1db4139d41"
  },
  "/allure-natation-100m": {
-  "date": "2026-12-25",
-  "hash": "72e221140050f420"
+  "date": "2026-12-31",
+  "hash": "12e0ff5221ad96ac"
  },
  "/longueurs-piscine": {
-  "date": "2026-12-25",
-  "hash": "ed7cb9bc2eb249d6"
+  "date": "2026-12-31",
+  "hash": "45eb5d5f55687943"
  },
  "/calcul-temps-triathlon": {
   "date": "2026-12-25",
   "hash": "9cfe684eca451c2f"
  },
  "/calcul-1rm-musculation": {
-  "date": "2026-12-25",
-  "hash": "e28be99140e98ff6"
+  "date": "2026-12-31",
+  "hash": "8b5d3029d636b774"
  },
  "/comparer-chronos": {
   "date": "2026-12-25",
@@ -84,8 +84,8 @@
   "hash": "2f45661653279135"
  },
  "/aventures-sportives": {
-  "date": "2026-12-29",
-  "hash": "cb80cb75a1b8fd97"
+  "date": "2026-12-31",
+  "hash": "f009c7fd72c743e5"
  },
  "/comprendre-mes-donnees": {
   "date": "2026-12-26",
@@ -132,8 +132,8 @@
   "hash": "ad7f9da1171da264"
  },
  "/modele-carnet-entrainement": {
-  "date": "2026-12-26",
-  "hash": "0ab0b5bf981ef2aa"
+  "date": "2026-12-31",
+  "hash": "6d22262c3def87bc"
  },
  "/alternative-strava": {
   "date": "2026-12-26",
