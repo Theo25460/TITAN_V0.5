@@ -60,7 +60,7 @@ test("bâtir depuis le jeu : la fiche du bâtiment, le geste, le chantier, puis 
   // Les pièces ne sont comptées qu'une fois à l'écran : dans le jeu.
   assert.equal(await bourse(f), "500");
   assert.equal(await page.locator(".cr-nom").getByText("pièces").count(), 0);
-  await f.jeu().getByRole("button", { name: /^Construire\s\d étapes? prêtes?/ }).click();
+  await f.jeu().getByRole("button", { name: /^Construire\sTon sport te donne \d étapes? à construire/ }).click();
   await feuille(page).locator('[data-vi="fiche"][data-id="auberge"]').waitFor();
   await page.keyboard.press("Escape");
   await refermee(page);
@@ -82,7 +82,7 @@ test("bâtir depuis le jeu : la fiche du bâtiment, le geste, le chantier, puis 
 
 test("annuler pendant le chantier : les pièces reviennent, et la ruine aussi", async (t) => {
   const f = await village(t, { depart: await partie({ actifs: [0], pieces: 500 }) }), { page } = f, cadre = await debout(page);
-  await f.jeu().getByRole("button", { name: /^Construire\s\d étapes? prêtes?/ }).click();
+  await f.jeu().getByRole("button", { name: /^Construire\sTon sport te donne \d étapes? à construire/ }).click();
   await feuille(page).locator('[data-vi="fiche"][data-id="tour"]').click();
   await feuille(page).getByRole("button", { name: "Construire la tour : 70 pièces" }).click();
   await refermee(page);
@@ -92,11 +92,21 @@ test("annuler pendant le chantier : les pièces reviennent, et la ruine aussi", 
   // Le chantier commencé finit son mouvement, puis le jeu montre ce que dit TITAN.
   await finirChantier(cadre);
   await cadre.waitForFunction(() => window.J.l.sites.tour.bati === false && window.J.l.sites.tour.niveau === 0 && !window.J.p.occupe);
-  await f.jeu().getByRole("button", { name: /^Construire\s\d étapes? prêtes?/ }).waitFor();
+  await f.jeu().getByRole("button", { name: /^Construire\sTon sport te donne \d étapes? à construire/ }).waitFor();
 });
 
 test("une seule monnaie : le Profil et Personnaliser montrent le solde du village, même quand la relecture échoue", async (t) => {
   const f = await village(t, { liste: true, depart: await partie({ actifs: [0], pieces: 500 }) }), { page } = f;
+  await page.locator('[data-vi="ouvrir"][data-id="batir"]').first().click();
+  // Ceux qui attendent un habitant tiennent en une ligne, qui s'ouvre : aucun bâtiment ne disparaît.
+  assert.equal(await feuille(page).getByText("Possible quand un nouvel habitant arrivera").count(), 0);
+  const visibles = await feuille(page).locator("[data-batiment]").count(), reste = feuille(page).locator('[data-id="autresBatiments"]'), n = Number(plat(await reste.innerText()).match(/^(\d+) autres bâtiments/)[1]);
+  await reste.click();
+  await feuille(page).getByRole("heading", { name: "Avec les prochains habitants" }).waitFor();
+  assert.equal(await feuille(page).locator("[data-batiment]").count(), n);
+  assert.equal(visibles + n, Object.keys((await partie()).V.BATIMENTS).length);
+  await feuille(page).getByRole("button", { name: "Fermer" }).click();
+  await refermee(page);
   await page.locator('[data-vi="ouvrir"][data-id="batir"]').first().click();
   await feuille(page).locator('[data-vi="fiche"][data-id="tour"]').click();
   await feuille(page).locator('[data-vi="batir"][data-id="tour"]').click();
@@ -290,6 +300,7 @@ test("les monstres ne se chargent pas : rien n'est joué ni enregistré, le bout
   await jeu.locator(".conseil").waitFor({ timeout: 60000 });
   await jeu.getByRole("button", { name: "Choisir chez Thaïs" }).waitFor();
   assert.deepEqual((await f.serveur()).gestes, []);
+  assert.deepEqual([await jeu.locator(".conseil .lot img").count(), plat(await jeu.locator(".conseil .fois").innerText())], [1, "× 3"], "un même piège se montre une fois, avec son nombre");
 });
 test("une vague annoncée charge ses monstres d'avance ; un appui pendant l'attente se voit et n'en compte qu'un", async (t) => {
   const f = await village(t, { chemin: null, depart: await assiege(600) });

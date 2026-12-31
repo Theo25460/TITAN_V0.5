@@ -29,10 +29,10 @@ import { Txt } from "../../ui/Txt";
 import { AdventureSheet } from "../adventure/sheets";
 import { nomDe as nomTrouvaille } from "../trouvailles/dire";
 import { JeuVillage, type Dire, type JeuDit } from "./Jeu";
-import { apresVague, dateDe, dedans, detailBatiment, effetPiege, ficheDe, geste, habitant, jourProche, leur, liste, metier, motsDuJeu, nomDe, nouvellesDe, parade, piege, presage, retour, titreCourrier, type Vers } from "./mots";
+import { apresVague, dateDe, dedans, detailBatiment, effetPiege, ficheDe, geste, habitant, jourProche, leur, liste, metier, motsDuJeu, nomDe, nouvellesDe, parade, piege, presage, retour, sert, titreCourrier, type Vers } from "./mots";
 import { ecranDit, vieDite, voix } from "./langues";
 
-type Nom = "batir" | "vague" | "reparer" | "gens" | "quete" | "autres" | "parler" | "fiche" | "boite" | "courrier" | "page";
+type Nom = "batir" | "autresBatiments" | "vague" | "reparer" | "gens" | "quete" | "autres" | "parler" | "fiche" | "boite" | "courrier" | "page";
 /** What is about to be paid: a building repaired, a repair finished, or everything. */
 type Paiement = { titre: string; prix: number; action: VillageAction; dit?: string };
 /** The tree alone receives nothing of the village. */
@@ -258,11 +258,17 @@ function Feuilles({ feuille: { nom, id, dit }, village, vue, fermer, faire, parl
       {f.bouton ? <Button label={f.bouton} onPress={() => faire({ v: "batir", id: id! })} style={{ marginTop: 8 }} testID="village-construire" /> : null}
       {id === "renard" && x.batiments.some((b) => b.id === id && b.niveau) ? <Button kind="secondary" label={t("village.bati.trouvailles")} onPress={taniere} testID="village-trouvailles" /> : null}</View>);
   }
+  const lointains = x.batiments.filter((b) => b.non !== null && b.attend?.habitant);
+  const ligneBatiment = (b: (typeof x.batiments)[number], last: boolean, detail = detailBatiment(b)) => <ListRow key={b.id} title={nomDe(b.id)} detail={detail} note={b.vers && !b.attend ? pieces(b.prix) : undefined} onPress={() => ouvrir("fiche", b.id)} last={last} testID={`village-batir-${b.id}`} />;
+  // Those that wait for a villager: one reason for all, said once.
+  if (nom === "autresBatiments") return cadre(t("village.bati.autresDetail"), <>{lointains.map((b, i) => ligneBatiment(b, i === lointains.length - 1, sert(b.id)))}</>);
   if (nom === "batir") {
-    const rang = (b: (typeof x.batiments)[number]) => (b.non === null ? 0 : b.attend ? 2 : b.vers ? 1 : 3), tous = [...x.batiments].sort((a, b) => rang(a) - rang(b) || Number(b.commence) - Number(a.commence));
+    const rang = (b: (typeof x.batiments)[number]) => (b.non === null ? 0 : b.attend ? 2 : b.vers ? 1 : 3), reunis = lointains.length > 1;
+    const tous = x.batiments.filter((b) => !reunis || !lointains.includes(b)).sort((a, b) => rang(a) - rang(b) || Number(b.commence) - Number(a.commence));
     return cadre(t("village.rang.batiments"), <>
       {x.finir.map((r) => paye(`finir-${r.id}`, nomDe(r.id), r.prix, r.manque, { v: "finir", id: r.id }, t("village.bati.finir")))}
-      {tous.map((b, i) => <ListRow key={b.id} title={nomDe(b.id)} detail={detailBatiment(b)} note={b.vers && !b.attend ? pieces(b.prix) : undefined} onPress={() => ouvrir("fiche", b.id)} last={i === tous.length - 1} testID={`village-batir-${b.id}`} />)}
+      {tous.map((b, i) => ligneBatiment(b, !reunis && i === tous.length - 1))}
+      {reunis ? <ListRow title={t("village.bati.autres", { n: lointains.length })} detail={t("village.bati.autresDetail")} onPress={() => ouvrir("autresBatiments")} last testID="village-batir-autres" /> : null}
     </>);
   }
   // The wave announced: what comes, how it will go, and three traps, offered only when they help. A trap is taken back at its price.
