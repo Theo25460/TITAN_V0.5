@@ -124,7 +124,7 @@ Une chose ne marche pas ? Arrête ici et dis-le-nous.
 ## Ce qui peut attendre
 
 - La carte de TITAN, « Mon carnet », la Cordée, le laboratoire, les outils de coach, les avis sur téléphone : leurs drapeaux restent fermés.
-- La publicité à 13 et 14 ans : l'accord d'un parent d'abord, puis l'essai sur de vrais téléphones (`docs/PUB_13_14_ANS.md`).
+- La publicité à 13 et 14 ans : l'accord d'un parent est construit ; reste l'essai sur de vrais téléphones, puis la case « ouvert.pubAdos » le même jour (`docs/PUB_13_14_ANS.md`).
 - La liste SKAdNetwork de l'iPhone est vide : les annonces marchent, elles sont moins bien mesurées.
 - Le statut de commerçant chez Google : **avant le 1er février 2027**, viser le 20 janvier. Il affiche des coordonnées sur la fiche : lire d'abord
   le § 4 quater du guide Google.

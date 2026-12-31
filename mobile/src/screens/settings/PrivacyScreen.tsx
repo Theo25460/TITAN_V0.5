@@ -4,12 +4,13 @@ import { Linking, Platform } from "react-native";
 import { ADS_BUILD } from "../../ads/adIds";
 import { IOS_ADS_BUILD } from "../../ads/iosAdIds";
 import { adsManager } from "../../ads/sdk";
-import { useAdsRemote, useRewardedRemote, useTeenAds } from "../../ads/useAds";
+import { useAdsRemote, useParentAsked, useRewardedRemote, useTeenAds } from "../../ads/useAds";
 import { ageName } from "../../components/AgeChoice";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { FeuilleBlessure } from "../../components/Convalescence";
 import { Group, ListRow } from "../../components/ListRow";
+import { ParentSheet } from "../../components/ParentNotice";
 import { Screen } from "../../components/Screen";
 import { Alert, ask } from "../../components/Dialog";
 import { ErrorState, LoadingCards } from "../../components/States";
@@ -18,7 +19,7 @@ import { ToggleRow } from "../../components/Toggle";
 import { useToast } from "../../components/Toast";
 import { Accords, Format, type AgeBand } from "../../core";
 import { useOwner } from "../../data/auth";
-import { accords, answerHealth, declareAge, useAccords } from "../../data/accords";
+import { accords, answerHealth, answerParent, declareAge, useAccords } from "../../data/accords";
 import { useConvalescence } from "../../data/convalescence";
 import { useCoachMemory } from "../../data/coachMemory";
 import { routesHealth } from "../../data/api";
@@ -85,6 +86,21 @@ function AccordsGroup({ online }: { online: boolean }) {
   );
 }
 
+/** 13 and 14: the agreement of a parent about the ads, given or taken back here at any time. */
+function ParentCard() {
+  const { parentAds } = useAccords(), [open, setOpen] = useState(false);
+  if (!useParentAsked()) return null;
+  const yes = parentAds?.granted === true;
+  return (
+    <Card style={{ gap: space.s3 }} testID="privacy-parent">
+      <T variant="bodyStrong">{t("settings.privacy.adsTitle")}</T>
+      <T variant="small" tone="muted">{yes ? t("accords.parent.agreedOn", { day: Format.longDate(new Date(parentAds.at)) }) : t("settings.privacy.adsParentWithout")}</T>
+      <Button small kind="secondary" label={t(yes ? "accords.parent.withdraw" : "accords.parent.ask")} onPress={() => { if (yes) void answerParent(false); else setOpen(true); }} testID={yes ? "parent-withdraw" : "parent-ask"} />
+      <ParentSheet visible={open} onClose={() => setOpen(false)} />
+    </Card>
+  );
+}
+
 /** Private by default: every sharing choice is explicit and reversible (same privacy object as the website). */
 export function PrivacyScreen() {
   useLocale();
@@ -139,6 +155,7 @@ export function PrivacyScreen() {
       <T variant="small" tone="faint">
         {teen ? t("settings.privacy.adsNoteTeen") : Platform.OS === "ios" && IOS_ADS_BUILD ? t("settings.privacy.adsNoteIos") : ADS_BUILD ? t("settings.privacy.adsNote") : Platform.OS === "ios" ? t("settings.privacy.noAdsIos") : t("settings.privacy.noAdsAndroid")}
       </T>
+      <ParentCard />
       {(adsRemote.banners || rewarded) && !p.is_elite && adsAge ? (
         <Card style={{ gap: space.s3 }}>
           <T variant="bodyStrong">{t("settings.privacy.adsTitle")}</T>

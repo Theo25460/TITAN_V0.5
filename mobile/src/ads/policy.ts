@@ -39,7 +39,7 @@ export type Context = {
   now: number;
   premium: boolean; // server-validated right (own TITAN+, coach plan, or a seat included by a coach)
   profileKnown: boolean; // rights not known yet => no ad
-  adsAge: boolean; // the account said an age that may see ads (js/core/accords.js, publicitePermise); not said => no ad
+  adsAge: boolean; // the account said an age that may see ads (js/core/accords.js, publicitePermise); not said, or no parent's yes at 13-14 => no ad
   teen?: boolean; // 13 or 14: Google is told so, and never personalises
   consent: boolean; // the consent framework allows ad requests
   sdkReady: boolean;

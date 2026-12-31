@@ -46,17 +46,34 @@ test("chaque case existe, vaut oui ou non, et une case fermée ne laisse rien pa
 });
 
 test("le jour venu, chaque phrase paraît dans sa langue, et celle qu'elle remplace disparaît", () => {
-  const toutes = construire(LOTS.map((l) => l.cle));
-  for (const l of LOTS) for (const t of l.textes) {
+  // Les publicités à 13 et 14 ans ont leur essai plus bas : leurs textes changent une règle d'âge que les autres lots répètent.
+  const lots = LOTS.filter((l) => l.cle !== "ouvert.pubAdos"), toutes = construire(lots.map((l) => l.cle));
+  for (const l of lots) for (const t of l.textes) {
     const [lang, route, avant, apres] = t, cibles = visees(toutes, t);
     assert.ok(cibles.some(([, html]) => html.includes(net(ajout(t)).trim())), `${l.cle}, ${lang} ${route || ""} : la phrase d'aujourd'hui a changé, ce texte ne s'accroche plus : ${avant.slice(0, 90)}`);
     if (!apres.includes(avant)) for (const [f, html] of cibles) assert.ok(!html.includes(net(avant)), `${f} dit encore : ${avant.slice(0, 90)}`);
   }
   const seul = /uniquement dans l’application Android|dans l’application Android uniquement|only be (?:bought|taken out) in the Android app|nur in der Android-App|affiché par Google Play|shown by Google Play|von Google Play angezeigt/;
   for (const [f, html] of toutes) if (f !== "changelog.html") assert.doesNotMatch(html, seul, `${f} dit encore que l'achat n'existe que sur Android`);
-  // Les règles que rien n'ouvre ici : aucune publicité avant 15 ans déclarés, et aucune relecture par un juriste revendiquée.
+  // Les règles que ces lots n'ouvrent pas : aucune publicité avant 15 ans déclarés, et aucune relecture par un juriste revendiquée.
   assert.match(toutes.get("legal_privacy.html"), /n’a pas déclaré 15 ans ou plus/);
   for (const [f, html] of toutes) assert.doesNotMatch(html, /validé par un (?:avocat|juriste)|relu par un (?:avocat|juriste)|reviewed by a lawyer|anwaltlich geprüft/i, f);
+});
+
+test("à 13 et 14 ans : l'accord d'un parent se dit partout, avec ou sans les autres lots, et jamais comme une vérification", () => {
+  const ados = LOTS.at(-1);
+  assert.equal(ados.cle, "ouvert.pubAdos", "ce lot passe après les autres");
+  for (const cles of [[ados.cle], LOTS.map((l) => l.cle)]) {
+    const toutes = construire(cles), parent = { "legal_privacy.html": /sans l’accord d’un parent/, "legal_cgu.html": /sans l’accord d’un parent/, "legal_mentions.html": /l’accord d’un parent/, "legal_hub.html": /l’accord d’un parent/, "en/privacy.html": /without the agreement of a parent/, "de/datenschutz.html": /ohne die Einwilligung eines Elternteils/ };
+    for (const [f, dit] of Object.entries(parent)) assert.match(toutes.get(f), dit, f);
+    assert.match(toutes.get("legal_privacy.html"), /TITAN ne vérifie pas qui répond/);
+    assert.match(toutes.get("en/privacy.html"), /TITAN does not check who answers/);
+    assert.match(toutes.get("de/datenschutz.html"), /TITAN prüft nicht, wer antwortet/);
+    for (const [f, html] of toutes) if (f !== "changelog.html") {
+      assert.doesNotMatch(html, /publicité[^.]{0,60} qui n’a pas déclaré 15 ans|\bads?\b[^.]{0,60} not declared 15|nicht 15 Jahre oder älter angegeben hat/, f);
+      assert.doesNotMatch(html, /accord (?:parental|d’un parent)[^.]{0,40}vérifié|verified parental|geprüfte (?:Zustimmung|Einwilligung)/i, f);
+    }
+  }
 });
 
 test("un lot parle les trois langues dès qu'il touche la politique de confidentialité, et chacun s'ouvre seul", () => {

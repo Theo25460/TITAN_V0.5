@@ -122,6 +122,35 @@ const village = [
   ["de", "/de/konto-loeschen", ...avant("<li>Dein Atlas-Spiel:", "<li>Dein Dorf, sein Protokoll, sein Gedächtnis und, falls eingetragen, das Anfangsdatum deiner Ruhezeit.</li>")],
 ];
 
+/** À 13 et 14 ans, les publicités de la version gratuite attendent l'accord d'un parent, donné dans l'application. C'est une déclaration :
+    ne jamais écrire que TITAN la vérifie. Ce lot passe après les autres : il corrige aussi la règle d'âge que « publicite.iphone » ajoute. */
+const pubAdos = [
+  // Confidentialité : l'introduction, le tableau, les prestataires, les mineurs
+  ["fr", "/legal_privacy", "seulement après ta réponse au formulaire de consentement de Google, jamais pendant une séance,", "seulement après ta réponse au formulaire de consentement de Google (à 13 et 14 ans : après l’accord d’un parent, sans formulaire et sans personnalisation), jamais pendant une séance,"],
+  ["en", "/en/privacy", "only after you have answered Google’s consent form, never during a session,", "only after you have answered Google’s consent form (at 13 and 14: after the agreement of a parent, with no form and no personalisation), never during a session,"],
+  ["de", "/de/datenschutz", "nur nachdem du das Einwilligungsformular von Google beantwortet hast, nie während einer Einheit", "nur nachdem du das Einwilligungsformular von Google beantwortet hast (mit 13 und 14 Jahren: nach der Einwilligung eines Elternteils, ohne Formular und ohne Personalisierung), nie während einer Einheit"],
+  ["fr", "/legal_privacy", "la version des conditions que tu acceptes, et leurs dates", "la version des conditions que tu acceptes, et leurs dates ; à 13 et 14 ans, la réponse d’un parent sur la publicité, sa date et la version du texte"],
+  ["en", "/en/privacy", "the version of the terms you accept, and their dates", "the version of the terms you accept, and their dates; at 13 and 14, the answer of a parent about ads, its date and the version of the text"],
+  ["de", "/de/datenschutz", "die Version der Bedingungen, die du annimmst, und ihre Daten", "die Version der Bedingungen, die du annimmst, und ihre Daten; mit 13 und 14 Jahren die Antwort eines Elternteils zur Werbung, ihr Datum und die Version des Textes"],
+  ["fr", "/legal_privacy", "ne demande aucune publicité pour un compte qui n’a pas déclaré 15 ans ou plus", "ne demande aucune publicité pour un compte sans âge déclaré, ni à 13 et 14 ans sans l’accord d’un parent"],
+  ["en", "/en/privacy", "requests no ad for an account that has not declared 15 or older", "requests no ad for an account without a declared age, nor at 13 and 14 without the agreement of a parent"],
+  ["de", "/de/datenschutz", "fragt keine Werbung für ein Konto an, das nicht 15 Jahre oder älter angegeben hat", "fragt keine Werbung für ein Konto ohne Altersangabe an, und mit 13 und 14 Jahren nicht ohne die Einwilligung eines Elternteils"],
+  ["fr", "/legal_privacy", ...apres("Consentement, recueilli par le formulaire de Google", " ; à 13 et 14 ans, accord d’un parent, déclaré dans l’application")],
+  ["en", "/en/privacy", ...apres("Consent, collected through Google’s form", "; at 13 and 14, agreement of a parent, declared in the app")],
+  ["de", "/de/datenschutz", ...apres("Einwilligung, eingeholt über das Formular von Google", "; mit 13 und 14 Jahren Einwilligung eines Elternteils, in der App angegeben")],
+  ["fr", "/legal_privacy", "Aucune publicité n’est demandée pour un compte qui n’a pas déclaré 15 ans ou plus. Une version plus ancienne", "Aucune publicité n’est demandée pour un compte sans âge déclaré. À 13 et 14 ans, l’application montre une fois un écran à faire lire à un parent. Sans son accord, aucune publicité n’est demandée à Google. Avec son accord, les publicités sont tous publics et jamais personnalisées ; pour les afficher, Google utilise des données techniques du téléphone, dont peut-être, sur Android, son identifiant publicitaire. TITAN garde la réponse, sa date et la version du texte, liées au compte. C’est une déclaration : TITAN ne vérifie pas qui répond. L’accord se retire à tout moment dans Profil &gt; Confidentialité, et les publicités s’arrêtent aussitôt. Une version plus ancienne"],
+  ["en", "/en/privacy", "No ad is requested for an account that has not declared 15 or older. An older version", "No ad is requested for an account without a declared age. At 13 and 14, the app shows once a screen for a parent to read. Without their agreement, no ad is requested from Google. With their agreement, the ads are suitable for all ages and never personalised; to show them, Google uses technical data from the phone, possibly including, on Android, its advertising ID. TITAN keeps the answer, its date and the version of the text, linked to the account. It is a declaration: TITAN does not check who answers. The agreement can be withdrawn at any time in Profile &gt; Privacy, and the ads stop at once. An older version"],
+  ["de", "/de/datenschutz", "Für ein Konto, das nicht 15 Jahre oder älter angegeben hat, wird keine Werbung angefragt. Eine ältere Version", "Für ein Konto ohne Altersangabe wird keine Werbung angefragt. Mit 13 und 14 Jahren zeigt die App einmal einen Bildschirm, den ein Elternteil lesen soll. Ohne seine Einwilligung wird keine Werbung bei Google angefragt. Mit seiner Einwilligung ist die Werbung für alle Altersgruppen geeignet und nie personalisiert; dafür nutzt Google technische Daten des Handys, auf Android möglicherweise auch seine Werbe-ID. TITAN speichert die Antwort, ihr Datum und die Version des Textes beim Konto. Es ist eine Angabe: TITAN prüft nicht, wer antwortet. Die Einwilligung lässt sich jederzeit unter Profil &gt; Datenschutz zurückziehen, und die Werbung endet sofort. Eine ältere Version"],
+  ["fr", "/legal_privacy", "Aucune publicité n’est demandée pour un compte qui n’a pas déclaré 15 ans ou plus", "Aucune publicité n’est demandée pour un compte sans âge déclaré, ni à 13 et 14 ans sans l’accord d’un parent"],
+  ["en", "/en/privacy", "No ad is requested for an account that has not declared 15 or older", "No ad is requested for an account without a declared age, nor at 13 and 14 without the agreement of a parent"],
+  ["de", "/de/datenschutz", "Für ein Konto, das nicht 15 Jahre oder älter angegeben hat, wird keine Werbung angefragt", "Für ein Konto ohne Altersangabe wird keine Werbung angefragt, und mit 13 und 14 Jahren nicht ohne die Einwilligung eines Elternteils"],
+  // Conditions, mentions légales, centre de confiance
+  ["fr", "/legal_cgu", ...apres("Elles n’apparaissent qu’après le formulaire de consentement de Google", " ou, à 13 et 14 ans, après l’accord d’un parent")],
+  ["fr", "/legal_cgu", "Aucune publicité n’est demandée pour un compte qui n’a pas déclaré 15 ans ou plus", "Aucune publicité n’est demandée pour un compte sans âge déclaré, ni à 13 et 14 ans sans l’accord d’un parent"],
+  ["fr", "/legal_mentions", ...apres("après ton choix dans le formulaire de consentement", " ou, à 13 et 14 ans, l’accord d’un parent")],
+  ["fr", "/legal_hub", ...apres("jamais avant le formulaire de consentement de Google", " ou, à 13 et 14 ans, l’accord d’un parent,")],
+];
+
 /** Chaque lot, la case qui l'ouvre, et les drapeaux dont la description rappelle de l'ouvrir le même jour (js/admin-drapeaux.js). La vente
     sur iPhone n'a pas de drapeau : elle commence avec la sortie sur l'App Store (docs/SORTIE.md). */
 export const LOTS = [
@@ -129,4 +158,5 @@ export const LOTS = [
   { cle: "publicite.iphone", drapeaux: ["ads.ios"], textes: pubIphone },
   { cle: "ouvert.videoAuChoix", drapeaux: ["ads.ios.rewarded", "ads.android.rewarded"], textes: videoAuChoix },
   { cle: "ouvert.village", drapeaux: ["screens.village"], textes: village },
+  { cle: "ouvert.pubAdos", drapeaux: ["ads.teens"], textes: pubAdos },
 ];

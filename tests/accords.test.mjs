@@ -30,16 +30,24 @@ test("la question de l'âge passe avant le reste pour un compte neuf, jamais pou
   assert.equal(A.ageManque(null), false);
 });
 
-test("la publicité : un âge déclaré ; à 13 et 14 ans, seulement drapeau ouvert, et jamais la question du suivi", () => {
+test("la publicité : un âge déclaré ; à 13 et 14 ans, seulement drapeau ouvert et avec l'accord d'un parent, et jamais la question du suivi", () => {
   for (const [meta, seul] of [[{ age_band: "15+" }, true], [{ age_band: "13-14" }, false], [{}, false], [null, false]]) assert.equal(A.santeSeul(meta), seul, JSON.stringify(meta));
   assert.equal(A.publicitePermise({ age_band: "15+" }), true);
   assert.equal(A.publicitePermise({ age_band: "13-14" }), false);
   assert.equal(A.publicitePermise({}), false, "sans déclaration, aucune publicité");
   assert.equal(A.publicitePermise(null), false);
-  assert.equal(A.publicitePermise({ age_band: "13-14" }, true), true);
+  const oui = A.repondreParent(true, Date.parse("2026-12-31T09:00:00Z")), non = A.repondreParent(false);
+  assert.deepEqual(oui, { parent_ads: { granted: true, at: "2026-12-31T09:00:00.000Z", version: 1 } }, "la réponse, sa date et la version du texte : rien d'autre");
+  assert.equal(A.publicitePermise({ age_band: "13-14", ...oui }, true), true);
+  assert.equal(A.publicitePermise({ age_band: "13-14", ...oui }), false, "l'accord ne remplace pas le drapeau");
+  for (const rien of [{}, non, { parent_ads: true }, { parent_ads: { granted: "oui", at: "2026-12-31", version: 1 } }, { parent_ads: { ...oui.parent_ads, version: 0 } }, { parent_ads: { granted: true, version: 1 } }]) assert.equal(A.publicitePermise({ age_band: "13-14", ...rien }, true), false, JSON.stringify(rien));
+  for (const meta of [oui, { age_band: "12", ...oui }]) assert.equal(A.publicitePermise(meta, true), false, "l'accord ne remplace pas l'âge");
+  assert.equal(A.publicitePermise({ age_band: "15+", ...non }, true), true, "à 15 ans déclarés, le parcours normal");
+  assert.equal(A.suiviPermis({ age_band: "13-14", ...oui }), false, "aucun parent n'ouvre la question du suivi");
+  assert.equal(A.santeSeul({ age_band: "13-14", ...oui }), false, "cet accord ne dit rien de la santé");
   assert.equal(A.publicitePermise({ age_band: "15+" }, true), true);
   for (const meta of [{}, null, { age_band: "12" }, { age_band: "10-12" }]) assert.equal(A.publicitePermise(meta, true), false, "le drapeau ne remplace pas l'âge");
-  assert.equal(A.publicitePermise({ age_band: "13-14" }, "oui"), false);
+  assert.equal(A.publicitePermise({ age_band: "13-14", ...oui }, "oui"), false);
   assert.deepEqual([A.suiviPermis({ age_band: "15+" }), A.suiviPermis({ age_band: "13-14" }), A.suiviPermis({}), A.suiviPermis(null)], [true, false, false, false]);
 });
 

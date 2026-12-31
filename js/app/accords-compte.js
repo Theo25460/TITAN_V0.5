@@ -19,6 +19,8 @@
   const reponse = (id = moi(), meta = compte()?.user_metadata) => A.plusRecente(meta, lire(cle(id)));
   const accordee = () => A.santeAccordee(reponse());
   const age = () => A.ageDe(compte()?.user_metadata);
+  /** Une publicité de l'application peut-elle se montrer à ce compte ? Le site n'en a aucune. @param {boolean} ados le drapeau « ads.teens » */
+  const publicitePermise = (ados) => A.publicitePermise(compte()?.user_metadata, ados);
   /** Noter une nouvelle donnée de santé : « oui » à 15 ans déclarés (et sans compte, où rien ne quitte l'appareil), « age » tant que l'âge
       n'est pas dit, « non » avant 15 ans. Ce qui est déjà noté reste visible, exportable et effaçable. */
   const droitSante = (dit = age()) => (invite() || A.santeSeul({ age_band: dit }) ? "oui" : dit ? "non" : "age");
@@ -133,7 +135,7 @@
     location.replace(`/login?age=1&next=${encodeURIComponent(location.pathname + location.search + location.hash)}`);
   }
 
-  root.TitanAccordsCompte = { accordee, droitSante: () => droitSante(), peutNoter, choisirAge, reponse, repondreSante, demanderSante, pourEnvoi, patchPourEnvoi, ajoutPourEnvoi, exiger, reprendre, age, declarerAge, verifierAge };
+  root.TitanAccordsCompte = { accordee, droitSante: () => droitSante(), peutNoter, choisirAge, reponse, repondreSante, demanderSante, pourEnvoi, patchPourEnvoi, ajoutPourEnvoi, exiger, reprendre, age, publicitePermise, declarerAge, verifierAge };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", verifierAge);
   else verifierAge();
 })(window);
