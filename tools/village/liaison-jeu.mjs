@@ -15,7 +15,7 @@ import { Pieges } from "../grand-jeu/village/jeu/pieges.mjs";
 import { Interface } from "../grand-jeu/village/jeu/interface.mjs";
 import { Paroles } from "../grand-jeu/village/jeu/parole.mjs";
 import { Vue, DEPART } from "../grand-jeu/village/jeu/camera.mjs";
-import { CLOTURE, LANGUES, PIEGE, SANS } from "./langues-jeu.mjs";
+import { CLOTURE, LANGUES, PARTIE, PIEGE, SANS } from "./langues-jeu.mjs";
 
 /** Le puits n'est pas dans les règles : il est là dès le premier jour. Tout le reste se dessine. */
 const OFFERT = "puits", SITES = Object.keys(FICHES).filter((n) => n !== OFFERT), D = Textes.VAGUE, A = Textes.ABIME, G = Textes.PIEGE, T = Textes.T;
@@ -294,7 +294,10 @@ export function brancher({ paquet, base, lots, reserve, lancer }) {
     /** Un seul bouton, son prix dessus : tout, ce que les pièces permettent, ou la première chose à réparer quand rien ne passe. */
     ouvrirBilan(titre, dit) {
       const { partie: p } = this, d = S.ecran.degats, L = payables(), n_ = d.tout?.n || 0, un = n_ > 1 ? null : L[0] || aReparer()[0].id, tout = n_ > 0 && n_ >= d.choses.length;
-      this.reparation({ n: d.choses[0].id, titre, dit, prix: un ? p.vague.prix(un) : d.tout.prix, bouton: un ? (FICHES[un] ? D.reparer([un]) : cloture().reparer) : tout ? D.reparer(L, true) : avecCloture(D.reparer(sansCloture(L), false), L.includes("cloture")), garde: d.choses.length > 1 ? p.garde : 0,
+      // Tout ne se paie pas : le bouton dit combien sur combien, comme le titre, et la phrase dit ce qui manque.
+      const partie = PARTIE[S.langue] || PARTIE.fr, payes = sansCloture(L), tous = sansCloture(d.choses.map((c) => c.id)), manque = d.total - S.ecran.pieces;
+      if (n_ && !tout && manque > 0) dit = `${n_ > 1 && L.includes("cloture") ? partie.haie : dit} ${partie.manque(manque)}`;
+      this.reparation({ n: d.choses[0].id, titre, dit, prix: un ? p.vague.prix(un) : d.tout.prix, bouton: un ? (FICHES[un] ? D.reparer([un]) : cloture().reparer) : tout ? D.reparer(L, true) : payes.length > 1 && payes.length < tous.length ? partie.bouton(payes.length, tous.length) : D.reparer(payes, false), garde: d.choses.length > 1 ? p.garde : 0,
         laisser: d.laisse ? null : d.choses.length > 1 ? A.laisserTous(d.aide) : A.laisserDit, payer: () => { this.fermer(); geste(un ? { v: "reparer", id: un } : { v: "reparer" }); }, laisse: () => p.laisser() });
     },
     // sans la séance inventée de l'essai

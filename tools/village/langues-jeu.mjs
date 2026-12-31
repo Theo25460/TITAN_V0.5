@@ -17,6 +17,12 @@ export const CLOTURE = {
   en: { sera: "The fence will be damaged.", abime: "The fence is damaged", reparer: "Repair the fence", fini: "The fence is repaired.", et: (t) => t.replace(/\.?$/, " and the fence$&") },
   de: { sera: "Der Zaun wird beschädigt.", abime: "Der Zaun ist beschädigt", reparer: "Zaun reparieren", fini: "Der Zaun ist repariert.", et: (t) => t.replace(/( reparieren)?\.?$/, " und den Zaun$&") },
 };
+/** Les pièces ne suffisent pas pour tout : combien de bâtiments sur combien, et ce qui manque. haie : la clôture est dans le prix. */
+export const PARTIE = {
+  fr: { bouton: (n, de) => `En réparer ${n} sur ${de}`, haie: "Clôture comprise.", manque: (n) => `Il manque ${n} ${n > 1 ? "pièces" : "pièce"} pour tout réparer.` },
+  en: { bouton: (n, de) => `Repair ${n} of ${de}`, haie: "Fence included.", manque: (n) => `You need ${n} more ${n > 1 ? "coins" : "coin"} to repair everything.` },
+  de: { bouton: (n, de) => `${n} von ${de} reparieren`, haie: "Mit dem Zaun.", manque: (n) => `Für alles ${n > 1 ? "fehlen" : "fehlt"} ${n} ${n > 1 ? "Münzen" : "Münze"}.` },
+};
 /** Les monstres n'ont pas pu être lus : rien n'est joué, rien n'est perdu. Le bouton, et la ligne dessous. */
 export const SANS = {
   fr: { bouton: "Réessayer", dit: "Le chargement a échoué. La vague t’attend." },

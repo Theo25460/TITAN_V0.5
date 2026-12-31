@@ -2,7 +2,7 @@
 <html lang="fr">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'wasm-unsafe-eval' 'sha256-+7k3m9I+yW3+VD8GxVDpNp+K4VZ/HvPdo9K6O8X4NU4=' 'sha256-30qzjSeqUs5J57CuurjlsQ1jKHZ/RpImy92FGD0R+P4='; style-src 'sha256-zLBTynNi6Q2Vgf/EGNcIH12mrcg6/g0vNWxHngfZIzI='; img-src data:; font-src data:; worker-src blob:; connect-src 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'wasm-unsafe-eval' 'sha256-+7k3m9I+yW3+VD8GxVDpNp+K4VZ/HvPdo9K6O8X4NU4=' 'sha256-oIMWd90oXW8InPL3k7dIkD4nXok78UFVTFdKMsIgTNI='; style-src 'sha256-zLBTynNi6Q2Vgf/EGNcIH12mrcg6/g0vNWxHngfZIzI='; img-src data:; font-src data:; worker-src blob:; connect-src 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="description" content="Le jeu du village de TITAN, montré dans l’onglet Aventure." />
@@ -17257,7 +17257,7 @@ fin: ["Das Dorf ist repariert.", "Die Monster kommen nächste Woche wieder."],
 D["tools/village/langues-jeu.mjs"] = function (exports) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.SANS = exports.CLOTURE = exports.LANGUES = exports.PIEGE = void 0;
+exports.SANS = exports.PARTIE = exports.CLOTURE = exports.LANGUES = exports.PIEGE = void 0;
 const en = prendre("phrases/langues/village/en/jeu.mjs");
 const de = prendre("phrases/langues/village/de/jeu.mjs");
 exports.PIEGE = {
@@ -17270,6 +17270,11 @@ exports.CLOTURE = {
 fr: { sera: "La clôture sera abîmée.", abime: "La clôture est abîmée", reparer: "Réparer la clôture", fini: "La clôture est réparée.", et: (t) => t.replace(/\.?$/, " et la clôture$&") },
 en: { sera: "The fence will be damaged.", abime: "The fence is damaged", reparer: "Repair the fence", fini: "The fence is repaired.", et: (t) => t.replace(/\.?$/, " and the fence$&") },
 de: { sera: "Der Zaun wird beschädigt.", abime: "Der Zaun ist beschädigt", reparer: "Zaun reparieren", fini: "Der Zaun ist repariert.", et: (t) => t.replace(/( reparieren)?\.?$/, " und den Zaun$&") },
+};
+exports.PARTIE = {
+fr: { bouton: (n, de) => `En réparer ${n} sur ${de}`, haie: "Clôture comprise.", manque: (n) => `Il manque ${n} ${n > 1 ? "pièces" : "pièce"} pour tout réparer.` },
+en: { bouton: (n, de) => `Repair ${n} of ${de}`, haie: "Fence included.", manque: (n) => `You need ${n} more ${n > 1 ? "coins" : "coin"} to repair everything.` },
+de: { bouton: (n, de) => `${n} von ${de} reparieren`, haie: "Mit dem Zaun.", manque: (n) => `Für alles ${n > 1 ? "fehlen" : "fehlt"} ${n} ${n > 1 ? "Münzen" : "Münze"}.` },
 };
 exports.SANS = {
 fr: { bouton: "Réessayer", dit: "Le chargement a échoué. La vague t’attend." },
@@ -17656,7 +17661,10 @@ image: `<img src="${Textes.vignette(id, s.niveau, bord ? "bord" : "abime")}" alt
 },
 ouvrirBilan(titre, dit) {
 const { partie: p } = this, d = S.ecran.degats, L = payables(), n_ = d.tout?.n || 0, un = n_ > 1 ? null : L[0] || aReparer()[0].id, tout = n_ > 0 && n_ >= d.choses.length;
-this.reparation({ n: d.choses[0].id, titre, dit, prix: un ? p.vague.prix(un) : d.tout.prix, bouton: un ? (batiments_mjs_1.FICHES[un] ? D.reparer([un]) : cloture().reparer) : tout ? D.reparer(L, true) : avecCloture(D.reparer(sansCloture(L), false), L.includes("cloture")), garde: d.choses.length > 1 ? p.garde : 0,
+const partie = langues_jeu_mjs_1.PARTIE[S.langue] || langues_jeu_mjs_1.PARTIE.fr, payes = sansCloture(L), tous = sansCloture(d.choses.map((c) => c.id)), manque = d.total - S.ecran.pieces;
+if (n_ && !tout && manque > 0)
+dit = `${n_ > 1 && L.includes("cloture") ? partie.haie : dit} ${partie.manque(manque)}`;
+this.reparation({ n: d.choses[0].id, titre, dit, prix: un ? p.vague.prix(un) : d.tout.prix, bouton: un ? (batiments_mjs_1.FICHES[un] ? D.reparer([un]) : cloture().reparer) : tout ? D.reparer(L, true) : payes.length > 1 && payes.length < tous.length ? partie.bouton(payes.length, tous.length) : D.reparer(payes, false), garde: d.choses.length > 1 ? p.garde : 0,
 laisser: d.laisse ? null : d.choses.length > 1 ? A.laisserTous(d.aide) : A.laisserDit, payer: () => { this.fermer(); geste(un ? { v: "reparer", id: un } : { v: "reparer" }); }, laisse: () => p.laisser() });
 },
 habitant(h) { avant.habitant.call(this, h); this.fiche.querySelector("small")?.remove(); },
