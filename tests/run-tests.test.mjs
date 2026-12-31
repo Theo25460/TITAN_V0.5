@@ -68,6 +68,14 @@ test("un essai rouge, un fichier qui s'arrête et un fichier vide donnent un éc
   }
 });
 
+test("la raison d'un échec s'écrit tout de suite, pas seulement à la fin : un lot coupé à sa limite de temps la garde", (t) => {
+  // 31/12/2026 : le lot du village a été coupé à 25 minutes. Un essai avait échoué vingt minutes plus tôt, et le journal ne disait pas pourquoi.
+  const racine = depot(t, { "tests/a.test.mjs": `import test from "node:test"; test("rouge", () => { throw new Error("cassé"); }); test("ensuite", () => new Promise((r) => setTimeout(r, 300)));` });
+  const { texte } = lancer(racine, "unitaires"), raison = texte.indexOf("cassé"), ensuite = texte.indexOf("✔ ensuite");
+  assert.ok(raison >= 0 && ensuite >= 0, texte);
+  assert.ok(raison < ensuite, texte);
+});
+
 test("un parcours part toujours avec le réseau coupé", (t) => {
   const d = depot(t, { "tests/e2e/_no-consent-banner.mjs": "globalThis.reseauCoupe = true;", "tests/e2e/a.e2e.mjs": 'import test from "node:test"; test("coupé", () => { if (!globalThis.reseauCoupe) throw new Error("réseau ouvert"); });' });
   assert.equal(lancer(d, "parcours").code, 0);

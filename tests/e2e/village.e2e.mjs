@@ -1,34 +1,18 @@
 // Le village dans l'onglet Aventure : drapeau fermé, cadre isolé, messages hostiles, liste, clavier, refus, hors ligne. Serveur simulé.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { axe, demarrer, feuille, ouvrir, partie, plat, refermee } from "./_village.mjs";
+import { axe, bourse, debout, demarrer, feuille, finirChantier, gestes, lieux, partie, plat, refermee, village } from "./_village.mjs";
 import { NOMS } from "../../tools/grand-jeu/village/jeu/textes.mjs";
 demarrer();
 
-async function village(t, options) {
-  const f = await ouvrir(options);
-  t.after(async () => { await f.context.close(); assert.deepEqual(f.erreurs, []); });
-  return f;
-}
 const liste = (page) => page.locator(".vi-liste .vi-geste");
 const compte = (page) => page.locator(".cr-nom [data-compte]").innerText().then(plat);
-/** Le vrai jeu est à l'écran : sans carte graphique, il lui faut quelques secondes. Rend son cadre. */
-async function debout(page) {
-  await page.locator(".vi-cadre[data-pret]").waitFor({ timeout: 60000 });
-  return page.frames().find((x) => x.url().endsWith("/village/"));
-}
-/** Sans carte graphique, le jeu dessine quelques images par seconde et son temps ralentit : on avance le sien jusqu'au bout de ce qu'il montre. Les ombres,
-    elles, ne se refont qu'en dessinant. */
-const finirChantier = (cadre) => cadre.waitForFunction(() => { const { m, p } = window.J; for (let i = 0; i < 40 && p.occupe; i++) if (m.travail) m.image(0.05); else m.avance(0.05); return !p.occupe; }, null, { timeout: 180000 });
 /** Ce que le jeu annonce ne reste que quelques secondes : on note chaque phrase au moment où elle est vraiment à l'écran, au lieu d'arriver peut-être après. */
 const noterAnnonces = (cadre) => cadre.evaluate(() => {
   const a = document.querySelector(".annonce"), vues = window.annoncesVues = [], noter = () => { const t = a.querySelector("b")?.textContent; if (t && a.checkVisibility() && vues.at(-1) !== t) vues.push(t); };
   new MutationObserver(noter).observe(a, { attributes: true, childList: true, subtree: true });
 });
 const annonceVue = (cadre, phrase) => cadre.waitForFunction((p) => window.annoncesVues.includes(p), phrase);
-const lieux = (cadre) => cadre.evaluate(() => Object.fromEntries(Object.entries(window.J.l.sites).map(([n, s]) => [n, `${s.niveau}${s.etape ? `+${s.etape}` : ""}${s.abime ? " abîmé" : ""}${s.bord ? " rafistolé" : ""}`])));
-const bourse = (f) => f.jeu().locator(".bourse b").innerText().then(plat);
-const gestes = async (f, n) => { await f.page.waitForFunction((n) => window.villageSrv.tout.gestes.filter((g) => g.v !== "visite").length >= n, n); return (await f.serveur()).gestes.filter((g) => g.v !== "visite"); };
 
 test("drapeau fermé : rien du village n'est chargé, l'Aventure garde sa carte", async (t) => {
   const { page } = await village(t, { drapeau: false });
@@ -169,74 +153,6 @@ test("chaque chose arrive quand elle sert : un village neuf ne demande que la ba
   assert.equal(paquets().length, 5);
 });
 
-/** Un village à la forge debout, une attaque ce jour-là, et de quoi acheter. */
-const assiege = (pieces, forge = 1) => partie({ il_y_a: 60, actifs: [0, 2, 4, 58], fin: (s, { jour, V }) => ({ ...s, graine: 1, pieces, degats: null, malus: null, batiments: { tour: 1, auberge: 3, forge, ecurie: 3, renard: 3, infirmerie: 2, marche: 2 }, attaque: { ...s.attaque, faites: 10, finie: V.plus(jour, -6), arrive: jour }, progres: { ...s.progres, dit: jour, pieges: [], poses: {}, abime: true } }) });
-test("une attaque dans le jeu : la même phrase et le même bouton que la liste, un piège choisi chez Thaïs, puis le combat du serveur", async (t) => {
-  const depart = await assiege(600), { V } = depart, f = await village(t, { depart }), cadre = await debout(f.page), jeu = f.jeu(), x = V.secours(depart.etat);
-  assert.ok(x.casses > 0 && x.pieges.length > 1, "rien n'y suffit : la fiche dit ce qui restera abîmé");
-  await jeu.locator(".seance").click();
-  await jeu.locator(".conseil").waitFor({ timeout: 60000 });
-  const dit = plat(await jeu.locator(".conseil p").innerText());
-  assert.match(dit, /^Avec .+, (?:un seul bâtiment sera abîmé|seulement [a-z]+ bâtiments seront abîmés) : \d+ pièces\.$/);
-  assert.ok(dit.includes(`: ${x.prix} pièces`));
-  // Chez Thaïs : un par un. Chacun dit ce qu'il change, comme la liste.
-  await jeu.getByRole("button", { name: "Choisir chez Thaïs" }).click();
-  const pieges = jeu.locator(".piege");
-  await pieges.first().waitFor();
-  const { offres } = await cadre.evaluate(() => ({ offres: Object.fromEntries([...document.querySelectorAll(".piege")].map((b) => [b.dataset.n, window.J.p.vague.sert(b.dataset.n).effet])) }));
-  for (const n of ["lanternes", "clochettes", "braises"]) {
-    const { cle, n: k } = offres[n], vu = plat(await jeu.locator(`.piege[data-n="${n}"]`).innerText());
-    assert.ok(vu.includes({ sauve: k > 1 ? `${k} réparations de moins` : "1 réparation de moins", plus: k > 1 ? `Arrête ${k} monstres` : "Arrête 1 monstre", avec: "Utile avec un autre piège", plusieurs: "Un seul ne suffit pas", peu: "Ne suffit pas", forge: `Forge, niveau ${k}` }[cle]), `${n} : ${vu}`);
-  }
-  const seul = x.pieges[0];
-  await jeu.locator(`.piege[data-n="${seul}"]`).click();
-  await jeu.locator(`.piege[data-n="${seul}"] .deja`).waitFor();
-  assert.equal(await bourse(f), String(600 - V.PIEGES[seul].prix));
-  // De retour à la fiche : ce qui manque encore, et tout d'un coup.
-  await jeu.getByRole("button", { name: "Retour" }).click();
-  await jeu.locator(".conseil").waitFor();
-  assert.match(plat(await jeu.locator(".conseil p").innerText()), /^Avec encore /);
-  await jeu.locator(".acheter").click();
-  await jeu.locator(".conseil").waitFor({ state: "detached" });
-  const [un, tous] = await gestes(f, 2), apres = await f.serveur();
-  assert.deepEqual([un, tous.v], [{ v: "poser", piege: seul }, "parer"]);
-  assert.deepEqual(await cadre.evaluate(() => window.J.p.vague.achats), apres.etat.progres.pieges);
-  await cadre.waitForFunction(() => !window.J.p.vague.aPoser);
-  assert.equal(await cadre.evaluate(() => window.J.p.vague.pieges.places.length), apres.etat.progres.pieges.length, "chaque piège acheté est sur le chemin, même deux fois le même");
-  const prevu = V.prevision(apres.etat).choses, reste = String(apres.etat.pieces);
-  assert.equal(await bourse(f), reste);
-  await jeu.getByRole("button", { name: "Défendre le village" }).click();
-  assert.deepEqual((await gestes(f, 3)).at(-1), { v: "regarder" });
-  await cadre.waitForFunction(() => window.J.p.occupe);
-  await finirChantier(cadre);
-  const { etat } = await f.serveur(), casse = (etat.degats?.choses || []).filter((n) => n !== "cloture").sort();
-  assert.deepEqual(casse, prevu.filter((n) => n !== "cloture").sort()); assert.equal(casse.length, x.casses, "ce qui était annoncé");
-  await jeu.locator(".payer").waitFor();
-  const la = await lieux(cadre);
-  assert.deepEqual(Object.keys(la).filter((n) => la[n].includes("abîmé")).sort(), casse);
-  // Laisser faire les habitants : gratuit, et le jeu le dit une fois.
-  await jeu.getByRole("button", { name: "Laisser faire les habitants" }).click();
-  assert.deepEqual((await gestes(f, 4)).at(-1), { v: "laisser" });
-  assert.equal(await bourse(f), reste);
-});
-
-test("la fin de l'attaque : un appui qui visait « Passer » ne ferme pas le bilan ; la croix, elle, le ferme", async (t) => {
-  const f = await village(t, { depart: await assiege(900), viewport: { width: 390, height: 844 } }), cadre = await debout(f.page), jeu = f.jeu();
-  await jeu.locator(".seance").click();
-  await jeu.getByRole("button", { name: "Défendre le village" }).click({ timeout: 60000 });
-  const passer = await jeu.getByRole("button", { name: "Passer" }).boundingBox({ timeout: 60000 });
-  await finirChantier(cadre);
-  const bilan = jeu.locator(".fiche.bilan");
-  await bilan.waitFor();
-  const dit = await bilan.innerText(), toucher = async (x, y) => { await f.page.mouse.click(x, y); assert.equal(await bilan.isVisible(), true, `un appui en ${Math.round(x)}, ${Math.round(y)} a fermé le bilan`); assert.equal(await bilan.innerText(), dit); };
-  await toucher(passer.x + passer.width / 2, passer.y + passer.height / 2);
-  // Partout ailleurs dans le décor aussi : quelqu'un, un bâtiment ou rien du tout, selon l'endroit.
-  const haut = (await bilan.boundingBox()).y;
-  for (const y of [0.25, 0.5, 0.75]) for (const x of [0.2, 0.5, 0.8]) await toucher(390 * x, haut * y);
-  await jeu.getByRole("button", { name: "Fermer" }).click();
-  await bilan.waitFor({ state: "hidden" });
-});
-
 test("la boîte aux lettres et la tanière se touchent dans le jeu ; ce qu'elles ouvrent est à TITAN", async (t) => {
   const f = await village(t, { depart: await avance((s) => ({ batiments: { tour: 1, remparts: 1, renard: 3 }, progres: { ...s.progres, poses: {} } })) }), { page } = f, cadre = await debout(page);
   await cadre.evaluate(() => window.J.p.courrier());
@@ -294,73 +210,6 @@ test("messages hostiles : une autre fenêtre, un autre cadre ou une forme inconn
   assert.equal(await page.locator("dialog[open]").count(), 0);
 });
 
-/** L'attaque est là, mais le fichier des monstres ne vient pas. fermer() le coupe, ouvrir() le rend. */
-async function sansMonstres(t, options = {}) {
-  let coupe = true;
-  const f = await village(t, { chemin: null, depart: await assiege(600), ...options }), demandes = [];
-  await f.context.route(/\/village\/lots\/attaque\.bin$/, (r) => { demandes.push(coupe); return coupe ? r.abort() : r.fallback(); });
-  await f.aller("/adventure");
-  return { ...f, cadre: await debout(f.page), demandes, rendre: () => { coupe = false; } };
-}
-test("les monstres ne se chargent pas : rien n'est joué ni enregistré, le bouton propose de réessayer, puis la fiche s'ouvre avec ses pièges", async (t) => {
-  const f = await sansMonstres(t), jeu = f.jeu(), bouton = jeu.locator(".seance"), avant = await f.serveur();
-  await jeu.getByRole("button", { name: "Défendre le village" }).click();
-  for (let i = 0; i < 2; i++) {
-    await jeu.getByRole("button", { name: "Réessayer" }).waitFor();
-    assert.equal(plat(await bouton.innerText()), "Réessayer Le chargement a échoué. La vague t’attend.");
-    assert.deepEqual((await f.serveur()).gestes, [], "aucun geste : la vague n'est pas jouée");
-    assert.deepEqual((await f.serveur()).etat, avant.etat);
-    if (!i) await bouton.click();
-  }
-  f.rendre();
-  await bouton.click();
-  await jeu.locator(".conseil").waitFor({ timeout: 60000 });
-  await jeu.getByRole("button", { name: "Choisir chez Thaïs" }).waitFor();
-  assert.deepEqual((await f.serveur()).gestes, []);
-  assert.deepEqual([await jeu.locator(".conseil .lot img").count(), plat(await jeu.locator(".conseil .fois").innerText())], [1, "× 3"], "un même piège se montre une fois, avec son nombre");
-});
-test("une vague annoncée charge ses monstres d'avance ; un appui pendant l'attente se voit et n'en compte qu'un", async (t) => {
-  const f = await village(t, { chemin: null, depart: await assiege(600) });
-  let laisser; const attente = new Promise((r) => { laisser = r; }), demandes = [];
-  await f.context.route(/\/village\/lots\/attaque\.bin$/, async (r) => { demandes.push(1); await attente; return r.fallback(); });
-  await f.aller("/adventure");
-  await debout(f.page);
-  const jeu = f.jeu(), bouton = jeu.locator(".seance");
-  for (let i = 0; i < 50 && !demandes.length; i++) await new Promise((r) => setTimeout(r, 100));
-  assert.equal(demandes.length, 1, "demandé avant tout appui");
-  await bouton.click();
-  await jeu.locator(".seance:disabled").waitFor();
-  assert.equal(plat(await bouton.innerText()), "Chargement");
-  laisser();
-  await jeu.locator(".conseil").waitFor({ timeout: 60000 });
-  assert.equal(demandes.length, 1);
-  assert.deepEqual((await f.serveur()).gestes, []);
-});
-/** L'attaque jouée jusqu'au bilan, avec ces pièces. */
-async function bilanAvec(t, pieces, options = {}) {
-  const f = await village(t, { depart: await assiege(pieces), ...options }), cadre = await debout(f.page), jeu = f.jeu();
-  await jeu.locator(".seance").click();
-  await jeu.locator(".conseil").waitFor({ timeout: 60000 });
-  await jeu.locator(".lancer").click();
-  await cadre.waitForFunction(() => window.J.p.occupe);
-  await finirChantier(cadre);
-  await jeu.locator(".payer").waitFor();
-  return { ...f, cadre, jeu, titre: await jeu.locator(".fiche h2").innerText(), dit: plat(await jeu.locator(".fiche .dit p").innerText()), bouton: plat(await jeu.locator(".payer").innerText()) };
-}
-test("après l'attaque, 600 pièces sur 756 : le titre et le bouton comptent les mêmes bâtiments, et la phrase dit ce qui manque, sur une ligne à 360 px", async (t) => {
-  const { cadre, jeu, titre, dit, bouton } = await bilanAvec(t, 600, { width: 360, height: 740 });
-  assert.deepEqual([titre, dit, bouton], ["Sept bâtiments abîmés", "Clôture comprise. Il manque 156 pièces pour tout réparer.", "En réparer 5 sur 7 470"]);
-  const lignes = await jeu.locator(".payer").evaluate((b) => { const r = document.createRange(); r.selectNodeContents(b.firstChild); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size; });
-  assert.equal(lignes, 1);
-  await jeu.locator(".payer").click();
-  await jeu.getByText("Les habitants réparent cinq bâtiments et la clôture.").waitFor();
-  await finirChantier(cadre);
-  await jeu.getByText("Encore deux bâtiments abîmés").waitFor();
-});
-test("après l'attaque, assez de pièces pour tout : le bouton répare tout, et rien ne manque", async (t) => {
-  const { titre, dit, bouton } = await bilanAvec(t, 2000);
-  assert.deepEqual([titre, dit, bouton], ["Tout le village est abîmé", "Personne n’est blessé.", "Tout réparer 756"]);
-});
 test("à 360 px : le nom du village est au milieu de sa ligne, et un message ne couvre ni la phrase du jeu ni son bouton", async (t) => {
   const f = await village(t, { depart: await partie({ actifs: [0], pieces: 500 }), width: 360, height: 740 }), { page } = f;
   await debout(page);

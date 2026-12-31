@@ -1,7 +1,8 @@
 // Outils communs aux parcours du village : le drapeau ouvert, un serveur simulé qui applique les vraies règles (js/core/village-moteur.js), et les
 // vrais en-têtes de netlify.toml sur la page et sur le cadre. Aucun hôte externe n'est joint.
+import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { ouvrir as ouvrirAventure } from "./_aventure.mjs";
+import { ouvrir as ouvrirAventure, plat } from "./_aventure.mjs";
 import { completer } from "./_completer.mjs";
 import { enTetes } from "../../tools/lib/en-tetes.mjs";
 export { demarrer, etat, plat, feuille, refermee, axe } from "./_aventure.mjs";
@@ -99,6 +100,9 @@ export async function ouvrir({ depart = null, soin = null, mode = "", drapeau = 
     const modele = data.history[0];
     data.history = p.seances.map((s, i) => { const id = `00000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`, quand = `${s.jour}T06:00:00.000Z`, saisie = id.replace(/^0/, "a"); return { ...structuredClone(modele), id, client_event_id: saisie, sport: "running", unit: "min", val: s.minutes, created_at: quand, date: quand, performed_at: quand, details: { duration: s.minutes, client_event_id: saisie } }; });
   } });
+  // Sans carte graphique, un seul appui dans le jeu demande douze secondes sur une machine ordinaire et plus de quarante sur une lente : les trente
+  // secondes de Playwright n'y suffisent pas. Un essai qui passe n'attend pas plus longtemps.
+  f.page.setDefaultTimeout(120000);
   if (liste) await f.context.addInitScript(() => { if (window === top) localStorage.setItem("titan_village_liste", "1"); });
   await f.context.route((url) => url.pathname === "/js/app/village-etat.js", (route) => completer(route, `;(${serveurVillage.toString()})(${JSON.stringify({ depart: p.etat, mode, seances: p.seances, lignes: p.lignes || [], masques, plus, recu })});`));
   if (soin) await f.context.addInitScript((jour) => { if (window === top && !localStorage.getItem("__soin_pose")) { localStorage.setItem("__soin_pose", "1"); localStorage.setItem("__serveur_soin", jour); } }, soin);
@@ -112,3 +116,23 @@ export async function ouvrir({ depart = null, soin = null, mode = "", drapeau = 
   if (chemin) await f.aller(chemin);
   return { ...f, serveur: () => f.page.evaluate(() => window.villageSrv.tout), jeu: () => f.page.frameLocator(".vi-cadre") };
 }
+
+/* ---------- Le vrai jeu, partagé par village.e2e.mjs, village-attaque.e2e.mjs et village-bilan.e2e.mjs ---------- */
+export async function village(t, options) {
+  const f = await ouvrir(options);
+  t.after(async () => { await f.context.close(); assert.deepEqual(f.erreurs, []); });
+  return f;
+}
+/** Le vrai jeu est à l'écran : sans carte graphique, il lui faut quelques secondes. Rend son cadre. */
+export async function debout(page) {
+  await page.locator(".vi-cadre[data-pret]").waitFor();
+  return page.frames().find((x) => x.url().endsWith("/village/"));
+}
+/** Sans carte graphique, le jeu dessine quelques images par seconde et son temps ralentit : on avance le sien jusqu'au bout de ce qu'il montre. Les ombres,
+    elles, ne se refont qu'en dessinant. */
+export const finirChantier = (cadre) => cadre.waitForFunction(() => { const { m, p } = window.J; for (let i = 0; i < 40 && p.occupe; i++) if (m.travail) m.image(0.05); else m.avance(0.05); return !p.occupe; }, null, { timeout: 180000 });
+export const lieux = (cadre) => cadre.evaluate(() => Object.fromEntries(Object.entries(window.J.l.sites).map(([n, s]) => [n, `${s.niveau}${s.etape ? `+${s.etape}` : ""}${s.abime ? " abîmé" : ""}${s.bord ? " rafistolé" : ""}`])));
+export const bourse = (f) => f.jeu().locator(".bourse b").innerText().then(plat);
+export const gestes = async (f, n) => { await f.page.waitForFunction((n) => window.villageSrv.tout.gestes.filter((g) => g.v !== "visite").length >= n, n); return (await f.serveur()).gestes.filter((g) => g.v !== "visite"); };
+/** Un village à la forge debout, une attaque ce jour-là, et de quoi acheter. */
+export const assiege = (pieces, forge = 1) => partie({ il_y_a: 60, actifs: [0, 2, 4, 58], fin: (s, { jour, V }) => ({ ...s, graine: 1, pieces, degats: null, malus: null, batiments: { tour: 1, auberge: 3, forge, ecurie: 3, renard: 3, infirmerie: 2, marche: 2 }, attaque: { ...s.attaque, faites: 10, finie: V.plus(jour, -6), arrive: jour }, progres: { ...s.progres, dit: jour, pieges: [], poses: {}, abime: true } }) });
