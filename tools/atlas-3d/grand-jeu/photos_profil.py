@@ -542,8 +542,8 @@ def corps_artisan():
     return C.charger(sexe='male', muscle=.68, poids=.42, vieux=.44, taille=.60, origines={'caucasian': .80, 'asian': .10, 'african': .10}, plus=t)
 
 
-def coiffe_keeper(s, peau, obst):
-    """Des nattes fines, relevées sur le haut de la tête et enroulées ; quelques-unes retombent devant les oreilles. Trois anneaux de laiton."""
+def coiffe_keeper(s, peau, obst, tire=False):
+    """Des nattes fines, relevées sur le haut de la tête et enroulées ; quelques-unes retombent devant les oreilles. Trois anneaux de laiton. tire : le front dégagé, des nattes plus fines, plaquées, tirées loin en arrière."""
     d, zone = cuir_chevelu(s, peau)
     ze, yf = peau.ze, peau.yf
     r = np.random.default_rng(6)
@@ -554,17 +554,19 @@ def coiffe_keeper(s, peau, obst):
     bord = np.where((im > .80) & (im < .97))[0]
     pris = [int(bord[np.abs(Q[bord, 0]).argmin()])]                            # la première rangée suit la lisière, les autres viennent derrière
     dist = np.linalg.norm(Q - Q[pris[0]], axis=1)
-    while dist[bord].max() > .0086:
+    while dist[bord].max() > (.0074 if tire else .0086):
         k = int(bord[dist[bord].argmax()])
         pris.append(k)
         dist = np.minimum(dist, np.linalg.norm(Q - Q[k], axis=1))
-    while dist.max() > .0125:
+    while dist.max() > (.0098 if tire else .0125):
         k = int(dist.argmax())
         pris.append(k)
         dist = np.minimum(dist, np.linalg.norm(Q - Q[k], axis=1))
     B, M = Q[pris], N[pris]
     noue = np.array([-.010, yf + .128, haut - .002])                            # là où tout se rassemble, en arrière du sommet
-    boule = noue + [0, .012, .020]
+    if tire:
+        noue = np.array([-.004, yf + .150, haut - .010])
+    boule = noue + ([0, .014, .026] if tire else [0, .012, .020])
     tons = [(.0070, .0048, .0038), (.0130, .0080, .0055), (.0045, .0036, .0032)]
     ch, ray, libres = [], [], []
     for i, (q, w) in enumerate(zip(B, M)):
@@ -579,26 +581,27 @@ def coiffe_keeper(s, peau, obst):
             t = np.linspace(0, 1, 34)[:, None]
             K = q * (1 - t) + (noue + r.normal(0, .010, 3)) * t
             pose_ = np.linspace(0, 1, 34) * np.linalg.norm(q - noue)
-            pose_ = -.0034 + .0086 * pente(-.004, .017, pose_)                 # elle naît sous le duvet de la lisière et prend son épaisseur en reculant
+            pose_ = (-.0032 + .0066 * pente(-.004, .040, pose_)) if tire else -.0034 + .0086 * pente(-.004, .017, pose_)                 # elle naît sous le duvet de la lisière et prend son épaisseur en reculant
             K = np.r_[peau.dehors(K[None], pose_[None], 3)[0], [noue + r.normal(0, .008, 3) + [0, 0, .012]]]
             K = gaussian_filter1d(K, 2.0, axis=0, mode='nearest')
             K[:-2] = peau.dehors(K[None, :-2], pose_[None, :-1] * .85, 2)[0]
         ch.append(K)
-        ray.append(.0048 if not libre else .0033)
-    tr = r.permutation(24)
-    for i in range(24):                                                        # le chignon : les nattes réunies, plus grosses, enroulées les unes sur les autres
+        ray.append((.0037 if tire else .0048) if not libre else .0033)
+    nb = 38 if tire else 24
+    tr = r.permutation(nb)
+    for i in range(nb):                                                        # le chignon : les nattes réunies, plus grosses, enroulées les unes sur les autres
         ax = unis(np.array([.25, .30, 1.]) + r.normal(0, .42, 3))
         e1 = unis(np.cross(ax, [1., .2, 0]))
         e2 = np.cross(ax, e1)
-        h_ = -.86 + 1.72 * tr[i] / 23
+        h_ = -.86 + 1.72 * tr[i] / (nb - 1)
         f = r.uniform(0, math.tau) + np.linspace(0, r.uniform(3.4, 5.6), 70)[:, None]
-        rb = .045 * math.sqrt(1 - .72 * h_ * h_) * r.uniform(.92, 1.05)
-        ch.append(boule + ((e1 * np.cos(f) + e2 * np.sin(f)) * rb + ax * h_ * .034) * np.array([1.18, 1.05, .92]))
-        ray.append(.0072)
+        rb = (.053 if tire else .045) * math.sqrt(1 - .72 * h_ * h_) * r.uniform(.92, 1.05)
+        ch.append(boule + ((e1 * np.cos(f) + e2 * np.sin(f)) * rb + ax * h_ * (.041 if tire else .034)) * np.array([1.18, 1.05, .92]))
+        ray.append(.0064 if tire else .0072)
     natter(s, 'nattes', ch, np.array(ray), tons, brins=80)
     bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=20, radius=1, location=tuple(s.c.point('head', boule)))      # le cœur du chignon : aucun jour entre deux nattes
     o = bpy.context.object
-    o.name, o.scale = 'coeur', (.048, .042, .036)
+    o.name, o.scale = 'coeur', (.050, .044, .038) if tire else (.048, .042, .036)
     o.data.materials.append(P.matiere((.006, .005, .004), 'coeur', .95))
     o.data.shade_smooth()
     anneaux(s, ch, [(libres[0], .55), (libres[-1], .45), (libres[len(libres) // 2], .70)], .0037, P.laiton())
