@@ -1,6 +1,7 @@
 # Mettre la nouvelle interface en ligne : guide du propriétaire
 
-Rien de ce guide n'est fait. Chaque action marquée **ACCORD** attend ton accord écrit, une par une : « oui pour la première » ne vaut pas pour
+**Fait le 31/12/2026, avec ton accord :** les étapes 1, 2, 3 et 6, donc le site (18 h 13, commit `48e930ee`). Pour les paquets de la base, le registre des migrations
+de Supabase dit seul ce qui est appliqué. Chaque autre action marquée **ACCORD** attend ton accord écrit, une par une : « oui pour la première » ne vaut pas pour
 la deuxième. Le détail technique est dans la mission (`09-master-prompt-implementation.md`, section 11), `docs/DEPLOYMENT.md`,
 `docs/seo/SEO_GUARD.md` (§ 8) et `mobile/docs/PUBLIER_PLAY_CONSOLE.md`.
 
@@ -308,11 +309,11 @@ Essayé le 27/12/2026 sur une base jetable remplie de comptes inventés : chaque
 
 - [ ] Choisir une heure calme, et rester disponible ensuite.
 - [ ] Noter la version Netlify en ligne : c'est elle qu'on remet en cas de problème.
-- [ ] Changer `CACHE_NAME` dans `sw.js`, pour que le site installé se mette à jour.
-- [ ] Dans `tools/audit-live.mjs` : ajouter `reglages` et `notifications` à la liste `APP`, et attendre une redirection (301) pour `/carriere` et
-      `/fonctions`.
+- [x] `CACHE_NAME` dans `sw.js` : rien à faire. La construction y ajoute l'empreinte du contenu, donc le site installé se met à jour seul.
+- [x] Dans `tools/audit-live.mjs` : ajouter `reglages` et `notifications` à la liste `APP`, et attendre une redirection (301) pour `/carriere` et
+      `/fonctions` (`tests/audit-live-pages.test.mjs`).
       Ce contrôle lit le site en ligne : ces deux changements ne passent qu'une fois la nouvelle version publiée.
-- [ ] Après l'envoi, `/build-info.json` annonce le bon commit et le contrôle du référencement est vert.
+- [x] Après l'envoi, `/build-info.json` annonce le bon commit et le contrôle du référencement est vert.
 - [ ] Avec le compte de recette : connexion, une séance, Progrès, Aventure, abonnement affiché, déconnexion.
 - [ ] Sur un téléphone où l'ancien site est installé : la nouvelle version se propose, puis s'ouvre.
 

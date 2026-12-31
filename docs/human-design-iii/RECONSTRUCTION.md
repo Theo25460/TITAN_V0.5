@@ -7,7 +7,7 @@ L'ordre de mission est [09](09-master-prompt-implementation.md) ; les décisions
 
 | Lot | État | PR | Branche |
 |---|---|---|---|
-| Intégration `design/hd3` → `main` | Brouillon permanent, « Ne pas fusionner » | [175](https://github.com/Theo25460/TITAN_V0.5/pull/175) | `design/hd3` |
+| Intégration `design/hd3` → `main` | **Fusionnée et en ligne le 31/12/2026**, avec l'accord de Théo | [175](https://github.com/Theo25460/TITAN_V0.5/pull/175) | `design/hd3` |
 | L0 Fondations | Terminé, fusionné dans `design/hd3` le 24/12/2026 | [176](https://github.com/Theo25460/TITAN_V0.5/pull/176) | `claude/admiring-dirac-ehhfqg` |
 | L1 Navigation et réglages | Terminé, fusionné dans `design/hd3` le 24/12/2026. Deux critères attendent un vrai iPhone et de vraies personnes | [177](https://github.com/Theo25460/TITAN_V0.5/pull/177) | `design/hd3-l1-navigation` |
 | L2 Séance | Terminé, fusionné dans `design/hd3` le 24/12/2026. Le GPS, la voix et le clavier attendent de vrais téléphones | [178](https://github.com/Theo25460/TITAN_V0.5/pull/178) | `design/hd3-l2-seance` |
@@ -29,8 +29,10 @@ politique devient la version 21, pour le seul nom du bouton « Gérer la mesure 
 publication** : `git fetch origin main && git log origin/design/hd3..origin/main`. S'il y a du nouveau, `main` se réunit dans le lot suivant.
 Aide : `outils/mots-juridiques.py` compare le texte de deux versions d'une page.
 
-**Tous les lots sont fusionnés dans `design/hd3`.** Rien n'est en ligne et `main` n'a pas changé. La suite appartient au propriétaire : les essais
-sur de vrais téléphones, puis les accords écrits, action par action. Le guide est dans [PUBLICATION.md](PUBLICATION.md). Aucune action n'y est faite.
+**Le nouveau site est en ligne depuis le 31/12/2026, 18 h 13 (heure de Paris)**, commit `48e930ee`, village fermé. `main` et `design/hd3` portent la même version. À la
+question « Tu es d'accord pour que je mette le nouveau site en ligne ce soir, puis que j'applique toutes les mises à jour de la vraie base, sans essai de
+restauration avant ? », Théo a répondu le même jour : « Oui mais active toi pour les apps quon sorte le village rapidement ». La sonde de production et tous les contrôles de `main` sont verts sur ce commit. Restent
+la base, les deux applications et l'ouverture du village : [SORTIE.md](../SORTIE.md) et [PUBLICATION.md](PUBLICATION.md).
 
 **`design/hd3` contient aussi une autre mission**, entrée après L10 : les lots R1 à R12, N2, N3, N4, N5, N7, F1, F2, F3, F4, F5, F7, F13, F9, F14, F6, F12, F8, N8, N9, N6, N10, F11, F22, F23, F24, F27, F15, F37, F21, F36, F38, F28, F39, F18, F20, F25, F41 et le village vu de dessus (demande 263, état du 31/12/2026). Ils changent des
 chiffres affichés, les textes légaux et la règle d'âge de la publicité, et préparent quarante-quatre migrations **non appliquées**, en trente-trois paquets (`v2-09c`, la première, le blocage dans une équipe ; `v2-30` règle la durée et l'effacement des signalements ; `v2-32`, un groupe qui continue quand quelqu'un part ; `v2-34`, l'encouragement de la semaine ; `v2-35`, le village arrangé qui suit la personne ; `v2-36`, la même séance dans plusieurs sports ; `v2-37`, le jour des séances importées ; `v2-38`, la mesure choisie et le cairn ; `v2-39`, les séances qu'un carnet rend ; `v2-42`, le tracé montré aux amis ; `v2-43`, le village ; `v2-44`, les gains de TITAN à la date des pièces ; `v2-45`, la dernière, les cinq portraits du village). Le guide de publication en tient

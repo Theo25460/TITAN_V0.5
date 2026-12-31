@@ -1,6 +1,6 @@
 # Sortie de TITAN : ce qui reste, dans l'ordre
 
-État du 31/12/2026. Rien n'est publié ni envoyé. Ce document ne donne aucun accord à la place de Théo. Il dit quoi faire, dans quel ordre, et qui le fait.
+État du 31/12/2026, 18 h 30. **Le site est en ligne**, village fermé (lignes 1, 6 et 10 du tableau). Les applications ne sont pas envoyées. Ce document ne donne aucun accord à la place de Théo. Il dit quoi faire, dans quel ordre, et qui le fait.
 
 ## La réponse courte
 
