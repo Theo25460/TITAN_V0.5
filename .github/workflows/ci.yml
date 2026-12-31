@@ -24,7 +24,8 @@ jobs:
   verify:
     name: Tests et build public
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # 5 to 11 minutes from one machine to another (31/12/2026): the tests and the build, then every version of every file is searched for secrets.
+    timeout-minutes: 20
 
     steps:
       - name: Recuperer le depot (historique complet pour la recherche de secrets)

@@ -90,6 +90,23 @@ test('the browser job has room for the whole suite', () => {
   assert.ok(minutes >= 25, `timeout is ${minutes} minutes`);
 });
 
+test('no part of the browser suite is planned over fifteen of its twenty-five minutes, and every slow file has its measured time', () => {
+  // 31/12/2026: the village came in without its times. Its journeys last thirteen minutes, they were counted as twenty seconds, and lot 3 took 22 minutes.
+  const durees = JSON.parse(readFileSync(new URL('../tools/parcours-durees.json', import.meta.url), 'utf8')), cle = (f) => f.split('/').pop().replace('.e2e.mjs', '');
+  const fichiers = fichiersDe('parcours'), lots = repartir(fichiers, durees, 10).map((l) => l.reduce((a, f) => a + (durees[cle(f)] ?? 0), 0));
+  assert.ok(Math.max(...lots) <= 15 * 60, `the longest lot is planned at ${Math.round(Math.max(...lots) / 60)} minutes`);
+  // The real game is drawn without a graphics card: these files are the slow ones, and an unknown file is counted as an average one.
+  const jeu = fichiers.filter((f) => /\/village/.test(f));
+  assert.ok(jeu.length > 0);
+  assert.deepEqual(jeu.filter((f) => !Number.isFinite(durees[cle(f)])), [], 'times printed by « Parcours navigateur (Playwright) »');
+});
+
+test('the job that tests, builds and searches the whole history has room on a slow machine', () => {
+  // 31/12/2026: 23 s to download, 381 s of tests and build, more than 201 s to search every version of every file. Cut at ten minutes, nothing had failed.
+  const minutes = Number(/timeout-minutes:\s*(\d+)/.exec(job('verify'))?.[1]);
+  assert.ok(minutes >= 20, `timeout is ${minutes} minutes`);
+});
+
 test('database CI uses the immutable production PostgreSQL17.6 image and verifies the server version',()=>{
  const database=job('database');
  assert.match(database,/postgres:17\.6-bookworm@sha256:[a-f0-9]{64}/,'an immutable exact production image, not runner default');
