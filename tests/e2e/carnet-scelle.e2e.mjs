@@ -155,7 +155,7 @@ test("le carnet d'un autre compte : rien sans confirmation, et les séances réc
   assert.match(await lisible(page), /Ce carnet vient d’un autre compte\. Ces séances sont les miennes Changer de fichier Reprendre 2 séances$/, "la question est juste au-dessus du bouton");
   assert.ok(await lot(page).locator("[data-mig-run]").isDisabled());
   await lot(page).getByText("Voir le détail").click(); await lot(page).getByText("En attente").first().click();
-  assert.match(await lisible(page), /Séance \d : [^:]+ \d+ \S+ \d{4}(,| à) \d\d:\d\d/, "celle qui attend dit son jour"); assert.doesNotMatch(await lisible(page), /—/);
+  assert.match(await lisible(page), /Séance \d : [^:]+ \d+ \S+ \d{4}(,| à) \d?\d:\d\d/, "celle qui attend dit son jour"); assert.doesNotMatch(await lisible(page), /—/);
   await lot(page).getByLabel("Ces séances sont les miennes").check();
   await lot(page).locator("[data-mig-run]:enabled").click(); await lot(page).locator("[data-mig-final]").waitFor();
   assert.equal(srv.logs.length, 2); assert.ok(srv.appels.filter(([n]) => n === "titan_carnet_rows_v1").every(([, a]) => a.p_mark === null), "aucune marque n'est envoyée");

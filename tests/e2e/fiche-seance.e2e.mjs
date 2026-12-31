@@ -46,7 +46,7 @@ test("PRO-16 : une séance avec tracé montre sa carte en premier, puis six mesu
     assert.ok(carte.y <= 1 && carte.height >= 150 && carte.y + carte.height <= nom.y + 1, "la carte est tout en haut, d'un bord à l'autre");
     assert.ok(carte.width >= 389);
     assert.equal(await fiche(page).locator("[data-trace] polyline").count() > 0, true);
-    assert.match(plat(await fiche(page).innerText()), /^Course à pied \p{Lu}\p{L}+ \d+(er)? \p{L}+, \d\d:10/u);
+    assert.match(plat(await fiche(page).innerText()), /^Course à pied \p{Lu}\p{L}+ \d+(er)? \p{L}+, 7:10/u);
     assert.deepEqual(await mesures(page), serre(["11,3 km Distance", "1:02:12 Durée", "5:30 /km Allure", "96 m Dénivelé", "151 Cardio moyen", "6 sur 10, soutenu Ressenti"]));
     // Plus la barre est longue, plus le kilomètre est rapide ; le plus rapide est plein et le lecteur d'écran l'entend.
     const km = await fiche(page).locator("[data-km]").evaluateAll((xs) => xs.map((x) => ({ x: x.querySelector("i").getBoundingClientRect().width, dit: x.textContent.replace(/\s+/g, " ").trim(), vite: x.hasAttribute("data-rapide") })));

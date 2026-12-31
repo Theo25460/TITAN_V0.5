@@ -74,7 +74,7 @@ test("Aujourd'hui : son nombre, sa source et l'heure ; sans nombre, il se tait e
   const { page, context } = await ouvrir({ jours: [ligne("2026-10-29", 5400), ligne("2026-10-28", 8000)] });
   try {
     await page.locator("[data-pas-jour]").waitFor();
-    assert.equal(await texte(page, "[data-pas-jour]"), "5 400 pas aujourd’hui Santé Connect, à 09:30");
+    assert.equal(await texte(page, "[data-pas-jour]"), "5 400 pas aujourd’hui Santé Connect, à 9:30");
   } finally { await context.close(); }
   const avant = await ouvrir({ jours: [ligne("2026-10-27", 3000, "2026-10-27T20:00:00Z")] });
   try {
