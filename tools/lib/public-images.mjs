@@ -19,7 +19,8 @@ export const POIDS = { ecran: 48, montage: 58 };
 // exemple : des séances d'exemple à la place de celles du profil (EXEMPLES). ferme : la confidentialité d'un compte neuf (js/state.js), rien n'est partagé. masquer : ce qui passerait pour un vrai chiffre de TITAN (le nombre de personnes d'un défi commun). interne : l'écran ne sert qu'à un montage, il ne sort pas seul.
 export const ECRANS = {
   planning: { profil: "regulier", chemin: "/prevoir", alt: "Le planning dans TITAN : la semaine jour par jour, avec les séances faites et prévues." },
-  aventure: { profil: "regulier", chemin: "/adventure", attente: 6000, alt: "L’aventure dans TITAN : la carte de l’archipel des Marées et la prochaine balise à allumer." },
+  aventure: { profil: "regulier", chemin: "/adventure", attente: 6000, montagne: true, alt: "L’aventure dans TITAN : la carte de l’archipel des Marées et la prochaine balise à allumer." },
+  balise: { application: "Adventure", langue: "fr", haut: 204, alt: "Une balise allumée dans l’application TITAN : l’insigne gagné et la prochaine étape." },
   communaute: { profil: "regulier", chemin: "/social", alt: "Le fil des amis dans TITAN : des séances partagées et des bravos." },
   defis: { profil: "regulier", chemin: "/social?vue=defis", masquer: "[data-geste=communs]", alt: "Les défis entre amis dans TITAN." },
   monCoach: { profil: "regulier", chemin: "/coaching", alt: "« Mon coach » dans TITAN, côté sportif : les messages échangés et la séance proposée." },
@@ -39,11 +40,13 @@ export const ECRANS = {
   progressEn: { application: "Progress?tab=stats", langue: "en", montagne: true, interne: true, alt: "Statistics for every sport in the TITAN app." },
   sessionsEn: { application: "Progress?tab=sessions", langue: "en", montagne: true, interne: true, alt: "The list of sessions in the TITAN app." },
   accueilEn: { montage: ["progressEn", "sessionsEn"], alt: "Two screens of the TITAN app: statistics for every sport, in front of the list of sessions." },
+  baliseEn: { application: "Adventure", langue: "en", haut: 204, alt: "A beacon just lit in the TITAN app: the badge earned and the next place to reach." },
   saisieEn: { application: "SessionForm?sport=running", langue: "en", alt: "Logging a run in the TITAN app: distance, duration and effort." },
   reglagesEn: { application: "Privacy", langue: "en", ferme: true, alt: "The privacy settings in the TITAN app, as a new account finds them: nothing is shared." },
   fortschrittDe: { application: "Progress?tab=stats", langue: "de", montagne: true, interne: true, alt: "Statistiken aller Sportarten in der TITAN-App." },
   einheitenDe: { application: "Progress?tab=sessions", langue: "de", montagne: true, interne: true, alt: "Die Liste der Einheiten in der TITAN-App." },
   accueilDe: { montage: ["fortschrittDe", "einheitenDe"], alt: "Zwei Bildschirme der TITAN-App: die Statistiken aller Sportarten vor der Liste der Einheiten." },
+  baliseDe: { application: "Adventure", langue: "de", haut: 190, alt: "Ein entzündetes Leuchtfeuer in der TITAN-App: das verdiente Abzeichen und das nächste Ziel." },
   saisieDe: { application: "SessionForm?sport=running", langue: "de", alt: "Einen Lauf in der TITAN-App eintragen: Distanz, Dauer und Gefühl." },
   reglagesDe: { application: "Privacy", langue: "de", ferme: true, alt: "Die Datenschutz-Einstellungen in der TITAN-App, wie ein neues Konto sie vorfindet: Nichts wird geteilt." },
 };
@@ -51,7 +54,9 @@ export const ECRANS = {
 export const PLACES = {
   "/": "accueil",
   "/en/": "accueilEn",
+  "/en/#aventure": "baliseEn",
   "/de/": "accueilDe",
+  "/de/#aventure": "baliseDe",
   "/fonctionnalites": "seances",
   "/fonctionnalites#noter": "saisie",
   "/fonctionnalites#comprendre": "statistiques",
@@ -63,6 +68,7 @@ export const PLACES = {
   "/sports": "saisie",
   "/pour-les-coachs": "coach",
   "/aventures-sportives": "aventure",
+  "/aventures-sportives#mondes": "balise",
   "/motivation-sport": "planning",
   "/journal-course-a-pied": "course",
   "/suivi-velo": "velo",

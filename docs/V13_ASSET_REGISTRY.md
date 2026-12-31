@@ -1,6 +1,6 @@
 # Registre des assets V1.3
 
-Le JSON couvre 2487 fichiers physiques, 17 familles en code, 350 glyphes, 260 entrées sport du catalogue hors ligne et 447 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
+Le JSON couvre 2493 fichiers physiques, 17 familles en code, 350 glyphes, 260 entrées sport du catalogue hors ligne et 447 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
 
 Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. Les références littérales et les usages par catalogue sont distingués. Le registre précise cadrage, décision, statut visuel et mesures restantes. Les captures Play Store sont incluses. Les captures de recette restent dans les preuves.
 
@@ -9,7 +9,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | Famille | Fichiers | Octets dépôt | Octets candidats à la distribution |
 |---|---:|---:|---:|
 | avatars | 38 | 44963566 | 1771536 |
-| brand | 1979 | 54345139 | 54345139 |
+| brand | 1985 | 54488419 | 54488419 |
 | guardians | 12 | 574642 | 574642 |
 | insignes | 275 | 5769679 | 5769679 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
@@ -1400,8 +1400,14 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `image/produit/accueilDe.webp` | brand | 57826 | 1240×1360 | fix |
 | `image/produit/accueilEn-petite.webp` | brand | 32412 | 760×834 | fix |
 | `image/produit/accueilEn.webp` | brand | 56932 | 1240×1360 | fix |
-| `image/produit/aventure-petite.webp` | brand | 40400 | 440×722 | retain |
-| `image/produit/aventure.webp` | brand | 54706 | 780×1280 | retain |
+| `image/produit/aventure-petite.webp` | brand | 19548 | 440×722 | retain |
+| `image/produit/aventure.webp` | brand | 39150 | 780×1280 | retain |
+| `image/produit/balise-petite.webp` | brand | 19002 | 440×722 | retain |
+| `image/produit/balise.webp` | brand | 39996 | 780×1280 | retain |
+| `image/produit/baliseDe-petite.webp` | brand | 20062 | 440×722 | fix |
+| `image/produit/baliseDe.webp` | brand | 41430 | 780×1280 | fix |
+| `image/produit/baliseEn-petite.webp` | brand | 18080 | 440×722 | fix |
+| `image/produit/baliseEn.webp` | brand | 37978 | 780×1280 | fix |
 | `image/produit/coach-petite.webp` | subscription | 20928 | 440×722 | retain |
 | `image/produit/coach.webp` | subscription | 42290 | 780×1280 | retain |
 | `image/produit/communaute-petite.webp` | brand | 27108 | 440×722 | retain |
@@ -1440,19 +1446,19 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `image/produit/velo.webp` | brand | 31540 | 780×1280 | retain |
 | `image/relief/accueil-large.webp` | brand | 57812 | 2400×1350 | retain |
 | `image/relief/archipelago-small.webp` | worlds | 22290 | 800×450 | fix |
-| `image/relief/archipelago-xs.webp` | worlds | 3924 | 240×135 | retain |
+| `image/relief/archipelago-xs.webp` | worlds | 3924 | 240×135 | fix |
 | `image/relief/archipelago.webp` | worlds | 123756 | 2400×1350 | retain |
 | `image/relief/aurora-small.webp` | worlds | 25080 | 800×450 | retain |
-| `image/relief/aurora-xs.webp` | worlds | 4352 | 240×135 | retain |
+| `image/relief/aurora-xs.webp` | worlds | 4352 | 240×135 | fix |
 | `image/relief/aurora.webp` | worlds | 139280 | 2400×1350 | retain |
 | `image/relief/entree-large.webp` | brand | 49434 | 1440×1800 | retain |
 | `image/relief/entree.webp` | brand | 16902 | 780×560 | retain |
 | `image/relief/forge-small.webp` | worlds | 22690 | 800×450 | fix |
-| `image/relief/forge-xs.webp` | worlds | 4244 | 240×135 | retain |
+| `image/relief/forge-xs.webp` | worlds | 4244 | 240×135 | fix |
 | `image/relief/forge.webp` | worlds | 125154 | 2400×1350 | retain |
 | `image/relief/lac.webp` | brand | 16982 | 1200×640 | retain |
 | `image/relief/valley-small.webp` | worlds | 22440 | 800×450 | fix |
-| `image/relief/valley-xs.webp` | worlds | 3830 | 240×135 | retain |
+| `image/relief/valley-xs.webp` | worlds | 3830 | 240×135 | fix |
 | `image/relief/valley.webp` | worlds | 120126 | 2400×1350 | retain |
 | `image/shop/titan-plus-v89.webp` | subscription | 143870 | 1844×853 | fix |
 | `image/titan-coach-logo.svg` | subscription | 4404 | 1024×1024 | fix |
@@ -2550,7 +2556,7 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `mobile/assets/rpg/sentinel-s.webp` | avatars | 8926 | 192×192 | retain |
 | `mobile/assets/rpg/valley-small.webp` | worlds | 83722 | 800×450 | fix |
 | `mobile/assets/village/donnees.bin` | brand | 16785176 | sans dimension raster | retain |
-| `mobile/assets/village/jeu.html` | brand | 2183497 | sans dimension raster | retain |
+| `mobile/assets/village/jeu.html` | brand | 2186637 | sans dimension raster | retain |
 | `mobile/assets/village/lots.json` | brand | 3246 | sans dimension raster | retain |
 | `mobile/docs/play-store/README.md` | store-listing | 1588 | sans dimension raster | fix |
 | `mobile/docs/play-store/phone-01-accueil.png` | store-listing | 143936 | 1080×2160 | fix |

@@ -55188,13 +55188,6 @@
       "visualOwner": "not established",
       "usage": [
         {
-          "source": "aventures-sportives.html",
-          "lines": [
-            29
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "js/app/atelier.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -55256,7 +55249,6 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "aventures-sportives.html",
           "js/app/atelier.js",
           "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
@@ -55685,13 +55677,6 @@
       "visualOwner": "not established",
       "usage": [
         {
-          "source": "aventures-sportives.html",
-          "lines": [
-            29
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "js/app/atelier.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -55753,7 +55738,6 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "aventures-sportives.html",
           "js/app/atelier.js",
           "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
@@ -55980,13 +55964,6 @@
       "visualOwner": "not established",
       "usage": [
         {
-          "source": "aventures-sportives.html",
-          "lines": [
-            29
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "js/app/atelier.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -56048,7 +56025,6 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "aventures-sportives.html",
           "js/app/atelier.js",
           "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
@@ -58037,13 +58013,6 @@
       "visualOwner": "not established",
       "usage": [
         {
-          "source": "aventures-sportives.html",
-          "lines": [
-            29
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "js/app/atelier.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -58105,7 +58074,6 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "aventures-sportives.html",
           "js/app/atelier.js",
           "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
@@ -65675,9 +65643,9 @@
     {
       "path": "image/produit/aventure-petite.webp",
       "family": "brand",
-      "bytes": 40400,
-      "sha256": "4582a21a37cc90b68996d9921c7038b114869c6683f1cad37059e1f0eee093a7",
-      "version": "sha256:4582a21a37cc90b68996d9921c7038b114869c6683f1cad37059e1f0eee093a7",
+      "bytes": 19548,
+      "sha256": "4c3b304df3b2630a47e781fd3c7e22433df267b5393f8e9377bef5bd25398a5f",
+      "version": "sha256:4c3b304df3b2630a47e781fd3c7e22433df267b5393f8e9377bef5bd25398a5f",
       "format": "webp",
       "width": 440,
       "height": 722,
@@ -65702,7 +65670,7 @@
       ],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 40400,
+      "expectedDeliveredBytes": 19548,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -65730,9 +65698,9 @@
     {
       "path": "image/produit/aventure.webp",
       "family": "brand",
-      "bytes": 54706,
-      "sha256": "ff7696718d0d5b4cd694945f39e8e0b677a5bd841e2328c4b1540993c39751c0",
-      "version": "sha256:ff7696718d0d5b4cd694945f39e8e0b677a5bd841e2328c4b1540993c39751c0",
+      "bytes": 39150,
+      "sha256": "c5e7f1b96dc6e49bfda54e86eda3839fd4e328168f22544f265764effc6d25c1",
+      "version": "sha256:c5e7f1b96dc6e49bfda54e86eda3839fd4e328168f22544f265764effc6d25c1",
       "format": "webp",
       "width": 780,
       "height": 1280,
@@ -65757,7 +65725,7 @@
       ],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 54706,
+      "expectedDeliveredBytes": 39150,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -65778,6 +65746,248 @@
       "rpgUsage": false,
       "decision": "retain",
       "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/balise-petite.webp",
+      "family": "brand",
+      "bytes": 19002,
+      "sha256": "008f21482a8f2ea4713d2b118f6f973b2cbdc62faf8e54694aaadd454eff4623",
+      "version": "sha256:008f21482a8f2ea4713d2b118f6f973b2cbdc62faf8e54694aaadd454eff4623",
+      "format": "webp",
+      "width": 440,
+      "height": 722,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "aventures-sportives.html",
+          "lines": [
+            29
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 19002,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "aventures-sportives.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/balise.webp",
+      "family": "brand",
+      "bytes": 39996,
+      "sha256": "ebf581a2a5c3367a051cafec73fe57828648a411e23ad94facb3b5f29a7b6f4a",
+      "version": "sha256:ebf581a2a5c3367a051cafec73fe57828648a411e23ad94facb3b5f29a7b6f4a",
+      "format": "webp",
+      "width": 780,
+      "height": 1280,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "aventures-sportives.html",
+          "lines": [
+            29
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 39996,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "aventures-sportives.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/baliseDe-petite.webp",
+      "family": "brand",
+      "bytes": 20062,
+      "sha256": "d6cb78ecaaa8f0de29b725fe903424216596183bbe2bfe54e2bd5685372b2a2a",
+      "version": "sha256:d6cb78ecaaa8f0de29b725fe903424216596183bbe2bfe54e2bd5685372b2a2a",
+      "format": "webp",
+      "width": 440,
+      "height": 722,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 20062,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": []
+      },
+      "rpgUsage": false,
+      "decision": "fix",
+      "reason": "no literal usage found, verify dynamic consumers before archiving",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/baliseDe.webp",
+      "family": "brand",
+      "bytes": 41430,
+      "sha256": "495e4b936b8a8a954c167abd9e10f6eb067ea8643cdb31c15bf6d054a9c069c9",
+      "version": "sha256:495e4b936b8a8a954c167abd9e10f6eb067ea8643cdb31c15bf6d054a9c069c9",
+      "format": "webp",
+      "width": 780,
+      "height": 1280,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 41430,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": []
+      },
+      "rpgUsage": false,
+      "decision": "fix",
+      "reason": "no literal usage found, verify dynamic consumers before archiving",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/baliseEn-petite.webp",
+      "family": "brand",
+      "bytes": 18080,
+      "sha256": "d1e74db794fd80be5d699adef3060b8a8c7de99484f67a51a59373c5418f7895",
+      "version": "sha256:d1e74db794fd80be5d699adef3060b8a8c7de99484f67a51a59373c5418f7895",
+      "format": "webp",
+      "width": 440,
+      "height": 722,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 18080,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": []
+      },
+      "rpgUsage": false,
+      "decision": "fix",
+      "reason": "no literal usage found, verify dynamic consumers before archiving",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/baliseEn.webp",
+      "family": "brand",
+      "bytes": 37978,
+      "sha256": "7aa0e173cce8c230e88f1a694d663c803fd2045b8879611ab26d6f626d77565b",
+      "version": "sha256:7aa0e173cce8c230e88f1a694d663c803fd2045b8879611ab26d6f626d77565b",
+      "format": "webp",
+      "width": 780,
+      "height": 1280,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 37978,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": []
+      },
+      "rpgUsage": false,
+      "decision": "fix",
+      "reason": "no literal usage found, verify dynamic consumers before archiving",
       "technicalValidation": "dimensions-read",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -68094,15 +68304,7 @@
       "ratio": 1.7778,
       "source": "existing repository asset",
       "visualOwner": "not established",
-      "usage": [
-        {
-          "source": "aventures-sportives.html",
-          "lines": [
-            29
-          ],
-          "evidence": "literal"
-        }
-      ],
+      "usage": [],
       "platform": "web",
       "distribution": "web-public-build-candidate",
       "expectedDeliveredBytes": 3924,
@@ -68118,13 +68320,11 @@
       },
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
-        "sourceEvidence": [
-          "aventures-sportives.html"
-        ]
+        "sourceEvidence": []
       },
       "rpgUsage": true,
-      "decision": "retain",
-      "reason": "preserve existing artwork and usage",
+      "decision": "fix",
+      "reason": "no literal usage found, verify dynamic consumers before archiving",
       "technicalValidation": "dimensions-read",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -68235,15 +68435,7 @@
       "ratio": 1.7778,
       "source": "existing repository asset",
       "visualOwner": "not established",
-      "usage": [
-        {
-          "source": "aventures-sportives.html",
-          "lines": [
-            29
-          ],
-          "evidence": "literal"
-        }
-      ],
+      "usage": [],
       "platform": "web",
       "distribution": "web-public-build-candidate",
       "expectedDeliveredBytes": 4352,
@@ -68259,13 +68451,11 @@
       },
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
-        "sourceEvidence": [
-          "aventures-sportives.html"
-        ]
+        "sourceEvidence": []
       },
       "rpgUsage": true,
-      "decision": "retain",
-      "reason": "preserve existing artwork and usage",
+      "decision": "fix",
+      "reason": "no literal usage found, verify dynamic consumers before archiving",
       "technicalValidation": "dimensions-read",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -68468,15 +68658,7 @@
       "ratio": 1.7778,
       "source": "existing repository asset",
       "visualOwner": "not established",
-      "usage": [
-        {
-          "source": "aventures-sportives.html",
-          "lines": [
-            29
-          ],
-          "evidence": "literal"
-        }
-      ],
+      "usage": [],
       "platform": "web",
       "distribution": "web-public-build-candidate",
       "expectedDeliveredBytes": 4244,
@@ -68492,13 +68674,11 @@
       },
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
-        "sourceEvidence": [
-          "aventures-sportives.html"
-        ]
+        "sourceEvidence": []
       },
       "rpgUsage": true,
-      "decision": "retain",
-      "reason": "preserve existing artwork and usage",
+      "decision": "fix",
+      "reason": "no literal usage found, verify dynamic consumers before archiving",
       "technicalValidation": "dimensions-read",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -68662,15 +68842,7 @@
       "ratio": 1.7778,
       "source": "existing repository asset",
       "visualOwner": "not established",
-      "usage": [
-        {
-          "source": "aventures-sportives.html",
-          "lines": [
-            29
-          ],
-          "evidence": "literal"
-        }
-      ],
+      "usage": [],
       "platform": "web",
       "distribution": "web-public-build-candidate",
       "expectedDeliveredBytes": 3830,
@@ -68686,13 +68858,11 @@
       },
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
-        "sourceEvidence": [
-          "aventures-sportives.html"
-        ]
+        "sourceEvidence": []
       },
       "rpgUsage": true,
-      "decision": "retain",
-      "reason": "preserve existing artwork and usage",
+      "decision": "fix",
+      "reason": "no literal usage found, verify dynamic consumers before archiving",
       "technicalValidation": "dimensions-read",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -120897,9 +121067,9 @@
     {
       "path": "mobile/assets/village/jeu.html",
       "family": "brand",
-      "bytes": 2183497,
-      "sha256": "1a33deeff8f933a4d07c20f8ad5efa583e348a86282b070a12b79f215bb554a7",
-      "version": "sha256:1a33deeff8f933a4d07c20f8ad5efa583e348a86282b070a12b79f215bb554a7",
+      "bytes": 2186637,
+      "sha256": "89969c5b1f46eb67b0497a6f88545bbe7b774789fad12ea8c14d96ab9e6975c4",
+      "version": "sha256:89969c5b1f46eb67b0497a6f88545bbe7b774789fad12ea8c14d96ab9e6975c4",
       "format": "html",
       "width": null,
       "height": null,
@@ -120918,7 +121088,7 @@
       ],
       "platform": "native",
       "distribution": "native-bundle-candidate",
-      "expectedDeliveredBytes": 2183497,
+      "expectedDeliveredBytes": 2186637,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -121406,8 +121576,8 @@
       ],
       "source": "js/app/onboarding.js",
       "description": "Existing icons and portraits",
-      "bytes": 30696,
-      "version": "sha256:e7d96fa0d7fccf830b6984b737186df899cc692c156655e61a909c53fbbe142a",
+      "bytes": 30838,
+      "version": "sha256:55487f3f65c5996af3375c3b801b26d4f6b658e9a33d4b2530d398e2c55d8dea",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
