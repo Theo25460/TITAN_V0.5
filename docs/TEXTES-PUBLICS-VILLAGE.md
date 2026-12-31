@@ -85,8 +85,9 @@ Sections, dans l'ordre. Les quatre premières passent avant tout ce qui est en l
 4. **Tu t'arrêtes une semaine ? Rien ne tombe.** : Aucune attaque ne vient pendant ton absence. En vacances ou en cas de blessure, mets le village en pause.
    Il t'attend tel que tu l'as laissé.
 5. **Payer ne bâtit rien** : TITAN+ ne donne ni pièce, ni mur, ni défense de plus.
-6. Ensuite, inchangés : « Combien de temps pour finir un monde ? », les quatre mondes, les balises, le gardien, les défis de saison, les insignes, « TITAN
-   ou un autre jeu de sport ? ». Dans ce dernier tableau, la ligne de TITAN devient : « Que ta salle, ta piscine et tes sorties bâtissent un village ».
+6. Ensuite, inchangés : « Combien de temps pour finir un monde ? », les quatre mondes, « Comment une balise s’allume », « TITAN ou un autre jeu de
+   sport ? ». Dans ce dernier tableau, la ligne de TITAN devient : « Que ta salle, ta piscine et tes sorties bâtissent un village ». La page doit rester
+   courte : si elle dépasse neuf parties, fondre 4 et 5 dans la première.
 
 **À ne jamais écrire** : « le seul », « le premier » ou « unique ». Des jeux où les pas bâtissent une ville ou un village existent déjà, dont Step City sur
 l'App Store et Step Village sur les montres Garmin (recherche du 31/12/2026). La différence, vraie, est ailleurs : TITAN compte tous les sports, pas les pas.
