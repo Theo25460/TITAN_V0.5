@@ -18,7 +18,7 @@ function construire(plus = {}) {
     "image/logo-192.png": "x", "css/fonts/archivo-latin-variable.woff2": "x", "js/vendor/qrcode-generator-1.4.4.js": "/* */", "js/vendor/tz-lookup-11.8.0.js": "/* */", "js/core/gpx-worker.js": "/* */", "js/app/carnet.js": "/* */",
     ...Object.fromEntries(PAGES.map((p) => [`${p}.html`, "<h1>Page</h1>"])),
     // Les images que l'outil met de côté pour le hors-ligne : ses propres listes.
-    ...Object.fromEntries([...outil.matchAll(/for \(const (img|rank) of \[([^\]]+)\]/g)].flatMap(([, genre, noms]) => [...noms.matchAll(/'([^']+)'/g)].map(([, n]) => [genre === "img" ? `assets/renaissance/${n}.webp` : `assets/insignes/grade-${n}-256.webp`, "x"]))),
+    ...Object.fromEntries([...outil.matchAll(/for \(const (img|portrait|rank) of \[([^\]]+)\]/g)].flatMap(([, genre, noms]) => [...noms.matchAll(/'([^']+)'/g)].map(([, n]) => [{ img: `assets/renaissance/${n}.webp`, portrait: `assets/portraits/${n}-s.webp`, rank: `assets/insignes/grade-${n}-256.webp` }[genre], "x"]))),
     "assets/insignes/plats.svg": "<svg/>",
     "image/relief/entree.webp": "relief", "image/relief/accueil-large.webp": "relief", "image/relief/lac.webp": "relief",
     ...plus,
