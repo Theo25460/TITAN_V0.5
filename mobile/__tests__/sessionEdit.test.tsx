@@ -1,6 +1,10 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { SessionEditScreen } from "../src/screens/session/SessionEditScreen";
 import type { TrainingLog } from "../src/core/types";
+import { declaredTeen, healthAgreed, undeclared } from "../test-fixtures/accords";
+const mockAsk = jest.fn();
+jest.mock("../src/lib/askHealth", () => ({ askHealth: () => mockAsk() }));
+jest.mock("react-native-safe-area-context", () => ({ ...jest.requireActual("react-native-safe-area-context"), useSafeAreaInsets: () => ({ top: 0, left: 0, right: 0, bottom: 0 }) }));
 let mockOwner = "owner-a";
 let mockOnline = true;
 const mockSave = jest.fn();
@@ -33,6 +37,30 @@ test("clearing a catalog value sends null through the correction RPC", async () 
   fireEvent.changeText(screen.getByTestId("metric-cadence"), "");
   fireEvent.press(screen.getByText("Enregistrer la correction"));
   await waitFor(() => expect(mockSave).toHaveBeenCalledWith({ log: mockLog, patch: { extras: { cadence: null } } }));
+});
+test("13 or 14: a heart rate already noted is seen and erased, never offered; no age: one line gives the field back (R7)", async () => {
+  declaredTeen("owner-a");
+  mockLog = { ...mockLog, sport: "cycling", val: 20, unit: "km", details: { extras: { avg_hr: 148 } } };
+  const { unmount } = render(<SessionEditScreen {...props} />);
+  expect(screen.getByTestId("metric-avg_hr").props.value).toBe("148");
+  fireEvent.changeText(screen.getByTestId("metric-avg_hr"), "");
+  fireEvent.press(screen.getByText("Enregistrer la correction"));
+  await waitFor(() => expect(mockSave).toHaveBeenCalledWith({ log: mockLog, patch: { extras: { avg_hr: null } } }));
+  expect(mockAsk).not.toHaveBeenCalled();
+  unmount();
+  mockLog = { ...mockLog, details: { extras: {} } };
+  const again = render(<SessionEditScreen {...props} />);
+  fireEvent.press(screen.getByTestId("metrics-more"));
+  expect(screen.queryByTestId("add-avg_hr")).toBeNull();
+  expect(screen.queryByTestId("add-health")).toBeNull();
+  again.unmount();
+  undeclared("owner-a");
+  render(<SessionEditScreen {...props} />);
+  fireEvent.press(screen.getByTestId("metrics-more"));
+  expect(screen.queryByTestId("add-avg_hr")).toBeNull();
+  mockAsk.mockImplementationOnce(async () => { healthAgreed("owner-a"); return true; });
+  await act(async () => { fireEvent.press(screen.getByTestId("add-health")); });
+  expect(screen.getByTestId("metric-avg_hr")).toBeTruthy();
 });
 test("audit: a correction is checked like the website's (shared bounds on the final distance and duration) before it is sent", async () => {
   mockLog = { ...mockLog, sport: "running", val: 42.2, unit: "km", details: { duration: 180, val2: 180 } };

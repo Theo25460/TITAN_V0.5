@@ -30,7 +30,7 @@ export type Disposition = {
 };
 export type Options = Record<string, string | number | undefined>;
 export type Contexte = {
-  logs: TrainingLog[]; now: Date; sport: string | null; semaines: number; options: Options; comparer: boolean; resumes: Record<string, Resume | null>; sante: boolean;
+  logs: TrainingLog[]; now: Date; sport: string | null; semaines: number; options: Options; comparer: boolean; resumes: Record<string, Resume | null>; sante: boolean | "non";
   points: { week: string; sleep: number }[]; prevu: unknown[]; cycles: Cycle[]; cycle: Cycle | null; exercices: Record<string, string>;
 };
 /** Ce qu'un écran ou un bilan demande : le contexte se construit à partir de là. */
@@ -41,7 +41,7 @@ export type ALire = { id: string; date: string; km: number | null; sport: string
 
 type Geste = "epingler" | "monter" | "descendre";
 export const Laboratoire = g.TitanLaboratoire as {
-  PERIODES: Semaines[]; ANALYSES: Record<AnalyseId, { acces: "libre" | "plus"; trace?: boolean; comparer?: boolean; sante?: boolean }>;
+  SANS_SANTE: readonly string[]; PERIODES: Semaines[]; ANALYSES: Record<AnalyseId, { acces: "libre" | "plus"; trace?: boolean; comparer?: boolean; sante?: boolean }>;
   MAX: { compositions: number; nom: number; commentaire: number };
   pour(sport: string | null): AnalyseId[];
   sports(logs: TrainingLog[]): string[];

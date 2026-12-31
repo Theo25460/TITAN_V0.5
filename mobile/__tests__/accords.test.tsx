@@ -36,6 +36,9 @@ const { AgeScreen } = require("../src/screens/auth/AgeScreen") as typeof import(
 const ME = mockAccount.id;
 const payload = () => ({ sport: "running", category: "run", val: 5, unit: "km", date: "2026-12-20T10:00:00Z", details: { client_event_id: "e1", extras: { avg_hr: 151, pain_after: 3, cadence: 170 } } }) as never;
 const sent = () => (mockRpc.mock.calls.at(-1)![1] as { p_details: { extras?: Record<string, unknown> } }).p_details;
+/** A button acts just after its dialog has left. */
+const after = () => act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+const ADULT = { age_band: "15+" };
 const start = (meta: Record<string, unknown> = {}, over: Record<string, unknown> = {}) => {
   mockAccount.user_metadata = { ...meta };
   holdAccount(null);
@@ -50,6 +53,7 @@ test("without an answer, the session leaves without its health values and nobody
 });
 
 test("the agreement is asked once, kept on the account with its date, then the session leaves whole", async () => {
+  start(ADULT);
   render(<DialogHost />);
   const answer = askHealth();
   await act(async () => {});
@@ -62,7 +66,42 @@ test("the agreement is asked once, kept on the account with its date, then the s
   expect(sent().extras).toEqual({ avg_hr: 151, pain_after: 3, cadence: 170 });
 });
 
+test("no age: it is asked first, then the agreement; closing it writes nothing", async () => {
+  render(<DialogHost />);
+  let answer = askHealth();
+  await act(async () => {});
+  expect(screen.getByText("Indique d’abord ton âge")).toBeTruthy();
+  await act(async () => { fireEvent.press(screen.UNSAFE_getByProps({ accessibilityLabel: "Fermer", accessibilityRole: "button" })); });
+  expect(await answer).toBeNull();
+  expect(mockUpdateUser).not.toHaveBeenCalled();
+  answer = askHealth();
+  await act(async () => {});
+  await act(async () => { fireEvent.press(await screen.findByText("15 ans ou plus")); });
+  await after();
+  await act(async () => { fireEvent.press(await screen.findByText("J’accepte")); });
+  expect(await answer).toBe(true);
+  expect(mockUpdateUser.mock.calls.map(([d]) => Object.keys(d)[0])).toEqual(["age_band", "health_consent"]);
+  expect(accords.get()).toMatchObject({ healthRight: "yes", canNote: true });
+});
+
+test("13 or 14: the agreement is never asked, nothing new is noted, and what was agreed before still leaves", async () => {
+  render(<DialogHost />);
+  const answer = askHealth();
+  await act(async () => {});
+  await act(async () => { fireEvent.press(await screen.findByText("13 ou 14 ans")); });
+  await after();
+  expect(await answer).toBe(false);
+  expect(screen.getByText("Les données de santé se notent à partir de 15 ans.")).toBeTruthy();
+  expect(screen.queryByText("J’accepte")).toBeNull();
+  expect(mockAccount.user_metadata).not.toHaveProperty("health_consent");
+  start({ age_band: "13-14", ...Accords.repondreSante(true) });
+  expect(accords.get()).toMatchObject({ healthAgreed: true, healthRight: "no", canNote: false });
+  await submitSession(ME, payload());
+  expect(sent().extras).toEqual({ avg_hr: 151, pain_after: 3, cadence: 170 });
+});
+
 test("a refusal is kept with its date; closing the question writes nothing", async () => {
+  start(ADULT);
   render(<DialogHost />);
   let answer = askHealth();
   await act(async () => {});

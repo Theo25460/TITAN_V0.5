@@ -6,7 +6,9 @@ import * as drafts from "../src/data/drafts";
 import { blankDraft, prefillFrom, redoFrom } from "../src/lib/entry";
 import { ownerKey } from "../src/lib/storage";
 import { EffortSlider } from "../src/ui/Controls";
-import { healthAgreed, undeclared } from "../test-fixtures/accords";
+import { declaredTeen, healthAgreed, undeclared } from "../test-fixtures/accords";
+const mockAsk = jest.fn();
+jest.mock("../src/lib/askHealth", () => ({ askHealth: () => mockAsk() }));
 
 jest.setTimeout(60000);
 type Bag = { logs: TrainingLog[]; routines: unknown[]; live: { sport: string; status: string } | null; liveFlag: boolean; outing: { sport: string; status: string } | null };
@@ -135,6 +137,28 @@ describe("what can be added (SEA-05)", () => {
     show({ sport: "trail" });
     expect(screen.getByTestId("elevation")).toBeTruthy();
     expect(screen.queryByTestId("metric-avg_hr")).toBeNull();
+  });
+  /** Every measure still to add: the buttons in sight, then « Autre ». */
+  const proposed = async () => {
+    if (screen.queryByTestId("add-other")) await press("add-other");
+    return screen.getAllByTestId(/^add-/).map((n) => n.props.testID as string);
+  };
+  test("13 or 14: no health value is offered; no age: one entry asks for it, then gives the field back (R7)", async () => {
+    declaredTeen("owner-a");
+    show({ sport: "trail" });
+    let ids = await proposed();
+    expect(ids).not.toContain("add-avg_hr");
+    expect(ids).not.toContain("add-health");
+    screen.unmount();
+    undeclared("owner-a");
+    show({ sport: "trail" });
+    ids = await proposed();
+    expect(ids).not.toContain("add-avg_hr");
+    expect(ids.filter((id) => id === "add-health")).toHaveLength(1);
+    mockAsk.mockImplementationOnce(async () => { healthAgreed("owner-a"); return true; });
+    await press("add-health");
+    expect(screen.getByTestId("metric-avg_hr")).toBeTruthy();
+    expect(screen.queryByTestId("add-health")).toBeNull();
   });
   test("a measure used last time is open from the start, and empty: a grey value read as already written (changed on purpose)", () => {
     healthAgreed("owner-a");

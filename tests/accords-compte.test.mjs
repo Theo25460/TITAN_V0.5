@@ -11,8 +11,8 @@ const A = createRequire(import.meta.url)("../js/core/accords.js");
 const MOI = "00000000-0000-4000-8000-000000000001", ESSAI = "guest_123";
 
 /** Une page : son compte, ce qu'elle garde, et la réponse que donnera la personne. */
-function page({ id = MOI, meta = {}, cree = "2026-01-02T00:00:00Z", reponse = null, reseau = true, chemin = "/training" } = {}) {
-  const stock = new Map(), ecrits = [], questions = [], allers = [];
+function page({ id = MOI, meta = {}, tranche = null, cree = "2026-01-02T00:00:00Z", reponse = null, reseau = true, chemin = "/training" } = {}) {
+  const stock = new Map(), ecrits = [], questions = [], allers = [], messages = [];
   const user = { id, created_at: cree, user_metadata: { ...meta } };
   if (!id.startsWith("guest_")) stock.set("titan_supabase_auth_v1", JSON.stringify({ access_token: "synthetique", user }));
   const w = {
@@ -20,7 +20,7 @@ function page({ id = MOI, meta = {}, cree = "2026-01-02T00:00:00Z", reponse = nu
     localStorage: { getItem: (k) => stock.get(k) ?? null, setItem: (k, v) => stock.set(k, String(v)), removeItem: (k) => stock.delete(k) },
     document: { readyState: "complete", addEventListener() {} }, dispatchEvent() {},
     location: { pathname: chemin, search: "", hash: "", replace: (v) => allers.push(v) },
-    TitanUI: { texte: (c) => c, ecrire: (x) => x, message: () => {}, demander: async (q) => { questions.push(q); return reponse; } },
+    TitanUI: { texte: (c) => c, ecrire: (x) => x, message: (m) => messages.push(m.texte), choisir: async (q) => { questions.push(q); return tranche; }, demander: async (q) => { questions.push(q); return reponse; } },
     titanClient: { auth: { updateUser: async ({ data }) => {
       if (!w.navigator.onLine) return { data: {}, error: { message: "Failed to fetch" } };
       ecrits.push(data); Object.assign(user.user_metadata, data);
@@ -31,9 +31,10 @@ function page({ id = MOI, meta = {}, cree = "2026-01-02T00:00:00Z", reponse = nu
   w.window = w; w.globalThis = w;
   vm.createContext(w);
   for (const f of ["js/core/accords.js", "js/app/accords-compte.js"]) vm.runInContext(lire(f), w, { filename: f });
-  return { w, C: w.TitanAccordsCompte, stock, ecrits, questions, allers, user, session: () => ({ access_token: "synthetique", user: { id, user_metadata: { ...user.user_metadata } } }), repond: (v) => { reponse = v; } };
+  return { w, C: w.TitanAccordsCompte, stock, ecrits, questions, allers, messages, user, session: () => ({ access_token: "synthetique", user: { id, user_metadata: { ...user.user_metadata } } }), repond: (v) => { reponse = v; } };
 }
 const seance = () => ({ client_event_id: "e1", extras: { avg_hr: 151, pain_after: 3, cadence: 170 } });
+const ADULTE = { age_band: "15+" }, ACCORD = { health_consent: { granted: true, at: "2026-12-01T00:00:00.000Z", version: 1 } };
 const propre = (x) => JSON.parse(JSON.stringify(x));
 
 test("sans réponse, la séance part sans ses données de santé", async () => {
@@ -44,7 +45,7 @@ test("sans réponse, la séance part sans ses données de santé", async () => {
 });
 
 test("la question se pose une fois ; l'accord est écrit sur le compte avec sa date, puis la séance part entière", async () => {
-  const p = page({ reponse: true });
+  const p = page({ meta: ADULTE, reponse: true });
   assert.equal(await p.C.demanderSante(), true);
   assert.equal(p.questions.length, 1);
   assert.equal(p.ecrits[0].health_consent.granted, true);
@@ -64,18 +65,53 @@ test("N7 : l'accord retiré fait aussi sortir le cœur des sorties lues par le l
 });
 
 test("un refus garde sa date et ne laisse partir aucune valeur ; fermer la question n'écrit rien", async () => {
-  const p = page({ reponse: false });
+  const p = page({ meta: ADULTE, reponse: false });
   assert.equal(await p.C.demanderSante(), false);
   assert.equal(p.ecrits[0].health_consent.granted, false);
   assert.equal(A.porteSante(await p.C.pourEnvoi(seance(), p.session())), false);
-  const q = page({ reponse: null });
+  const q = page({ meta: ADULTE, reponse: null });
   assert.equal(await q.C.demanderSante(), null);
   assert.deepEqual(q.ecrits, []);
   assert.equal(q.stock.has(`titan_accords_v1:${MOI}`), false);
 });
 
+test("sans âge déclaré : l'âge d'abord, puis l'accord ; fermer n'écrit rien", async () => {
+  const p = page({ tranche: "15+", reponse: true });
+  assert.equal(p.C.droitSante(), "age");
+  assert.equal(await p.C.demanderSante(), true);
+  assert.deepEqual(p.questions.map((q) => q.titre), ["accords.age.dabord", "accords.sante.titre"]);
+  assert.deepEqual(p.ecrits.map((e) => Object.keys(e)[0]), ["age_band", "health_consent"]);
+  assert.equal(p.C.peutNoter(), true);
+  const q = page({ meta: ACCORD, tranche: "15+" });
+  assert.equal(q.C.peutNoter(), false, "un ancien accord ne suffit pas sans l'âge");
+  assert.equal(await q.C.demanderSante(), true);
+  assert.equal(q.questions.length, 1, "l'accord déjà donné n'est pas redemandé");
+  const r = page({ reponse: true });
+  assert.equal(await r.C.demanderSante(), null);
+  assert.deepEqual(r.ecrits, []);
+  const s = page({ tranche: "15+", reseau: false });
+  assert.equal(await s.C.demanderSante(), null);
+  assert.deepEqual(s.messages, ["accords.age.echec"]);
+});
+
+test("avant 15 ans : rien de nouveau ne se note, l'accord n'est jamais demandé, et ce qui est déjà noté part encore", async () => {
+  const p = page({ tranche: "13-14", reponse: true });
+  assert.equal(await p.C.demanderSante(), false);
+  assert.deepEqual([p.questions.length, p.messages], [1, ["accords.sante.quinze"]]);
+  assert.equal(p.ecrits.some((e) => "health_consent" in e), false);
+  const q = page({ meta: { age_band: "13-14", ...ACCORD } });
+  assert.deepEqual([q.C.accordee(), q.C.droitSante(), q.C.peutNoter()], [true, "non", false]);
+  assert.deepEqual(propre(await q.C.pourEnvoi(seance(), q.session())), seance());
+  const e = page({ id: ESSAI, reponse: true }), n = page({ meta: { age_band: "13-14" } });
+  assert.equal(await e.C.demanderSante(), true, "sans compte, rien ne quitte l'appareil");
+  n.stock.set("titan_guest_device_id_v1", ESSAI);
+  n.stock.set(`titan_accords_v1:${ESSAI}`, e.stock.get(`titan_accords_v1:${ESSAI}`));
+  await n.C.reprendre(MOI);
+  assert.equal(n.C.accordee(), false, "l'accord de l'essai ne suit pas avant 15 ans");
+});
+
 test("hors ligne : l'accord attend sur l'appareil, et la séance attend l'accord", async () => {
-  const p = page({ reponse: true, reseau: false });
+  const p = page({ meta: ADULTE, reponse: true, reseau: false });
   assert.equal(await p.C.demanderSante(), true);
   assert.deepEqual(p.ecrits, []);
   await assert.rejects(p.C.pourEnvoi(seance(), p.session()), (e) => e.name === "TypeError", "une panne de réseau, jamais un refus : la séance repartira");
@@ -118,7 +154,7 @@ test("la correction d'une séance suit la même règle", async () => {
 
 test("le point de la semaine part après l'accord, jamais sans lui", async () => {
   await assert.rejects(page().C.exiger(), /HEALTH_CONSENT_REQUIRED/);
-  const p = page({ reponse: true, reseau: false });
+  const p = page({ meta: ADULTE, reponse: true, reseau: false });
   await p.C.demanderSante();
   await assert.rejects(p.C.exiger(), (e) => e.name === "TypeError");
   p.w.navigator.onLine = true;

@@ -560,6 +560,8 @@
   /* R7 : l'âge déclaré et l'accord sur les données de santé (js/app/accords-compte.js). */
   const A = (cle, valeurs) => root.titanTexte(`accords.${cle}`, valeurs);
   const AGES = () => ({ "15+": A("age.adulte"), "13-14": A("age.jeune") });
+  /** Avant 15 ans, la rangée ne sert qu'à retirer un accord déjà donné. */
+  const santeVisible = () => root.TitanAccordsCompte.accordee() || root.TitanAccordsCompte.droitSante() !== "non";
   function santeDetail() {
     const r = root.TitanAccords.santeDe(root.TitanAccordsCompte.reponse());
     return `${A("sante.reglageAide")}${r ? ` ${A(r.granted ? "sante.accepte" : "sante.refuse", { jour: new Date(r.at).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) })}` : ""}`;
@@ -571,10 +573,9 @@
   const memeCompte = () => { const id = root.state?.user?.id; return () => root.state?.user?.id === id && !root.titanAccountTransition?.active; };
   async function changerAge() {
     const la = memeCompte();
-    const tranche = await root.TitanUI.choisir({ titre: A("age.titre"), options: Object.entries(AGES()).map(([id, libelle]) => ({ id, libelle })), actif: root.TitanAccordsCompte.age() });
-    if (!tranche || !la()) return;
-    try { await root.TitanAccordsCompte.declarerAge(tranche); if (la()) dire(A("age.fait")); } catch { if (la()) dire(A("age.echec")); }
-    if (la()) render();
+    if (!(await root.TitanAccordsCompte.choisirAge(A("age.titre"))) || !la()) return;
+    dire(A("age.fait"));
+    render();
   }
   let parcours = null;
   const chargerParcours = () => (parcours ||= root.TitanRoutes?.cardio ? Promise.resolve() : new Promise((ok, non) => { const s = document.createElement("script"); s.src = "/js/app/parcours.js?v=302.0"; s.onload = () => ok(null); s.onerror = () => { s.remove(); parcours = null; non(new Error("parcours")); }; document.head.append(s); }));
@@ -628,7 +629,7 @@
       ${guest() ? "" : rangee({ titre: root.titanTexte("coach.mien"), href: "/coaching", attrs: { "data-mon-coach": true } })}
       ${guest() ? "" : rangee({ titre: A("age.titre"), detail: AGES()[root.TitanAccordsCompte.age()] || A("age.aDire"), action: true, attrs: { "data-age": true, "aria-haspopup": "dialog" } })}
       ${zonesOuvertes() ? rangee({ titre: root.titanTexte("carte.zones.titre"), detail: root.titanTexte("carte.zones.rangee"), action: true, attrs: { "data-zones-privees": true, "aria-haspopup": "dialog" } }) : ""}
-      ${interrupteur({ libelle: A("sante.reglage"), detail: santeDetail(), coche: root.TitanAccordsCompte.accordee(), attrs: { "data-sante": true } })}
+      ${santeVisible() ? interrupteur({ libelle: A("sante.reglage"), detail: santeDetail(), coche: root.TitanAccordsCompte.accordee(), attrs: { "data-sante": true } }) : ""}
       ${soin?.depuis() ? rangee({ titre: root.titanTexte("convalescence.reglage.titre"), detail: root.titanTexte("convalescence.reglage.depuis", { jour: soin.jourDit(soin.depuis()) }), action: true, attrs: { "data-cv-ouvrir": true, "aria-haspopup": "dialog" } }) : ""}
       ${interrupteur({ libelle: "Statistiques d’usage", detail: "Jamais ta santé, ton poids, ton GPS ni tes notes.", coche: root.TitanAnalytics?.consent() === "granted", attrs: { "data-analytics": true } })}
       ${rangee({ titre: t("frequentation"), detail: t("frequentationDetail"), action: true, attrs: { "data-ga4-open": true } })}

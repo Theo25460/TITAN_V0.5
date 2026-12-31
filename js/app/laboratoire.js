@@ -126,7 +126,7 @@
   }
   /** La réponse : un chiffre, une phrase, sa base, ce qui manque et ce qui peut la fausser. */
   function reponse(r, lit = true, suite = "") {
-    const d = M.dire(r), lecture_ = lit && d.manque?.action !== "accord" ? etatLecture(r.id) : "", vide = r.etat === "rien" || r.etat === "refus";
+    const d = M.dire(r), lecture_ = lit && !L.SANS_SANTE.includes(d.manque?.cle) ? etatLecture(r.id) : "", vide = r.etat === "rien" || r.etat === "refus";
     return `<div class="lab-rep" data-etat="${esc(r.etat)}">${d.chiffre ? `<p class="t-chiffre lab-chiffre">${ecrire(d.chiffre)}</p>` : ""}${p(d.phrase, vide ? "t-texte" : "t-ligne")}
       ${p([...d.suite, d.base].filter(Boolean).join(" "))}${vide ? "" : p([d.manque?.phrase, d.detailManque].filter(Boolean).join(" "))}${lecture_ || action(d.manque)}
       ${comparaison(d.comparaison)}${p(d.prudence.join(" "), "t-legende")}${suite}</div>`;
@@ -155,7 +155,7 @@
   /* ---------- L'accueil d'un sport ---------- */
   const trois = () => R.trois(DO.disposition(), vue.sport, { plus: plus(), calculer });
   function accueil() {
-    const [r, ...autres] = trois(), premiere = r.id, lit = [r, ...autres].find((x) => L.ANALYSES[x.id].trace && x.manque?.cle !== "accord_sante")?.id;
+    const [r, ...autres] = trois(), premiere = r.id, lit = [r, ...autres].find((x) => L.ANALYSES[x.id].trace && !L.SANS_SANTE.includes(x.manque?.cle))?.id;
     if (lit) void preparer(lit);
     return `${sports()}${puces(pucePeriode())}<div class="lab"><section class="reponse lab-fig" data-analyse="${premiere}">${figure(r, { ouvrir: adresse(vue.sport, premiere) })}</section>${reponse(r, lit === premiere)}
       <div class="lab-comp">${autres.map((x) => autre(x, x.id === lit)).join("")}</div>${repere()}${liste(premiere)}</div>`;

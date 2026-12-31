@@ -565,8 +565,8 @@
     return { trace: window.TitanGpxView?.trace?.(g) || "", titre: nomFichier(g), detail, coupures: remarques(g), garder: g.trace && tracesOuvertes() ? { coche: S.garderTrace === true } : null };
   }
 
-  // R7 : sans accord, la fréquence cardiaque notée la dernière fois ne rouvre pas sa case.
-  const reference = () => { const l = S.replaces ? null : lastOfSport(); return l ? { ...prefillFromLog(l), extras: window.TitanAccords.pourEnvoi({ extras: l.details?.extras || {} }, window.TitanAccordsCompte.reponse()).extras } : null; };
+  // R7 : sans accord, ou avant 15 ans déclarés, la fréquence cardiaque notée la dernière fois ne rouvre pas sa case.
+  const reference = () => { const l = S.replaces ? null : lastOfSport(); return l ? { ...prefillFromLog(l), extras: window.TitanAccordsCompte.peutNoter() ? l.details?.extras || {} : window.TitanAccords.sansSante({ extras: l.details?.extras || {} }).extras } : null; };
   function modele() {
     const forme = S_().formOf(S.sport), ref = reference(), at = performedAt(), seul = structuree() && !S.parties && !S.replaces && !S.gpx && !terminer, garnie = S.parties ? true : exercisesPayload().length > 0;
     return {
@@ -846,7 +846,8 @@
     if (b.errors.length) return montrerErreur(b.errors[0], b.fields[0]);
     // R7 : une valeur venue d'un brouillon, d'un fichier ou de la séance en direct. Un refus la retire, la séance s'enregistre.
     // « Compléter » n'envoie que ce qui manquait : la question porte sur ces valeurs-là.
-    if (window.TitanAccords.porteSante(ajout ? { extras: ajout.valeurs } : b.data) && !window.TitanAccordsCompte.accordee()) {
+    // Une séance corrigée garde ce qu'elle portait déjà.
+    if (window.TitanAccords.porteSante(ajout ? { extras: ajout.valeurs } : b.data) && !(S.replaces ? window.TitanAccordsCompte.accordee() : window.TitanAccordsCompte.peutNoter())) {
       const oui = await window.TitanAccordsCompte.demanderSante();
       if (oui === null || !la() || !btn.isConnected || saving) return; // fermée sans répondre : rien ne s'enregistre
       if (!oui) {
@@ -1247,7 +1248,11 @@
   async function ajouter(id) {
     // R7 : une donnée de santé demande un accord, avant la première valeur.
     const la = memeSeance();
-    if (window.TitanAccords.CHAMPS_SANTE.includes(id) && (!(await window.TitanAccordsCompte.demanderSante()) || !la())) return;
+    if (id === V.SANTE) {
+      id = await V.ouvrirSante(() => V.optionnelles(S.sport, S, reference()));
+      if (!la()) return;
+      if (!id) return render(); // avant 15 ans, l'entrée s'en va
+    } else if (window.TitanAccords.CHAMPS_SANTE.includes(id) && (!(await window.TitanAccordsCompte.demanderSante()) || !la())) return;
     S.ouverts = [...new Set([...(S.ouverts || []), id])];
     render();
     const boite = zone.querySelector(`[data-mesure="${CSS.escape(id)}"]`);

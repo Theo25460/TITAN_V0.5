@@ -117,7 +117,7 @@
   const versJournal = '<a class="asc-btn asc-btn-primary" href="/journal" data-mig-journal>Voir mon journal</a>';
   /** Un carnet compte des séances, un tableau des lignes. */
   const mot = (format) => (format === "titan_carnet" ? "séances" : "lignes");
-  const sante = () => window.TitanAccordsCompte?.accordee() === true;
+  const sante = () => window.TitanAccordsCompte?.peutNoter() === true;
   /** F21 : un carnet se dit en phrases. Tout le reste tient derrière un seul volet, fermé. */
   const simple = (format) => (format === "titan_carnet" || Boolean(st.carnet)) && Boolean(window.TITAN_TEXTES.carnetScelle);
   const combien = (cle, n, v = {}) => C(cle, { n, nb: nf(n), ...v });
@@ -154,7 +154,7 @@
       <div class="asc-stack-sm"><p role="status" data-mig-bilan>${phrases("avant", p)}</p>
         ${b.reviennent ? `<p class="asc-small asc-muted">${C("gain")}</p>` : ""}
         ${b.attendent ? `<p class="asc-small asc-muted" data-mig-attend>${C("attendPourquoi")}${c.sansMarque ? `<br>${C("sansMarque")}` : ""}</p>` : ""}
-        ${b.reviennent && c.sante && !sante() ? `<p class="asc-small asc-muted" data-mig-sante>${C("sante")}</p>` : ""}</div>
+        ${b.reviennent && c.sante && !sante() ? `<p class="asc-small asc-muted" data-mig-sante>${C(window.TitanAccordsCompte.droitSante() === "non" ? "santeQuinze" : "sante")}</p>` : ""}</div>
       ${unknown.length ? sportsHtml(unknown) : ""}
       ${volet("detail", C("detail"), `<div class="asc-stack-sm">${resteHtml(p, p.rows)}<p class="asc-small asc-muted">${esc(st.file.name)}</p>
         ${sansFuseau ? `${fuseauHtml("Fuseau des séances qui n’en ont pas")}${supposeHtml(parsed)}` : ""}

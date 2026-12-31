@@ -104,7 +104,7 @@
     manque: {
       seance: "Aucune séance sur cette période.", ressenti: "Il manque ton ressenti, de 1 à 10, sur tes séances.", duree: "Il manque la durée de tes séances.",
       semaines: { un: "Encore {n} semaine pour connaître ton habitude.", plusieurs: "Encore {n} semaines pour connaître ton habitude." },
-      accord_sante: "Cette analyse lit une donnée de santé. Elle attend ton accord.", a_lire: "Tes sorties n’ont pas encore été lues.",
+      accord_sante: "Cette analyse lit une donnée de santé. Elle attend ton accord.", sante_quinze: "Cette analyse lit une donnée de santé. Elle s’ouvre à 15 ans.", a_lire: "Tes sorties n’ont pas encore été lues.",
       cardio: "Aucune sortie plate de 30 min n’a son cardio.", lien_cardio: "Ton cardio et ta vitesse ne se suivent pas assez.",
       sorties: { un: "Encore {n} sortie comparable pour conclure.", plusieurs: "Encore {n} sorties comparables pour conclure." },
       trace: "Aucune sortie n’a son tracé.", altitude: "Aucun tracé n’a son altitude.", relief: "Il manque des sorties avec du plat et de la montée.",

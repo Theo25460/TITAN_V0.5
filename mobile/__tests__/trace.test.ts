@@ -30,7 +30,7 @@ const segs = [[[4500000, 600000, 0, 1000], [4500010, 600000, 1, 1001]], [[450002
 const doc: EncodedTrack = { v: 2, t0: T0, segs, hr: [150, 151, null, 153], pw: [240, 241, 242, 243], laps: [{ i: 0, j: 1, src: "manuel" }], pauses: [[1, 61]] };
 const route = (track: EncodedTrack) => ({ clientRouteId: "fic-0001", sport: "running", startedAt: new Date(T0).toISOString(), distanceM: 100, durationS: 3, ascentM: null, track });
 const sent = () => mockCalls.filter(([n]) => n === "titan_route_save_v2").map(([, p]) => p.p_track as EncodedTrack);
-const account = (user_metadata: Record<string, unknown>) => { mockMeta = user_metadata; holdAccount({ id: "a", created_at: "2026-01-02T00:00:00Z", user_metadata }); };
+const account = (said: Record<string, unknown>) => { const user_metadata = { age_band: "15+", ...said }; mockMeta = user_metadata; holdAccount({ id: "a", created_at: "2026-01-02T00:00:00Z", user_metadata }); };
 const agreed = () => account(Accords.repondreSante(true) as Record<string, unknown>);
 beforeEach(async () => { _resetForTests(); _resetRpcMissing(); mockCalls.length = 0; mockUpdate.mockClear(); for (const k of Object.keys(mockAnswers)) delete mockAnswers[k]; await AsyncStorage.clear(); holdAccount(null); account({}); });
 

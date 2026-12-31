@@ -101,7 +101,7 @@ export function HistoryImportScreen() {
   const toast = useToast();
   const online = useOnline();
   const { logs, archived } = useLogs();
-  const { healthAgreed: sante } = useAccords(), carnets = useServerFlag("screens.carnet");
+  const { canNote: sante } = useAccords(), carnets = useServerFlag("screens.carnet");
   const [file, setFile] = useState<{ name: string; text: string; carnet: CarnetLu | null } | null>(null);
   const [refus, setRefus] = useState<{ text: string; lire: boolean } | null>(null), [reading, setReading] = useState(false), [mienne, setMienne] = useState(false);
   const la = useRef(owner);

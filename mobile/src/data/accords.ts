@@ -18,8 +18,12 @@ type View = {
   /** 15 or more: may be asked about advertising that follows them. Which accounts see an ad: ads/useAds.ts. */
   adsAge: boolean;
   health: HealthAnswer | null; healthAgreed: boolean;
+  /** A new health value: « yes » from 15 declared, « age » while the age is not said, « no » before 15. What is already noted stays visible,
+      exportable and erasable. canNote: allowed, and agreed. */
+  healthRight: HealthRight; canNote: boolean;
 };
-const NOBODY: View = { owner: null, age: null, ageMissing: false, ageRequired: false, adsAge: false, health: null, healthAgreed: false };
+export type HealthRight = "yes" | "age" | "no";
+const NOBODY: View = { owner: null, age: null, ageMissing: false, ageRequired: false, adsAge: false, health: null, healthAgreed: false, healthRight: "age", canNote: false };
 const TIMEOUT_MS = 15_000;
 const key = (owner: string) => ownerKey("accords", owner);
 
@@ -27,9 +31,10 @@ let account: Account | null = null, here: Meta | null = null, view = NOBODY;
 const listeners = new Set<() => void>();
 function draw() {
   const meta = account?.user_metadata ?? {}, last = Accords.plusRecente(meta, here);
+  const age = Accords.ageDe(meta), healthAgreed = Accords.santeAccordee(last), healthRight: HealthRight = Accords.santeSeul(meta) ? "yes" : age ? "no" : "age";
   view = !account ? NOBODY : {
-    owner: account.id, age: Accords.ageDe(meta), ageMissing: Accords.ageManque(account), ageRequired: Accords.ageObligatoire(account),
-    adsAge: Accords.suiviPermis(meta), health: Accords.santeDe(last), healthAgreed: Accords.santeAccordee(last),
+    owner: account.id, age, ageMissing: Accords.ageManque(account), ageRequired: Accords.ageObligatoire(account),
+    adsAge: Accords.suiviPermis(meta), health: Accords.santeDe(last), healthAgreed, healthRight, canNote: healthAgreed && healthRight === "yes",
   };
   listeners.forEach((l) => l());
 }

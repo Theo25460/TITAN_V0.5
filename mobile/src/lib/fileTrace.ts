@@ -24,7 +24,7 @@ export async function queueTrace(owner: string, doc: EncodedTrack, o: { sport: s
   const clientRouteId = `fic-${doc.t0.toString(36)}-${doc.segs.reduce((n, s) => n + s.length, 0)}`;
   await queueRoute(owner, {
     clientRouteId, sport: o.sport, startedAt: new Date(o.startedAt).toISOString(), distanceM: Math.max(0, Math.round(o.distanceKm * 1000)), durationS: Math.max(0, Math.round(o.minutes * 60)), ascentM: o.ascent, attempts: 0,
-    track: accords.get().owner === owner && accords.get().healthAgreed ? doc : trace().sansSante(doc),
+    track: accords.get().owner === owner && accords.get().canNote ? doc : trace().sansSante(doc),
     // The server dates an outing of more than a year from its arrival: its name keeps the real day.
     ...((o.now ?? Date.now()) - o.startedAt > YEAR_KEPT_MS ? { name: t("session.file.oldTrace", { day: formatDate(new Date(o.startedAt), { day: "numeric", month: "long", year: "numeric" }) }) } : {}),
   });

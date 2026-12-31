@@ -97,6 +97,8 @@ let handed: { owner: string; draft: SessionDraft; original: Original | null; tra
 type Add = { id: string; label: string; /** On its button. */ short?: string; number?: boolean; filled: boolean; render: () => ReactNode };
 /** Buttons shown at once, before « Autre ». */
 const ADDS = 4;
+/** « Données de santé »: the entry that asks for the age of an account that never said it. */
+const HEALTH = "health";
 /** What the parts of an event already say. */
 /** One field for the result of a match, or its two scores when the sport counts them (F6): open from the start. */
 const DU_MATCH = ["match_result", "score_for", "score_against"];
@@ -509,7 +511,7 @@ function SessionForm({ navigation, route }: Props) {
     if (saving.current || saved.current) return;
     let plan = asked;
     // R7: a heart rate read in the file asks for the agreement first. A refusal takes it away, the rest is added; closing adds nothing.
-    if (Accords.porteSante({ extras: plan.values }) && !accords.get().healthAgreed) {
+    if (Accords.porteSante({ extras: plan.values }) && !accords.get().canNote) {
       const before = draftRef.current, agreed = await askHealth();
       if (agreed === null || !mounted.current || draftRef.current !== before || saving.current || saved.current) return;
       if (!agreed) plan = { ...plan, values: Accords.ajoutPourEnvoi(plan.values, null) };
@@ -602,8 +604,8 @@ function SessionForm({ navigation, route }: Props) {
       return;
     }
     // R7: a value that came with a draft, a session done again or a file. A refusal takes it away and the session is saved; closing the
-    // question saves nothing.
-    if (Accords.porteSante({ extras: submitted.extras }) && !accords.get().healthAgreed) {
+    // question saves nothing. A session put right keeps what it already held.
+    if (Accords.porteSante({ extras: submitted.extras }) && !(submitted.replaces ? accords.get().healthAgreed : accords.get().canNote)) {
       const agreed = await askHealth();
       if (agreed === null || !mounted.current || draftRef.current !== submitted) return;
       if (!agreed) { setDraft((d) => ({ ...d, extras: Accords.sansSante({ extras: d.extras }).extras })); void save(); return; }
@@ -635,9 +637,9 @@ function SessionForm({ navigation, route }: Props) {
   const fields = entryMetricFields(lineSport, plus, draft.extras ?? {}).filter((f) => metricVisible(f, draft.extras ?? {}) && ofWhole(f));
   // Only held sets of a template: the time says the session (session.ts).
   const held = !!draft.structure && !parties && form === "strength" && draft.exercises.some((e) => e.name.trim()) && draft.exercises.every((e) => !e.name.trim() || e.kind === "hold");
-  // R7: without the agreement, what was measured last time does not open its field again.
-  const { healthAgreed } = useAccords();
-  const usual = useMemo(() => [...usedLastTime(last, plus).filter((id) => healthAgreed || !Accords.CHAMPS_SANTE.includes(id)), ...(form === "practice" ? DU_MATCH : []), ...(held ? ["duration"] : [])], [last, plus, form, held, healthAgreed]);
+  // R7: without the agreement, or before 15, what was measured last time does not open its field again.
+  const { canNote, healthRight } = useAccords();
+  const usual = useMemo(() => [...usedLastTime(last, plus).filter((id) => canNote || !Accords.CHAMPS_SANTE.includes(id)), ...(form === "practice" ? DU_MATCH : []), ...(held ? ["duration"] : [])], [last, plus, form, held, canNote]);
   const [added, setAdded] = useState<string[]>([]);
   const { fontScale, width } = useWindowDimensions();
   const fault = (id: string) => (fieldOf(errors?.field ?? null) === id ? errors!.message : undefined);
@@ -661,7 +663,7 @@ function SessionForm({ navigation, route }: Props) {
   };
 
   /* What the sport can also keep. Open: what was used last time, what holds a value, what was asked for. */
-  const adds: Add[] = [
+  const all: Add[] = [
     ...(!parties && (form === "strength" || form === "bodyweight") ? [{ id: "duration", label: t("entry.add.duration"), filled: !!draftDuration(draft), render: () => duration() }] : []),
     ...(!parties && form === "climbing" ? [{ id: "attempts", label: t("entry.add.attempts"), number: true, filled: !!draft.climbing.attempts, render: () => <MeasureField testID="climb-attempts" keyboardType="number-pad" inputRef={input("attempts")} label={t("entry.add.attempts")} placeholder="0" value={draft.climbing.attempts} error={fault("attempts")} onChangeText={(attempts) => setDraft((d) => ({ ...d, climbing: { ...d.climbing, attempts } }))} /> }] : []),
     ...((Sports.formOf(lineSport) === "distance" && Sports.hasElevation(lineSport)) || (parties && draft.elevation) ? [{ id: "elevation", label: t("entry.add.elevation"), number: true, filled: !!draft.elevation, render: () => <MeasureField testID="elevation" keyboardType="number-pad" inputRef={input("elevation")} label={t("entry.add.elevation")} unit="m" placeholder="0" value={draft.elevation} onChangeText={(elevation) => setDraft({ elevation })} /> }] : []),
@@ -671,6 +673,9 @@ function SessionForm({ navigation, route }: Props) {
     })),
     { id: "note", label: t("entry.add.note"), filled: !!draft.note, render: () => <TextField testID="session-note" multiline inputRef={input("note")} label={t("entry.add.note")} placeholder={t("entry.add.notePlaceholder")} value={draft.note} maxLength={noteLimit(plus)} onChangeText={(note) => setDraft({ note: note.slice(0, noteLimit(plus)) })} /> },
   ];
+  // R7: before 15 an empty health value is not offered. Without an age, one entry asks for it, then gives the fields back.
+  const kept = healthRight === "yes" ? [] : all.filter((a) => Accords.CHAMPS_SANTE.includes(a.id) && !a.filled);
+  const adds = all.flatMap((a): Add[] => (!kept.includes(a) ? [a] : a === kept[0] && healthRight === "age" ? [{ id: HEALTH, label: t("accords.health.setting"), filled: false, render: () => null }] : []));
   const open = adds.filter((a) => a.filled || usual.includes(a.id) || added.includes(a.id));
   const closed = adds.filter((a) => !open.includes(a));
   const noteClosed = closed.some((a) => a.id === "note");
@@ -682,9 +687,10 @@ function SessionForm({ navigation, route }: Props) {
   const alone = structureOpen && !parties && !draft.replaces && !draft.gpx && !draft.gpsRouteId, another = alone && !Structure.MULTISPORT.includes(sport);
   const [listing, setListing] = useState(false);
   const add = async (id: string, fromList = false) => {
-    if (Accords.CHAMPS_SANTE.includes(id) && !accords.get().healthAgreed) {
+    if ((id === HEALTH || Accords.CHAMPS_SANTE.includes(id)) && !accords.get().canNote) {
       if (fromList) setListing(false);
       if (!(await askHealth()) || !mounted.current) return;
+      if (id === HEALTH) id = kept[0]!.id;
     }
     wanted.current = { id, wait: fromList ? 350 : 50 };
     setAdded((ids) => [...ids, id]);

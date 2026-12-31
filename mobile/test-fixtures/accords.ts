@@ -4,6 +4,6 @@ import { holdAccount } from "../src/data/accords";
 
 const hold = (id: string, user_metadata: Record<string, unknown>) => holdAccount({ id, created_at: "2026-01-02T00:00:00Z", user_metadata });
 export const declaredAdult = (id: string) => hold(id, Accords.declarerAge("15+"));
-export const healthAgreed = (id: string) => hold(id, { ...Accords.declarerAge("15+"), ...Accords.repondreSante(true) });
+export const healthAgreed = (id: string, band = "15+") => hold(id, { ...Accords.declarerAge(band as never), ...Accords.repondreSante(true) });
 export const declaredTeen = (id: string) => hold(id, Accords.declarerAge("13-14"));
 export const undeclared = (id: string) => hold(id, {});

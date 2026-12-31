@@ -213,7 +213,7 @@
   /** Tout ce qu'une analyse lit. */
   function contexte({ sport, semaines, options = {}, comparer = false, cycle = null, pour = "", now = new Date() }) {
     const liste = cycles(now);
-    return { logs: root.state?.history || [], now, sport: sport || null, semaines, options, comparer, resumes: resumes(), sante: accord(), points: moi().points, prevu: pour === "jours" ? prevu(now, semaines) : [], cycles: liste, cycle: liste.find((c) => c.id === cycle) || liste[0] || null, exercices: muscles() };
+    return { logs: root.state?.history || [], now, sport: sport || null, semaines, options, comparer, resumes: resumes(), sante: accord() || (root.TitanAccordsCompte?.droitSante?.() === "non" ? "non" : false), points: moi().points, prevu: pour === "jours" ? prevu(now, semaines) : [], cycles: liste, cycle: liste.find((c) => c.id === cycle) || liste[0] || null, exercices: muscles() };
   }
 
   const api = { REGLAGES, TRACES, ESSAI, essai, SEULES, plus, accord, disposition, changer, accorder, resumes, preparer, lireTraces, contexte, cycles, oublierCoeur };

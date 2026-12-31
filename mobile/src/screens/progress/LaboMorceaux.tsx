@@ -42,7 +42,7 @@ export function ExempleLabo({ id, sport }: { id: Resultat["id"]; sport: string |
 export type Gestes = { accord: () => void; noter: () => void; planning: () => void };
 /** La réponse : un chiffre, une phrase, sa base, ce qui manque et ce qui peut la fausser. */
 export function ReponseLabo({ r, lecture, gestes }: { r: Resultat; /** où en est la lecture des traces, quand cette analyse en attend */ lecture?: Lecture | null; gestes: Gestes }) {
-  const d = Mots.dire(r), vide = r.etat === "rien" || r.etat === "refus", lit = d.manque?.action !== "accord" && lecture?.etat ? lecture : null;
+  const d = Mots.dire(r), vide = r.etat === "rien" || r.etat === "refus", lit = !Laboratoire.SANS_SANTE.includes(d.manque?.cle ?? "") && lecture?.etat ? lecture : null;
   const reste = vide ? "" : joindre(d.manque?.phrase, d.detailManque), suite = joindre(...d.suite, d.base), prudence = joindre(...d.prudence);
   return (
     <View style={styles.reponse} testID={`labo-reponse-${r.etat}`}>

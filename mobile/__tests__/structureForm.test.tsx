@@ -9,7 +9,7 @@ import type { TrainingLog } from "../src/core/types";
 import * as drafts from "../src/data/drafts";
 import { changerModeles, chargerModeles, garderModele, oublierModeles, ouvrirStructure } from "../src/data/modeles";
 import { ownerKey } from "../src/lib/storage";
-import { healthAgreed, undeclared } from "../test-fixtures/accords";
+import { declaredAdult, healthAgreed, undeclared } from "../test-fixtures/accords";
 
 jest.setTimeout(60000);
 const mockBag: { logs: TrainingLog[]; /** Les routines, comme le compte les garde. */ routines: unknown[] } = { logs: [], routines: [] };
@@ -272,7 +272,7 @@ describe("une séance de plusieurs sports", () => {
   });
 
   test.each([[true, 151], [false, undefined]])("vélo puis course suivent l'accord sur les données de santé : %s (R7)", async (oui, attendu) => {
-    undeclared("owner-a");
+    declaredAdult("owner-a");
     mockAsk.mockImplementation(async () => { if (oui) healthAgreed("owner-a"); return oui; });
     show({ sport: "cycling" });
     await ajouter("running");

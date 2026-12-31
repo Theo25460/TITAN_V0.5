@@ -208,3 +208,40 @@ test("R7 : un compte plus ancien n'est pas arrêté, et un compte qui a déjà r
     assert.deepEqual(errors, []);
   }
 });
+
+test("R7 : sans âge déclaré, une seule entrée demande l'âge puis l'accord, et la fréquence cardiaque s'ouvre aussitôt", async (t) => {
+  const { page, errors } = await ouvrir(t, "/training?sport=running", { donnees: compteNe("2026-11-02T08:00:00Z") });
+  await page.waitForFunction(() => window.titanCloudHistoryLoadedAt);
+  await page.locator('[data-act="save"]').waitFor();
+  assert.equal(await page.locator('[data-ajouter="avg_hr"]').count(), 0);
+  await page.getByRole("button", { name: "Données de santé" }).click();
+  const age = page.locator("dialog[open]").filter({ hasText: "Indique d’abord ton âge" });
+  await age.getByText("15 ans ou plus").click();
+  await repondre(page, true);
+  await page.locator('[data-k="extras.avg_hr"]').waitFor();
+  assert.equal(await page.getByRole("button", { name: "Données de santé" }).count(), 0);
+  const faits = await envois(page);
+  assert.deepEqual(faits.map(([, d]) => Object.keys(d)[0]), ["age_band", "health_consent"]);
+  assert.deepEqual(errors, []);
+});
+
+test("R7 : à 13 ou 14 ans, rien de nouveau n'est proposé ; ce qui est déjà noté se voit, s'efface, et l'accord se retire", async (t) => {
+  const donnees = compteNe("2026-11-02T08:00:00Z", { age_band: "13-14" });
+  const { page, errors } = await ouvrir(t, "/training?sport=running", { donnees });
+  await page.waitForFunction(() => window.titanCloudHistoryLoadedAt);
+  await page.locator('[data-act="save"]').waitFor();
+  const ids = () => page.locator("[data-ajouter]").evaluateAll((l) => l.map((b) => b.dataset.ajouter));
+  assert.equal((await ids()).some((id) => ["avg_hr", "sante"].includes(id)), false);
+  await page.locator('[data-ajouter=""]').click();
+  await page.locator(FEUILLE).waitFor();
+  assert.equal((await ids()).some((id) => ["avg_hr", "sante", "pain_before"].includes(id)), false);
+  await page.goto(BASE + "/reglages#confidentialite", { waitUntil: "load" });
+  await page.locator("[data-age]").waitFor();
+  assert.equal(await page.locator("[data-sante]").count(), 0);
+  // Un accord donné avant : la rangée reste, pour le retirer.
+  const avant = compteNe("2026-11-02T08:00:00Z", { age_band: "13-14", health_consent: { granted: true, at: "2026-12-01T08:00:00.000Z", version: 1 } });
+  const deux = await ouvrir(t, "/reglages#confidentialite", { donnees: avant });
+  await deux.page.locator("[data-sante]").click();
+  await deux.page.waitForFunction(() => window.__connected.rpcCalls.some(([n, d]) => n === "updateUser" && d.health_consent?.granted === false));
+  assert.deepEqual([...errors, ...deux.errors], []);
+});

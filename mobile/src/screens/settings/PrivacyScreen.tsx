@@ -44,7 +44,7 @@ const items = (): [Key, string, string][] => [
 /** R7: the age and the agreement on health data. Both can be changed here at any time; taking the agreement back also offers to erase what
     past sessions hold. */
 function AccordsGroup({ online }: { online: boolean }) {
-  const { owner, age, health, healthAgreed } = useAccords();
+  const { owner, age, health, healthAgreed, healthRight } = useAccords();
   const toast = useToast(), logs = useLogs(), update = useUpdateSession();
   const all = useRef(logs);
   all.current = logs;
@@ -73,12 +73,14 @@ function AccordsGroup({ online }: { online: boolean }) {
     } finally { setBusy(false); }
   }
   const said = health ? ` ${t(health.granted ? "accords.health.agreedOn" : "accords.health.refusedOn", { day: Format.longDate(new Date(health.at)) })}` : "";
+  // Before 15, the line of the health data only takes back an agreement already given.
+  const withHealth = healthAgreed || healthRight !== "no";
   return (
     <Group>
-      <ListRow icon="user" title={t("accords.age.title")} subtitle={age ? ageName(age) : t("accords.age.unknown")} onPress={changeAge} testID="privacy-age" />
-      {depuis ? <ListRow icon="pansement" title={t("convalescence.reglage.titre")} subtitle={t("convalescence.reglage.depuis", { jour: Format.longDate(new Date(`${depuis}T12:00:00`)) })} onPress={() => setBlessure(true)} testID="privacy-convalescence" /> : null}
+      <ListRow icon="user" title={t("accords.age.title")} subtitle={age ? ageName(age) : t("accords.age.unknown")} onPress={changeAge} last={!withHealth && !depuis} testID="privacy-age" />
+      {depuis ? <ListRow icon="pansement" title={t("convalescence.reglage.titre")} subtitle={t("convalescence.reglage.depuis", { jour: Format.longDate(new Date(`${depuis}T12:00:00`)) })} onPress={() => setBlessure(true)} last={!withHealth} testID="privacy-convalescence" /> : null}
       <FeuilleBlessure visible={blessure} onClose={() => setBlessure(false)} />
-      <ToggleRow testID="privacy-health" label={t("accords.health.setting")} hint={`${t("accords.health.settingHint")}${said}`} value={healthAgreed} disabled={busy} onChange={(v) => { void changeHealth(v); }} last />
+      {withHealth ? <ToggleRow testID="privacy-health" label={t("accords.health.setting")} hint={`${t("accords.health.settingHint")}${said}`} value={healthAgreed} disabled={busy} onChange={(v) => { void changeHealth(v); }} last /> : null}
     </Group>
   );
 }

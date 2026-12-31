@@ -56,6 +56,20 @@ test("a declared adult keeps the advertising settings", () => {
   expect(screen.getByTestId("ads-privacy-options")).toBeTruthy();
 });
 
+test("13 or 14: the health line is there only to take back an agreement already given", async () => {
+  declaredTeen("owner-a");
+  show();
+  expect(screen.queryByTestId("privacy-health")).toBeNull();
+  screen.unmount();
+  healthAgreed("owner-a", "13-14");
+  show();
+  await press(screen.getByTestId("privacy-health"));
+  expect(mockUpdateUser).toHaveBeenLastCalledWith({ health_consent: expect.objectContaining({ granted: false }) });
+  expect(screen.getByText("2 séances portent une fréquence cardiaque ou une gêne. Le reste de la séance ne change pas.")).toBeTruthy();
+  await press(screen.getByText("Les garder"));
+  expect(screen.queryByTestId("privacy-health")).toBeNull();
+});
+
 test("13 and 14, once their ads are open: said in words, and no form about tracking to open", () => {
   declaredTeen("owner-a"); mockTeen.on = true;
   show();
