@@ -1,5 +1,8 @@
 # Captures App Store (iPhone 6,9")
 
+**Ne plus envoyer ces captures.** Celles du village, en trois langues, se font avec `tools/store-screenshots.mjs` : voir la fin de
+`../play-store/README.md`.
+
 **Captures du 10/12/2026, avec l'interface d'avant HUMAN DESIGN III.** Avant d'envoyer à Apple un build qui porte la nouvelle
 interface, les refaire avec les commandes ci-dessous. Les vues ont changé de nom : `Progress?tab=stats` remplace `Progress|click=Tendances`.
 

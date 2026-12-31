@@ -47,23 +47,44 @@ const IOS_ADMOB_APP_ID = IOS_ADS_MODE === "live" ? OWNER_IOS_ADMOB_APP_ID : IOS_
 const SKADNETWORK = /^[a-z0-9]{6,20}\.skadnetwork$/;
 const IOS_SKADNETWORK_INPUT: string[] = process.env.TITAN_IOS_SKADNETWORK_IDS ? process.env.TITAN_IOS_SKADNETWORK_IDS.split(",") : Array.isArray(IOS_ADMOB_FILE.skAdNetworkIds) ? IOS_ADMOB_FILE.skAdNetworkIds : [];
 const IOS_SKADNETWORK_IDS = [...new Set(["cstr6suwn9.skadnetwork", ...IOS_SKADNETWORK_INPUT.map((v: string) => String(v).trim().toLowerCase()).filter((v: string) => SKADNETWORK.test(v))])];
-// What the Google Mobile Ads SDK collects in a build with ads, declared next to TITAN's own five types. No tracking: the app asks for no
-// tracking permission and requests non-personalised ads only (src/ads/sdk.ts). Source: Google's page
-// (https://developers.google.com/admob/ios/privacy/data-disclosure), to be read again before each submission, and mirrored in the App Privacy answers (docs/v2/e-final/e3/ADMOB_IOS.md).
-const ADVERTISING = ["NSPrivacyCollectedDataTypePurposeThirdPartyAdvertising"];
-const ADS_AND_ANALYTICS = ["NSPrivacyCollectedDataTypePurposeThirdPartyAdvertising", "NSPrivacyCollectedDataTypePurposeAnalytics"];
-// Checked on 08/12/2026 against Google's page (data collected by Google Mobile Ads SDK 13.12.0): the same six kinds of data, and
-// Google calls the performance data "user-associated", so that one is declared as linked. None is used for tracking by TITAN.
-const IOS_ADS_COLLECTED: { NSPrivacyCollectedDataType: string; NSPrivacyCollectedDataTypeLinked: boolean; NSPrivacyCollectedDataTypeTracking: boolean; NSPrivacyCollectedDataTypePurposes: string[] }[] = IOS_ADMOB_APP_ID
-  ? ([
-      ["NSPrivacyCollectedDataTypeCoarseLocation", ADVERTISING, false],
-      ["NSPrivacyCollectedDataTypeDeviceID", ADS_AND_ANALYTICS, false],
-      ["NSPrivacyCollectedDataTypeProductInteraction", ADVERTISING, false],
-      ["NSPrivacyCollectedDataTypeAdvertisingData", ADS_AND_ANALYTICS, false],
-      ["NSPrivacyCollectedDataTypeCrashData", ADS_AND_ANALYTICS, false],
-      ["NSPrivacyCollectedDataTypePerformanceData", ADS_AND_ANALYTICS, true],
-    ] as [string, string[], boolean][]).map(([type, purposes, linked]) => ({ NSPrivacyCollectedDataType: type, NSPrivacyCollectedDataTypeLinked: linked, NSPrivacyCollectedDataTypeTracking: false, NSPrivacyCollectedDataTypePurposes: purposes }))
-  : [];
+// What this iPhone app collects, for PrivacyInfo.xcprivacy. One entry per kind of data, never for tracking: the app asks for no tracking permission
+// and requests non-personalised ads only (src/ads/sdk.ts). The same list, ready to copy into the two consoles: docs/DECLARATIONS_DONNEES.md.
+type Collected = { NSPrivacyCollectedDataType: string; NSPrivacyCollectedDataTypeLinked: boolean; NSPrivacyCollectedDataTypeTracking: boolean; NSPrivacyCollectedDataTypePurposes: string[] };
+const collected = (type: string, linked: boolean, ...purposes: string[]): Collected => ({
+  NSPrivacyCollectedDataType: `NSPrivacyCollectedDataType${type}`,
+  NSPrivacyCollectedDataTypeLinked: linked,
+  NSPrivacyCollectedDataTypeTracking: false,
+  NSPrivacyCollectedDataTypePurposes: purposes.map((p) => `NSPrivacyCollectedDataTypePurpose${p}`),
+});
+const FUNCTION = "AppFunctionality", ADVERTISING = "ThirdPartyAdvertising", ANALYTICS = "Analytics";
+const IOS_COLLECTED: Collected[] = [
+  collected("EmailAddress", true, FUNCTION), // the account
+  collected("UserID", true, FUNCTION), // account id and pseudonym; the id alone also credits a rewarded ad
+  collected("Health", true, FUNCTION), // heart rate of a session, discomfort, the point of the week, the date of « Une blessure ? » (data/accords.ts)
+  collected("Fitness", true, FUNCTION), // sessions
+  collected("PreciseLocation", true, FUNCTION), // GPS sessions and saved routes, only during a recording the athlete starts
+  collected("EmailsOrTextMessages", true, FUNCTION), // messages of the team and of the coach
+  collected("GameplayContent", true, FUNCTION), // adventure and village, kept by the account
+  collected("OtherUserContent", true, FUNCTION), // notes, names of teams and challenges, reports
+  collected("OtherDataTypes", true, FUNCTION), // the age band declared at sign-up
+  // Only in a build that sells (src/lib/appleBilling.ts): the transaction Apple signed, kept with the account.
+  ...(process.env.EXPO_PUBLIC_TITAN_IOS_BILLING === "1" ? [collected("PurchaseHistory", true, FUNCTION)] : []),
+  // « Envoyer un rapport » (src/lib/appErrors.ts): a counter without account or device, sent when the person touches the button. With ads,
+  // Google's SDK sends its own crash data too.
+  collected("CrashData", false, FUNCTION, ...(IOS_ADMOB_APP_ID ? [ADVERTISING, ANALYTICS] : [])),
+  // What Google's advertising SDK collects, only in a build with ads. Checked on 08/12/2026 against Google's page (SDK 13.12.0,
+  // https://developers.google.com/admob/ios/privacy/data-disclosure), to be read again before each submission. Google calls the performance data
+  // "user-associated": declared as linked.
+  ...(IOS_ADMOB_APP_ID
+    ? [
+        collected("CoarseLocation", false, ADVERTISING),
+        collected("DeviceID", false, ADVERTISING, ANALYTICS),
+        collected("ProductInteraction", false, ADVERTISING),
+        collected("AdvertisingData", false, ADVERTISING, ANALYTICS),
+        collected("PerformanceData", true, ADVERTISING, ANALYTICS),
+      ]
+    : []),
+];
 
 const BG = "#05070A";
 
@@ -96,30 +117,11 @@ const config: ExpoConfig = {
       CFBundleAllowMixedLocalizations: true,
     },
     // Required-reason APIs used by React Native, Expo modules and AsyncStorage (static pods' own manifests are not always read by Apple).
-    // No tracking, no tracking domains. C3: the data types the app sends to TITAN's server, all linked to the account, none used for
-    // tracking, all for the app's functionality only (no analytics SDK, no ads on iOS). They must match the App Privacy answers in App
-    // Store Connect (docs/C3_TESTFLIGHT_SORTIE_IOS.md §6): e-mail (account), user ID (account id, pseudonym), fitness (sessions),
-    // precise location (GPS sessions and saved routes, only during a recording the athlete starts), other user content (notes, names
-    // of guilds/challenges, coach feedback). Support mail goes through the Mail app, outside TITAN; nothing else is collected.
+    // No tracking, no tracking domains. The collected data are listed once, in IOS_COLLECTED above. Support mail goes through the Mail app, outside TITAN.
     privacyManifests: {
       NSPrivacyTracking: false,
       NSPrivacyTrackingDomains: [],
-      NSPrivacyCollectedDataTypes: [
-        ...[
-          "NSPrivacyCollectedDataTypeEmailAddress",
-          "NSPrivacyCollectedDataTypeUserID",
-          "NSPrivacyCollectedDataTypeFitness",
-          "NSPrivacyCollectedDataTypePreciseLocation",
-          "NSPrivacyCollectedDataTypeOtherUserContent",
-        ].map((type) => ({
-          NSPrivacyCollectedDataType: type,
-          NSPrivacyCollectedDataTypeLinked: true,
-          NSPrivacyCollectedDataTypeTracking: false,
-          NSPrivacyCollectedDataTypePurposes: ["NSPrivacyCollectedDataTypePurposeAppFunctionality"],
-        })),
-        // E3: only in an iPhone build with ads (empty otherwise, so the manifest of a build without ads is unchanged).
-        ...IOS_ADS_COLLECTED,
-      ],
+      NSPrivacyCollectedDataTypes: IOS_COLLECTED,
       NSPrivacyAccessedAPITypes: [
         { NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryUserDefaults", NSPrivacyAccessedAPITypeReasons: ["CA92.1"] },
         { NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryFileTimestamp", NSPrivacyAccessedAPITypeReasons: ["C617.1", "0A2A.1", "3B52.1"] },

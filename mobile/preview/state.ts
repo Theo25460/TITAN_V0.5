@@ -1,7 +1,7 @@
 /* Preview only: the screen and data state come from the URL hash, e.g. #World?id=aube or #QG&state=empty. */
 const hash = typeof window !== "undefined" ? decodeURIComponent(window.location.hash.slice(1)) : "";
 const [route, query = ""] = hash.split("?");
-const params = Object.fromEntries(new URLSearchParams(query.replace(/&state=[^&]*/, "").replace(/&lang=[^&]*/, "").replace(/&soin=[^&]*/, "").replace(/&(texte|clavier)=[^&]*/g, "")));
+const params = Object.fromEntries(new URLSearchParams(query.replace(/&state=[^&]*/, "").replace(/&lang=[^&]*/, "").replace(/&soin=[^&]*/, "").replace(/&magasin=1/, "").replace(/&(texte|clavier)=[^&]*/g, "")));
 const state = (hash.match(/[?&]state=([a-z]+)/) || [])[1] || "full";
 
 export const AUTH_SCREENS = ["Welcome", "Login", "Signup", "Forgot"];
@@ -34,4 +34,6 @@ export const TRACE_AMIS = ["amis", "groupe"].includes(previewState.params.trace 
 /** #Profile&soin=9 : le village ouvert, une convalescence commencée il y a neuf jours ; soin=non : ouvert, sans convalescence (« Une blessure ? », lot K). */
 /** #Adventure?courrier=plus&journal=entier&jours=60 : le village de deux mois, son courrier et son album ; courrier=gratuit : sans TITAN+ ; page=2 : l'arbre ouvre cette page. */
 export const COURRIER = previewState.params.courrier as "plus" | "gratuit" | undefined;
-export const SOIN = (hash.match(/[?&]soin=(\d+|non)/) || [])[1] ?? (COURRIER ? "non" : undefined);
+/** #Adventure?a=1&magasin=1 : les images des magasins (tools/store-screenshots.mjs). Le village ouvert, bâti par ses vraies règles, et son vrai jeu dessiné. */
+export const MAGASIN = /[?&]magasin=1/.test(hash);
+export const SOIN = (hash.match(/[?&]soin=(\d+|non)/) || [])[1] ?? (COURRIER || MAGASIN ? "non" : undefined);

@@ -20,7 +20,7 @@ Progress that lasts
 ## Promotional text — `promotional_text` (max 170 characters, can change without a new version)
 
 ```text
-Your real sport becomes progress that lasts. Log a session in under a minute, even offline. Free, no ads.
+Your real sport becomes progress that lasts. Log a session in under a minute, even offline.
 ```
 
 ## Description — `description` (max 4000 characters)
@@ -28,14 +28,18 @@ Your real sport becomes progress that lasts. Log a session in under a minute, ev
 ```text
 TITAN turns your real sport into progress. You do the sport; TITAN understands it and brings it to life.
 
-• Log a session in under a minute, even offline: running, cycling, swimming, strength training, climbing… more than 260 sports.
+• Log a session in under a minute, even offline: running, cycling, swimming, strength training, climbing… 260 sports.
 • Understand your progress: your week, your records, your level in each sport, and answers to real questions (am I training more than before? where does my time go?).
 • Live an adventure: your sport days light the beacons of four illustrated worlds, with their obstacles and their guardians. No effort is made up: the adventure moves forward with your real sessions.
 • Set your goals, plan your week, import your GPX tracks.
-• Customise your character with cosmetics earned through your sessions. Nothing can be bought with money.
+• Customise your profile with items earned through your sessions.
 • Challenge your friends, join a team or a club, share a session if you want to. You choose what is visible.
 
-Free, no ads. Same account as on titan-app.fr: your sessions and your progress come with you. You can export your data and delete your account from the app.
+You can use TITAN without a subscription, with ads, never during a session. Subscriptions are optional: TITAN+ removes the ads and adds detailed analyses, Coach and Coach Ultra are for following other athletes. None of them gives experience or a head start in the adventure.
+
+Same account as on titan-app.fr: your sessions and your progress come with you. You can export your data and delete your account from the app.
+
+Terms of use (in French): https://titan-app.fr/legal_cgu
 ```
 
 ## Keywords — `keywords` (max 100 bytes, comma-separated, no space after commas)

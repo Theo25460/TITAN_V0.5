@@ -81,6 +81,8 @@ Ces valeurs (25 crédits, 3 par jour, 210 s, 25 s) sont des choix prudents pris 
 - Textes de l'application : `settings.legal.summaryAdsIos`, `settings.privacy.adsNoteIos`, `settings.privacy.adsBodyIos`
   (le fournisseur n'est nommé que dans ces textes de confidentialité).
 
+> Liste complète et à jour (31/12/2026), à recopier dans la console : `mobile/docs/DECLARATIONS_DONNEES.md`.
+
 Données à déclarer dans **App Store Connect → Confidentialité de l'app** pour un build avec publicité, d'après la page
 officielle de Google lue le 08/12/2026 (collecte du SDK 13.12.0) et reprises dans le manifeste de confidentialité du build :
 

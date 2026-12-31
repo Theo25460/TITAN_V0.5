@@ -36,19 +36,19 @@ test("live mode uses the owner's iOS ids only: missing, malformed, Android or te
 
 describe("build configuration", () => {
   const config = (env: Record<string, string>) => {
-    const out = execFileSync(process.execPath, [require.resolve("expo/bin/cli"), "config", "--type", "public", "--json"], { cwd: root, encoding: "utf8", env: { ...process.env, EXPO_OFFLINE: "1", EXPO_PUBLIC_TITAN_IOS_ADS: "", TITAN_IOS_ADMOB_APP_ID: "", TITAN_IOS_SKADNETWORK_IDS: "", ...env }, stdio: ["ignore", "pipe", "pipe"] });
+    const out = execFileSync(process.execPath, [require.resolve("expo/bin/cli"), "config", "--type", "public", "--json"], { cwd: root, encoding: "utf8", env: { ...process.env, EXPO_OFFLINE: "1", EXPO_PUBLIC_TITAN_IOS_ADS: "", EXPO_PUBLIC_TITAN_IOS_BILLING: "", TITAN_IOS_ADMOB_APP_ID: "", TITAN_IOS_SKADNETWORK_IDS: "", ...env }, stdio: ["ignore", "pipe", "pipe"] });
     const c = JSON.parse(out) as { plugins: unknown[]; ios: { privacyManifests: { NSPrivacyTracking: boolean; NSPrivacyCollectedDataTypes: { NSPrivacyCollectedDataType: string; NSPrivacyCollectedDataTypeTracking: boolean }[] } } };
     const ads = (c.plugins.find((p) => Array.isArray(p) && p[0] === "react-native-google-mobile-ads") as [string, Record<string, unknown>])[1];
     return { ads, privacy: c.ios.privacyManifests };
   };
   const rnConfig = (mode: string) => JSON.parse(execFileSync(process.execPath, ["-e", "process.stdout.write(JSON.stringify(require('./react-native.config.js')))"], { cwd: root, encoding: "utf8", env: { ...process.env, EXPO_PUBLIC_TITAN_IOS_ADS: mode } }));
 
-  test("without the switch the iPhone app carries no advertising SDK, no AdMob app id and its five own data types", () => {
+  test("without the switch the iPhone app carries no advertising SDK, no AdMob app id and its ten own data types", () => {
     const { ads, privacy } = config({});
     expect(ads.iosAppId).toBeUndefined();
     expect(ads.skAdNetworkItems).toBeUndefined();
     expect(ads.androidAppId).toBe("ca-app-pub-8126986266950187~1902494129");
-    expect(privacy.NSPrivacyCollectedDataTypes).toHaveLength(5);
+    expect(privacy.NSPrivacyCollectedDataTypes).toHaveLength(10);
     expect(rnConfig("").dependencies["react-native-google-mobile-ads"].platforms).toEqual({ ios: null });
   }, 60_000);
 
@@ -57,9 +57,18 @@ describe("build configuration", () => {
     expect(ads.iosAppId).toBe(IOS_TEST_APP_ID);
     expect(ads.skAdNetworkItems).toEqual(["cstr6suwn9.skadnetwork", "abcd1234ef.skadnetwork"]);
     expect(privacy.NSPrivacyTracking).toBe(false);
-    expect(privacy.NSPrivacyCollectedDataTypes).toHaveLength(11);
+    expect(privacy.NSPrivacyCollectedDataTypes).toHaveLength(15);
     expect(privacy.NSPrivacyCollectedDataTypes.every((d) => d.NSPrivacyCollectedDataTypeTracking === false)).toBe(true);
     expect(rnConfig("test").dependencies["react-native-google-mobile-ads"]).toBeUndefined();
+  }, 60_000);
+
+  test("the release build, with ads and purchases, declares health, purchases and advertising, one entry for each kind of data", () => {
+    const { privacy } = config({ EXPO_PUBLIC_TITAN_IOS_ADS: "live", EXPO_PUBLIC_TITAN_IOS_BILLING: "1" });
+    const types = privacy.NSPrivacyCollectedDataTypes.map((d) => d.NSPrivacyCollectedDataType.replace("NSPrivacyCollectedDataType", ""));
+    expect(types).toHaveLength(16);
+    expect(new Set(types).size).toBe(16);
+    for (const type of ["Health", "PurchaseHistory", "AdvertisingData", "DeviceID"]) expect(types).toContain(type);
+    expect(privacy.NSPrivacyCollectedDataTypes.every((d) => d.NSPrivacyCollectedDataTypeTracking === false)).toBe(true);
   }, 60_000);
 
   test("live mode refuses to configure without the owner's iOS app id, with the Android one or with Google's sample", () => {

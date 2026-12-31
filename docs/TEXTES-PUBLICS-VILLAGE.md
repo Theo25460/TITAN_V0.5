@@ -243,11 +243,8 @@ La ligne de l'album est déjà dans le code : elle s'affiche quand `screens.vill
 | Mots-clés (100 octets) | entraînement,course,vélo,musculation,natation,séance,carnet,records,objectifs,village,jeu,gpx | training log,workout,running,cycling,swimming,strength,fitness,records,goals,village,game,gpx | Trainingstagebuch,Training,Laufen,Radfahren,Schwimmen,Krafttraining,Fitness,Rekorde,Ziele,Dorf,GPX |
 | Nouveautés, si TITAN est déjà sur l'App Store | Ton sport bâtit maintenant un village. Tes crédits deviennent des pièces, un pour une. | Your sport now builds a village. Your credits become coins, one for one. | Dein Sport baut jetzt ein Dorf. Deine Credits werden zu Talern, eins zu eins. |
 
-**Ligne sur la publicité** (fin du texte promotionnel et dernier paragraphe de la description, dans les trois langues) :
-
-- Français : …………………… (choix de Théo)
-- English : …………………… (choix de Théo)
-- Deutsch : …………………… (choix de Théo)
+**Ligne sur la publicité** : c'est décidé et déjà écrit dans les trois fiches. Il y a de la publicité, jamais pendant une séance, et des abonnements
+facultatifs. La garder en recopiant ce tableau. `node mobile/docs/store/check-store-limits.mjs` refuse une fiche sans elle.
 
 ## 11. Fiche Google Play
 
