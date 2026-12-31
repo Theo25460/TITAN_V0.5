@@ -1346,6 +1346,7 @@ direct: {
       ecarterPhrase: "Ta séance de {sport} n’est pas enregistrée.",
       ecartee: "Séance effacée",
       retour: "Content de te revoir. On reprend doucement ?",
+      retourPrevu: "Content de te revoir. Reprends doucement.",
       premiere: "Commence par ta séance d’aujourd’hui",
       premierePhrase: "Une sortie d’hier compte aussi.",
       noter: "Nouvelle séance",

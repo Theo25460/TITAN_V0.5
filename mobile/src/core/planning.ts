@@ -60,7 +60,7 @@ export const Programmes = g.TitanProgrammes as {
 export type Attente = { sport: string; status: string } | null;
 export type Aujourdhui =
   | null | { etat: "premiere" } | { etat: "reprendre"; quoi: "sortie" | "direct" | "brouillon"; statut: string; sport: string }
-  | { etat: "prevue"; prevue: Prevue } | { etat: "coach"; seance: { titre: string; sport: string; coach: string } } | { etat: "refaire"; log: TrainingLog } | { etat: "retour"; sport: string; minutes: number };
+  | { etat: "prevue"; prevue: Prevue; absent?: boolean } | { etat: "coach"; seance: { titre: string; sport: string; coach: string }; absent?: boolean } | { etat: "refaire"; log: TrainingLog } | { etat: "retour"; sport: string; minutes: number };
 export type Tete = { etat: "vide" | "attente" | "cible" | "pause" | "jours"; jours: number; cible: number | null; minutes: number };
 export type EtatObjectif = { etat: "atteint" | "fini" | "avenir" | "encours"; mesure: Goal["metric"]; valeur: number; cible: number; part: number; reste: number; jours: number; /** séances comme d'habitude ; null quand on ne sait pas */ seances: number | null; /** Faux : ce qu'il reste ne se dit plus, seulement ce qui est fait. */ tenable: boolean };
 export type Cumul = { jours: string[]; valeurs: (number | null)[]; attendu: number[]; aujourdhui: number; rythme: "avance" | "dedans" | "apres" };

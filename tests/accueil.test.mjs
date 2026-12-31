@@ -79,7 +79,9 @@ test("après dix jours sans séance : une reprise courte, sans dire depuis quand
 });
 
 test("une séance prévue passe avant la reprise", () => {
-  assert.equal(dire({ logs: [seance(30)], semaine: semaineDe(COURSE, [seance(30)]) }).etat, "prevue");
+  const r = dire({ logs: [seance(30)], semaine: semaineDe(COURSE, [seance(30)]) });
+  assert.deepEqual([r.etat, r.absent], ["prevue", true], "le mot d'accueil accompagne la séance prévue");
+  assert.equal("absent" in dire({ logs: [seance(3)], semaine: semaineDe(COURSE, [seance(3)]) }), false);
 });
 
 test("une séance archivée, future ou d'un sport disparu ne compte pas", () => {
@@ -115,7 +117,7 @@ test("une semaine en pause le dit, sauf si elle a déjà des séances", () => {
 test("F36, défaut 1 : la séance acceptée d'un coach est celle du jour ; après une séance faite, l'Accueil n'insiste pas", () => {
   const coach = () => [{ titre: "Footing en côte", sport: "running", coach: "Hélène" }], dit = { etat: "coach", seance: { titre: "Footing en côte", sport: "running", coach: "Hélène" } };
   assert.deepEqual(dire({ logs: [seance(2)], coach: coach() }), dit);
-  assert.deepEqual(dire({ logs: [seance(30)], coach: coach() }), dit, "elle passe avant une reprise");
+  assert.deepEqual(dire({ logs: [seance(30)], coach: coach() }), { ...dit, absent: true }, "elle passe avant une reprise");
   assert.deepEqual(dire({ logs: [], coach: coach() }), dit, "un compte neuf qui a un coach");
   assert.equal(dire({ logs: [seance(0, "yoga"), seance(2)], coach: coach() }), null, "une séance est déjà faite aujourd'hui : l'Accueil n'insiste pas");
   const logs = [seance(2)];

@@ -58,7 +58,7 @@
   /** Le bloc d'aujourd'hui : un titre, un détail, deux boutons au plus. */
   function aujourdhuiHtml(r, { importer = "" } = {}) {
     if (!r) return "";
-    const bloc = (sport, titre, detail, boutons) => `<section class="bloc ac-bloc" aria-labelledby="ac-titre"><div class="ac-quoi">${visuel(sport)}<div class="c"><h2 class="t-section" id="ac-titre" tabindex="-1">${ecrire(titre)}</h2>${detail ? `<p class="t-secondaire">${ecrire(detail)}</p>` : ""}</div></div><div class="${boutons.length > 1 ? "duo a" : ""}">${boutons.map(UI.bouton).join("")}</div></section>`;
+    const bloc = (sport, titre, detail, boutons) => `${r.absent ? `<p class="t-texte" data-retour>${ecrire(T("retourPrevu"))}</p>` : ""}<section class="bloc ac-bloc" aria-labelledby="ac-titre"><div class="ac-quoi">${visuel(sport)}<div class="c"><h2 class="t-section" id="ac-titre" tabindex="-1">${ecrire(titre)}</h2>${detail ? `<p class="t-secondaire">${ecrire(detail)}</p>` : ""}</div></div><div class="${boutons.length > 1 ? "duo a" : ""}">${boutons.map(UI.bouton).join("")}</div></section>`;
     if (r.etat === "premiere")
       return `<section class="ac-premiere" aria-labelledby="ac-titre"><h2 class="t-section" id="ac-titre" tabindex="-1">${ecrire(T("premiere"))}</h2><p class="t-secondaire">${ecrire(T("premierePhrase"))}</p>${UI.bouton({ libelle: T("noter"), seance: true, icone: "plus", href: "/training" })}${importer ? UI.bouton({ libelle: T("historique"), genre: "second", icone: "upload", href: importer }) : ""}</section>`;
     if (r.etat === "reprendre") {
