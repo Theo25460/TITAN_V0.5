@@ -19,6 +19,11 @@ const lots = Object.fromEntries(Object.entries(fichiers).filter(([f]) => f.start
 test("les fichiers livrés sont à jour (node tools/build-village-jeu.mjs)", () => {
   for (const [f, corps] of Object.entries(fichiers)) assert.ok(lire(f).equals(Buffer.from(corps)), `${f} : relancer node tools/build-village-jeu.mjs`);
 });
+test("le parcours sur émulateur reconnaît la fin d'une attaque à un texte qui y est toujours", () => {
+  const attendu = /^AFTER="([^"]+)"$/m.exec(String(lire("mobile/e2e/village-attack.sh")))[1];
+  assert.equal(attendu, Textes.ABIME.laisser, "le bouton gratuit, pas la phrase : elle change avec les pièces");
+});
+
 test("aucun fichier à part, aucune adresse, aucune porte vers le réseau ou le stockage", () => {
   // Les balises de la page seule : le programme, lui, est lu juste après.
   assert.doesNotMatch(html.replace(/<(script|style)>[\s\S]*?<\/\1>/g, ""), /(?:src|href|action)=/);
