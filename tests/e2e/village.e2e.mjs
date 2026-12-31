@@ -220,6 +220,23 @@ test("une attaque dans le jeu : la même phrase et le même bouton que la liste,
   assert.equal(await bourse(f), reste);
 });
 
+test("la fin de l'attaque : un appui qui visait « Passer » ne ferme pas le bilan ; la croix, elle, le ferme", async (t) => {
+  const f = await village(t, { depart: await assiege(900), viewport: { width: 390, height: 844 } }), cadre = await debout(f.page), jeu = f.jeu();
+  await jeu.locator(".seance").click();
+  await jeu.getByRole("button", { name: "Défendre le village" }).click({ timeout: 60000 });
+  const passer = await jeu.getByRole("button", { name: "Passer" }).boundingBox({ timeout: 60000 });
+  await finirChantier(cadre);
+  const bilan = jeu.locator(".fiche.bilan");
+  await bilan.waitFor();
+  const dit = await bilan.innerText(), toucher = async (x, y) => { await f.page.mouse.click(x, y); assert.equal(await bilan.isVisible(), true, `un appui en ${Math.round(x)}, ${Math.round(y)} a fermé le bilan`); assert.equal(await bilan.innerText(), dit); };
+  await toucher(passer.x + passer.width / 2, passer.y + passer.height / 2);
+  // Partout ailleurs dans le décor aussi : quelqu'un, un bâtiment ou rien du tout, selon l'endroit.
+  const haut = (await bilan.boundingBox()).y;
+  for (const y of [0.25, 0.5, 0.75]) for (const x of [0.2, 0.5, 0.8]) await toucher(390 * x, haut * y);
+  await jeu.getByRole("button", { name: "Fermer" }).click();
+  await bilan.waitFor({ state: "hidden" });
+});
+
 test("la boîte aux lettres et la tanière se touchent dans le jeu ; ce qu'elles ouvrent est à TITAN", async (t) => {
   const f = await village(t, { depart: await avance((s) => ({ batiments: { tour: 1, remparts: 1, renard: 3 }, progres: { ...s.progres, poses: {} } })) }), { page } = f, cadre = await debout(page);
   await cadre.evaluate(() => window.J.p.courrier());

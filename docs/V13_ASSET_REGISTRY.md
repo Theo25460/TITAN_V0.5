@@ -9,7 +9,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | Famille | Fichiers | Octets dépôt | Octets candidats à la distribution |
 |---|---:|---:|---:|
 | avatars | 38 | 44963566 | 1771536 |
-| brand | 2000 | 54778409 | 54778409 |
+| brand | 2000 | 54778479 | 54778479 |
 | guardians | 12 | 574642 | 574642 |
 | insignes | 275 | 5769679 | 5769679 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
@@ -2571,7 +2571,7 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `mobile/assets/rpg/sentinel-s.webp` | avatars | 8926 | 192×192 | retain |
 | `mobile/assets/rpg/valley-small.webp` | worlds | 83722 | 800×450 | fix |
 | `mobile/assets/village/donnees.bin` | brand | 16785176 | sans dimension raster | retain |
-| `mobile/assets/village/jeu.html` | brand | 2186611 | sans dimension raster | retain |
+| `mobile/assets/village/jeu.html` | brand | 2186681 | sans dimension raster | retain |
 | `mobile/assets/village/lots.json` | brand | 3246 | sans dimension raster | retain |
 | `mobile/docs/play-store/README.md` | store-listing | 1997 | sans dimension raster | fix |
 | `mobile/docs/play-store/de/01-accueil.jpg` | store-listing | 176271 | 1080×2160 | fix |

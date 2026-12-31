@@ -7,6 +7,9 @@
 - **Fini :** le jeu du village est dans `design/hd3`, avec tout le reste. Le site, Android et l'iPhone sont verts sur GitHub avec lui (demande 263,
   commit `87cb8a9e`). La page TITAN+ est approuvée. La fiche iPhone dit qu'il y a de la publicité et des abonnements.
   Les cinq portraits du village remplacent les anciens. Les images du site et des deux magasins sont refaites avec eux, en trois langues.
+- **D'où viennent les retraits d'images.** Portraits : à la question « Tu es d'accord pour remplacer les cinq portraits proposés par cinq images du
+  village ? », Théo a répondu le 31/12/2026 : « Oui je suis daccord ». Paysages des pages publiques : retirés d'après sa consigne du 29/12/2026,
+  « quil ny ait plus d'éléments IA ». Il ne les a pas nommés : **les lui montrer dans la préversion, avant `main`**.
 - **Le plus sûr :** le site d'abord, village fermé. Puis la base. Puis Google et Apple examinent les applications, qui attendent. Enfin, le jour choisi par
   Théo, le village et les deux applications sortent ensemble. Ce jour peut être n'importe lequel.
 
@@ -21,7 +24,7 @@
 | 3 | **L'avocat relit** l'accord « Une blessure ? » (donnée de santé, dès 13 ans) et les textes légaux. Sans réponse, le village peut s'ouvrir sans cette question : à décider, puis à coder | Théo | Une réponse écrite |
 | 4 | **Une restauration de la base sur GitHub.** Obligatoire avant le premier paquet | Théo ajoute la clé et la lance, nous lisons | « Restaurer et vérifier » est verte, pas grise, et finit par « exercice de restauration réussi » |
 | 5 | **Le paquet `v2-09c`**, avant le nouveau site, après une sauvegarde | Théo dit oui, nous faisons | Les contrôles du paquet disent `ok = true` |
-| 6 | **Fusion dans `main`** | Théo dit oui, nous faisons | `main` porte tout, tests verts |
+| 6 | **Fusion dans `main`**, après que Théo a vu la préversion, surtout les pages publiques sans paysages | Théo dit oui, nous faisons | `main` porte tout, tests verts |
 | 7 | **Android signé, numéro 2005.** Nom de version plus grand que 2.0.0 | Nous lançons, Théo valide dans GitHub | Le fichier `titan-android-2005-upload` existe |
 | 8 | **iPhone signé**, avec **achats cochés** et **publicité sur `live`**. Les deux sont éteints par défaut dans le formulaire : sans eux, la fiche et la déclaration seraient fausses | Nous lançons, Théo valide dans GitHub | Le build est dans TestFlight |
 | 9 | **Essais sur de vrais téléphones**, étape C plus bas | Théo | La liste « Avant tout » de `PUBLICATION.md` est cochée |

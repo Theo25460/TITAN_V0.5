@@ -16250,7 +16250,7 @@ b0 = n;
 }
 return b0 && { site: b0 };
 }
-appui(x, y) { if (this.vague.enCours)
+appui(x, y) { if (this.vague.enCours || (!this.i.fiche.hidden && this.i.fiche.classList.contains("bilan")))
 return; const q = this.viser(x, y); if (this.l.arbre.plonge)
 return; if (this.i.ouverte === "pieges")
 return this.i.fermer(); if (this.i.ouverte === "attaque")
