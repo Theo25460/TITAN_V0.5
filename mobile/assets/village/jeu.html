@@ -2,7 +2,7 @@
 <html lang="fr">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'wasm-unsafe-eval' 'sha256-+7k3m9I+yW3+VD8GxVDpNp+K4VZ/HvPdo9K6O8X4NU4=' 'sha256-CC+2FWrfRTuVjTEB2RGNMWHvnH5uNlvVvF8f2Ag+EJk='; style-src 'sha256-c3jzd3ln4v5EmUl+z/7g+YbHNEw4Fs5XOWrAX/9zx2k='; img-src data:; font-src data:; worker-src blob:; connect-src 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'wasm-unsafe-eval' 'sha256-+7k3m9I+yW3+VD8GxVDpNp+K4VZ/HvPdo9K6O8X4NU4=' 'sha256-4Ww/ZHTn7pFvvOaOCB3NEFUl5cuS9bmgcFwkI+PfkQc='; style-src 'sha256-c3jzd3ln4v5EmUl+z/7g+YbHNEw4Fs5XOWrAX/9zx2k='; img-src data:; font-src data:; worker-src blob:; connect-src 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="description" content="Le jeu du village de TITAN, montré dans l’onglet Aventure." />
@@ -16399,7 +16399,7 @@ b0 = n;
 }
 return b0 && { site: b0 };
 }
-appui(x, y) { if (this.vague.enCours)
+appui(x, y) { if (this.vague.enCours || (!this.i.fiche.hidden && this.i.fiche.classList.contains("bilan")))
 return; const q = this.viser(x, y); if (this.l.arbre.plonge)
 return; if (this.i.ouverte === "pieges")
 return this.i.fermer(); if (this.i.ouverte === "attaque")
