@@ -136,3 +136,9 @@ export const bourse = (f) => f.jeu().locator(".bourse b").innerText().then(plat)
 export const gestes = async (f, n) => { await f.page.waitForFunction((n) => window.villageSrv.tout.gestes.filter((g) => g.v !== "visite").length >= n, n); return (await f.serveur()).gestes.filter((g) => g.v !== "visite"); };
 /** Un village à la forge debout, une attaque ce jour-là, et de quoi acheter. */
 export const assiege = (pieces, forge = 1) => partie({ il_y_a: 60, actifs: [0, 2, 4, 58], fin: (s, { jour, V }) => ({ ...s, graine: 1, pieces, degats: null, malus: null, batiments: { tour: 1, auberge: 3, forge, ecurie: 3, renard: 3, infirmerie: 2, marche: 2 }, attaque: { ...s.attaque, faites: 10, finie: V.plus(jour, -6), arrive: jour }, progres: { ...s.progres, dit: jour, pieges: [], poses: {}, abime: true } }) });
+/** Un message de la page ne reste que cinq secondes, sauf si on le lit (js/ui/feuille.js). Pendant que le jeu dessine un chantier sans carte graphique, un appui
+    peut demander plus longtemps : l'essai lit le prochain message dès qu'il arrive, comme une personne qui pose le doigt dessus. */
+export const lireProchainMessage = (page) => page.evaluate(() => {
+  const o = new MutationObserver(() => { const m = document.querySelector(".toast"); if (m) { o.disconnect(); m.dispatchEvent(new PointerEvent("pointermove")); } });
+  o.observe(document.body, { childList: true, subtree: true });
+});

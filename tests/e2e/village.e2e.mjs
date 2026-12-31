@@ -1,7 +1,7 @@
 // Le village dans l'onglet Aventure : drapeau fermé, cadre isolé, messages hostiles, liste, clavier, refus, hors ligne. Serveur simulé.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { axe, bourse, debout, demarrer, feuille, finirChantier, gestes, lieux, partie, plat, refermee, village } from "./_village.mjs";
+import { axe, bourse, debout, demarrer, feuille, finirChantier, gestes, lieux, lireProchainMessage, partie, plat, refermee, village } from "./_village.mjs";
 import { NOMS } from "../../tools/grand-jeu/village/jeu/textes.mjs";
 demarrer();
 
@@ -54,6 +54,7 @@ test("bâtir depuis le jeu : la fiche du bâtiment, le geste, le chantier, puis 
   await f.jeu().getByText("Il t’en restera 370.").waitFor();
   assert.deepEqual(await gestes(f, 0), []);
   await noterAnnonces(cadre);
+  await lireProchainMessage(page);
   await f.jeu().getByRole("button", { name: "Construire" }).click();
   await page.getByText("Les habitants construisent l’auberge.").waitFor();
   assert.deepEqual(await gestes(f, 1), [{ v: "batir", id: "auberge" }]);
@@ -68,6 +69,7 @@ test("annuler pendant le chantier : les pièces reviennent, et la ruine aussi", 
   const f = await village(t, { depart: await partie({ actifs: [0], pieces: 500 }) }), { page } = f, cadre = await debout(page);
   await f.jeu().getByRole("button", { name: /^Construire\sTon sport te donne \d étapes? à construire/ }).click();
   await feuille(page).locator('[data-vi="fiche"][data-id="tour"]').click();
+  await lireProchainMessage(page);
   await feuille(page).getByRole("button", { name: "Construire la tour : 70 pièces" }).click();
   await refermee(page);
   await page.locator(".toast").getByRole("button", { name: "Annuler" }).click();
