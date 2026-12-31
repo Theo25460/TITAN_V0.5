@@ -1,7 +1,7 @@
-import { bannerAllowed, countSession, freshState, interstitialAllowed, localDay, recordShown, RULES, type AdState, type Context } from "../src/ads/policy";
+import { bannerAllowed, countSession, freshState, houseAllowed, houseScreenAllowed, interstitialAllowed, localDay, recordShown, RULES, type AdState, type Context } from "../src/ads/policy";
 
 const T = new Date(2026, 10, 2, 10, 0, 0).getTime();
-const ctx = (o: Partial<Context> = {}): Context => ({ now: T, premium: false, profileKnown: true, adsAge: true, consent: true, sdkReady: true, online: true, sessionActive: false, busy: false, ...o });
+const ctx = (o: Partial<Context> = {}): Context => ({ now: T, premium: false, profileKnown: true, adsAge: true, houseAge: false, googleOut: false, sells: true, consent: true, sdkReady: true, online: true, sessionActive: false, busy: false, ...o });
 const after = (n: number): AdState => {
   let s = freshState();
   for (let i = 0; i < n; i++) s = countSession(s, `e${i}`);
@@ -68,4 +68,33 @@ test("never when not ready (no waiting), busy, premium, offline, or during an ef
 
 test("the ceilings are the ones the owner set", () => {
   expect(RULES).toMatchObject({ discoverySessions: 2, everySessions: 5, minGapMs: 1_800_000, perDay: 2 });
+});
+
+/* Owner decision of 31 December 2026: neither « no », nor an age, nor an age not said empties the place of a free account. Only TITAN+ does. */
+test("the card of TITAN+: at once for 13-14 and an age not said, after Google for the others, never for TITAN+, offline or around a session", () => {
+  const young = { adsAge: false, houseAge: true, consent: false, sdkReady: false };
+  expect(houseAllowed(ctx(young))).toEqual({ ok: true });
+  expect(houseAllowed(ctx())).toEqual({ ok: false, why: "google-first" });
+  expect(houseAllowed(ctx(), true)).toEqual({ ok: true }); // no fill
+  expect(houseAllowed(ctx({ consent: false, googleOut: true }))).toEqual({ ok: true }); // the form was refused
+  expect(houseAllowed(ctx({ adsAge: false }), true)).toEqual({ ok: false, why: "no-account" }); // a visitor
+  for (const who of [young, {}]) {
+    expect(houseAllowed(ctx({ ...who, premium: true }), true)).toEqual({ ok: false, why: "premium" });
+    expect(houseAllowed(ctx({ ...who, profileKnown: false }), true)).toEqual({ ok: false, why: "rights-unknown" });
+    expect(houseAllowed(ctx({ ...who, online: false }), true)).toEqual({ ok: false, why: "offline" });
+    expect(houseAllowed(ctx({ ...who, sessionActive: true }), true)).toEqual({ ok: false, why: "session-active" });
+    expect(houseAllowed(ctx({ ...who, sells: false }), true)).toEqual({ ok: false, why: "not-sold" });
+  }
+  expect(bannerAllowed(ctx(young)).ok).toBe(false);
+});
+
+test("our full screen keeps the pace of the one of Google, and does not replace an ad on its way", () => {
+  const young = ctx({ adsAge: false, houseAge: true });
+  expect(houseScreenAllowed(after(RULES.discoverySessions), young, false)).toEqual({ ok: false, why: "discovery" });
+  expect(houseScreenAllowed(after(5), young, false)).toEqual({ ok: true });
+  expect(houseScreenAllowed(recordShown(after(5), T - 60_000), young, false)).toEqual({ ok: false, why: "every-n-sessions" });
+  expect(houseScreenAllowed({ ...after(12), lastShownSession: 5, day: localDay(T), today: RULES.perDay }, young, false)).toEqual({ ok: false, why: "daily-cap" });
+  expect(houseScreenAllowed(after(5), { ...young, busy: true }, false)).toEqual({ ok: false, why: "busy" });
+  expect(houseScreenAllowed(after(5), ctx(), true)).toEqual({ ok: false, why: "google-first" });
+  expect(houseScreenAllowed(after(5), ctx(), false)).toEqual({ ok: true });
 });

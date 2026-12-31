@@ -48,3 +48,72 @@
   .st-group a::after { grid-area: 1 / 3; }
 }
 @media (min-width: 980px) { .st output { font-size: var(--t-44); } }
+
+/* Les pages de calcul qui ont leur propre mise en page (tools/lib/tool-pages.mjs) : on choisit la question, on tape, on lit sa ligne. */
+.st-own .st-intro { margin-bottom: 12px; }
+.st-intro strong { color: var(--encre); font-weight: 650; }
+.st-own .st-calc { margin-block: 0; padding-block: 16px 20px; border-top: 0; }
+.st-modes { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: var(--r-moyen); background: var(--creux); width: fit-content; max-width: 100%; }
+.st-modes label { position: relative; flex: 1 1 auto; }
+.st-modes input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.st-modes span { display: flex; align-items: center; justify-content: center; min-height: var(--m-cible); padding: 4px 12px; border-radius: calc(var(--r-moyen) - 3px); font-size: var(--t-14); font-weight: 600; line-height: 1.2; text-align: center; }
+.st-modes :checked + span { background: var(--creux-2); color: var(--encre); }
+.st-modes :focus-visible + span { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.st-chips { display: flex; flex-wrap: wrap; gap: 0 8px; margin-bottom: 8px; }
+.st-chips span { align-self: center; margin-inline-end: 4px; font-size: var(--t-14); }
+.st .st-chips button { min-width: var(--m-cible); padding-inline: 6px; color: var(--cyan); }
+.st .st-hint { margin: 8px 0 0; color: var(--ambre); }
+.st .st-hint:empty { display: none; }
+.st-do { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 8px; }
+.st-own dl { max-height: none; }
+.st-posts { display: grid; gap: 8px; margin-top: 16px; }
+.st-posts > :not([hidden]) { display: grid; gap: 8px; margin: 0; }
+/* La première rangée porte les noms des cases. En grand texte sur un petit téléphone, les cases passent l'une sous l'autre et chacune porte le sien. */
+.st-posts > :not([hidden]) { grid-template-columns: minmax(0, 1fr); align-items: end; }
+@container (min-width: 16em) {
+  .st-posts > :not([hidden]) { grid-template-columns: 1fr 1.2fr 1.2fr; }
+  .st-posts > :not(:first-child) .st-cell { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+.st-posts label { position: relative; min-width: 0; font-size: var(--t-14); }
+.st-posts .asc-input { margin: 0; padding-inline: 10px; }
+.st-part { padding-top: 28px; }
+.st-part + .st-tab, .st-duo .st-part { padding-top: 0; }
+.st-duo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px 56px; align-items: start; padding-top: 28px; }
+.st-table { max-width: 100%; }
+.st-table.is-long { max-height: min(33rem, 72vh); overflow: auto; overscroll-behavior: auto; }
+.st-table table { width: 100%; font-variant-numeric: tabular-nums; }
+.st-table :is(th, td) { padding: 9px 10px; text-align: end; white-space: nowrap; }
+.st-table :is(th, td):first-child { position: sticky; inset-inline-start: 0; z-index: 1; padding-inline-start: 0; background: var(--fond); text-align: start; }
+.st-table thead th { position: sticky; top: 0; z-index: 2; background: var(--fond); color: var(--encre-2); font-weight: 500; vertical-align: bottom; white-space: normal; }
+.st-table thead th:first-child { z-index: 3; }
+.st-table tbody th { color: var(--encre); font-weight: 650; }
+.st-table small { font-size: inherit; opacity: .8; }
+.st-table [aria-current] > :is(th, td) { background: var(--creux-2); color: var(--encre); }
+.st-table [aria-current] > th:first-child { background: var(--creux-2); color: var(--cyan); box-shadow: inset 2px 0 var(--cyan); padding-inline-start: 10px; }
+.st-tab .pub-fine { margin-block: 10px 0; }
+.st-formula { font-variant-numeric: tabular-nums; color: var(--encre); }
+.st-draw { display: block; width: 100%; max-width: 30rem; height: auto; margin-top: 8px; color: var(--encre-2); }
+.st-draw .st-hot { stroke: var(--cyan); }
+.st-draw .st-hot-text { fill: var(--cyan); }
+.st-journal { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px 56px; margin-top: 36px; border-top: 1px solid var(--trait); }
+.st-own .st-next { margin-top: 28px; }
+@container (min-width: 44em) {
+  .st-own .st-calc { gap: 56px; }
+  .st-calc.is-plan { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .st-duo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .st-journal { grid-template-columns: minmax(0, 1fr) 280px; align-items: center; }
+}
+/* Imprimer : le bloc choisi, seul, en noir sur blanc. Sans script, la page entière s'imprime. */
+@media print {
+  :root { color-scheme: light; }
+  html[data-printing-in] body *:not([data-printing-in], [data-printing], [data-printing] *) { display: none !important; }
+  [data-printing] [data-fields], [data-printing] button { display: none !important; }
+  html[data-printing-in], html[data-printing-in] * { background: #fff !important; color: #000 !important; box-shadow: none !important; }
+  .st-table.is-long, .st dl { max-height: none; overflow: visible; }
+  .st-table table { min-width: 0; font-size: 8.5pt; line-height: 1.3; }
+  .st-table :is(th, td) { position: static !important; padding: 2px 7px; border-color: #999; }
+  .st-table tr { break-inside: avoid; }
+  .st-calc[data-printing] { display: block; width: 92mm; padding: 5mm; border: 1px dashed #777; }
+  .st-calc[data-printing] output { font-size: 20pt; }
+  .st-calc[data-printing] dl { grid-template-columns: 1fr auto; font-size: 11pt; }
+}

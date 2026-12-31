@@ -39,8 +39,13 @@ export type Context = {
   now: number;
   premium: boolean; // server-validated right (own TITAN+, coach plan, or a seat included by a coach)
   profileKnown: boolean; // rights not known yet => no ad
-  adsAge: boolean; // the account said an age that may see ads (js/core/accords.js, publicitePermise); not said, or no parent's yes at 13-14 => no ad
-  teen?: boolean; // 13 or 14: Google is told so, and never personalises
+  adsAge: boolean; // the account said 15 or more (data/accords.ts); otherwise nothing is asked to Google
+  /** 13 or 14, or an account that never said its age: the card of TITAN+ in the place of the ads. Never a visitor without an account. */
+  houseAge: boolean;
+  /** Google answered, and will give nothing: refused, not asked where it should have been, or out of reach. */
+  googleOut: boolean;
+  /** This build sells TITAN+: a card for what cannot be bought here is never shown. */
+  sells: boolean;
   consent: boolean; // the consent framework allows ad requests
   sdkReady: boolean;
   online: boolean;
@@ -51,15 +56,43 @@ export type Context = {
 export type Verdict = { ok: true } | { ok: false; why: string };
 const no = (why: string): Verdict => ({ ok: false, why });
 
-/** Banners: only the blocking conditions; the three placements are the only screens that ever host one. */
+/** What holds back every ad, Google's and ours. */
+function common(c: Context): Verdict {
+  if (!c.profileKnown) return no("rights-unknown");
+  if (c.premium) return no("premium");
+  if (!c.online) return no("offline");
+  if (c.sessionActive) return no("session-active");
+  return { ok: true };
+}
+
+/** Banners of Google: only the blocking conditions; the three placements are the only screens that ever host one. */
 export function bannerAllowed(c: Context): Verdict {
   if (!c.profileKnown) return no("rights-unknown");
   if (c.premium) return no("premium");
   if (!c.adsAge) return no("age-unknown");
   if (!c.consent) return no("no-consent");
   if (!c.sdkReady) return no("sdk-not-ready");
-  if (!c.online) return no("offline");
-  if (c.sessionActive) return no("session-active");
+  return common(c);
+}
+
+/** The card of TITAN+, in the place of an ad of Google (owner decision of 31 December 2026). Neither « no », nor an age, nor an age not said empties
+    the place of a free account: only TITAN+ does. `empty`: Google was asked for this very place, and gave nothing. */
+export function houseAllowed(c: Context, empty = false): Verdict {
+  const held = common(c);
+  if (!held.ok) return held;
+  if (!c.sells) return no("not-sold");
+  if (c.houseAge) return { ok: true };
+  if (!c.adsAge) return no("no-account");
+  return empty || c.googleOut ? { ok: true } : no("google-first");
+}
+
+/** The same ceilings for the full screen of Google and for ours: one count, whoever fills it. */
+function ceilings(s: AdState, c: Context): Verdict {
+  if (s.sessions <= RULES.discoverySessions) return no("discovery");
+  if (s.sessions - s.lastShownSession < RULES.everySessions) return no("every-n-sessions");
+  if (s.lastShownAt !== null && c.now - s.lastShownAt < RULES.minGapMs) return no("min-gap");
+  const today = s.day === localDay(c.now) ? s.today : 0;
+  if (today >= RULES.perDay) return no("daily-cap");
   return { ok: true };
 }
 
@@ -69,12 +102,14 @@ export function interstitialAllowed(s: AdState, c: Context, ready: boolean): Ver
   if (!b.ok) return b;
   if (c.busy) return no("busy");
   if (!ready) return no("not-ready");
-  if (s.sessions <= RULES.discoverySessions) return no("discovery");
-  if (s.sessions - s.lastShownSession < RULES.everySessions) return no("every-n-sessions");
-  if (s.lastShownAt !== null && c.now - s.lastShownAt < RULES.minGapMs) return no("min-gap");
-  const today = s.day === localDay(c.now) ? s.today : 0;
-  if (today >= RULES.perDay) return no("daily-cap");
-  return { ok: true };
+  return ceilings(s, c);
+}
+
+/** Our full screen, at the same moment and at the same pace. An ad of Google still on its way is not replaced: the person simply leaves. */
+export function houseScreenAllowed(s: AdState, c: Context, pending: boolean): Verdict {
+  const h = houseAllowed(c, !pending);
+  if (!h.ok) return h;
+  return c.busy ? no("busy") : ceilings(s, c);
 }
 
 export function recordShown(s: AdState, now: number): AdState {

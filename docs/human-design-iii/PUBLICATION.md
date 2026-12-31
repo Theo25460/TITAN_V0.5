@@ -445,8 +445,6 @@ pas de réparer en ligne.
      (§ 4.1 et § 5 : d'où viennent les crédits, semaine tenue à 50), `titan-plus` (« pas de crédits en plus » : TITAN+ reçoit sans pub les pièces que les
      autres reçoivent après une pub), la confidentialité et la page de suppression (une ligne par jour pris), l'aide de l'application, en trois langues.
      Les écrans connectés changent seuls : ils lisent le drapeau et les montants du serveur.
-- **La publicité à 13 et 14 ans** : `ads.teens`, fermé. L'accord d'un parent d'abord, puis l'essai sur un vrai téléphone, les textes et les déclarations des magasins :
-  `docs/PUB_13_14_ANS.md` (**ACCORD** à chaque étape).
 - **La pub au choix sur Android** : `ads.android.rewarded`, douze pièces, une fois par jour, comme sur iPhone. À préparer avant le jour des pièces, et à ouvrir ce jour-là, pas plus tard, dans cet ordre. Aucun
   identifiant ne s'écrit dans le dépôt. Les noms des boutons d'AdMob peuvent varier un peu.
   1. créer le bloc : sur `apps.admob.com`, « Applications », TITAN (Android), « Blocs d'annonces », « Ajouter un bloc d'annonces », « Avec récompense » (pas

@@ -239,20 +239,19 @@ begin
   perform public.titan_village_v1(), public.titan_apply_progression_reward(u, 2000, 0), public.titan_apply_progression_reward(u, 2000, 0);
   assert pg_temp.coins(u) = h, 'the same amount';
 end $$;
--- 10. The age, as the applications show the ads: declared, and at 13 and 14 only with the agreement of a parent and once « ads.teens » is open. TITAN+ takes its coins without an ad, at any age.
+-- 10. The age, as the applications show the ads: 15 or more, declared. The switch « ads.teens » of before opens nothing. TITAN+ takes its coins without an ad, at any age.
 do $$
 declare u uuid; x record;
 begin
-  for x in select * from (values ('15+', false, null, 'granted'), ('13-14', false, '{"granted": true, "version": 1}', 'not_eligible'), ('13-14', true, '{"granted": true, "version": 1}', 'granted'),
-      ('13-14', true, null, 'not_eligible'), ('13-14', true, '{"granted": false, "version": 1}', 'not_eligible'), ('13-14', true, '{"granted": true, "version": 0}', 'not_eligible'), ('13-14', true, '"yes"', 'not_eligible'),
-      (null, true, '{"granted": true, "version": 1}', 'not_eligible'), ('10-12', true, '{"granted": true, "version": 1}', 'not_eligible'), ('15+', true, null, 'granted'), ('15+', true, '{"granted": false, "version": 1}', 'granted')) v(age, teens, parent, said) loop
+  insert into private.titan_feature_flags(key, enabled, rollout, description) values ('ads.teens', true, 1, 'QA') on conflict (key) do update set enabled = true, rollout = 1;
+  for x in select * from (values ('15+', 'granted'), ('13-14', 'not_eligible'), (null, 'not_eligible'), ('10-12', 'not_eligible')) v(age, said) loop
     perform set_config('request.jwt.claims', '', true);
-    insert into private.titan_feature_flags(key, enabled, rollout, description) values ('ads.teens', x.teens, 1, 'QA') on conflict (key) do update set enabled = excluded.enabled, rollout = 1;
     u := pg_temp.player(0);
-    update auth.users set raw_user_meta_data = jsonb_strip_nulls(jsonb_build_object('age_band', x.age, 'parent_ads', x.parent::jsonb)) where id = u;
-    assert public.titan_ad_reward_grant_v1(u, 'txn-age-' || u::text, '1712485313', 'Bonus RPG', 1) = x.said, format('%s, switch %s, parent %s', x.age, x.teens, x.parent);
+    update auth.users set raw_user_meta_data = jsonb_strip_nulls(jsonb_build_object('age_band', x.age, 'parent_ads', '{"granted": true, "version": 1}'::jsonb)) where id = u;
+    assert public.titan_ad_reward_grant_v1(u, 'txn-age-' || u::text, '1712485313', 'Bonus RPG', 1) = x.said, format('%s', x.age);
     assert pg_temp.coins(u) = case x.said when 'granted' then 12 else 0 end, 'an ad or nothing';
   end loop;
+  delete from private.titan_feature_flags where key = 'ads.teens';
 end $$;
 
 -- 10. Any day of the week. Each day is paid once, five a week at most, and always the first day since the opening: in credits when it was saved before, by the village from that day on.

@@ -9,8 +9,8 @@ jest.mock("../src/lib/supabase", () => ({ supabase: { rpc: (name: string, p: unk
 jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a", useAuth: () => ({ owner: "owner-a", isDiscovery: false }) }));
 jest.mock("../src/lib/network", () => ({ useOnline: () => true }));
 jest.mock("../src/data/coachMemory", () => ({ useCoachMemory: () => null }));
-jest.mock("../src/ads/useAds", () => ({ useAdsRemote: () => ({ banners: true, interstitial: false }), useRewardedRemote: () => false, useTeenAds: () => mockTeen.on, useParentAsked: () => mockTeen.on, useAdContext: () => ({ sessionActive: false }) }));
-const mockTeen = { on: false };
+jest.mock("../src/ads/useAds", () => ({ useAdsRemote: () => ({ banners: true, interstitial: false }), useRewardedRemote: () => false, useAdContext: () => ({ enabled: true, premium: false, ...mockContext }) }));
+const mockContext = { sells: false, houseAge: false };
 const mockAds = { phase: "idle" };
 jest.mock("../src/ads/sdk", () => ({ adsManager: { subscribe: () => () => undefined, get: () => mockAds } }));
 jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useNavigation: () => ({ navigate: jest.fn() }) }));
@@ -56,6 +56,22 @@ test("a declared adult keeps the advertising settings", () => {
   expect(screen.getByTestId("ads-privacy-options")).toBeTruthy();
 });
 
+test("13 and 14, and an age not said: the page says that the ads are ours, and there is no form of Google to open", () => {
+  Object.assign(mockContext, { sells: true, houseAge: true });
+  for (const who of [declaredTeen, undeclared]) {
+    who("owner-a");
+    show();
+    expect(screen.getByText(/seulement des publicités pour TITAN\+, faites par nous\. Rien n’est demandé à Google\./)).toBeTruthy();
+    expect(screen.queryByTestId("ads-privacy-options")).toBeNull();
+    screen.unmount();
+  }
+  Object.assign(mockContext, { houseAge: false });
+  declaredAdult("owner-a");
+  show();
+  expect(screen.getByText(/Quand Google n’a rien à montrer, tu vois une publicité pour TITAN\+\./)).toBeTruthy();
+  Object.assign(mockContext, { sells: false });
+});
+
 test("13 or 14: the health line is there only to take back an agreement already given", async () => {
   declaredTeen("owner-a");
   show();
@@ -68,29 +84,6 @@ test("13 or 14: the health line is there only to take back an agreement already 
   expect(screen.getByText("2 séances portent une fréquence cardiaque ou une gêne. Le reste de la séance ne change pas.")).toBeTruthy();
   await press(screen.getByText("Les garder"));
   expect(screen.queryByTestId("privacy-health")).toBeNull();
-});
-
-test("13 and 14, once their ads are open: said in words, and no form about tracking to open", () => {
-  declaredTeen("owner-a"); mockTeen.on = true;
-  show();
-  mockTeen.on = false;
-  expect(screen.getByText(/Avant 15 ans, il faut l’accord d’un parent\. Elles ne sont jamais choisies d’après toi\./)).toBeTruthy();
-  expect(screen.queryByTestId("ads-privacy-options")).toBeNull();
-});
-
-test("13 and 14: the answer of a parent is given, dated and taken back in Confidentialité", async () => {
-  declaredTeen("owner-a"); mockTeen.on = true;
-  show();
-  expect(screen.getByText("Sans l’accord d’un parent, il n’y a aucune publicité.")).toBeTruthy();
-  await press(screen.getByTestId("parent-ask"));
-  await press(screen.getByTestId("parent-yes"));
-  expect(mockUpdateUser).toHaveBeenLastCalledWith({ parent_ads: { granted: true, at: expect.any(String), version: 1 } });
-  expect(screen.getByText(/^Accord d’un parent, déclaré le /)).toBeTruthy();
-  expect(screen.queryByTestId("ads-privacy-options")).toBeNull();
-  await press(screen.getByTestId("parent-withdraw"));
-  expect(mockUpdateUser).toHaveBeenLastCalledWith({ parent_ads: { granted: false, at: expect.any(String), version: 1 } });
-  expect(screen.getByText("Sans l’accord d’un parent, il n’y a aucune publicité.")).toBeTruthy();
-  mockTeen.on = false;
 });
 
 test("the agreement on health data is given, shown with its date and taken back; only the health values of sent sessions are erased", async () => {

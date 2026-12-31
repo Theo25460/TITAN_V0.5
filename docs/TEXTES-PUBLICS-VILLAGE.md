@@ -192,6 +192,16 @@ Tu préfères te mesurer à quelques amis ? [Lance un défi d'une semaine](/defi
 
 Ils décorent ton profil. Ils ne donnent ni XP ni pièces. Tu les gardes, même après une correction de journal ou la fin d'un abonnement.
 
+### TITAN ou un autre jeu de sport ?
+
+Le tableau en ligne reste (`tools/lib/aventure-public.mjs`, `choisir`). Sa dernière ligne devient : « Que ta salle, ta piscine et tes sorties bâtissent un
+village ». « Combien de temps pour finir un monde ? » part avec les mondes, et `tests/outils-pages.test.mjs` cesse de refuser le mot « village ».
+
+**Ne jamais écrire** « le seul », « le premier » ou « unique » : des jeux où les pas bâtissent une ville ou un village existent déjà, dont Step City sur l'App
+Store et Step Village sur les montres Garmin (recherche du 31/12/2026). La vraie différence : TITAN compte tous les sports.
+
+La page en ligne est volontairement courte (cinq parties). Garder l'essentiel de celle-ci aussi : fondre les défis de saison et les insignes en deux phrases.
+
 ### Questions fréquentes
 
 - **Dois-je faire du sport tous les jours ?** Non. Un seul jour par semaine fait déjà grandir ton village. C'est même le mieux payé.

@@ -171,3 +171,5 @@ Sur les nouveaux outils, la première modification valide déclenche `calculator
 ## Liens des guides publics (SEO Ascension III, 23 décembre 2026)
 
 `alternative-strava.html` renvoie vers l’assistance de Strava (`support.strava.com`) ; `cotations-voies-escalade.html` cite ses sources sur `climbindex.co.uk` et `en.wikipedia.org`. Ces trois hôtes sont classés `link` dans l’inventaire machine : ils s’ouvrent uniquement si la personne active le lien. Aucun script, image ou requête automatique vers eux.
+
+Les pages de calcul citent leurs sources : `www.yleisurheilu.fi` (plan de piste de World Athletics), `www.cateye.com` (tours de roue), `pubmed.ncbi.nlm.nih.gov` et `pmc.ncbi.nlm.nih.gov` (études). `aventures-sportives.html` renvoie vers d’autres jeux de sport : `apps.apple.com` et `walkscape.app`. Ces hôtes sont classés `link` : ils s’ouvrent uniquement si la personne active le lien ; aucun script, image ni appel n’est chargé depuis eux.

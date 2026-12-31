@@ -72,7 +72,7 @@ function RpgBonusCardLive({ confirmTries = 6, confirmEveryMs = 2000 }: Props) {
   const c = useAdContext();
   useAdsStart(android ? { ...c, enabled: false } : c);
   // Android: nobody was asked yet, so the button may be offered; a refusal given to Google's form closes it.
-  const now = adsManager.get(), asked = !android || (now.teen === (c.teen === true) && ["ready", "denied", "unasked"].includes(now.phase));
+  const asked = !android || ["ready", "denied", "unasked"].includes(adsManager.get().phase);
   const allowed = remote && (c.enabled || android) && bannerAllowed({ ...c, now: Date.now(), ...(asked ? {} : { consent: true, sdkReady: true }) }).ok;
   const unitId = rewardedUnit();
   const status = useQuery({ queryKey: gainsKey(owner), queryFn: () => fetchAdRewardStatus(owner), enabled: allowed && !!unitId, retry: false, staleTime: 30_000 });
@@ -101,7 +101,7 @@ function RpgBonusCardLive({ confirmTries = 6, confirmEveryMs = 2000 }: Props) {
     try {
       // The form of Google, when it has not been answered yet: never before the athlete asked for an ad.
       if (android) {
-        const { phase, canRequestAds } = await adsManager.start(c.teen === true);
+        const { phase, canRequestAds } = await adsManager.start();
         if (!alive.current) return;
         if (phase !== "ready" || !canRequestAds) return setNote(t("adventure.bonus.none"));
       }

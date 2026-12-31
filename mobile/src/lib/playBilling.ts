@@ -4,6 +4,7 @@
    it with Google and grants access, and (4) completes the purchase in Play only after the server has answered.
    Off unless the build sets EXPO_PUBLIC_TITAN_BILLING=1 AND the server has billing switched on. */
 import { IS_E2E, SITE_URL } from "./config";
+import { plusPrice } from "./plusPrice";
 import { t } from "../i18n";
 import type { MessageKey } from "../i18n/messages";
 
@@ -71,7 +72,8 @@ export const _setIapForTests = (l: IapLib | null) => {
 
 export type Offer = { id: PlanId; name: string; tagline: string; perks: readonly string[]; price: string; offerToken: string };
 
-const PERIODS: Record<string, string> = { P1W: "semaine", P4W: "4 semaines", P1M: "mois", P2M: "2 mois", P3M: "3 mois", P6M: "6 mois", P1Y: "an" };
+const months = (n: number) => () => t("settings.ios.periodMonths", { n });
+const PERIODS: Record<string, () => string> = { P1W: () => t("settings.ios.periodWeek"), P4W: () => t("settings.ios.periodWeeks", { n: 4 }), P1M: () => t("settings.ios.periodMonth"), P2M: months(2), P3M: months(3), P6M: months(6), P1Y: () => t("settings.ios.periodYear") };
 const phasesOf = (o: IapOffer) => (o.pricingPhasesAndroid?.pricingPhaseList ?? []).filter((x) => !!x?.formattedPrice);
 /** The phase that renews for as long as the subscription lives: Google lists it last. */
 const recurringPhase = (o: IapOffer) => {
@@ -84,11 +86,11 @@ const recurringPhase = (o: IapOffer) => {
 export function offerPriceLabel(offer: IapOffer, fallback = ""): string {
   const regular = recurringPhase(offer);
   if (!regular?.formattedPrice) return offer.displayPrice || fallback;
-  const period = PERIODS[regular.billingPeriod ?? ""];
+  const period = PERIODS[regular.billingPeriod ?? ""]?.();
   const recurring = period ? `${regular.formattedPrice} / ${period}` : regular.formattedPrice;
   const [first] = phasesOf(offer);
   if (!first || first === regular) return recurring;
-  return /^0+$/.test(first.priceAmountMicros ?? "") ? `Essai gratuit, puis ${recurring}` : `${first.formattedPrice} au départ, puis ${recurring}`;
+  return /^0+$/.test(first.priceAmountMicros ?? "") ? t("settings.plus.priceTrial", { price: recurring }) : t("settings.plus.priceIntro", { intro: first.formattedPrice ?? "", price: recurring });
 }
 
 /** The offers Google Play actually returns for this account, with Google's own formatted price. A product Play does not know is simply absent.
@@ -103,6 +105,7 @@ export async function loadOffers(l: IapLib = iap()): Promise<Offer[]> {
     const offer = sellable.find((o) => recurringPhase(o)?.billingPeriod === "P1M") ?? sellable[0];
     if (p && offer?.offerTokenAndroid) out.push({ id: plan.id, name: plan.name, tagline: plan.tagline, perks: plan.perks, price: offerPriceLabel(offer, p.displayPrice), offerToken: offer.offerTokenAndroid });
   }
+  plusPrice.read(out.find((o) => o.id === PLUS_SKU)?.price);
   return out;
 }
 
