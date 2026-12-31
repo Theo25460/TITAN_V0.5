@@ -13,6 +13,7 @@ jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { updateUser: async 
   return { data: { user: { user_metadata: { ...mock.taken } } }, error: null };
 } } } }));
 jest.mock("../src/lib/network", () => ({ useOnline: () => mock.online }));
+jest.mock("../src/data/auth", () => ({ useAuth: () => ({ owner: "owner-a" }) }));
 jest.mock("../src/lib/useCalm", () => ({ useCalm: () => mock.calm }));
 jest.mock("../src/ads/useAds", () => ({
   useParentAsked: () => mock.flags["ads.teens"] === true && mock.elite === false && jest.requireActual("../src/data/accords").accords.get().age === "13-14",

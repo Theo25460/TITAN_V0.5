@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Linking, Platform, View } from "react-native";
 import { useAdContext, useParentAsked } from "../ads/useAds";
 import { answerParent, carryRefusal, useAccords } from "../data/accords";
+import { useAuth } from "../data/auth";
 import { t } from "../i18n";
 import { SITE_URL } from "../lib/config";
 import { useOnline } from "../lib/network";
@@ -17,11 +18,17 @@ import { T } from "./Text";
 
 const DAY = 24 * 3600_000, key = (owner: string) => ownerKey("parent-asked", owner);
 
+/** Mounted with the application, so before anybody is signed in too. The accords know an account before its screens are ready: both must say it. */
 export function ParentNotice() {
-  const { owner, parentAds, ageSaidAt } = useAccords(), waits = useParentAsked(), online = useOnline();
-  useEffect(() => { if (owner && online) void carryRefusal(); }, [owner, online]);
+  const signedIn = useAuth().owner, { owner } = useAccords();
+  return signedIn && signedIn === owner ? <Asked key={owner} owner={owner} /> : null;
+}
+
+function Asked({ owner }: { owner: string }) {
+  const { parentAds, ageSaidAt } = useAccords(), waits = useParentAsked(), online = useOnline();
+  useEffect(() => { if (online) void carryRefusal(); }, [owner, online]);
   const settled = !ageSaidAt || Date.now() - Date.parse(ageSaidAt) >= DAY;
-  return owner && waits && !parentAds && settled && online ? <Waiting key={owner} owner={owner} /> : null;
+  return waits && !parentAds && settled && online ? <Waiting owner={owner} /> : null;
 }
 
 function Waiting({ owner }: { owner: string }) {
