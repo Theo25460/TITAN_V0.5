@@ -44,7 +44,7 @@ export function Aujourdhui({ propose: r }: { propose: Proposition }) {
       </View>
     );
   const bloc = (sport: string, titre: string, detail: string, boutons: ButtonProps[]) => (
-    <View testID="accueil-aujourdhui"><Block><View style={{ gap: 16 }}>
+    <View testID="accueil-aujourdhui" style={{ gap: 12 }}>{"absent" in r && r.absent ? <Txt testID="accueil-retour">{t("accueil.retourPrevu")}</Txt> : null}<Block><View style={{ gap: 16 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
         <Sport icon={Sports.iconOf(sport)} family={Sports.familyOf(sport)} framed />
         <View style={{ flex: 1, minWidth: 0 }}><Txt as="section" beside={56}>{titre}</Txt>{detail ? <Txt as="secondary" beside={56}>{detail}</Txt> : null}</View>

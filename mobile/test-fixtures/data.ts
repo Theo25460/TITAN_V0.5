@@ -67,7 +67,7 @@ export const adventure: AdventureSnapshot = {
   credits: 1240,
   next_level_xp: 3027,
   plus: false,
-  avatar: "keeper",
+  avatar: "fox",
   selected_world: "aube",
   revision: 5,
   campaigns: [
@@ -104,12 +104,12 @@ export const social = {
   me: { id: "owner-a", friend_code: "TN-ABCD", findable: true },
   friends: [
     { id: "f1", name: "Léa", avatar: "scout", level: 7, week_days: 3, last_active: day(1).slice(0, 10) },
-    { id: "f2", name: "Max", avatar: "ranger", level: null, week_days: null, last_active: null },
+    { id: "f2", name: "Max", avatar: "mill", level: null, week_days: null, last_active: null },
   ],
-  requests_in: [{ id: "r1", name: "Sam", avatar: "keeper", at: day(0) }],
+  requests_in: [{ id: "r1", name: "Sam", avatar: "fox", at: day(0) }],
   requests_out: [{ id: "r2", name: "Noé", at: day(1) }],
   moments: [
-    { id: "m1", kind: "session", title: "Course à pied · 10 km", detail: "55 min d’effort", sport: "running", created_at: day(0), mine: true, visibility: "friends", author: { id: "owner-a", name: "Athlète Test", avatar: "keeper" }, cheers: 2, cheered: false },
+    { id: "m1", kind: "session", title: "Course à pied · 10 km", detail: "55 min d’effort", sport: "running", created_at: day(0), mine: true, visibility: "friends", author: { id: "owner-a", name: "Athlète Test", avatar: "fox" }, cheers: 2, cheered: false },
     { id: "m2", kind: "record", title: "Squat 100 kg", detail: null, sport: "muscu_gym", created_at: day(1), mine: false, visibility: "friends", author: { id: "f1", name: "Léa", avatar: "scout" }, cheers: 1, cheered: true },
   ],
   challenges: [

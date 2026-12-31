@@ -83,7 +83,7 @@ test("les sept grades, les insignes et leurs longues sorties, les personnages : 
     await axe(page, "insignes");
     await fermer(page);
     d = await voir(page, '[data-visage="ranger"]', "visage");
-    assert.equal(await d.getByRole("link", { name: "Changer de personnage" }).getAttribute("href"), "/boutique");
+    assert.equal(await d.getByRole("link").count(), 0, "un personnage croisé ne se choisit plus comme portrait");
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });

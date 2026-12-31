@@ -66,8 +66,8 @@ export function CarnetScreen({ navigation, route }: NativeStackScreenProps<RootP
   );
   const rank = EffortRules.rank(s.level), next = EffortRules.RANKS.find((r) => r.level > s.level);
   const faces: Face[] = [
-    ...worlds.filter((w) => (partOf(w.id)?.chapter ?? 0) >= 9).map((w) => ({ id: `guardian-${w.id}`, name: w.guardian, word: (partOf(w.id)?.chapter ?? 0) > 9 ? w.ending : w.chapters[8]!.story, image: guardianImages[w.id]!, character: false })),
-    ...Codex.avatars.filter((a) => a.level <= s.level).map(localAvatar).map((a) => ({ id: a.id, name: a.name, word: a.role, image: avatarImages[a.id]!, character: true })),
+    ...worlds.filter((w) => (partOf(w.id)?.chapter ?? 0) >= 9).map((w) => ({ id: `guardian-${w.id}`, name: w.guardian, word: (partOf(w.id)?.chapter ?? 0) > 9 ? w.ending : w.chapters[8]!.story, image: guardianImages[w.id]! })),
+    ...Codex.avatars.filter((a) => a.level <= s.level).map(localAvatar).map((a) => ({ id: a.id, name: a.name, word: a.role, image: avatarImages[a.id]! })),
   ];
   const badges = s.rewards.length + titles.length + steps.sessions.length + steps.hours.length;
   const encounters = (last = false) => <ListRow last={last} visual={<Mark name="compass" />} title={t("adventure.notebook.encounters")} detail={ready ? undefined : t("adventure.notebook.encountersHelp")} alert={ready ? t("adventure.notebook.encounterReady") : undefined} onPress={() => navigation.navigate("Rencontres", { id: world.id })} testID="carnet-encounters" />;
@@ -122,7 +122,7 @@ export function CarnetScreen({ navigation, route }: NativeStackScreenProps<RootP
       </View>
       {open?.name === "ranks" ? <RanksSheet level={s.level} xp={s.xp} total={s.next_level_xp} milestones={model?.careerEarned ?? []} onClose={shut} /> : null}
       {open?.name === "tale" ? <TaleSheet snapshot={s} owner={owner} world={worlds.find((w) => w.id === open.world)!} onClose={shut} onSession={(id) => { shut(); navigation.navigate("SessionDetail", { id }); }} /> : null}
-      {open?.name === "face" ? <FaceSheet face={open.face} onClose={shut} onChoose={() => { shut(); navigation.navigate("Profile"); }} /> : null}
+      {open?.name === "face" ? <FaceSheet face={open.face} onClose={shut} /> : null}
       {open?.name === "badges" ? <BadgesSheet snapshot={s} titles={titles} kept={quests?.souvenirs} steps={steps} onClose={shut} /> : null}
       {open?.name === "season" && season ? <SeasonSheet season={season} busy={join.isPending} failed={join.isError} onJoin={(id, on) => join.mutate({ id, on })} onClose={shut} /> : null}
       {open?.name === "quests" ? <QuestsSheet lines={lines} {...reading} onClose={shut} onSession={() => { shut(); navigation.navigate("NewSession"); }} /> : null}

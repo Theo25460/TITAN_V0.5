@@ -1,5 +1,5 @@
 import { Platform } from "react-native";
-import { CampaignEncounters, Codex, type AvatarDef, type CampaignProgress, type Chapter, type Encounter, type RouteDef, type World } from "../core";
+import { CampaignEncounters, Cime, Codex, type AvatarDef, type CampaignProgress, type Chapter, type Encounter, type PortraitDef, type RouteDef, type World } from "../core";
 import { getLocale, hasMessage, t, type Locale } from "../i18n";
 import { CATALOGS, type MessageKey } from "../i18n/messages";
 
@@ -49,6 +49,9 @@ export const localWorlds = (): World[] => Codex.worlds.map(localWorld);
 // i18n-dynamic: "adventure.rank."
 /** Rank name by its level (1, 3, 6, 10, 15, 25, 40), as the Codex and the effort rules give it. */
 export const rankName = (level: number, french: string): string => storyText(`adventure.rank.${level}`, french);
+// i18n-dynamic: "adventure.portrait."
+/** The name of a portrait in the choice: somebody's own mountain, a picture of the village, or the painted portrait they still wear. */
+export const portraitName = (p: PortraitDef): string => (p.id === "scout" ? t("profil.objets.montagne") : Cime.PEINTS.includes(p.id) ? storyText(`adventure.avatar.${p.id}.name`, p.name) : storyText(`adventure.portrait.${p.id}`, p.name));
 // i18n-dynamic: "adventure.avatar."
 export const localAvatar = (a: AvatarDef): AvatarDef => ({ ...a, name: storyText(`adventure.avatar.${a.id}.name`, a.name), role: storyText(`adventure.avatar.${a.id}.role`, a.role) });
 // i18n-dynamic: "adventure.route."

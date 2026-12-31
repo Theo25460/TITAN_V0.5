@@ -100,11 +100,11 @@
     return d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", ...(d.getFullYear() === new Date(now).getFullYear() ? {} : { year: "numeric" }) });
   }
 
-  /** @param {Loose} date */
+  /** « 7:05 », « 18:40 » : un seul format d'heure partout, sans zéro devant. @param {Loose} date */
   function time(date) {
     const d = new Date(date);
     if (Number.isNaN(d.getTime())) return "";
-    return d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    return d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }).replace(/^0/, "");
   }
 
   /** Days since a date, rounded down, never negative. @param {Loose} date @param {Loose} [now] */

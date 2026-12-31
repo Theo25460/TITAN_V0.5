@@ -335,7 +335,7 @@ describe("with account data", () => {
     expect(screen.queryByText(/auprès du serveur|Disponib/)).toBeNull();
     show(<S.World {...props({ id: "marees" })} />);
     expect(screen.getByText("La Gardienne des courants")).toBeTruthy(); // the guardian, on the same card as any beacon (AVE-11)
-    expect(dit()).toMatch(/Encore 2 jours de sport, avec une note\./);
+    expect(dit()).toMatch(/Encore 2 jours de sport, avec une note d’au moins 10\scaractères\./);
     expect(screen.getByTestId("mission-session")).toBeTruthy(); // the way forward is a real session
     show(<S.World {...props({ id: "forge" })} />);
     expect(screen.getByTestId("mission-ferme")).toBeTruthy();

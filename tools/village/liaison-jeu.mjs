@@ -15,7 +15,7 @@ import { Pieges } from "../grand-jeu/village/jeu/pieges.mjs";
 import { Interface } from "../grand-jeu/village/jeu/interface.mjs";
 import { Paroles } from "../grand-jeu/village/jeu/parole.mjs";
 import { Vue, DEPART } from "../grand-jeu/village/jeu/camera.mjs";
-import { CLOTURE, LANGUES, PIEGE } from "./langues-jeu.mjs";
+import { CLOTURE, LANGUES, PARTIE, PIEGE, SANS } from "./langues-jeu.mjs";
 
 /** Le puits n'est pas dans les règles : il est là dès le premier jour. Tout le reste se dessine. */
 const OFFERT = "puits", SITES = Object.keys(FICHES).filter((n) => n !== OFFERT), D = Textes.VAGUE, A = Textes.ABIME, G = Textes.PIEGE, T = Textes.T;
@@ -23,7 +23,7 @@ const { dire, entendre } = window.TitanPont, html = (t) => String(t).replace(/[&
 
 export function brancher({ paquet, base, lots, reserve, lancer }) {
   const voile = document.getElementById("voile"), recu = voile.querySelector("[data-recu]"), images = {};
-  let S = null, J = null, pret = false, parti = false, fini = false, n = 0, mots = "", muet = false, racontees = false;
+  let S = null, J = null, pret = false, debout = false, parti = false, fini = false, n = 0, mots = "", muet = false, racontees = false;
   const batiment = (id) => S.ecran.batiments.find((b) => b.id === id), arrives = () => S.ecran.gens.filter((g) => Textes.NOMS[g]), sansCloture = (L) => [...new Set(L)].filter((id) => FICHES[id]);
   const panne = () => { if (fini) return; fini = true; try { J?.quitter(); } catch { /* il s'arrêtait déjà */ } dire("panne"); };
   const geste = (action) => dire("geste", { n: ++n, action }), ouvrir = (quoi) => dire("ouvrir", { quoi });
@@ -108,6 +108,8 @@ export function brancher({ paquet, base, lots, reserve, lancer }) {
     G.conseil = () => html(S.textes.parade.dit); G.acheter = () => html(S.textes.parade.bouton); G.manque = () => html(S.textes.parade.manque);
   }
   const cloture = () => CLOTURE[S.langue] || CLOTURE.fr;
+  /** Les règles comptent la clôture parmi les choses à réparer, le jeu ne compte que des bâtiments : elle se nomme à part. */
+  const avecCloture = (phrase, elle) => (elle ? cloture().et(phrase) : phrase);
 
   /* ---------- Ce que TITAN décide à la place du jeu ---------- */
   const P = Partie.prototype, I = Interface.prototype, V = Vague.prototype, K = Vue.prototype;
@@ -155,7 +157,8 @@ export function brancher({ paquet, base, lots, reserve, lancer }) {
       Object.assign(vague, { e: null, a: null });
       this.i.regarder(false); this.i.annonce.hidden = true; this.recul = 0;
       suite();
-      if (S.ecran.degats && e.choses.length) this.i.ouvrirBilan(...bilan(e.choses, D.bilan, vague.tout));
+      // « Tout le village » seulement si le bouton peut dire « Tout réparer » ; sinon le même compte partout.
+      if (S.ecran.degats && e.choses.length) this.i.ouvrirBilan(...bilan(e.choses, D.bilan, vague.tout && (S.ecran.degats.tout?.n || 0) >= S.ecran.degats.choses.length));
       else { this.i.annoncer(...(e.n ? D.rien(e.n) : D.peur), 6000); this.recul = 5; }
     },
     avance(dt) { avant.avance.call(this, dt); if (attendue && !occupe()) suite(); },
@@ -184,22 +187,42 @@ export function brancher({ paquet, base, lots, reserve, lancer }) {
 
   /* ---------- Une attaque : la fiche, les pièges, puis ce que le serveur a décidé ---------- */
   const vague = { e: null, a: null, tout: false };
+  /** Le grand bouton. « attente » : il dit qu'il travaille, et ne se touche plus. « echec » : les monstres ne sont pas venus ; rien n'est joué, et il propose de réessayer. */
+  let bouton = "";
+  function ecrireBouton(etat = bouton) {
+    const { seance: b } = J.i, sans = SANS[S.langue] || SANS.fr;
+    bouton = S.ecran.geste.genre === "defendre" ? etat : "";
+    b.disabled = bouton === "attente";
+    b.innerHTML = bouton === "attente" ? html(T.charge) : bouton ? `${html(sans.bouton)} <small>${html(sans.dit)}</small>` : `${html(S.textes.bouton)} <small>${html(S.textes.phrase)}</small>`;
+  }
+  /** Une vague est annoncée : ses monstres arrivent pendant que le village vit, et le bouton répond tout de suite le jour venu. */
+  function prevoirVague() {
+    if (!S.ecran.attaque) return;
+    void besoin("attaque");
+    for (const id of SITES) { const k = batiment(id).niveau; if (k) void besoin(`${id}-${k}-abime`); }
+  }
   const prevision = (a) => ({ ombres: a.ombres, entrent: a.entrent, fuient: a.fuient, grande: a.grande, passent: a.passent, tout: a.tout, coups: [], choses: sansCloture(a.choses), cloture: a.choses.includes("cloture") });
-  /** Elle attend que tout soit chargé. Sans ses monstres, le résultat se montre sans elle. */
-  async function preparer() {
-    const { p } = J, v = p.vague, long = setTimeout(() => p.i.annoncer(T.charge, "", 6e4), 350);
+  /** Elle attend que tout soit chargé. Faux : ses monstres n'ont pas pu être lus. */
+  async function preparer(dire_ = true) {
+    const { p } = J, v = p.vague, long = dire_ && setTimeout(() => p.i.annoncer(T.charge, "", 6e4), 350);
     p.prepare = 1;
-    try { await v.charger(); await v.toits.charger(v.village.dessines); } catch (e) { console.warn(e); } finally { clearTimeout(long); p.prepare = 0; p.i.annonce.hidden = true; }
+    try { await v.charger(); await v.toits.charger(v.village.dessines); } catch (e) { console.warn(e); } finally { clearTimeout(long); p.prepare = 0; if (dire_) p.i.annonce.hidden = true; }
     if (v.etape === "reste") v.suivante();
     return Boolean(v.pret && !J.m.fini);
   }
   async function defendre() {
     const { p } = J;
     if (occupe() || p.vague.etape === "fiche") return;
-    if (!(await preparer())) return geste({ v: "regarder" });
-    if (S.ecran.attaque?.la && !occupe()) p.vague.commencer();
+    p.i.annonce.hidden = true;
+    ecrireBouton("attente");
+    const la = await preparer(false);
+    if (J.m.fini) return;
+    ecrireBouton(la ? "" : "echec"); // jamais { v: "regarder" } d'ici : la personne n'a vu ni les monstres, ni les pièges
+    if (attendue) suite();
+    if (la && S.ecran.attaque?.la && !occupe()) p.vague.commencer();
   }
-  /** Les coups viennent du serveur, dans l'ordre. Ce que le jeu ne sait pas montrer abîmé est quand même compté au bilan. */
+  /** Vue ailleurs (la liste, un autre appareil), sans ses monstres : le résultat se montre sans elle.
+      Les coups viennent du serveur, dans l'ordre. Ce que le jeu ne sait pas montrer abîmé est quand même compté au bilan. */
   async function attaquer(e) {
     const { p, i } = J, v = p.vague, a = vague.a;
     Object.assign(vague, { e, tout: Boolean(a?.tout) });
@@ -237,6 +260,8 @@ export function brancher({ paquet, base, lots, reserve, lancer }) {
   obtenir(V, "conseil", () => S.ecran.attaque?.parade || null); // calculé par les règles (progression/vagues.mjs, secours)
   obtenir(V, "annoncee", () => boutique && Boolean(S.ecran.attaque)); // hors de la boutique, le jeu ouvrirait la fiche de lui-même
   const cloturer = (i) => { const { prevu: w } = i.partie.vague; if (!w?.cloture || w.choses.length) return; const p = i.fiche.querySelector(".dit p"); p.textContent = `${p.textContent.split(". ")[0]}. ${cloture().sera}`; };
+  /** Trois fois la même image ne dit rien : une seule, assez grande pour se reconnaître, avec son nombre. */
+  const regrouper = (i) => { for (const lot of i.fiche.querySelectorAll(".conseil .plusieurs")) { const L = [...lot.children]; for (const img of L) { const memes = L.filter((x) => x.src === img.src); if (memes[0] !== img) img.remove(); else if (memes.length > 1) img.insertAdjacentHTML("afterend", `<b class="fois">×\u00a0${memes.length}</b>`); } } };
   const tarifs = () => { for (const o of S.ecran.attaque?.offres || []) PIEGES[o.id].prix = o.prix; }; // un prix affiché vient toujours de TITAN
   Object.assign(I, {
     ouvrirAttaque() {
@@ -244,6 +269,7 @@ export function brancher({ paquet, base, lots, reserve, lancer }) {
       tarifs(); this.partie.vague.annoncer();
       avant.attaque.call(this);
       cloturer(this);
+      regrouper(this);
     },
     ouvrirPieges(depuis) {
       tarifs(); boutique = true;
@@ -268,7 +294,10 @@ export function brancher({ paquet, base, lots, reserve, lancer }) {
     /** Un seul bouton, son prix dessus : tout, ce que les pièces permettent, ou la première chose à réparer quand rien ne passe. */
     ouvrirBilan(titre, dit) {
       const { partie: p } = this, d = S.ecran.degats, L = payables(), n_ = d.tout?.n || 0, un = n_ > 1 ? null : L[0] || aReparer()[0].id, tout = n_ > 0 && n_ >= d.choses.length;
-      this.reparation({ n: d.choses[0].id, titre, dit, prix: un ? p.vague.prix(un) : d.tout.prix, bouton: un ? (FICHES[un] ? D.reparer([un]) : cloture().reparer) : D.reparer(Array(n_).fill(L[0]), tout), garde: d.choses.length > 1 ? p.garde : 0,
+      // Tout ne se paie pas : le bouton dit combien sur combien, comme le titre, et la phrase dit ce qui manque.
+      const partie = PARTIE[S.langue] || PARTIE.fr, payes = sansCloture(L), tous = sansCloture(d.choses.map((c) => c.id)), manque = d.total - S.ecran.pieces;
+      if (n_ && !tout && manque > 0) dit = `${n_ > 1 && L.includes("cloture") ? partie.haie : dit} ${partie.manque(manque)}`;
+      this.reparation({ n: d.choses[0].id, titre, dit, prix: un ? p.vague.prix(un) : d.tout.prix, bouton: un ? (FICHES[un] ? D.reparer([un]) : cloture().reparer) : tout ? D.reparer(L, true) : payes.length > 1 && payes.length < tous.length ? partie.bouton(payes.length, tous.length) : D.reparer(payes, false), garde: d.choses.length > 1 ? p.garde : 0,
         laisser: d.laisse ? null : d.choses.length > 1 ? A.laisserTous(d.aide) : A.laisserDit, payer: () => { this.fermer(); geste(un ? { v: "reparer", id: un } : { v: "reparer" }); }, laisse: () => p.laisser() });
     },
     // sans la séance inventée de l'essai
@@ -328,7 +357,8 @@ export function brancher({ paquet, base, lots, reserve, lancer }) {
     if (occupe() || vague.e) { attendue = true; return; }
     options.calme = S.calme || undefined;
     document.documentElement.toggleAttribute("data-calme", Boolean(S.calme));
-    i.seance.innerHTML = `${html(S.textes.bouton)} <small>${html(S.textes.phrase)}</small>`;
+    ecrireBouton();
+    if (debout) prevoirVague();
     i.seance.dataset.geste = x.geste.genre;
     l.boite.lever(S.courrier > 0);
     p.signe(x.moment?.qui || null);
@@ -343,11 +373,11 @@ export function brancher({ paquet, base, lots, reserve, lancer }) {
       else if (!v.bord && s.bord) payes.push(id);
     }
     // La clôture n'a pas de dessin abîmé : on dit au moins qu'elle est réparée.
-    const garde = Boolean(x.degats?.choses.some((c) => c.id === "cloture"));
-    if (barriere && !garde && paye && !payes.length) { paye = false; i.fermer(); i.annoncer(cloture().fini, "", 4600); }
+    const garde = Boolean(x.degats?.choses.some((c) => c.id === "cloture")), haie = barriere && !garde && paye;
+    if (haie && !payes.length) { paye = false; i.fermer(); i.annoncer(cloture().fini, "", 4600); }
     barriere = garde;
     try {
-      if (payes.length && !reparer(payes)) return;
+      if (payes.length && !reparer(payes, haie)) return;
       // Une étape de plus : on la regarde. Autre chose (un geste annulé, un autre appareil) : on y est déjà.
       const id = change[0], s = id && l.sites[id], v = id && voulu(id), n_ = id && etapesDe(id, s.niveau + 1), une = id && (v.niveau === s.niveau ? v.etape === s.etape + 1 : v.niveau === s.niveau + 1 && !v.etape && s.etape === n_ - 1);
       if (id && (!une || s.abime || s.bord || change.length > 1)) { p.prepare = 1; for (const c of change) await placer(c, voulu(c).niveau, voulu(c).etape); p.prepare = 0; if (J.m.fini) return; }
@@ -387,7 +417,7 @@ export function brancher({ paquet, base, lots, reserve, lancer }) {
     if (!p.chantier) throw new Error(`${id} : le chantier n'a pas commencé`);
   }
   /** Ce qui vient d'être payé se répare sous nos yeux, toutes les équipes à la fois. Rend vrai s'il n'y avait rien à montrer. */
-  function reparer(L) {
+  function reparer(L, haie) {
     const { p, i, l } = J, { toits } = p.vague, vus = L.filter((id) => toits.trous[id]?.o === l.sites[id].la);
     for (const id of L) if (!vus.includes(id)) remettre(id);
     if (!vus.length) return true;
@@ -397,7 +427,7 @@ export function brancher({ paquet, base, lots, reserve, lancer }) {
     for (const id of vus) l.sites[id].laisse = false;
     if (vus.length < 2) { i.annoncer(A.travaux[vus[0]], "", 5200); toits.reparer(vus[0], () => p.repare(A.fini[vus[0]])); return false; }
     const [x, z, zoom] = p.cadre(vus);
-    i.annoncer(A.tous(vus.length), "", 5200);
+    i.annoncer(avecCloture(A.tous(L.length), haie), "", 5200); // tout ce qui vient d'être payé, même ce qui se répare sans dessin
     p.file = vus; p.v.cadrer({ x, z, zoom }, 1.6);
     return false;
   }
@@ -447,6 +477,7 @@ export function brancher({ paquet, base, lots, reserve, lancer }) {
       if (fini) return;
       dire("debout", { dessine: SITES });
       void besoin("fiches-1"); // les images des fiches servent dès la première ; le reste, le jeu le demande lui-même
+      debout = true; prevoirVague();
     } catch (e) { console.error(e); panne(); }
   }
 

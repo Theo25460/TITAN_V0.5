@@ -57,3 +57,29 @@ for (const [quoi, batiments, avant] of [["un village neuf ne demande rien de plu
   assert.deepEqual(erreurs, []);
   await context.close();
 });
+
+test("dans l'application aussi, des monstres absents ne jouent rien : aucun geste ne part, et le bouton propose de réessayer dans la langue de la personne", async () => {
+  const context = await navigateur.newContext({ viewport: { width: 390, height: 700 } }), page = await context.newPage(), donnes = lire("donnees.bin");
+  await context.route("**/*", (route) => (route.request().url() === ADRESSE ? route.fulfill({ contentType: "text/html", headers: { "content-security-policy": "sandbox allow-scripts" }, body: lire("jeu.html") }) : route.abort()));
+  await page.exposeFunction("prendre", (lot) => { const [debut, taille] = places[lot]; return donnes.subarray(debut, debut + taille).toString("base64"); });
+  await page.addInitScript(() => {
+    window.dits = []; window.absents = ["attaque"];
+    const donner = async (nom, corps) => { window.TitanPont.recevoir({ titan: "titan-village", version: 1, type: "donnees", ...nom, ...corps }); };
+    window.livrer = async (lot) => { const nom = lot === "base" ? {} : { lot }; if (window.absents.includes(lot)) return donner(nom, { absent: true }); await donner(nom, { octets: await window.prendre(lot) }); await donner(nom, { fin: true }); };
+    window.ReactNativeWebView = { postMessage: (t) => { const m = JSON.parse(t); window.dits.push(m); if (m.type === "besoin") for (const lot of m.lots) void window.livrer(lot); } };
+  });
+  await page.goto(ADRESSE);
+  await page.waitForFunction(() => window.dits.some((d) => d.type === "pret"));
+  const p = await partie({ il_y_a: 60, actifs: [0, 2, 4, 58], fin: (s, { jour, V }) => ({ ...s, graine: 1, pieces: 600, degats: null, malus: null, batiments: { tour: 1, auberge: 1, forge: 1 }, attaque: { ...s.attaque, faites: 10, finie: V.plus(jour, -6), arrive: jour }, progres: { ...s.progres, dit: jour, pieges: [], poses: {}, abime: true } }) }), ecran = require("../../js/core/village-liste.js").ecran(p.etat, p.jour), par = (v) => Object.fromEntries(ecran.batiments.map((b) => [b.id, v(b)]));
+  assert.equal(ecran.geste.genre, "defendre");
+  await page.evaluate((m) => window.TitanPont.recevoir(m), { titan: "titan-village", version: 1, type: "etat", etat: p.etat, jour: p.jour, ecran, vie: {}, evenements: [], calme: true, langue: "de", textes: { bouton: "Das Dorf verteidigen", phrase: "Die Bewohner laufen in den Schutz.", nouvelles: [], noms: par((b) => b.id), faits: par(() => ""), parade: { dit: "", bouton: "", manque: "" }, fiches: par((b) => ({ titre: b.id, dit: "", prix: b.prix, ou: "", manque: "", bouton: "" })) } });
+  await page.evaluate(() => window.livrer("base"));
+  await page.waitForFunction(() => window.dits.some((d) => d.type === "debout"), null, { timeout: 60000 });
+  await page.getByRole("button", { name: "Das Dorf verteidigen" }).dispatchEvent("click");
+  await page.getByRole("button", { name: "Erneut versuchen" }).waitFor({ timeout: 30000 });
+  await page.evaluate(() => { window.absents = []; });
+  await page.getByRole("button", { name: "Erneut versuchen" }).dispatchEvent("click");
+  await page.locator(".lancer").waitFor({ timeout: 30000 });
+  assert.deepEqual(await page.evaluate(() => window.dits.filter((d) => ["geste", "panne"].includes(d.type))), []);
+  await context.close();
+});

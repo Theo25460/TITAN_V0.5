@@ -105,15 +105,19 @@
   const enLettres = (n) => (n > 1 ? T(`nombre.${n}`) : ""), pieges = (ids) => { const mots = [...new Set(ids)].map((id) => { const n = ids.filter((x) => x === id).length; return T(`vague.${id}`, { n, nb: enLettres(n) }); }), fin = mots.pop(); return mots.length ? T("vague.et", { debut: mots.join(", "), fin }) : fin; };
   /** Ce qu'il faut acheter, son prix, et ce qui restera abîmé : la même phrase et le même bouton dans le jeu, ici et dans l'application. */
   const parade = ({ parade: x, pieges: la }) => x && { dit: T((x.casses ? "vague.sauver" : "vague.parer") + (la.length ? "Encore" : ""), { pieges: pieges(x.pieges), n: x.prix, ...(x.casses && { reste: T("vague.reste", { n: x.casses, nb: enLettres(x.casses) }) }) }), bouton: T("vague.acheter", { n: x.pieges.length, nb: enLettres(x.pieges.length) }), manque: x.manque ? T("bati.manque", { n: x.manque }) : "" };
+  const plusTard = (x) => x.batiments.filter((b) => b.non !== null && b.attend?.habitant);
+  const ligneBatiment = (b, dit) => rangee({
+    titre: nom(b.id), detail: typeof dit === "string" ? dit : b.non === "PIECES" ? T("bati.manque", { n: b.manque }) : b.non === "BOUGER" ? T("bati.bouger") : batimentDetail(b),
+    complement: b.vers && !b.attend ? T("pieces", { n: b.prix }) : "", action: true, attrs: { "data-batiment": b.id, "data-vi": "fiche", "data-id": b.id },
+  });
   const FEUILLES = {
     batir: () => ouvrir("batir", T("rang.batiments"), () => {
       const { ecran: x } = lire(), rang = (b) => (b.non === null ? 0 : b.attend ? 2 : b.vers ? 1 : 3);
-      const lignes = [...x.batiments].sort((a, b) => rang(a) - rang(b) || Number(b.commence) - Number(a.commence));
-      return `<div>${x.finir.map((r) => rangee({ titre: nom(r.id), detail: r.manque ? T("bati.manque", { n: r.manque }) : T("bati.finir"), complement: T("pieces", { n: r.prix }), action: !r.manque, attrs: r.manque ? {} : { "data-vi": "payer", "data-id": `finir.${r.id}` } })).join("")}${lignes.map((b) => rangee({
-        titre: nom(b.id), detail: b.non === "PIECES" ? T("bati.manque", { n: b.manque }) : b.non === "BOUGER" ? T("bati.bouger") : batimentDetail(b),
-        complement: b.vers && !b.attend ? T("pieces", { n: b.prix }) : "", action: true, attrs: { "data-batiment": b.id, "data-vi": "fiche", "data-id": b.id },
-      })).join("")}</div>`;
+      const tous = [...x.batiments].sort((a, b) => rang(a) - rang(b) || Number(b.commence) - Number(a.commence)), lointains = plusTard(x), lignes = lointains.length > 1 ? tous.filter((b) => !lointains.includes(b)) : tous;
+      return `<div>${x.finir.map((r) => rangee({ titre: nom(r.id), detail: r.manque ? T("bati.manque", { n: r.manque }) : T("bati.finir"), complement: T("pieces", { n: r.prix }), action: !r.manque, attrs: r.manque ? {} : { "data-vi": "payer", "data-id": `finir.${r.id}` } })).join("")}${lignes.map(ligneBatiment).join("")}${lointains.length > 1 ? rangee({ titre: T("bati.autres", { n: lointains.length }), detail: T("bati.autresDetail"), action: true, attrs: { "data-vi": "ouvrir", "data-id": "autresBatiments" } }) : ""}</div>`;
     }),
+    /** Ceux qui attendent un habitant : la même raison pour tous, dite une fois. */
+    autresBatiments: () => ouvrir("autresBatiments", T("bati.autresDetail"), () => `<div>${plusTard(lire().ecran).map((b) => ligneBatiment(b, T(`sert.${b.id}`))).join("")}</div>`),
     /** Un bâtiment : ce qu'apporte le niveau qui vient, où il en est, et le seul bouton qui dépense. Toucher une ligne par erreur ne coûte rien. */
     fiche: (id) => ouvrir("fiche", nom(id), () => {
       const f = ficheDe(id, lire().ecran);

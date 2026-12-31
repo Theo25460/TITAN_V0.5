@@ -24,7 +24,7 @@ tool("allure","calcul-allure-course","running","Allure de course","Calcul d’al
 "44 minutes font 2 640 secondes. En divisant par huit, tu obtiens 330 secondes par kilomètre, soit 5 minutes 30. Sur 10 km, ce rythme donne 55 minutes.",
 "Pourquoi 5,5 minutes ne font-elles pas 5 min 50 ?",
 "La partie décimale vaut une fraction de minute. Une demi-minute vaut trente secondes. Les équivalences sur 5 et 10 km supposent que le rythme reste constant, même sur une distance plus longue.",
-"Pour comparer deux sorties, garde la même convention pour les arrêts au feu et note le parcours.","passages record");
+"Pour comparer deux sorties, garde la même convention pour les arrêts au feu et note le parcours.","passages record tapis");
 tool("passages","temps-passage-course","running","Temps de passage","Temps de passage sur 10 km, semi et marathon",
 "Prépare une feuille de route à allure constante. Entre ta distance, ton chrono cible et l’écart entre deux repères pour obtenir les temps cumulés.",
 [distance("21,0975"),duration("Chrono visé","1:45:00"),whole("Un repère tous les (km)",5,1,25)],"Allure cible",

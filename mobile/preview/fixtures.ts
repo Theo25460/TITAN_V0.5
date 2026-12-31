@@ -2,7 +2,7 @@
 import type { TrainingLog } from "../src/core/types";
 import { adventure as baseAdventure, archived, atelier as baseAtelier, goals as baseGoals, profile as baseProfile, social as baseSocial } from "../test-fixtures/data";
 import { pieces } from "./soin";
-import { JOURS, OWNER, previewState, REPERES, SPORTS_JOURS } from "./state";
+import { JOURS, MAGASIN, OWNER, previewState, REPERES, SPORTS_JOURS } from "./state";
 
 const at = (daysAgo: number, hour: number) => {
   const d = new Date();
@@ -52,7 +52,16 @@ const journees = (n: number) => Array.from({ length: n }, (_, i) => session(i, S
 export const logs = JOURS !== null ? journees(JOURS) : REPERES ? huitSports() : list;
 export { archived };
 /** Un ami a partagé une séance il y a deux heures : la dernière rangée de l'Accueil. */
-export const social = { ...baseSocial, moments: [{ id: "m9", kind: "session", title: "12 km de trail", detail: "1 h 24", sport: "trail", created_at: new Date(Date.now() - 2 * 3_600_000).toISOString(), mine: false, visibility: "friends", author: { id: "f9", name: "Hélène", avatar: "ranger" }, cheers: 0, cheered: false }, ...baseSocial.moments] };
+const partages = { ...baseSocial, moments: [{ id: "m9", kind: "session", title: "12 km de trail", detail: "1 h 24", sport: "trail", created_at: new Date(Date.now() - 2 * 3_600_000).toISOString(), mine: false, visibility: "friends", author: { id: "f9", name: "Hélène", avatar: "campfire" }, cheers: 0, cheered: false }, ...baseSocial.moments] };
+/** The pictures of the stores: the same friends, alive this week, and the words they wrote in the language of the picture. */
+const magasin = () => {
+  const mots = { fr: ["12 km de trail", "Course à pied, 10 km", "55 min d’effort"], en: ["12 km trail run", "Running, 10 km", "55 min of effort"], de: ["12 km Trail", "Laufen, 10 km", "55 Min. Einsatz"] }, langue = (/[?&]lang=(en|de)/.exec(location.hash)?.[1] ?? "fr") as keyof typeof mots;
+  const [trail, course, effort] = mots[langue], il_y_a = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString(), [m9, m1, m2] = partages.moments, [lea, max] = baseSocial.friends;
+  return { ...partages,
+    friends: [{ ...lea!, avatar: "memory_tree", last_active: il_y_a(20).slice(0, 10) }, { ...max!, level: 9, week_days: 2, last_active: il_y_a(1).slice(0, 10) }, { ...max!, id: "f9", name: "Hélène", avatar: "campfire", level: 12, week_days: 4, last_active: il_y_a(1).slice(0, 10) }],
+    moments: [{ ...m9!, title: trail!, cheers: 3 }, { ...m1!, title: course!, detail: effort!, created_at: il_y_a(17) }, { ...m2!, created_at: il_y_a(41), author: { ...m2!.author, avatar: "memory_tree" } }] };
+};
+export const social: typeof partages = MAGASIN ? magasin() as typeof partages : partages;
 /* One account, the same figures on every screen: level 7 and 2 380 credits on the QG, the profile, the career and the Atelier; with a village, its coins. */
 const LEVEL = 7, CREDITS = pieces ?? 2380;
 // One strength routine, as the website keeps it: the form opens on it with #SessionForm?sport=muscu_gym&routine=haut.

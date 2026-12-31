@@ -72,7 +72,8 @@ body[data-en-seance] .asc-page-head.fille > [data-act="changer"] { margin-inline
 .temps { display: flex; align-items: start; gap: 16px; }
 .temps > .champ-mesure { flex: 1; }
 .allure { display: grid; gap: 2px; min-width: 76px; text-align: end; }
-.allure > .t-chiffre-rangee { padding-top: 22px; white-space: nowrap; }
+.allure:empty { display: none; } /* tant qu'il n'y a rien à lire, la durée prend toute sa ligne */
+.allure > .t-chiffre-rangee { padding-top: 13px; white-space: nowrap; }
 .champ-choix { display: grid; gap: 6px; }
 .mesures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; }
 .mesures > .large { grid-column: 1 / -1; }
@@ -99,6 +100,9 @@ label.puce:focus-within { outline: 3px solid var(--espace); outline-offset: 2px;
 }
 @media (min-width: 700px) {
   .principales { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
+  /* Côte à côte, la distance prend la taille de la durée : les mots, les chiffres et les traits se lisent sur les mêmes lignes. */
+  .principales:has(.duree) .t-grand-chiffre { font-size: var(--t-28); line-height: 1.143; }
+  .principales > [data-act="derniere-fois"] { grid-column: 1 / -1; justify-self: start; }
   /* L'erreur prend la ligne d'en dessous : la durée reste à côté de la distance. */
   .principales > .erreur-saisie { grid-column: 1 / -1; order: 1; margin-top: -12px; }
   .saisie-pied { position: static; margin: 0; padding: 0; border: 0; }
@@ -110,9 +114,9 @@ label.puce:focus-within { outline: 3px solid var(--espace); outline-offset: 2px;
   body[data-apercu] .asc-main { display: grid; grid-template-columns: minmax(0, 10fr) minmax(0, 11fr); padding-block: 0; padding-inline-end: 0; max-width: none; }
   body[data-apercu] #seance { padding-block: calc(var(--safe-t) + var(--haut)) 40px; padding-inline-end: 40px; max-width: 640px; }
   body[data-apercu] :is(.saisie, .asc-page-head.fille) { max-width: none; }
-  .apercu { display: grid; align-content: start; gap: 12px; position: sticky; top: 0; box-sizing: border-box; height: 100dvh; padding: 24px 40px; overflow: hidden; background: var(--creux); }
+  .apercu { display: grid; align-content: start; gap: 12px; position: sticky; top: 0; box-sizing: border-box; height: 100dvh; padding: 24px 40px; overflow: hidden; border-inline-start: 1px solid var(--trait); }
   .ap-quoi { margin: 0; color: var(--encre-2); }
-  .ap-carte { padding: 20px 20px 0; border-radius: var(--r-grand); background: var(--fond); overflow: hidden; }
+  .ap-carte { padding: 20px 20px 0; border-radius: var(--r-grand); background: var(--creux); overflow: hidden; }
   .ap-carte .im { margin-inline: -20px; border-radius: 0; }
   .ap-vide { display: grid; gap: 20px; }
 

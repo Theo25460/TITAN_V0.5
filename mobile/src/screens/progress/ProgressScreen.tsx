@@ -96,7 +96,10 @@ function Totaux({ f, face, owner }: { f: Faits; face: Comparaison | null; owner:
   const montres = totauxMontres(f, face, choix), { width, fontScale } = useWindowDimensions(), grand = fontScale > LARGE;
   // Quatre chiffres sur une ligne si tous leurs mots y tiennent entiers (l'allemand est plus long) ; le réglage est au bout.
   const liste = totaux(f, face, choix), libre = width - 2 * layout.margin - (face ? 0 : 40) - 8 * (liste.length - 1);
-  const enLigne = width / fontScale >= 350 && libre >= liste.reduce((n, x) => n + Math.max(wordOf("secondary", x.nom, fontScale), lineOf("figureRow", x.valeur, fontScale) + (x.unite ? lineOf("secondary", ` ${x.unite}`, fontScale) : 0)), 0);
+  // Sur une ligne trop étroite, seules les colonnes de plusieurs mots cèdent : chacune garde la place de son mot le plus long et de son chiffre.
+  // Deux points de plus : les chiffres s'affichent à largeur égale, un peu plus large que dans la table des lettres (« 156 km » : 61,3 pour 61).
+  const place = (x: (typeof liste)[number]) => 2 + Math.ceil(Math.max(wordOf("secondary", x.nom, fontScale), lineOf("figureRow", x.valeur, fontScale) + (x.unite ? lineOf("secondary", ` ${x.unite}`, fontScale) : 0)));
+  const enLigne = width / fontScale >= 350 && libre >= liste.reduce((n, x) => n + place(x), 0);
   const regler = <View style={styles.regler}><IconButton icon="settings" color={colors.tx2} label={t("progres.choisirTotaux")} onPress={() => setOuvert(true)} testID="choisir-totaux" /></View>;
   useEffect(() => setOuvert(false), [owner]);
   // i18n-dynamic: "progres.nomTotal."
@@ -108,7 +111,7 @@ function Totaux({ f, face, owner }: { f: Faits; face: Comparaison | null; owner:
       <View style={styles.tete}>
       <View style={[styles.grille, enLigne && styles.ligne]} accessibilityLabel={t("progres.totaux")}>
         {liste.map((x) => (
-          <View key={x.id} style={[enLigne ? styles.un : styles.total, grand && { flexBasis: "100%" }]} accessible accessibilityLabel={`${x.valeur}${x.unite ? ` ${x.unite}` : ""} ${x.nom}${x.avant ? `, ${x.avant}` : ""}`} testID={`total-${x.id}`}>
+          <View key={x.id} style={[enLigne ? [styles.un, { minWidth: place(x) }] : styles.total, grand && { flexBasis: "100%" }]} accessible accessibilityLabel={`${x.valeur}${x.unite ? ` ${x.unite}` : ""} ${x.nom}${x.avant ? `, ${x.avant}` : ""}`} testID={`total-${x.id}`}>
             <Figure value={x.valeur} unit={x.unite || undefined} />
             <Txt as="secondary">{x.nom}</Txt>
             {x.avant ? <Txt as="secondary">{x.avant}</Txt> : null}

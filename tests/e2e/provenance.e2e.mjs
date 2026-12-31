@@ -147,12 +147,14 @@ test("R10 : par e-mail, une adresse déjà inscrite (« identities » vide) n'es
 const QUESTION = "Comment as-tu connu TITAN ?";
 const REPONSES = { Google: "google", "Réseaux sociaux": "reseaux", "Bouche-à-oreille": "bouche-a-oreille", "Google Play": "store", "Une IA": "ia", Autre: "autre" };
 const premierSport = (page) => page.locator('.entree-sports a[data-sport="running"]').click();
+/** L'écran proposé après la première séance : c'est là que la question se pose, et la réponse part quand il se ferme. */
+const APRES = "/onboarding?cap", garder = async (page) => { await page.locator("[data-finish]").first().click(); await page.waitForURL("**/aujourdhui"); };
 const finis = (mesures) => mesures.filter((m) => m.event_name === "onboarding_completed").map((m) => [m.user_id, m.source, m.metadata]);
 
-test("R10 : la question a six réponses, la réponse choisie part avec la fin du premier écran, sans identité", async (t) => {
+test("R10 : la question a six réponses, la réponse choisie part à la fin de l'écran d'après la première séance, sans identité", async (t) => {
   for (const [libelle, valeur] of Object.entries(REPONSES)) {
     const { page, mesures, errors } = await ouvrir(t);
-    await page.goto(BASE + "/onboarding", { waitUntil: "load" });
+    await page.goto(BASE + APRES, { waitUntil: "load" });
     await page.getByRole("button", { name: QUESTION }).click();
     const feuille = page.getByRole("dialog", { name: QUESTION });
     assert.deepEqual((await feuille.getByRole("radio").allInnerTexts()).map((x) => x.trim()), Object.keys(REPONSES));
@@ -161,40 +163,50 @@ test("R10 : la question a six réponses, la réponse choisie part avec la fin du
     await feuille.waitFor({ state: "detached" });
     await page.getByRole("button", { name: `Connu par : ${libelle}` }).waitFor();
     assert.doesNotMatch(await appareil(page), new RegExp(`"${valeur}"`), "la réponse n'est pas gardée sur l'appareil");
-    await premierSport(page);
-    await page.waitForURL("**/training?sport=running");
-    assert.deepEqual(finis(mesures), [[null, null, { count: 1, source: valeur, consent: "anonymous", v: 300 }]]);
+    await garder(page);
+    assert.deepEqual(finis(mesures), [[null, null, { count: 0, source: valeur, consent: "anonymous", v: 300 }]]);
     assert.deepEqual(errors, []);
   }
 });
 
-// Les réglages du serveur arrivent parfois après l'ouverture de la feuille : l'écran d'en dessous se redessine, et la réponse doit s'y lire.
-test("R10 : la réponse se lit sur l'écran même s'il s'est redessiné sous la feuille", async (t) => {
+// Les réglages du serveur arrivent parfois après l'ouverture de la feuille : la réponse doit quand même se lire sur l'écran d'en dessous.
+test("R10 : la réponse se lit sur l'écran même si les réglages du serveur arrivent sous la feuille", async (t) => {
   const { page, mesures, errors } = await ouvrir(t);
-  await page.goto(BASE + "/onboarding", { waitUntil: "load" });
+  await page.goto(BASE + APRES, { waitUntil: "load" });
   await page.getByRole("button", { name: QUESTION }).click();
   const feuille = page.getByRole("dialog", { name: QUESTION });
   await feuille.waitFor();
   const redessine = await page.evaluate(() => { const avant = document.querySelector("[data-connu]"); window.dispatchEvent(new CustomEvent("titan:flags-updated")); return !avant.isConnected; });
-  assert.equal(redessine, true, "l'écran s'est bien redessiné sous la feuille");
+  assert.equal(redessine, false, "les réglages du serveur ne redessinent que le premier choix : ici, l'écran garde ce que la personne a touché");
   await feuille.getByRole("radio", { name: "Bouche-à-oreille", exact: true }).click();
   await feuille.waitFor({ state: "detached" });
   await page.getByRole("button", { name: "Connu par : Bouche-à-oreille" }).waitFor();
-  await premierSport(page);
-  await page.waitForURL("**/training?sport=running");
+  await garder(page);
   assert.deepEqual(finis(mesures).map((m) => m[2].source), ["bouche-a-oreille"]);
   assert.deepEqual(errors, []);
 });
 
 test("R10 : sans réponse, ou la feuille fermée, l'événement ne dit rien de plus qu'avant", async (t) => {
   const { page, mesures } = await ouvrir(t);
-  await page.goto(BASE + "/onboarding", { waitUntil: "load" });
+  await page.goto(BASE + APRES, { waitUntil: "load" });
   await page.getByRole("button", { name: QUESTION }).click();
   await page.getByRole("dialog", { name: QUESTION }).getByRole("button", { name: "Fermer" }).click();
   await page.getByRole("button", { name: QUESTION }).waitFor();
-  await premierSport(page);
-  await page.waitForURL("**/training?sport=running");
-  assert.deepEqual(finis(mesures), [[null, null, { count: 1, consent: "anonymous", v: 300 }]]);
+  await garder(page);
+  assert.deepEqual(finis(mesures), [[null, null, { count: 0, consent: "anonymous", v: 300 }]]);
+});
+
+test("R10 : le premier choix ne pose pas la question ; « Plus tard », après la première séance, envoie quand même la réponse donnée", async (t) => {
+  const { page, mesures } = await ouvrir(t);
+  await page.goto(BASE + "/onboarding", { waitUntil: "load" });
+  await page.locator(".entree-sports a").first().waitFor();
+  assert.equal(await page.getByRole("button", { name: QUESTION }).count(), 0);
+  await page.goto(BASE + APRES, { waitUntil: "load" });
+  await page.getByRole("button", { name: QUESTION }).click();
+  await page.getByRole("dialog", { name: QUESTION }).getByRole("radio", { name: "Autre", exact: true }).click();
+  await page.locator("[data-later]").click();
+  await page.waitForURL("**/aujourdhui");
+  assert.deepEqual(finis(mesures).map((m) => m[2].source), ["autre"]);
 });
 
 test("R10 : après un refus des statistiques, la question n'est pas posée et rien ne part", async (t) => {
@@ -202,6 +214,10 @@ test("R10 : après un refus des statistiques, la question n'est pas posée et ri
   await page.goto(BASE + "/onboarding", { waitUntil: "load" });
   await page.locator(".entree-sports a").first().waitFor();
   assert.equal(await page.getByRole("button", { name: QUESTION }).count(), 0);
+  await page.goto(BASE + APRES, { waitUntil: "load" });
+  await page.locator("[data-finish]").first().waitFor();
+  assert.equal(await page.getByRole("button", { name: QUESTION }).count(), 0);
+  await page.goto(BASE + "/onboarding?again", { waitUntil: "load" });
   await premierSport(page);
   await page.waitForURL("**/training?sport=running");
   assert.deepEqual(mesures, []);

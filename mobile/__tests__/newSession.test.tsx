@@ -57,7 +57,7 @@ describe("an outing kept on this phone comes first", () => {
     show();
     const row = screen.getByTestId("record-outing-open");
     expect(within(row).getByText(title)).toBeTruthy();
-    expect(within(row).getByText("Course à pied, commencée à 07:30")).toBeTruthy();
+    expect(within(row).getByText("Course à pied, commencée à 7:30")).toBeTruthy();
     fireEvent.press(row);
     expect(mockNavigate).toHaveBeenCalledTimes(1);
     expect(mockNavigate).toHaveBeenLastCalledWith("GpsRecord", { sport: "running" });

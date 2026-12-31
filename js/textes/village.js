@@ -113,6 +113,8 @@
       },
       bouger: "Possible après ta prochaine séance",
       habitant: "Possible quand un nouvel habitant arrivera",
+      autres: "{n} autres bâtiments",
+      autresDetail: "Avec les prochains habitants",
       apres: "Possible après : {nom}",
       niveaux: {
         un: "Possible quand le village aura {n} niveau de plus",
@@ -145,8 +147,8 @@
       },
       choisir: "Que construire ?",
       choisirPhrase: {
-        un: "{n} étape prête.",
-        plusieurs: "{n} étapes prêtes."
+        un: "Ton sport te donne {n} étape à construire.",
+        plusieurs: "Ton sport te donne {n} étapes à construire."
       },
       choisirBouton: "Construire",
       manque: "Bientôt : {nom}",
@@ -162,7 +164,7 @@
       defendre: "Une vague de monstres est là",
       defendreGrande: "Le grand monstre est là",
       defendrePhrase: "Les habitants courent au refuge. La tour défend.",
-      defendreBouton: "Regarder la vague"
+      defendreBouton: "Défendre le village"
     },
     rang: {
       batiments: "Bâtiments",

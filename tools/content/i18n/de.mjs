@@ -3,6 +3,7 @@
 // Glossary (mobile/src/i18n/glossary.ts): Einheit (Trainingseinheit), Trainingstagebuch, Basis, XP, Level, Credits, Abenteuer, Welt,
 // Wächter, Quest, Chronik, Gilde, Seilschaft, Rekord, Ziel, offline, Synchronisierung, Kontolöschung, Werkstatt, Rückblick, Konto,
 // Passwort, Datenschutz, Einwilligung, Berechtigung. Informal « du ».
+import { ecran } from "../../lib/public-images.mjs";
 import { ETAT } from "../../lib/etat-commercial.mjs";
 import { prixPlus } from "../../lib/prix.mjs";
 
@@ -122,7 +123,7 @@ export default function de({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
       ["star", "Die Sammlung", "Abzeichen, Meilensteine, Rekorde, Saisontitel, Rangrahmen: dein Weg, erzählt, ohne etwas aufzublasen."],
       ["shield", "Die Fairness", "Dieselben Obergrenzen für alle, Abonnenten eingeschlossen. Eine Einheit, die mehr als 30 Tage nach ihrem Datum eingetragen wird, kommt ohne XP ins Trainingstagebuch."],
     ], 2)}
-    <h3>Das Abenteuer</h3><div class="pub-grid cols-4">${C.worlds.map((w) => `<article class="pub-world"><img src="/assets/renaissance/${w.image}-xs.webp" width="480" height="270" alt="" loading="lazy" decoding="async"><span class="pub-tier${w.tier === "plus" ? " plus" : ""}">${w.tier === "plus" ? "TITAN+" : "Kostenlos"}</span><h3>${WORLDS[w.id][0]}</h3><p>${WORLDS[w.id][1]}</p><p class="pub-fine">${WORLDS[w.id][2]}</p></article>`).join("")}</div>
+    <h3>Das Abenteuer</h3><div class="pub-mondes">${ecran("/de/#aventure")}<div>${C.worlds.map((w) => `<article class="pub-world"><span class="pub-tier${w.tier === "plus" ? " plus" : ""}">${w.tier === "plus" ? "TITAN+" : "Kostenlos"}</span><h3>${WORLDS[w.id][0]}</h3><p>${WORLDS[w.id][1]}</p><p class="pub-fine">${WORLDS[w.id][2]}</p></article>`).join("")}</div></div>
     <h3>Mit anderen vorankommen. Ohne alles zu zeigen.</h3>${cards([
       ["send", "Der Feed", "Ein Rekord, ein Leuchtfeuer, eine starke Woche: Du entscheidest, was deine Freunde sehen, Beitrag für Beitrag. Sie können dich anfeuern."],
       ["flag", "Herausforderungen ohne Einsatz", "Unter Freunden, in Minuten Anstrengung oder in aktiven Tagen. Keine Credits im Spiel, höchstens 90 Minuten pro Tag gezählt."],

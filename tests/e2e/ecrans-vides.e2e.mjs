@@ -90,7 +90,7 @@ test("sans portrait choisi : la même montagne dans la barre, le profil et Perso
   assert.equal(await f.page.locator('[data-choix="scout"] img').getAttribute("src"), adresse);
   assert.equal(await f.page.locator(".asc-avatar img").first().getAttribute("src"), adresse);
   assert.match(await f.page.locator('[data-choix="scout"]').innerText(), /Ma montagne/);
-  assert.match(await f.page.locator('[data-choix="ranger"] img').getAttribute("src"), /^\/assets\/renaissance\/ranger/);
+  assert.equal(await f.page.locator('[data-objets] [data-choix]').count(), 1, "les anciens portraits peints ne sont plus proposés");
 });
 
 for (const [width, height] of [[360, 640], [390, 844], [1440, 900]]) test(`« Quête gagnée » à ${width} px laisse voir la carte, le personnage et le bouton de la mission`, async (t) => {

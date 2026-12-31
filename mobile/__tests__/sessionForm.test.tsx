@@ -243,11 +243,16 @@ describe("strength", () => {
     bag.logs = [squat()];
     show({ sport: "muscu_gym" });
     expect(screen.queryByText("Squat")).toBeNull();
-    await press("exercise-0-name");
+    // Before the first choice, one button and nothing to fill, as on the site.
+    expect(screen.queryByTestId("exercise-0-set-0-reps")).toBeNull();
+    expect(screen.queryByTestId("exercise-0-options")).toBeNull();
+    await press("exercise-new");
     expect(screen.getByTestId("exercise-result-0")).toBeTruthy();
     fireEvent.changeText(screen.getByTestId("exercise-search"), "squ");
     await press("exercise-result-0");
     expect(screen.getByTestId("exercise-0-title").props.children).toMatch(/Squat/);
+    expect(screen.getByTestId("exercise-0-set-0-reps")).toBeTruthy();
+    expect(screen.queryByTestId("exercise-1")).toBeNull();
   });
   test("the reserve and the rest are set in the options of the exercise, not on the lines", async () => {
     open();

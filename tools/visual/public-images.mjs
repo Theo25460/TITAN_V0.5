@@ -63,7 +63,7 @@ try {
       const fermer = (js) => (ecran.ferme ? js.replace(/privacy:\{publicProfile:!0,showStats:!1,socialPresence:!1,friendRankings:!1\}/g, (m) => { ferme = true; return m.replace("!0", "!1"); }) : js);
       // « scout » : personne n'a choisi de portrait, la montagne calculée apparaît.
       let montagne = !ecran.montagne;
-      const gravir = (js) => (ecran.montagne ? js.replace(/avatar:"keeper"(?=,selected_world)/g, () => { montagne = true; return 'avatar:"scout"'; }) : js);
+      const gravir = (js) => (ecran.montagne ? js.replace(/avatar:"fox"(?=,selected_world)/g, () => { montagne = true; return 'avatar:"scout"'; }) : js);
       await contexte.route((u) => u.pathname.endsWith(".js"), async (r) => { const reponse = await r.fetch(); await r.fulfill({ response: reponse, body: gravir(fermer(retoucher(await reponse.text(), langue))) }); });
       await page.goto(`http://127.0.0.1:${apercu.address().port}/#${ecran.application}&lang=${langue}`);
       await page.waitForSelector("body[data-preview-ready]", { timeout: 30000 });

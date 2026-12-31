@@ -205,7 +205,7 @@ guide({
   lead: "Chaque jour de sport te rapproche de la prochaine balise. Au bout de neuf balises, un gardien t’attend.",
   sections: [
     ["principe", "Un jeu qui avance quand tu bouges", `<p>Mardi, tu cours 40 minutes. Jeudi, tu vas à la salle. Tu notes les deux séances dans ton <a href="/journal-entrainement">journal</a>, et ta campagne compte deux jours actifs. Si le chapitre en demandait deux, tu allumes la balise et tu découvres la suite.</p><p>Rester sur l’application ne rapporte rien, et aucun achat ne fait avancer plus vite. Tu veux seulement un journal ? Laisse l’aventure de côté : tes statistiques et tes records n’en dépendent pas.</p>`],
-    ["mondes", "Les quatre mondes", `<div class="pub-grid cols-2">${C.worlds.map((w) => `<div class="pub-world" id="${w.id}"><img src="/assets/renaissance/${w.image}-xs.webp" width="480" height="270" alt="" loading="lazy" decoding="async"><span class="pub-tier${w.tier === "plus" ? " plus" : ""}">${w.tier === "plus" ? "TITAN+" : "Gratuit"}</span><h3>${w.name}</h3><p>${w.subtitle}. Gardien : ${w.guardian}.</p></div>`).join("")}</div>
+    ["mondes", "Les quatre mondes", `<div class="pub-mondes">${ecran("/aventures-sportives#mondes")}<div>${C.worlds.map((w) => `<div class="pub-world" id="${w.id}"><span class="pub-tier${w.tier === "plus" ? " plus" : ""}">${w.tier === "plus" ? "TITAN+" : "Gratuit"}</span><h3>${w.name}</h3><p>${w.subtitle}. Gardien : ${w.guardian}.</p></div>`).join("")}</div></div>
       <p>Les quatre campagnes sont gratuites : la vallée de l’Aube, l’archipel des Marées, les forges d’Obsidienne et la citadelle des Aurores, avec exactement les mêmes règles.</p>`],
     ["balises", "Comment une balise s’allume", `<ol><li>Démarre une campagne, choisis ton chemin : <strong>Rythme</strong> (jours actifs) ou <strong>Journal</strong> (jours avec une note de séance d’au moins 10 caractères).</li><li>Chaque chapitre demande un, deux ou trois jours actifs, enregistrés après son départ.</li><li>Un jour compte une fois, quel que soit le volume : trois séances le même jour valent un jour.</li><li>Quand la mission est remplie, allume la balise : l’insigne rejoint ta collection et le chapitre suivant commence.</li></ol>
       <p>Les chapitres n’expirent pas. Les séances archivées, signalées ou ajoutées plus de 30 jours après leur date ne comptent pas.</p>`],
@@ -274,7 +274,7 @@ guide({
   title: "TITAN pour les coachs : suivi consenti et séances proposées",
   h1: "Un suivi à deux,<br>décidé par le sportif",
   eyebrow: "Coachs et sportifs",
-  description: "Invitation privée, accord explicite, périmètre choisi par le sportif, séances proposées. 5 sportifs avec Coach, 15 avec Coach Ultra ; gratuit pour le sportif suivi.",
+  description: "Invitation privée, accord explicite, séances proposées, partage réglable. 5 sportifs avec Coach, 15 avec Coach Ultra ; gratuit pour le sportif suivi.",
   lead: "Le coach voit ce que le sportif accepte de partager, propose des séances, et ne touche jamais au journal. Le sportif peut tout arrêter à tout moment.",
   sections: [
     ["invitation", "1. Une invitation à usage unique", `<p>Le coach crée un code privé, valable une fois et pour une durée limitée, et le transmet à son sportif. TITAN ne vérifie pas les qualifications d’un coach : le sportif vérifie à qui il partage.</p><p>Tu accompagnes un club ou une association ? <a href="/partenariats">Découvrir les partenariats TITAN</a>.</p>`],
@@ -373,7 +373,7 @@ writeFileSync(
     route: "/fonctionnalites",
     gabarit: "vitrine",
     title: "Fonctionnalités : journal, statistiques, progression | TITAN",
-    description: "Tout ce que fait TITAN : journal de 260 sports, récap hebdomadaire, records sourcés, objectifs, rang et maîtrise, aventure, communauté, coaching et confidentialité.",
+    description: "Tout ce que fait TITAN : journal de 260 sports, récap de la semaine, records, objectifs, grades, aventure, communauté, coaching et confidentialité.",
     schema: [featFaq.schema],
     body: `<header class="pub-page-head"><div class="pub-wrap"><h1>De ta première séance<br>à ton prochain record.</h1><p class="pub-lead">Choisis ton sport, note ton effort et retrouve dans Progrès la séance qui a fait la différence.</p><div class="pub-cta"><a class="asc-btn asc-btn-primary" href="/onboarding">Noter ma première séance</a><a class="asc-btn asc-btn-ghost" href="/#essayer">Voir un exemple</a></div>${ecran("/fonctionnalites", { tot: true })}</div></header>
       <section class="pub-section pub-chapitre"><div class="pub-wrap">${ecran("/fonctionnalites#noter")}<div class="pub-head"><h2>Noter une séance</h2></div>${cards([

@@ -3,6 +3,7 @@
 // (support, account deletion, privacy policy). Keep the meaning, figures and data categories of the French text; never add a fact.
 // Glossary (mobile/src/i18n/glossary.ts): session, log, HQ, XP, level, credits, adventure, world, guardian, quest, chronicle, guild,
 // rope team, record, goal, offline, sync, account deletion, workshop, recap. British spelling. Informal "you".
+import { ecran } from "../../lib/public-images.mjs";
 import { ETAT } from "../../lib/etat-commercial.mjs";
 import { prixPlus } from "../../lib/prix.mjs";
 
@@ -122,7 +123,7 @@ export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
       ["star", "Collection", "Badges, milestones, records, season titles, rank frames: your journey, told without inflating anything."],
       ["shield", "Fairness", "The same caps for everyone, subscribers included. A session logged more than 30 days after its date enters the log without XP."],
     ], 2)}
-    <h3>The adventure</h3><div class="pub-grid cols-4">${C.worlds.map((w) => `<article class="pub-world"><img src="/assets/renaissance/${w.image}-xs.webp" width="480" height="270" alt="" loading="lazy" decoding="async"><span class="pub-tier${w.tier === "plus" ? " plus" : ""}">${w.tier === "plus" ? "TITAN+" : "Free"}</span><h3>${WORLDS[w.id][0]}</h3><p>${WORLDS[w.id][1]}</p><p class="pub-fine">${WORLDS[w.id][2]}</p></article>`).join("")}</div>
+    <h3>The adventure</h3><div class="pub-mondes">${ecran("/en/#aventure")}<div>${C.worlds.map((w) => `<article class="pub-world"><span class="pub-tier${w.tier === "plus" ? " plus" : ""}">${w.tier === "plus" ? "TITAN+" : "Free"}</span><h3>${WORLDS[w.id][0]}</h3><p>${WORLDS[w.id][1]}</p><p class="pub-fine">${WORLDS[w.id][2]}</p></article>`).join("")}</div></div>
     <h3>Move forward with others. Without showing everything.</h3>${cards([
       ["send", "Feed", "A record, a beacon, a great week: you choose what your friends see, one post at a time. They can cheer you on."],
       ["flag", "No-stakes challenges", "Between friends, in minutes of effort or in active days. No credits at stake, 90 minutes counted at most per day."],

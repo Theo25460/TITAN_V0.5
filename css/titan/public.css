@@ -177,8 +177,11 @@ main .asc-btn-primary[href^="/onboarding"] { background: var(--citron); color: v
 .pub-price small { color: var(--encre-2); font-size: var(--t-14); font-weight: 400; font-stretch: 100%; }
 a.pub-card:hover h3 { color: var(--encre); }
 .pub-q strong { font-weight: 600; }
-.pub-world { display: grid; align-content: start; gap: 6px; padding-block: 12px; }
-.pub-world img { width: 100%; height: auto; border-radius: var(--r-grand); }
+/* Les quatre mondes, à côté d'un écran de l'application. */
+.pub-mondes { display: grid; gap: 16px 40px; }
+.pub-mondes > .pub-ecran { max-width: 320px; }
+.pub .pub-mondes h3 { color: var(--encre); }
+.pub-world { display: grid; align-content: start; gap: 4px; padding-block: 14px; border-top: 1px solid var(--trait); }
 .is-plus .pub-eyebrow { color: var(--encre); }
 .pub-tier { color: var(--encre); font-size: var(--t-14); font-weight: 600; }
 .pub-table { overflow-x: auto; }
@@ -195,6 +198,7 @@ a.pub-card:hover h3 { color: var(--encre); }
 .pub-loop strong { display: block; font-weight: 600; }
 .pub-loop span { color: var(--encre-2); }
 @media (min-width: 720px) {
+  .pub-mondes { grid-template-columns: 280px minmax(0, 1fr); align-items: center; }
   .pub-grid:is(.cols-2, .cols-4) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pub-grid.cols-3, .pub-loop { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

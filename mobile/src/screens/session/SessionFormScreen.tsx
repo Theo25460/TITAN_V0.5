@@ -80,7 +80,7 @@ function correctionOf(log: TrainingLog): Partial<SessionDraft> {
   const note = String(log.details?.note || ""), { timezone, zoneSource } = log.details ?? {}, ensemble = log.details?.together ? { ensemble: String(log.details.together) } : {};
   // F27: the session keeps the zone it was recorded in. Corrected back from a journey, it does not change day.
   if (Fuseau.valide(timezone) && (zoneSource || timezone !== Fuseau.appareil())) return { ...dated(d.getTime(), timezone, zoneSource && zoneSource !== "account" ? zoneSource : "chosen"), note, ...ensemble };
-  return { when: "other", date: localDateKey(d), time: Format.time(d), note, ...ensemble };
+  return { when: "other", date: localDateKey(d), time: Format.time(d).padStart(5, "0"), note, ...ensemble };
 }
 
 type Props = NativeStackScreenProps<RootParams, "SessionForm">;

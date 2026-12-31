@@ -38,15 +38,18 @@ const LISTINGS = [
   ["play-store.de.md", "de", PLAY_STORE],
 ];
 
-// The iOS launch is free: no purchase, no subscription, no ads, no Google sign-in, no HealthKit, no Health Connect, no step counting
-// (Android only). An App Store text never names them; « sans publicité / no ads / ohne Werbung » is the only allowed mention of ads.
+// The iPhone build shows ads and sells subscriptions (owner's choice, 29 December 2026): the description says both, in every language, and
+// links the terms of use, which Apple asks for with a subscription. No field says the opposite. No Google sign-in, no HealthKit, no Health
+// Connect and no price (the store shows it); the step counter stays out because its data never leaves the phone.
 const NOT_ON_IOS = [
-  /TITAN\s?\+/, /Coach Ultra/i, /abonnement|subscription|\bAbo\b/i, /achats? intégrés?|in-app purchase|In-App-Käuf|In-App-Kauf/i, /\bprix\b|\bprice|\bPreis/i,
+  /\bprix\b|\bprice|\bPreis/i,
   /Google/i, /HealthKit|Apple Health|Apple Santé/i, /Health Connect|Santé Connect|Gesundheit Connect/i, /Garmin|Strava/i,
   /\bsteps\b|\bSchritte\b|nombre de pas|podomètre|pedometer|Schrittzähler/i, /\bAndroid\b|Play Store|Google Play/i,
+  /(sans|aucune) (publicités?|pub|achats?)\b|\b(no|without) (ads|purchases?)\b|\bad-free\b|(ohne|keine) (Werbung|Käufe)|werbefrei/i,
+  /\bgratuit|\bfree\b|\bkostenlos/i,
 ];
-const ADS = /(\S+)\s+(publicités?|pubs?|ads|advertising|adverts?|Werbung)\b/gi;
-const ADS_OK = /^(sans|no|ohne)$/i;
+const SAID_ON_IOS = { fr: [/publicités/, /abonnements? sont facultatifs/], en: [/\bads\b/, /Subscriptions are optional/], de: [/Werbung/, /Abos sind freiwillig/] };
+const TERMS = `${ORIGIN}/legal_cgu`;
 
 function glossaryAvoid() {
   const file = join(ROOT, "mobile", "src", "i18n", "glossary.ts");
@@ -114,8 +117,8 @@ for (const [file, lang, spec] of LISTINGS) {
       }
     }
     if (spec === APP_STORE) {
-      for (const re of NOT_ON_IOS) if (re.test(value)) problems.push(`${file}: \`${key}\` names something the iOS launch does not have (${re})`);
-      for (const [, before, word] of value.matchAll(ADS)) if (!ADS_OK.test(before)) problems.push(`${file}: \`${key}\`: « ${before} ${word} » — only « no ads » may be said`);
+      for (const re of NOT_ON_IOS) if (re.test(value)) problems.push(`${file}: \`${key}\` says something the iPhone build is not (${re})`);
+      if (key === "description") for (const re of [...SAID_ON_IOS[lang], new RegExp(`${TERMS}$`)]) if (!re.test(value)) problems.push(`${file}: \`description\` must say it (${re}): this build has ads and subscriptions`);
     }
     if (avoid && avoid[lang]) {
       for (const word of avoid[lang]) if (wordRe(word, lang).test(value)) problems.push(`${file}: \`${key}\` uses « ${word} », forbidden by the glossary`);

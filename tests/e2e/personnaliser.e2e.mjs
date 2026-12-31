@@ -185,7 +185,7 @@ test("Portrait : sans compte aussi, les flèches essaient, « Choisir » garde, 
   assert.ok(await page.evaluate(() => { const y = (s) => document.querySelector(s).getBoundingClientRect(); return y("[data-choix]").top - y('[data-zone="scene"]').bottom >= 8; }), "la première tuile ne touche pas le décor");
   const avant = await page.evaluate(() => ({ xp: window.TitanAdventure.snapshot.xp, level: window.TitanAdventure.snapshot.level }));
   await objet(page, "scout").focus();
-  for (const [touche, qui] of [["ArrowRight", "ranger"], ["ArrowLeft", "scout"], ["ArrowDown", "ranger"]]) {
+  for (const [touche, qui] of [["ArrowRight", "fox"], ["ArrowLeft", "scout"], ["ArrowDown", "fox"]]) {
     await page.keyboard.press(touche);
     assert.equal(await page.evaluate(() => document.activeElement.dataset.choix), qui, touche);
     assert.equal(await essai(page), qui);
@@ -194,43 +194,76 @@ test("Portrait : sans compte aussi, les flèches essaient, « Choisir » garde, 
   assert.equal(await page.evaluate(() => window.TitanAdventure.snapshot.avatar), "scout", "essayer ne garde rien");
   await page.keyboard.press("Tab"); await page.keyboard.press("Tab");
   await page.getByRole("button", { name: "Choisir", exact: true }).focus(); await page.keyboard.press("Enter");
-  await page.locator('[data-choix="ranger"][data-etat="porte"]').waitFor();
-  assert.equal(await page.evaluate(() => document.activeElement.dataset.choix), "ranger");
+  await page.locator('[data-choix="fox"][data-etat="porte"]').waitFor();
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.choix), "fox");
   await page.reload();
-  await page.locator('[data-choix="ranger"][data-etat="porte"]').waitFor();
+  await page.locator('[data-choix="fox"][data-etat="porte"]').waitFor();
   await page.waitForFunction(() => window.TitanAdventure?.snapshot);
   assert.deepEqual(await page.evaluate(() => ({ xp: window.TitanAdventure.snapshot.xp, level: window.TitanAdventure.snapshot.level })), avant);
-  await objet(page, "keeper").click();
-  assert.match(plat(await geste(page).innerText()), /^La Gardienne Encore \d+ niveaux? à gagner\.$/);
+  await objet(page, "campfire").click();
+  assert.match(plat(await geste(page).innerText()), /^Le feu de camp Encore \d+ niveaux? à gagner\.$/);
   assert.equal(await geste(page).locator("button").count(), 0);
 });
 
 test("Portrait : un appareil sans place le dit et garde l'ancien", async (t) => {
   const { page } = await atelier(t, null);
   await page.evaluate(() => { const ecrire = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k.startsWith("titan_adventure_v1:")) throw new DOMException("plein", "QuotaExceededError"); return ecrire.call(this, k, v); }; });
-  await objet(page, "ranger").click();
+  await objet(page, "fox").click();
   await page.getByRole("button", { name: "Choisir", exact: true }).click();
   await page.locator(".messages").filter({ hasText: "enregistr" }).waitFor();
   assert.equal(await objet(page, "scout").getAttribute("data-etat"), "porte");
-  assert.equal(await essai(page), "ranger", "l'essai reste, le bouton recommence");
+  assert.equal(await essai(page), "fox", "l'essai reste, le bouton recommence");
   assert.equal(await page.getByRole("button", { name: "Choisir", exact: true }).isEnabled(), true);
 });
 
 test("Portrait : un seul envoi à la fois ; pendant l'attente l'aperçu reste libre et garde le curseur", async (t) => {
   const { page } = await atelier(t, null);
   await page.evaluate(() => { const action = window.TitanAdventure.action; window.envois = []; window.TitanAdventure.action = async (...a) => { window.envois.push(a[1].avatar); await new Promise((r) => { window.lacher = r; }); return action(...a); }; });
-  await objet(page, "ranger").click();
+  await objet(page, "fox").click();
   await page.evaluate(() => { const b = document.querySelector('[data-geste="choisir"]'); b.click(); b.click(); });
-  assert.deepEqual(await page.evaluate(() => window.envois), ["ranger"]);
+  assert.deepEqual(await page.evaluate(() => window.envois), ["fox"]);
   assert.equal(await page.locator('[data-geste="choisir"]').isDisabled(), true);
-  await objet(page, "keeper").click();
-  assert.equal(await essai(page), "keeper");
+  await objet(page, "campfire").click();
+  assert.equal(await essai(page), "campfire");
   await page.evaluate(() => window.lacher());
-  await page.locator('[data-choix="ranger"][data-etat="porte"]').waitFor();
-  assert.equal(await essai(page), "keeper", "l'essai suivant n'est pas perdu");
-  assert.equal(await page.evaluate(() => document.activeElement.dataset.choix), "keeper");
+  await page.locator('[data-choix="fox"][data-etat="porte"]').waitFor();
+  assert.equal(await essai(page), "campfire", "l'essai suivant n'est pas perdu");
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.choix), "campfire");
   await objet(page, "scout").click();
   assert.equal(await page.locator('[data-geste="choisir"]').isEnabled(), true);
+});
+
+/** Le vrai serveur garde le portrait choisi, puis renvoie la même vue : ici, en mémoire. */
+const garderPortrait = (page) => page.evaluate(() => { const a = window.TitanAdventure; window.envois = []; a.action = async (_, p) => { window.envois.push(p.avatar); a.snapshot = { ...a.snapshot, avatar: p.avatar }; localStorage.setItem(`titan_adventure_v1:${a.snapshot.owner}`, JSON.stringify(a.snapshot)); dispatchEvent(new CustomEvent("titan:adventure-updated")); return a.snapshot; }; });
+const proposes = (page) => page.locator('[data-objets="portrait"] [data-choix]').evaluateAll((l) => l.map((x) => x.dataset.choix));
+
+test("Portrait : un ancien portrait peint se garde ; le quitter se dit avant, puis il n'est plus proposé", async (t) => {
+  const { page } = await atelier(t, "regulier", { changer: (d) => { d.rpc.titan_adventure_snapshot.avatar = "keeper"; } }); // ce compte porte « La Gardienne », et son serveur ne connaît pas encore les images du village
+  assert.deepEqual(await proposes(page), ["scout", "keeper"]);
+  assert.equal(await objet(page, "keeper").getAttribute("data-etat"), "porte");
+  for (const img of [".pf-scene .pf-portrait img", ".asc-avatar img"]) assert.match(await page.locator(img).first().getAttribute("src"), /^\/assets\/renaissance\/keeper-s\.webp/);
+  await garderPortrait(page);
+  await objet(page, "scout").click();
+  assert.equal(plat(await geste(page).innerText()), "Ma montagne Si tu changes, ton portrait actuel ne reviendra pas. Choisir");
+  await objet(page, "keeper").click();
+  assert.equal(plat(await geste(page).innerText()), "", "revenir sur le sien ne demande rien");
+  await objet(page, "scout").click();
+  await page.getByRole("button", { name: "Choisir", exact: true }).click();
+  await page.locator('[data-choix="scout"][data-etat="porte"]').waitFor();
+  assert.deepEqual(await proposes(page), ["scout"]);
+  assert.deepEqual(await page.evaluate(() => window.envois), ["scout"]);
+});
+
+test("Portrait : les images du village se montrent quand le serveur les accepte, chacune à son niveau", async (t) => {
+  const { page } = await atelier(t, "regulier", { changer: (d) => { Object.assign(d.rpc.titan_adventure_snapshot, { avatar: "scout", portraits: { fox: 1, campfire: 3, mill: 6, memory_tree: 10, watchtower: 15 } }); } });
+  assert.deepEqual(await proposes(page), ["scout", "fox", "campfire", "mill", "memory_tree", "watchtower"]);
+  await garderPortrait(page);
+  await objet(page, "mill").click();
+  assert.equal(plat(await geste(page).innerText()), "Le moulin Choisir");
+  await page.getByRole("button", { name: "Choisir", exact: true }).click();
+  await page.locator('[data-choix="mill"][data-etat="porte"]').waitFor();
+  for (const img of [".pf-scene .pf-portrait img", ".asc-avatar img"]) await page.locator(`${img}[src="/assets/portraits/mill-s.webp"]`).first().waitFor({ state: "attached" });
+  assert.equal(await page.locator("[data-objets]").evaluate((e) => e.scrollWidth <= e.clientWidth), true, "les noms tiennent dans leur tuile");
 });
 
 for (const [nom, changer] of [
@@ -260,7 +293,7 @@ for (const quoi of ["aller-retour de compte", "même compte, autre session", "au
     window.envois = []; window.TitanAdventure.refresh = async () => window.TitanAdventure.snapshot;
     window.TitanAdventure.action = async (...a) => { window.envois.push(a[1].avatar); if (window.envois.length > 1) return action(...a); await new Promise((r) => { window.lacher = r; }); return window.TitanAdventure.snapshot; };
   });
-  await objet(page, "ranger").click();
+  await objet(page, "fox").click();
   await page.locator('[data-geste="choisir"]').click();
   await page.waitForFunction(() => window.envois.length === 1);
   await page.evaluate(async (quoi) => {
@@ -273,12 +306,12 @@ for (const quoi of ["aller-retour de compte", "même compte, autre session", "au
     window.lacher();
   }, quoi);
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-  assert.deepEqual(await page.evaluate(() => window.envois), ["ranger"], "rien ne repart tout seul");
+  assert.deepEqual(await page.evaluate(() => window.envois), ["fox"], "rien ne repart tout seul");
   assert.equal(await objet(page, "scout").getAttribute("data-etat"), "porte", "le portrait d'avant l'envoi reste");
-  await objet(page, "ranger").click();
+  await objet(page, "fox").click();
   await page.locator('[data-geste="choisir"]').click();
-  await page.locator('[data-choix="ranger"][data-etat="porte"]').waitFor();
-  assert.deepEqual(await page.evaluate(() => window.envois), ["ranger", "ranger"]);
+  await page.locator('[data-choix="fox"][data-etat="porte"]').waitFor();
+  assert.deepEqual(await page.evaluate(() => window.envois), ["fox", "fox"]);
 });
 
 test("L'ancienne adresse de l'offre conduit au Profil, avec sa provenance", async (t) => {

@@ -19,8 +19,9 @@
    la page, le nom s'y lit sans voile. */
 .auth-image { height: clamp(88px, calc(100dvh - 548px), 260px); padding: max(8px, env(safe-area-inset-top, 0px)) var(--m-marge) 0; background: linear-gradient(to bottom, transparent 78%, var(--fond)), var(--vue) center 15% / cover no-repeat var(--fond); }
 .auth-layout:has(> #onboarding) .auth-image { height: clamp(60px, calc(100dvh - 584px - var(--ga4-h, 0px)), 260px); }
-/* La question sur la mesure d'audience est affichée : l'image rend la place pour que le bouton principal reste en vue (ENT-04). */
-.titan-ga4-open .auth-image { height: clamp(52px, calc(100dvh - 548px - var(--ga4-h, 0px)), 260px); }
+/* La question sur la mesure d'audience est affichée : l'image rend la place pour que le bouton principal reste en vue (ENT-04).
+   Sur téléphone seulement : plus large, elle ne pousse pas le formulaire, et sa hauteur vient des règles du bas de ce fichier. */
+@media (max-width: 699.98px) { .titan-ga4-open .auth-image { height: clamp(52px, calc(100dvh - 548px - var(--ga4-h, 0px)), 260px); } }
 .auth-image { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .titan .auth-image .bt { margin-inline-end: -16px; color: var(--encre); }
 .entree h1 { font-size: min(var(--t-28), 11vw); overflow-wrap: break-word; }
