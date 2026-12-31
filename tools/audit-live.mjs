@@ -17,13 +17,13 @@ const get = async (path, init = {}) => {
 };
 
 /* 1. Pages: every app and public page answers, carries a title, a description and a canonical, and the public ones are indexable. */
-const APP = ["aujourdhui", "training", "journal", "stats", "records", "carriere", "objectifs", "prevoir", "sortie", "adventure", "profile", "social", "coaching", "boutique", "onboarding", "login"];
+const APP = ["aujourdhui", "training", "journal", "stats", "records", "objectifs", "prevoir", "sortie", "adventure", "profile", "social", "coaching", "boutique", "reglages", "notifications", "onboarding", "login"];
 const PUBLIC = ["", "service", "titan-plus", "fonctionnalites", "pour-les-coachs", "niveaux-et-xp", "aventures-sportives", "comprendre-mes-donnees", "debuter-titan", "sports", "changelog", "legal_privacy", "legal_cgu", "legal_mentions", "legal_hub", "regles-communaute", "supprimer-mon-compte", "partenariats", "journal-entrainement", "suivi-sportif", "motivation-sport"];
 const pages = {};
 for (const p of [...APP, ...PUBLIC]) {
   const r = await get(`/${p}`);
   pages[p] = r;
-  if (r.status === 200) ok(`/${p} → 200`); else if (r.status === 404 && p === "carriere") warn(`/carriere → 404 (page de la branche V1.2, pas encore publiée sur le Web)`); else fail(`/${p} → ${r.status}${r.location ? " " + r.location : ""}${r.error ? " " + r.error : ""}`);
+  if (r.status === 200) ok(`/${p} → 200`); else fail(`/${p} → ${r.status}${r.location ? " " + r.location : ""}${r.error ? " " + r.error : ""}`);
 }
 for (const p of PUBLIC) {
   const t = pages[p]?.text || "";
@@ -100,6 +100,12 @@ check(man.status === 200 && man.text.includes('"name"'), "manifest.json servi", 
 for (const [path, to] of [["/personnage", "/profile"], ["/records.html", "/records"], ["/stats.html", "/stats"]]) {
   const r = await get(path);
   check([301, 302, 200].includes(r.status), `redirection ${path} → ${r.status} ${r.location ?? ""}`, `redirection ${path} cassée (${r.status})`);
+}
+// The pages that moved for good with the new interface (31 December 2026).
+const MOVED = [["/carriere", "/stats?periode=tout"], ["/fonctions", "/service"]];
+for (const [from, to] of MOVED) {
+  const r = await get(from), landed = (r.location ?? "").replace(ORIGIN, "");
+  check(r.status === 301 && landed === to, `${from} → 301 ${to}`, `${from} → ${r.status} ${landed} (301 ${to} attendu)`);
 }
 for (const p of ["/ads.txt", "/app-ads.txt"]) check((await get(p)).status === 200, `${p} servi`, `${p} absent`);
 const notFound = await get("/page-qui-nexiste-pas-xyz");
