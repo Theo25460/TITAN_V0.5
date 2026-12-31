@@ -20,7 +20,6 @@ end $titan_guard$;
 --
 -- No row changes. The applications work with and without it: without it they offer the mountain alone. An application of before shows an unknown
 -- name as the default portrait. Requires 20270105170400 (package v2-23), whose two functions it takes up. Idempotent.
--- Rollback: tools/db/rollback/v2-45.sql
 -- The caller owns the transaction: never BEGIN/COMMIT here.
 -- Rollback: tools/db/rollback/v2-45.sql (what is lost, what is kept, replayed by tools/db/rollback/run.sh).
 
