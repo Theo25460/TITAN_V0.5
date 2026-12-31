@@ -138,7 +138,7 @@ async function firstVisit(path, width, height) {
 const MAIN = [
   ["/", 'main a[href="/onboarding"]'], ["/sports", "main .public-sport-option, main a[href^='/onboarding']"],
   ["/login", ".auth-submit"], ["/login?mode=signup", ".auth-submit"], ["/onboarding", ".entree-sports a"], ["/onboarding?sport=cycling", "[data-intent-sport] a"],
-  ["/training?sport=running", '[data-act="save"]'],
+  ["/training?sport=running", '[data-act="save"]'], ["/adventure", '.cr-mission a[href^="/training"]'],
   ...["/journal-course-a-pied", "/suivi-velo", "/carnet-musculation", "/suivi-escalade", "/debuter-titan", "/journal-entrainement", "/fonctionnalites"].map((p) => [p, 'main a[href^="/onboarding"]']),
 ];
 for (const [path, selector] of MAIN) {

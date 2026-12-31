@@ -14,6 +14,8 @@ body:has(> .cr-main[data-vue="carte"]) > .messages > .toast { min-height: 4rem; 
 body:has(> .cr-main[data-vue="carte"][data-atlas-ouvert]) > .messages { bottom: calc(var(--tabbar) + var(--safe-b)); }
 @media (min-width: 700px) { body:has(> .cr-main[data-vue="carte"][data-atlas-ouvert]) > .messages { inset-inline: calc(var(--rail) + 24px) auto; bottom: 24px; } }
 .cr-main[data-vue="carte"] { display: flex; flex-direction: column; height: calc(100dvh - var(--tabbar) - var(--safe-b)); padding: 0; overflow: hidden; }
+/* La question de la mesure d'audience (js/ga4-consent.js) est posée dessous, jamais sur la mission : la carte se raccourcit d'autant. */
+.titan-ga4-open .cr-main[data-vue="carte"] { height: calc(100dvh - var(--tabbar) - var(--safe-b) - var(--ga4-h, 0px)); }
 .cr-main[data-vue="carte"] > #aventure { position: absolute; inset: 0; }
 .cr-main[data-vue="carte"] > :is(.asc-page-head, .coq-bandeau) { position: relative; z-index: 2; }
 .cr-main[data-vue="carte"] > .asc-page-head {
