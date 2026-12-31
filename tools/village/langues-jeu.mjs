@@ -17,3 +17,9 @@ export const CLOTURE = {
   en: { sera: "The fence will be damaged.", abime: "The fence is damaged", reparer: "Repair the fence", fini: "The fence is repaired." },
   de: { sera: "Der Zaun wird beschädigt.", abime: "Der Zaun ist beschädigt", reparer: "Zaun reparieren", fini: "Der Zaun ist repariert." },
 };
+/** Les monstres n'ont pas pu être lus : rien n'est joué, rien n'est perdu. Le bouton, et la ligne dessous. */
+export const SANS = {
+  fr: { bouton: "Réessayer", dit: "Le chargement a échoué. La vague t’attend." },
+  en: { bouton: "Try again", dit: "Loading failed. The wave is waiting for you." },
+  de: { bouton: "Erneut versuchen", dit: "Laden fehlgeschlagen. Die Welle wartet auf dich." },
+};

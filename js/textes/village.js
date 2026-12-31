@@ -162,7 +162,7 @@
       defendre: "Une vague de monstres est là",
       defendreGrande: "Le grand monstre est là",
       defendrePhrase: "Les habitants courent au refuge. La tour défend.",
-      defendreBouton: "Regarder la vague"
+      defendreBouton: "Défendre le village"
     },
     rang: {
       batiments: "Bâtiments",

@@ -267,6 +267,47 @@ test("messages hostiles : une autre fenêtre, un autre cadre ou une forme inconn
   assert.equal(await page.locator("dialog[open]").count(), 0);
 });
 
+/** L'attaque est là, mais le fichier des monstres ne vient pas. fermer() le coupe, ouvrir() le rend. */
+async function sansMonstres(t, options = {}) {
+  let coupe = true;
+  const f = await village(t, { chemin: null, depart: await assiege(600), ...options }), demandes = [];
+  await f.context.route(/\/village\/lots\/attaque\.bin$/, (r) => { demandes.push(coupe); return coupe ? r.abort() : r.fallback(); });
+  await f.aller("/adventure");
+  return { ...f, cadre: await debout(f.page), demandes, rendre: () => { coupe = false; } };
+}
+test("les monstres ne se chargent pas : rien n'est joué ni enregistré, le bouton propose de réessayer, puis la fiche s'ouvre avec ses pièges", async (t) => {
+  const f = await sansMonstres(t), jeu = f.jeu(), bouton = jeu.locator(".seance"), avant = await f.serveur();
+  await jeu.getByRole("button", { name: "Défendre le village" }).click();
+  for (let i = 0; i < 2; i++) {
+    await jeu.getByRole("button", { name: "Réessayer" }).waitFor();
+    assert.equal(plat(await bouton.innerText()), "Réessayer Le chargement a échoué. La vague t’attend.");
+    assert.deepEqual((await f.serveur()).gestes, [], "aucun geste : la vague n'est pas jouée");
+    assert.deepEqual((await f.serveur()).etat, avant.etat);
+    if (!i) await bouton.click();
+  }
+  f.rendre();
+  await bouton.click();
+  await jeu.locator(".conseil").waitFor({ timeout: 60000 });
+  await jeu.getByRole("button", { name: "Choisir chez Thaïs" }).waitFor();
+  assert.deepEqual((await f.serveur()).gestes, []);
+});
+test("une vague annoncée charge ses monstres d'avance ; un appui pendant l'attente se voit et n'en compte qu'un", async (t) => {
+  const f = await village(t, { chemin: null, depart: await assiege(600) });
+  let laisser; const attente = new Promise((r) => { laisser = r; }), demandes = [];
+  await f.context.route(/\/village\/lots\/attaque\.bin$/, async (r) => { demandes.push(1); await attente; return r.fallback(); });
+  await f.aller("/adventure");
+  await debout(f.page);
+  const jeu = f.jeu(), bouton = jeu.locator(".seance");
+  for (let i = 0; i < 50 && !demandes.length; i++) await new Promise((r) => setTimeout(r, 100));
+  assert.equal(demandes.length, 1, "demandé avant tout appui");
+  await bouton.click();
+  await jeu.locator(".seance:disabled").waitFor();
+  assert.equal(plat(await bouton.innerText()), "Chargement");
+  laisser();
+  await jeu.locator(".conseil").waitFor({ timeout: 60000 });
+  assert.equal(demandes.length, 1);
+  assert.deepEqual((await f.serveur()).gestes, []);
+});
 test("un jeu qui s'emballe : trente messages passent, pas trois cents", async (t) => {
   const f = await village(t, { depart: await partie({ actifs: [0], pieces: 500 }) });
   await debout(f.page);

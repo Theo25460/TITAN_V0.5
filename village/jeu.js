@@ -17104,7 +17104,7 @@ fin: ["Das Dorf ist repariert.", "Die Monster kommen nächste Woche wieder."],
 D["tools/village/langues-jeu.mjs"] = function (exports) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.CLOTURE = exports.LANGUES = exports.PIEGE = void 0;
+exports.SANS = exports.CLOTURE = exports.LANGUES = exports.PIEGE = void 0;
 const en = prendre("phrases/langues/village/en/jeu.mjs");
 const de = prendre("phrases/langues/village/de/jeu.mjs");
 exports.PIEGE = {
@@ -17117,6 +17117,11 @@ exports.CLOTURE = {
 fr: { sera: "La clôture sera abîmée.", abime: "La clôture est abîmée", reparer: "Réparer la clôture", fini: "La clôture est réparée." },
 en: { sera: "The fence will be damaged.", abime: "The fence is damaged", reparer: "Repair the fence", fini: "The fence is repaired." },
 de: { sera: "Der Zaun wird beschädigt.", abime: "Der Zaun ist beschädigt", reparer: "Zaun reparieren", fini: "Der Zaun ist repariert." },
+};
+exports.SANS = {
+fr: { bouton: "Réessayer", dit: "Le chargement a échoué. La vague t’attend." },
+en: { bouton: "Try again", dit: "Loading failed. The wave is waiting for you." },
+de: { bouton: "Erneut versuchen", dit: "Laden fehlgeschlagen. Die Welle wartet auf dich." },
 };
 };
 D["tools/village/liaison-jeu.mjs"] = function (exports) {
@@ -17141,7 +17146,7 @@ const OFFERT = "puits", SITES = Object.keys(batiments_mjs_1.FICHES).filter((n) =
 const { dire, entendre } = window.TitanPont, html = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 function brancher({ paquet, base, lots, reserve, lancer }) {
 const voile = document.getElementById("voile"), recu = voile.querySelector("[data-recu]"), images = {};
-let S = null, J = null, pret = false, parti = false, fini = false, n = 0, mots = "", muet = false, racontees = false;
+let S = null, J = null, pret = false, debout = false, parti = false, fini = false, n = 0, mots = "", muet = false, racontees = false;
 const batiment = (id) => S.ecran.batiments.find((b) => b.id === id), arrives = () => S.ecran.gens.filter((g) => Textes.NOMS[g]), sansCloture = (L) => [...new Set(L)].filter((id) => batiments_mjs_1.FICHES[id]);
 const panne = () => { if (fini)
 return; fini = true; try {
@@ -17334,9 +17339,26 @@ else
 geste(g.genre === "batir" ? { v: "batir", id: g.id } : { v: g.genre });
 }
 const vague = { e: null, a: null, tout: false };
+let bouton = "";
+function ecrireBouton(etat = bouton) {
+const { seance: b } = J.i, sans = langues_jeu_mjs_1.SANS[S.langue] || langues_jeu_mjs_1.SANS.fr;
+bouton = S.ecran.geste.genre === "defendre" ? etat : "";
+b.disabled = bouton === "attente";
+b.innerHTML = bouton === "attente" ? html(T.charge) : bouton ? `${html(sans.bouton)} <small>${html(sans.dit)}</small>` : `${html(S.textes.bouton)} <small>${html(S.textes.phrase)}</small>`;
+}
+function prevoirVague() {
+if (!S.ecran.attaque)
+return;
+void besoin("attaque");
+for (const id of SITES) {
+const k = batiment(id).niveau;
+if (k)
+void besoin(`${id}-${k}-abime`);
+}
+}
 const prevision = (a) => ({ ombres: a.ombres, entrent: a.entrent, fuient: a.fuient, grande: a.grande, passent: a.passent, tout: a.tout, coups: [], choses: sansCloture(a.choses), cloture: a.choses.includes("cloture") });
-async function preparer() {
-const { p } = J, v = p.vague, long = setTimeout(() => p.i.annoncer(T.charge, "", 6e4), 350);
+async function preparer(dire_ = true) {
+const { p } = J, v = p.vague, long = dire_ && setTimeout(() => p.i.annoncer(T.charge, "", 6e4), 350);
 p.prepare = 1;
 try {
 await v.charger();
@@ -17348,6 +17370,7 @@ console.warn(e);
 finally {
 clearTimeout(long);
 p.prepare = 0;
+if (dire_)
 p.i.annonce.hidden = true;
 }
 if (v.etape === "reste")
@@ -17358,9 +17381,15 @@ async function defendre() {
 const { p } = J;
 if (occupe() || p.vague.etape === "fiche")
 return;
-if (!(await preparer()))
-return geste({ v: "regarder" });
-if (S.ecran.attaque?.la && !occupe())
+p.i.annonce.hidden = true;
+ecrireBouton("attente");
+const la = await preparer(false);
+if (J.m.fini)
+return;
+ecrireBouton(la ? "" : "echec");
+if (attendue)
+suite();
+if (la && S.ecran.attaque?.la && !occupe())
 p.vague.commencer();
 }
 async function attaquer(e) {
@@ -17541,7 +17570,9 @@ return;
 }
 moteur_mjs_1.options.calme = S.calme || undefined;
 document.documentElement.toggleAttribute("data-calme", Boolean(S.calme));
-i.seance.innerHTML = `${html(S.textes.bouton)} <small>${html(S.textes.phrase)}</small>`;
+ecrireBouton();
+if (debout)
+prevoirVague();
 i.seance.dataset.geste = x.geste.genre;
 l.boite.lever(S.courrier > 0);
 p.signe(x.moment?.qui || null);
@@ -17753,6 +17784,8 @@ if (fini)
 return;
 dire("debout", { dessine: SITES });
 void besoin("fiches-1");
+debout = true;
+prevoirVague();
 }
 catch (e) {
 console.error(e);
