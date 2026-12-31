@@ -125,8 +125,8 @@ const PORTES = [
   // Aide
   ["Assistance", 3, async ({ page, toucher }) => { await aide(page, toucher); await titre(page, "Aide"); }],
   ["Donner mon avis", 3, async ({ page, toucher }) => { await aide(page, toucher); assert.match(await lien(page, /^Nous écrire/).getAttribute("href"), /^mailto:/); }],
-  ["Débuter avec TITAN", 4, async ({ page, toucher }) => { await aide(page, toucher); await toucher(page.getByRole("contentinfo").getByRole("link", { name: "Bien démarrer" })); await page.waitForURL("**/debuter-titan"); }],
-  ["Nouveautés", 4, async ({ page, toucher }) => { await aide(page, toucher); await toucher(page.getByRole("contentinfo").getByRole("link", { name: "Nouveautés" })); await page.waitForURL("**/changelog"); }],
+  ["Débuter avec TITAN", 4, async ({ page, toucher }) => { await aide(page, toucher); await toucher(lien(page, /^Bien démarrer/)); await page.waitForURL("**/debuter-titan"); }],
+  ["Nouveautés", 4, async ({ page, toucher }) => { await aide(page, toucher); await toucher(lien(page, /^Nouveautés/)); await page.waitForURL("**/changelog"); }],
   ["Conditions et mentions", 4, async ({ page, toucher }) => {
     await toucher(portrait(page));
     await toucher(page.getByRole("link", { name: "Réglages", exact: true }));
@@ -237,7 +237,7 @@ const FONCTIONS = [
   }],
 
   // Aventure
-  ["Gardien, dans la mission", 1, async ({ page, toucher }) => { await toucher(onglet(page, "Aventure")); await page.locator('[data-mission] img[src*="guardian"]').waitFor(); }, { changer: (d) => {
+  ["Gardien, dans la mission", 1, async ({ page, toucher }) => { await toucher(onglet(page, "Aventure")); await page.locator("[data-mission]").getByRole("heading", { name: "La Gardienne des courants" }).waitFor(); }, { changer: (d) => {
     const a = d.rpc.titan_adventure_snapshot;
     Object.assign(a.campaigns.find((c) => c.id === a.selected_world), { chapter: 9, target: 4, effort_target: 150, effort_progress: 140 });
   } }],

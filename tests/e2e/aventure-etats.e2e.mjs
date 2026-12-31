@@ -170,7 +170,7 @@ test("au clavier : un monde neuf se choisit, sa question se répond, et le clavi
   }
 });
 
-test("un texte posé sur une image a son voile ; le portrait du gardien est centré dans sa feuille", async () => {
+test("un texte posé sur une image a son voile ; la feuille du gardien dit son nom, sans image", async () => {
   for (const width of [390, 1440]) {
     const { page, context, erreurs } = await visiteur({ chapter: 9, target: 3, effort_target: 150, evidence: { days: 1, effort: 40 } }, { width, height: 900 });
     try {
@@ -183,10 +183,8 @@ test("un texte posé sur une image a son voile ; le portrait du gardien est cent
       await page.keyboard.press("Escape");
       await refermee(page);
       await page.locator('[data-balise="9"]').click();
-      const img = feuille(page).locator("img").first();
-      await img.evaluate((i) => i.decode());
-      const ecart = await img.evaluate((el) => { const a = el.getBoundingClientRect(), b = el.closest(".cr-feuille").getBoundingClientRect(); return Math.abs(a.x + a.width / 2 - b.x - b.width / 2); });
-      assert.ok(ecart < 1, `portrait décalé de ${ecart} px`);
+      await feuille(page).getByText("Le Veilleur de pierre", { exact: true }).first().waitFor();
+      assert.equal(await feuille(page).locator("img").count(), 0);
       assert.deepEqual(erreurs, []);
     } finally { await context.close(); }
   }
