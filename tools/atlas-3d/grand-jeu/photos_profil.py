@@ -4,7 +4,8 @@ Cinq personnes à part : elles s'habillent comme au village, sans rien changer �
 
 usage : photos_profil.py visage <nom> sortie.webp [rayons 24] [rendu 640] [taille 640] [angle 12]     la tête seule, sans attendre la couture
         photos_profil.py coudre <nom>                                                                   les habits, gardés dans $ATLAS_TRAVAIL/photo-<nom>
-        photos_profil.py rendre <nom> sortie.webp [rayons 110] [rendu 1536] [taille 768] [angle 12]
+        photos_profil.py rendre <nom> sortie.png [rayons 110] [rendu 1536] [taille 640] [angle 12]      le portrait, sans perte
+        photos_profil.py ranger <nom> portrait.png <dossier>                                            <nom>.webp (640) et <nom>-s.webp (192), jamais plus lourds que ceux du dépôt
 """
 import math
 import os
@@ -370,11 +371,11 @@ def regard(s, iris, vers):
         d.foreach_get('color', K)
         K = K.reshape(-1, 4)
         b = w.data.materials[0].node_tree.nodes['Principled BSDF']             # le grand ciel se reflétait sur tout l'iris : la pupille se voit de nouveau, l'éclat du soleil reste
-        b.inputs['Coat Weight'].default_value, b.inputs['Specular IOR Level'].default_value = .40, .22
+        b.inputs['Coat Weight'].default_value, b.inputs['Specular IOR Level'].default_value = .50, .25
         g = np.degrees(np.linspace(0, 1, 90) ** 1.7 * math.pi).repeat(128)
         k = (K[:, 0] > .03) & (K[:, 0] < .20) & (K[:, 0] > 1.9 * K[:, 2])
         K[k, :3] = np.array(iris) * (K[k, 0] / K[k, 0].mean())[:, None] * 1.3
-        K[g < 12.5, :3] = .0015
+        K[:, :3] += (.0015 - K[:, :3]) * pente(14.2, 11.4, g)[:, None]          # la pupille, au bord fondu
         d.foreach_set('color', K.ravel())
 
 
@@ -395,7 +396,7 @@ def natter(s, nom, chemins, ray, tons, brins=52, tour=.030, graine=5, fin=.55):
             e.append(unis(e[-1] - (e[-1] @ tan[i]) * tan[i]))
         e1 = np.array(e)
         e2 = np.cross(tan, e1)
-        R_ = (ray if np.isscalar(ray) else ray[q]) * (1 - (1 - fin) * pente(.70, 1., l / d[-1])) * (.62 + .38 * pente(0, .020, l))
+        R_ = (ray if np.isscalar(ray) else ray[q]) * (1 - (1 - fin) * pente(.70, 1., l / d[-1])) * (.55 + .45 * pente(0, .020, l))
         f0 = r.uniform(0, math.tau)
         for k in range(3):
             f = f0 + math.tau * (l / (tour * (ray if np.isscalar(ray) else ray[q]) / .0036) + k / 3)
@@ -407,6 +408,20 @@ def natter(s, nom, chemins, ray, tons, brins=52, tour=.030, graine=5, fin=.55):
             lots.setdefault(int(r.integers(len(tons))), []).append(c_)
     for i, L in lots.items():
         s.meches(nom, np.concatenate(L), fibre(tuple(tons[i]), nom), r0=.00016, r1=.00014)
+
+
+def assombrir(o, k):
+    """Une étoffe plus profonde, sans la recoudre."""
+    for m in o.data.materials:
+        N, L = m.node_tree.nodes, m.node_tree.links
+        b = next((q for q in N if q.type == 'BSDF_PRINCIPLED'), None)
+        e = b and b.inputs['Base Color']
+        if e and e.is_linked:
+            x = N.new('ShaderNodeVectorMath')
+            x.operation = 'MULTIPLY'
+            x.inputs[1].default_value = k
+            L.new(e.links[0].from_socket, x.inputs[0])
+            L.new(x.outputs[0], e)
 
 
 def anneaux(s, chemins, ou, ray, laiton):
@@ -462,9 +477,15 @@ def echarpe(s, col, tours, pan=None, graine=3):
         zz = z[:, None] + lh[:, None] * np.sin(F_) * (1 + .05 * pl) + .004 * np.sin(A_ * 7 + q)
         V = np.stack([cou[0] + np.sin(A_) * rr, cou[1] + .004 - np.cos(A_) * rr, zz], 2)
         # devant et dessous, la laine se pose sur la poitrine
-        for i in range(n):
-            for j in range(m):
-                for _ in range(2):
+        for tour in range(3):
+            if tour:                                                           # la laine se détend après chaque contact : ni corne ni accroc
+                L_ = gaussian_filter1d(gaussian_filter1d(V, 5, axis=0, mode='wrap'), 2, axis=1, mode='wrap')
+                k = np.linalg.norm(V - V0, axis=2)
+                k = gaussian_filter1d(gaussian_filter1d(k, 6, axis=0, mode='wrap'), 6, axis=1, mode='wrap')[..., None]
+                V = V + (L_ - V) * pente(.001, .006, k)
+            V0 = V.copy() if not tour else V0
+            for i in range(n):
+                for j in range(m):
                     p, nn, _, d = ar.find_nearest(Vector(V[i, j]), .03)
                     if p is not None:
                         e = (V[i, j] - np.array(p)) @ np.array(nn)
@@ -508,7 +529,7 @@ def echarpe(s, col, tours, pan=None, graine=3):
 def corps_keeper():
     """La trentaine, le visage plein, les pommettes hautes, la bouche bien dessinée, un sourire tranquille."""
     t = [('head/head-oval', .55), ('head/head-scale-vert-decr', .30), ('forehead/forehead-scale-vert-decr', .30), ('chin/chin-triangle', .30), ('chin/chin-jaw-drop-decr', .35), ('chin/chin-height-decr', .25), ('nose/nose-point-width-decr', .20), ('mouth/mouth-upperlip-height-incr', .20), ('mouth/mouth-lowerlip-height-incr', .12), ('mouth/mouth-scale-horiz-incr', .15), ('chin/chin-width-decr', .40), ('chin/chin-bones-decr', .30), ('nose/nose-scale-horiz-decr', .15),
-         (U + 'mouth-corner-puller', .62), (U + 'eyebrows-left-extern-up', .20), (U + 'eyebrows-right-extern-up', .28), (U + 'eye-left-slit', .06), (U + 'eye-right-slit', .10)]
+         (U + 'mouth-corner-puller', .54), (U + 'eyebrows-left-extern-up', .20), (U + 'eyebrows-right-extern-up', .28), (U + 'eye-left-slit', .06), (U + 'eye-right-slit', .10)]
     t += deux('cheek/cheek-volume-incr', .12) + deux('cheek/cheek-bones-incr', .40) + deux('eyes/eye-scale-incr', .12) + deux('eyes/eye-height2-incr', .15)
     return C.charger(sexe='female', muscle=.50, poids=.66, vieux=.06, taille=.55, origines={'african': 1.}, plus=t)
 
@@ -530,14 +551,14 @@ def coiffe_keeper(s, peau, obst):
     Q, N, _ = peau.semer(6000, d, 21, zone)
     # une natte tous les treize millimètres : on écarte les racines trop voisines
     im = s.implante(Q)
-    bord = np.where((im > .25) & (im < .75))[0]
+    bord = np.where((im > .80) & (im < .97))[0]
     pris = [int(bord[np.abs(Q[bord, 0]).argmin()])]                            # la première rangée suit la lisière, les autres viennent derrière
     dist = np.linalg.norm(Q - Q[pris[0]], axis=1)
-    while dist[bord].max() > .0100:
+    while dist[bord].max() > .0086:
         k = int(bord[dist[bord].argmax()])
         pris.append(k)
         dist = np.minimum(dist, np.linalg.norm(Q - Q[k], axis=1))
-    while dist.max() > .0135:
+    while dist.max() > .0125:
         k = int(dist.argmax())
         pris.append(k)
         dist = np.minimum(dist, np.linalg.norm(Q - Q[k], axis=1))
@@ -547,18 +568,18 @@ def coiffe_keeper(s, peau, obst):
     tons = [(.0070, .0048, .0038), (.0130, .0080, .0055), (.0045, .0036, .0032)]
     ch, ray, libres = [], [], []
     for i, (q, w) in enumerate(zip(B, M)):
-        libre = q[1] < yf + .078 and q[2] < ze + .062 and abs(q[0]) > .045 and len(libres) < 7 and r.random() < .5
+        libre = yf + .042 < q[1] < yf + .080 and q[2] < ze + .062 and abs(q[0]) > .045 and len(libres) < 7 and r.random() < .5
         if libre:                                                              # elle retombe devant l'oreille
             sg = np.sign(q[0])
             L = r.uniform(.12, .20)
             t = np.linspace(0, 1, 40)[:, None]
-            K = q + w * (.012 * np.sin(np.minimum(1, t * 3) * math.pi / 2)) + np.array([sg * .012, -.010, 0]) * np.sin(t * 2.2) - Z * L * t ** 1.25 + np.array([1, .5, 0]) * .0035 * np.sin(t * 7 + i)
+            K = q + w * (.012 * np.sin(np.minimum(1, t * 3) * math.pi / 2)) + np.array([sg * .018, -.006, 0]) * np.sin(t * 2.2) - Z * L * t ** 1.25 + np.array([1, .5, 0]) * .0035 * np.sin(t * 7 + i)
             libres.append(len(ch))
         else:
             t = np.linspace(0, 1, 34)[:, None]
             K = q * (1 - t) + (noue + r.normal(0, .010, 3)) * t
             pose_ = np.linspace(0, 1, 34) * np.linalg.norm(q - noue)
-            pose_ = .0004 + .0050 * pente(0, .016, pose_)                      # couchée sur la peau à la lisière, elle prend son épaisseur en reculant
+            pose_ = -.0034 + .0086 * pente(-.004, .017, pose_)                 # elle naît sous le duvet de la lisière et prend son épaisseur en reculant
             K = np.r_[peau.dehors(K[None], pose_[None], 3)[0], [noue + r.normal(0, .008, 3) + [0, 0, .012]]]
             K = gaussian_filter1d(K, 2.0, axis=0, mode='nearest')
             K[:-2] = peau.dehors(K[None, :-2], pose_[None, :-1] * .85, 2)[0]
@@ -583,7 +604,7 @@ def coiffe_keeper(s, peau, obst):
     anneaux(s, ch, [(libres[0], .55), (libres[-1], .45), (libres[len(libres) // 2], .70)], .0037, P.laiton())
     print(len(ch), 'nattes dont', len(libres), 'libres', flush=True)
     # le duvet tendu vers chaque natte : la raie entre deux nattes reste nette, sans peau nue
-    Q, N, r2 = peau.semer(int(30000 * DENSE), d, 2, zone)
+    Q, N, r2 = peau.semer(int(52000 * DENSE), d, 2, zone)
     k = cKDTree(B).query(Q)[1]
     t = np.linspace(0, 1, 6)[None, :, None]
     K = Q[:, None] * (1 - t) + (B[k] + M[k] * .003 + r2.normal(0, .0012, Q.shape))[:, None] * t
@@ -609,7 +630,7 @@ def coiffe_artisan(s, peau, obst):
     K = guider(Gq, Gn, L, champ, 14, [peau.arbre], [.0028], .50, .74)
     Q, N, r = peau.semer(int(62000 * DENSE), d, 1, zone)
     B, pr = garnir(peau, Q, N, r, K, np.ones(len(Q)), touffe=110, lien=.82, pointe=.26, boucle=.0030, tours=.8, serre=.9, fou=.03, epais=.0040)
-    gris = np.clip(.03 + .36 * pente(ze + .058, ze + .012, Q[:, 2]) * pente(yf + .035, yf + .060, Q[:, 1]), 0, 1)
+    gris = np.clip(.05 + .50 * pente(ze + .058, ze + .012, Q[:, 2]) * pente(yf + .035, yf + .060, Q[:, 1]), 0, 1)
     k = r.random(len(Q)) < gris
     teindre(s, 'cheveux', B[~k], pr[~k], [(.0085, .0060, .0048), (.0170, .0115, .0080), (.0050, .0042, .0038)], [.5, .25, .25], 1.1)
     teindre(s, 'cheveux-gris', B[k], pr[k], [(.27, .255, .24), (.17, .16, .15)], [.6, .4], 1.1)
@@ -646,10 +667,10 @@ def habits_artisan():
 
 
 PHOTOS = dict(
-    keeper=dict(corps=corps_keeper, peau=(.150, .072, .042), habits=habits_keeper, coiffe=coiffe_keeper, echarpe=((.460, .270, .045), [(-.022, .064, 14, .033, .017, .112), (.002, .048, -26, .025, .016, .092), (.018, .030, 30, .017, .013, .078)], (24, .20, .050)), cuir=(.022, .014, .010), iris=(.050, .025, .012), front=dict(haut=.050, flou=.009, patte=.36), tete=(3, -2, 3), regard=(.35, -4, .02),
+    keeper=dict(corps=corps_keeper, peau=(.150, .072, .042), habits=habits_keeper, coiffe=coiffe_keeper, sombre=dict(gil=(.60, .48, .62)), echarpe=((.400, .230, .036), [(-.022, .064, 14, .033, .017, .112), (.002, .048, -26, .025, .016, .092), (.018, .030, 30, .017, .013, .078)], (24, .20, .050)), cuir=(.022, .014, .010), iris=(.050, .025, .012), front=dict(haut=.050, flou=.009, patte=.36), tete=(3, -2, 3), regard=(.35, -4, .02),
                 sourcils=dict(ton=(.020, .013, .010), n=560, epais=.0033, haut=.0158, arc=.0056, large=(-.0150, .0270))),
-    artisan=dict(corps=corps_artisan, peau=(.250, .128, .072), habits=habits_artisan, coiffe=coiffe_artisan, echarpe=((.215, .058, .026), [(-.020, .076, -12, .038, .018, .122), (-.002, .052, 24, .026, .016, .100), (.014, .030, -30, .017, .013, .086)], None, 8), cuir=(.050, .034, .026), iris=(.060, .032, .016), rides=.30, front=dict(haut=.047, tempes=.013, flou=.016), tete=(8, -3, -2), regard=(1.1, -4, .12),
-                 sourcils=dict(ton=(.026, .019, .015), n=820, epais=.0050, haut=.0122, arc=.0022, queue=.0030, monte=.0040, gros=1.15, large=(-.0180, .0265))),
+    artisan=dict(corps=corps_artisan, peau=(.250, .128, .072), habits=habits_artisan, coiffe=coiffe_artisan, echarpe=((.150, .038, .018), [(-.010, .084, -12, .038, .018, .122), (.006, .060, 24, .026, .016, .100), (.014, .030, -30, .017, .013, .086)], None, 8), cuir=(.050, .034, .026), iris=(.060, .032, .016), rides=.6, cils=.55, front=dict(haut=.047, tempes=.013, flou=.016), tete=(8, -3, -2), regard=(1.1, -4, .12),
+                 sourcils=dict(ton=(.026, .019, .015), n=700, epais=.0043, haut=.0122, arc=.0022, queue=.0030, monte=.0040, gros=1.15, large=(-.0180, .0265))),
 )
 
 
@@ -716,7 +737,7 @@ def retoucher(s, c):
     print('visage retouché', round(float(np.abs(d).max() * 1000), 1), 'mm', flush=True)
 
 
-def rendre(n, sortie, spp=110, cote=1536, taille=768, tour=12., tete_seule=False):
+def rendre(n, sortie, spp=110, cote=1536, taille=640, tour=12., tete_seule=False):
     p = preparer(n)
     s = nue(n) if tete_seule else P.reprendre(travail(f'photo-{n}'))
     if not tete_seule:
@@ -724,6 +745,8 @@ def rendre(n, sortie, spp=110, cote=1536, taille=768, tour=12., tete_seule=False
         for o in [o for o in bpy.data.objects if o.name.startswith('echarpe')]:
             bpy.data.objects.remove(o)
         echarpe(s, *p['echarpe'])
+        for k, v in p.get('sombre', {}).items():
+            assombrir(getattr(s, k), v)
     t0 = time.time()
     lisiere(s, **p.get('front', {}))
     peau = Peau(s)
@@ -741,7 +764,15 @@ def rendre(n, sortie, spp=110, cote=1536, taille=768, tour=12., tete_seule=False
         if V:
             obst = [BVHTree.FromPolygons(V, F)]
     p['coiffe'](s, peau, obst)
+    avant = set(bpy.data.objects)
     I.cils(s, G.poil(tuple(np.array(p['sourcils']['ton']) * .35), 'cil'))
+    for o in set(bpy.data.objects) - avant if p.get('cils') else ():           # plus courts : chaque cil se ramasse vers sa racine
+        a, d = o.data.attributes['position'].data, np.array([(q.first_point_index, q.points_length) for q in o.data.curves])
+        h = np.zeros(len(a) * 3, np.float32)
+        a.foreach_get('vector', h)
+        h = h.reshape(-1, 3)
+        k = np.repeat(h[d[:, 0]], d[:, 1], 0)
+        a.foreach_set('vector', (k + (h - k) * p['cils']).ravel())
     sourcils(s, peau, **p['sourcils'])
     if p.get('rides'):
         rides(s, peau, p['rides'])
@@ -759,6 +790,25 @@ def rendre(n, sortie, spp=110, cote=1536, taille=768, tour=12., tete_seule=False
     PO.prendre(c, e, sortie, spp, tour, cote, taille)
 
 
+def ranger(n, maitre, dossier):
+    """La grande et la petite image, à la meilleure qualité qui ne dépasse pas le poids de celles du dépôt."""
+    from io import BytesIO
+    from PIL import Image
+    im = Image.open(maitre).convert('RGB')
+    for nom, t in ((f'{n}.webp', 640), (f'{n}-s.webp', 192)):
+        borne = os.path.getsize(os.path.join(ICI, '..', '..', '..', 'assets', 'renaissance', nom))
+        q = im if im.width == t else im.resize((t, t), Image.LANCZOS)
+        for k in range(92, 40, -1):
+            b = BytesIO()
+            q.save(b, 'WEBP', quality=k, method=6)
+            if b.tell() <= borne:
+                break
+        assert b.tell() <= borne, nom
+        with open(os.path.join(dossier, nom), 'wb') as f:
+            f.write(b.getvalue())
+        print(nom, 'qualité', k, b.tell(), 'octets, au plus', borne, flush=True)
+
+
 PREMIERS = dict(simuler=I.simuler, teinter=I.teinter, droit=GC.droit, charger=I.charger, peau=I.peau, cousu=V_.cousu)
 
 if __name__ == '__main__':
@@ -767,6 +817,8 @@ if __name__ == '__main__':
     q, n, a = sys.argv[1], sys.argv[2], sys.argv[3:]
     if q == 'coudre':
         coudre(n)
+    elif q == 'ranger':
+        ranger(n, *a)
     else:
         nb = [f(v) for f, v in zip((int, int, int, float), a[1:])]
         if q == 'visage':
