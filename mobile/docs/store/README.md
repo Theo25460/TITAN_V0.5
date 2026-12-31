@@ -98,4 +98,4 @@ la version publiée est construite avec `ads=live`.
 6. **Pages du site** : les URL EN et DE (`/en/support`, `/en/privacy`, `/en/`, `/de/hilfe`, `/de/datenschutz`, `/de/`) doivent être en
    ligne avant la soumission (elles sont dans le dépôt, pas encore déployées). Les politiques de confidentialité traduites ne
    mentionnent pas iOS : la politique française ne le fait pas non plus.
-7. **Captures d'écran iPhone** : à produire (les captures de `mobile/docs/play-store/` sont des écrans Android).
+7. **Captures d'écran iPhone** : dans `mobile/docs/app-store/`, un dossier par langue.

@@ -93,7 +93,9 @@ function usagesOf(path) {
       && source.lines.some(line => /renaissance|TitanCodex/.test(line));
     // The website builds a rank badge URL from the rank id and an insigne URL from its key (js/app/crest.js).
     const rank = path.startsWith('assets/insignes/') && source.path === 'js/app/crest.js' && source.lines.some(line => line.includes('/assets/insignes/'));
-    return dynamic || rank ? [{ source: source.path, lines: [], evidence: 'dynamic-family' }] : [];
+    // The portraits of the village: js/core/cime.js builds the URL from the name of the portrait.
+    const portrait = path.startsWith('assets/portraits/') && source.path === 'js/core/cime.js';
+    return dynamic || rank || portrait ? [{ source: source.path, lines: [], evidence: 'dynamic-family' }] : [];
   });
 }
 

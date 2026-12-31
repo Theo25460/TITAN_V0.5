@@ -1,7 +1,8 @@
 // Les images des deux magasins, le village ouvert, en trois langues : les vrais écrans de l'application (aperçu TITAN_PREVIEW=1) et le vrai jeu, réseau
 // coupé, compte et séances inventés, jour fixe. Rien n'est envoyé à Google ni à Apple.
 // Usage : (cd mobile && TITAN_PREVIEW=1 EXPO_OFFLINE=1 npx expo export --platform web --output-dir <aperçu>)
-//         node tools/store-screenshots.mjs --application <aperçu> --sortie <dossier> [texte à trouver dans le nom…]
+//         node tools/store-screenshots.mjs --application <aperçu> [--sortie <dossier>] [texte à trouver dans le nom…]
+// Sans --sortie : mobile/docs/play-store/<langue>/ et mobile/docs/app-store/<langue>/.
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { dirname, extname, join, resolve, sep } from "node:path";
@@ -26,7 +27,7 @@ export function village(jour = JOUR.slice(0, 10)) {
 export const LANGUES = ["fr", "en", "de"];
 /** Google : 2:1 au plus. Apple : la taille 6,9 pouces suffit, il la réduit pour les autres iPhone ; l'application n'est pas sur iPad. */
 export const MAGASINS = [
-  { dossier: "google-play", largeur: 1080, hauteur: 2160, densite: 1080 / 412 },
+  { dossier: "play-store", largeur: 1080, hauteur: 2160, densite: 1080 / 412 },
   { dossier: "app-store", largeur: 1320, hauteur: 2868, densite: 3 },
 ];
 /** Dans l'ordre de la fiche. Google en accepte huit, Apple dix. */
@@ -43,8 +44,8 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "applic
 
 async function main() {
   const args = process.argv.slice(2), option = (nom) => { const i = args.indexOf(nom); return i >= 0 ? args.splice(i, 2)[1] : null; };
-  const apercu = option("--application"), sortie = option("--sortie");
-  if (!apercu || !sortie || !existsSync(join(resolve(apercu), "index.html"))) throw new Error("usage : --application <aperçu de l'application> --sortie <dossier> [nom…]");
+  const apercu = option("--application"), sortie = option("--sortie") || new URL("../mobile/docs/", import.meta.url).pathname;
+  if (!apercu || !existsSync(join(resolve(apercu), "index.html"))) throw new Error("usage : --application <aperçu de l'application> [--sortie <dossier>] [nom…]");
   const racine = resolve(apercu), voulues = images().filter((x) => !args.length || args.some((a) => x.fichier.includes(a)));
   if (!voulues.length) throw new Error(`${args.join(", ")} : aucune image de ce nom`);
   const serveur = createServer((q, r) => {

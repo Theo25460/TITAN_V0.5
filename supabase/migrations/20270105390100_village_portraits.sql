@@ -19,14 +19,14 @@ language sql
 immutable
 set search_path = ''
 as $function$
-  select '{"fox": 1, "campfire": 3, "mill": 6, "watchtower": 10, "golden_tree": 15}'::jsonb
+  select '{"fox": 1, "campfire": 3, "mill": 6, "memory_tree": 10, "watchtower": 15}'::jsonb
 $function$;
 revoke all on function private.titan_portrait_levels_v1() from public, anon;
 grant execute on function private.titan_portrait_levels_v1() to authenticated, service_role;
 
 alter table public.adventure_profiles drop constraint if exists adventure_profiles_avatar_check;
 alter table public.adventure_profiles add constraint adventure_profiles_avatar_check
-  check (avatar in ('scout', 'ranger', 'keeper', 'artisan', 'navigator', 'sentinel', 'fox', 'campfire', 'mill', 'watchtower', 'golden_tree'));
+  check (avatar in ('scout', 'ranger', 'keeper', 'artisan', 'navigator', 'sentinel', 'fox', 'campfire', 'mill', 'memory_tree', 'watchtower'));
 
 create or replace function public.titan_adventure_snapshot()
 returns jsonb

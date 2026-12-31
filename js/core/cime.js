@@ -326,9 +326,10 @@
   /* Le serveur dit « scout » pour toute personne qui n'a rien choisi : ce mot veut donc dire « sa montagne ». */
   /** Les cinq portraits peints : plus proposés depuis le 31/12/2026. Qui en porte un le garde, montré partout comme avant. */
   const PEINTS = ["ranger", "keeper", "artisan", "navigator", "sentinel"];
-  /** Les cinq images du village qui les remplacent (js/renaissance-catalog.js, « portraits »). Un nom entre ici avec ses images, dans
-      assets/portraits/ et mobile/assets/portraits/, jamais avant : absent d'ici, il n'est pas proposé, et il se montre comme une montagne. */
-  const VILLAGE = /** @type {string[]} */ ([]);
+  /** Les cinq images du village qui les remplacent (js/renaissance-catalog.js, « portraits »). Leurs images sont dans assets/portraits/ et
+      mobile/assets/portraits/, prises dans le jeu (tools/grand-jeu/village/atelier/images-profil.mjs) ; la tour y est descendue de 28 pixels, pour
+      que son toit tienne dans un rond. Un nom absent d'ici n'est pas proposé, et se montre comme une montagne. */
+  const VILLAGE = ["fox", "campfire", "mill", "memory_tree", "watchtower"];
   /** Le portrait que cette personne a choisi, ou null : elle a alors sa montagne. @param {unknown} avatar */
   const choisi = (avatar) => { const a = /** @type {string} */ (avatar); return PEINTS.includes(a) || VILLAGE.includes(a) ? a : null; };
   /** L'adresse du portrait d'une personne, sur le site. grand : l'image de 640 pixels. @param {unknown} avatar @param {unknown} id */

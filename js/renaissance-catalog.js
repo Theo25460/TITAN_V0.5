@@ -346,8 +346,8 @@
     { id: "fox", name: "Le renard", level: 1 },
     { id: "campfire", name: "Le feu de camp", level: 3 },
     { id: "mill", name: "Le moulin", level: 6 },
-    { id: "watchtower", name: "La tour de guet", level: 10 },
-    { id: "golden_tree", name: "L’arbre doré", level: 15 },
+    { id: "memory_tree", name: "L’arbre à souvenirs", level: 10 },
+    { id: "watchtower", name: "La tour de guet", level: 15 },
   ];
   const routes = [
     {

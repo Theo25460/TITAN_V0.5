@@ -273,13 +273,13 @@ export function buildConnectedData({ now = new Date(), live = false, flags: with
   /* People around the account. Long names are on purpose: they exercise wrapping. */
   const MAX = { id: uid(201), name: "Maximilien de La Rochefoucauld" };
   const friends = [
-    { ...MAX, avatar: "keeper", level: 17, week_days: 3, last_active: day(0) },
+    { ...MAX, avatar: "watchtower", level: 17, week_days: 3, last_active: day(0) },
     { id: uid(202), name: "Inès Belkacem", avatar: "scout", level: 12, week_days: 2, last_active: day(-1) },
-    { id: uid(203), name: "Théo Marchand", avatar: "ranger", level: 9, week_days: 1, last_active: day(-2) },
-    { id: uid(204), name: "Anne-Sophie Lefèvre-Dumoulin", avatar: "artisan", level: 21, week_days: 4, last_active: day(0) },
-    { id: uid(205), name: "Yanis O.", avatar: "navigator", level: 6, week_days: 0, last_active: day(-9) },
+    { id: uid(203), name: "Théo Marchand", avatar: "mill", level: 9, week_days: 1, last_active: day(-2) },
+    { id: uid(204), name: "Anne-Sophie Lefèvre-Dumoulin", avatar: "campfire", level: 21, week_days: 4, last_active: day(0) },
+    { id: uid(205), name: "Yanis O.", avatar: "memory_tree", level: 6, week_days: 0, last_active: day(-9) },
     { id: uid(206), name: "Clémence", avatar: "scout", level: null, week_days: null, last_active: null }, // shares no statistics
-    { id: uid(207), name: "Baptiste Roussel", avatar: "ranger", level: 15, week_days: 2, last_active: day(-1) },
+    { id: uid(207), name: "Baptiste Roussel", avatar: "mill", level: 15, week_days: 2, last_active: day(-1) },
   ];
 
   /* Account, profile row and what the app stores in it */
@@ -326,7 +326,7 @@ export function buildConnectedData({ now = new Date(), live = false, flags: with
     ...[1, 2, 3].map(ch => ({ world: "marees", chapter: ch, earned_at: iso(-34 + ch * 9), source_ids: sources(ch) })),
     ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(ch => ({ world: "aube", chapter: ch, earned_at: iso(-170 + ch * 13), source_ids: sources(20 + ch) })),
   ].sort((a, b) => (a.earned_at < b.earned_at ? 1 : -1));
-  const adventure = { version: 4, owner: OWNER, generated_at: now.toISOString(), level: LEVEL, xp: XP, credits: CREDITS, next_level_xp: NEXT, plus: false, avatar: "keeper", selected_world: "marees", revision: 27,
+  const adventure = { version: 4, owner: OWNER, generated_at: now.toISOString(), level: LEVEL, xp: XP, credits: CREDITS, next_level_xp: NEXT, plus: false, avatar: "fox", selected_world: "marees", revision: 27,
     campaigns: [
       campaign("aube", 10, iso(-176), { days: 0, effort: 0, source_ids: [] }, null, iso(-53)),
       campaign("aurores", 0, null, { days: 0, effort: 0, source_ids: [] }, null),
@@ -398,7 +398,7 @@ export function buildConnectedData({ now = new Date(), live = false, flags: with
   /* Community */
   const expedition = { id: "hiver-2026", title: "La traversée des premiers givres", story: "Le Gardien du Col tient le passage sous la neige. Chaque minute d’effort de la communauté le fait reculer d’un pas.", guardian: "Le Gardien du Col", status: "active", starts_at: iso(-9), ends_at: iso(12), collective_minutes: 1284600, collective_goal: 2000000, participants: 4172, daily_cap: 90, personal_days: 8, personal_minutes: 480, reward_title: "Passe-givre", me: { joined: true, minutes: 395, days: 6, personal_done: false } };
   const social = { me: { id: OWNER, friend_code: "TN-CAM7RX", findable: true }, friends,
-    requests_in: [{ id: uid(401), name: "Élodie Vasseur-Lemaître", avatar: "scout" }, { id: uid(402), name: "Karim B.", avatar: "ranger" }],
+    requests_in: [{ id: uid(401), name: "Élodie Vasseur-Lemaître", avatar: "scout" }, { id: uid(402), name: "Karim B.", avatar: "mill" }],
     requests_out: [{ id: uid(403), name: "Jeanne" }],
     challenges: [
       { id: uid(411), title: "Novembre sans lâcher : 600 minutes chacun", metric: "effort_minutes", sport: null, target: 600, status: "active", my_status: "joined", ends_at: iso(13), members: [
@@ -411,12 +411,12 @@ export function buildConnectedData({ now = new Date(), live = false, flags: with
     expedition,
     moments: [
       { id: uid(421), kind: "record", title: "Record sur 10 km", detail: "49 min 12 s · 4:55 /km", created_at: iso(-1), mine: true, cheers: 4, cheered: false },
-      { id: uid(422), kind: "session", sport: "running", title: "Sortie longue en forêt de Rambouillet, sous la pluie du début à la fin", detail: "21,3 km · 2 h 04", created_at: iso(-1), author: { name: friends[3].name, avatar: "artisan" }, mine: false, cheers: 7, cheered: true },
-      { id: uid(423), kind: "goal", title: "Objectif atteint : 100 km en octobre", detail: "104,6 km", created_at: iso(-3), author: { name: friends[6].name, avatar: "ranger" }, mine: false, cheers: 3, cheered: false },
+      { id: uid(422), kind: "session", sport: "running", title: "Sortie longue en forêt de Rambouillet, sous la pluie du début à la fin", detail: "21,3 km · 2 h 04", created_at: iso(-1), author: { name: friends[3].name, avatar: "campfire" }, mine: false, cheers: 7, cheered: true },
+      { id: uid(423), kind: "goal", title: "Objectif atteint : 100 km en octobre", detail: "104,6 km", created_at: iso(-3), author: { name: friends[6].name, avatar: "mill" }, mine: false, cheers: 3, cheered: false },
       { id: uid(424), kind: "chapter", title: "Chapitre 3 de L’archipel des Marées", created_at: iso(-4), mine: true, cheers: 2, cheered: false },
-      { id: uid(425), kind: "milestone", title: "100 séances au journal", created_at: iso(-12), author: { name: MAX.name, avatar: "keeper" }, mine: false, cheers: 12, cheered: true },
+      { id: uid(425), kind: "milestone", title: "100 séances au journal", created_at: iso(-12), author: { name: MAX.name, avatar: "watchtower" }, mine: false, cheers: 12, cheered: true },
       { id: uid(426), kind: "week", title: "Semaine pleine : 5 jours actifs", detail: "6 h 10 d’effort", created_at: iso(-15), author: { name: friends[1].name, avatar: "scout" }, mine: false, cheers: 0, cheered: false },
-      { id: uid(427), kind: "expedition", title: "A rejoint La traversée des premiers givres", created_at: iso(-8), author: { name: friends[2].name, avatar: "ranger" }, mine: false, cheers: 1, cheered: false },
+      { id: uid(427), kind: "expedition", title: "A rejoint La traversée des premiers givres", created_at: iso(-8), author: { name: friends[2].name, avatar: "mill" }, mine: false, cheers: 1, cheered: false },
     ],
     guild: { minutes: 1840, target: 3000, members: [
       { id: friends[3].id, name: friends[3].name, role: "owner", minutes: 540 }, { id: OWNER, name: "Camille R.", role: "member", minutes: 395 }, { id: MAX.id, name: MAX.name, role: "member", minutes: 340 }, { id: friends[6].id, name: friends[6].name, role: "member", minutes: 310 }, { id: friends[1].id, name: friends[1].name, role: "member", minutes: 205 }, { id: friends[4].id, name: friends[4].name, role: "member", minutes: 50 }] } };

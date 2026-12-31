@@ -6,6 +6,7 @@
 
 - **Fini :** le jeu du village est dans `design/hd3`, avec tout le reste. Le site, Android et l'iPhone sont verts sur GitHub avec lui (demande 263,
   commit `87cb8a9e`). La page TITAN+ est approuvée. La fiche iPhone dit qu'il y a de la publicité et des abonnements.
+  Les cinq portraits du village remplacent les anciens. Les images du site et des deux magasins sont refaites avec eux, en trois langues.
 - **Le plus sûr :** le site d'abord, village fermé. Puis la base. Puis Google et Apple examinent les applications, qui attendent. Enfin, le jour choisi par
   Théo, le village et les deux applications sortent ensemble. Ce jour peut être n'importe lequel.
 
@@ -15,23 +16,22 @@
 
 | Nº | À faire | Qui | Fini quand |
 |---|---|---|---|
-| 1 | **Les cinq images du village comme portraits**, puis les images du site et des magasins refaites une fois | Nous | Elles sont dans le choix du portrait, et aucun ancien portrait ne reste sur une image |
-| 2 | **La dernière branche** (`claude/controle-final`) entre dans `design/hd3` | Nous | Les quatre contrôles GitHub sont verts sur le même commit |
-| 3 | **Les textes légaux ne parlent que d'Android.** La confidentialité et les conditions doivent dire que l'iPhone a de la publicité et des abonnements, avant l'envoi à Apple | Nous écrivons, un avocat relit | Les pages, en trois langues, disent la même chose que la fiche iPhone |
-| 4 | **L'avocat relit** l'accord « Une blessure ? » (donnée de santé, dès 13 ans) et les textes légaux. Sans réponse, le village peut s'ouvrir sans cette question : à décider, puis à coder | Théo | Une réponse écrite |
-| 5 | **Une restauration de la base sur GitHub.** Obligatoire avant le premier paquet | Théo ajoute la clé et la lance, nous lisons | « Restaurer et vérifier » est verte, pas grise, et finit par « exercice de restauration réussi » |
-| 6 | **Le paquet `v2-09c`**, avant le nouveau site, après une sauvegarde | Théo dit oui, nous faisons | Les contrôles du paquet disent `ok = true` |
-| 7 | **Fusion dans `main`** | Théo dit oui, nous faisons | `main` porte tout, tests verts |
-| 8 | **Android signé, numéro 2005.** Nom de version plus grand que 2.0.0 | Nous lançons, Théo valide dans GitHub | Le fichier `titan-android-2005-upload` existe |
-| 9 | **iPhone signé**, avec **achats cochés** et **publicité sur `live`**. Les deux sont éteints par défaut dans le formulaire : sans eux, la fiche et la déclaration seraient fausses | Nous lançons, Théo valide dans GitHub | Le build est dans TestFlight |
-| 10 | **Essais sur de vrais téléphones**, étape C plus bas | Théo | La liste « Avant tout » de `PUBLICATION.md` est cochée |
-| 11 | **Le nouveau site en ligne** : les cinq gestes de `docs/DEPLOYMENT.md` | Théo dit oui, nous guidons | La sonde de production est verte |
-| 12 | **Les 32 autres paquets, de `v2-10` à `v2-45`, un par un**, quelques jours calmes après le site. Chacun refuse de passer sans celui d'avant. Village : `v2-43` et `v2-44`. Portraits : `v2-45` | Théo dit oui à chacun, nous faisons | `v2-45` est appliqué et contrôlé |
-| 13 | **Ouvrir « Signaler »**, après `v2-30`. Apple l'exige. Lire la file chaque jour : la page promet 48 h | Théo | Un signalement d'essai arrive dans la file |
-| 14 | **Le compte de test des examinateurs** : une adresse à part, trois fausses séances. Son mot de passe n'est écrit que dans les deux consoles | Théo | Il se connecte |
-| 15 | **Les formulaires des consoles**, avec « Les réponses prêtes », plus bas, et les nouvelles images | Théo | Aucun point rouge dans les consoles |
-| 16 | **L'examen.** Google : active d'abord la « publication gérée ». Apple : « Publier manuellement cette version » | Théo envoie, eux répondent. Google : 7 jours ou moins en général. Apple : 90 % en moins de 48 h | « Approuvé » des deux côtés |
-| 17 | **Le jour de sortie** : publier les textes du village, ouvrir `screens.village`, choisir la date des pièces, ouvrir la pub au choix sur les deux téléphones, publier Android à 10 % et l'iPhone. Puis 50 % et 100 % après 48 h sans nouveau plantage | Théo, avec nous | Tout est visible, et un compte gratuit peut prendre ses 12 pièces du jour |
+| 1 | **La dernière branche** (`claude/controle-final`) entre dans `design/hd3` | Nous | Les quatre contrôles GitHub sont verts sur le même commit |
+| 2 | **Les textes légaux ne parlent que d'Android.** La confidentialité et les conditions doivent dire que l'iPhone a de la publicité et des abonnements, avant l'envoi à Apple | Nous écrivons, un avocat relit | Les pages, en trois langues, disent la même chose que la fiche iPhone |
+| 3 | **L'avocat relit** l'accord « Une blessure ? » (donnée de santé, dès 13 ans) et les textes légaux. Sans réponse, le village peut s'ouvrir sans cette question : à décider, puis à coder | Théo | Une réponse écrite |
+| 4 | **Une restauration de la base sur GitHub.** Obligatoire avant le premier paquet | Théo ajoute la clé et la lance, nous lisons | « Restaurer et vérifier » est verte, pas grise, et finit par « exercice de restauration réussi » |
+| 5 | **Le paquet `v2-09c`**, avant le nouveau site, après une sauvegarde | Théo dit oui, nous faisons | Les contrôles du paquet disent `ok = true` |
+| 6 | **Fusion dans `main`** | Théo dit oui, nous faisons | `main` porte tout, tests verts |
+| 7 | **Android signé, numéro 2005.** Nom de version plus grand que 2.0.0 | Nous lançons, Théo valide dans GitHub | Le fichier `titan-android-2005-upload` existe |
+| 8 | **iPhone signé**, avec **achats cochés** et **publicité sur `live`**. Les deux sont éteints par défaut dans le formulaire : sans eux, la fiche et la déclaration seraient fausses | Nous lançons, Théo valide dans GitHub | Le build est dans TestFlight |
+| 9 | **Essais sur de vrais téléphones**, étape C plus bas | Théo | La liste « Avant tout » de `PUBLICATION.md` est cochée |
+| 10 | **Le nouveau site en ligne** : les cinq gestes de `docs/DEPLOYMENT.md` | Théo dit oui, nous guidons | La sonde de production est verte |
+| 11 | **Les 32 autres paquets, de `v2-10` à `v2-45`, un par un**, quelques jours calmes après le site. Chacun refuse de passer sans celui d'avant. Village : `v2-43` et `v2-44`. Portraits : `v2-45` | Théo dit oui à chacun, nous faisons | `v2-45` est appliqué et contrôlé |
+| 12 | **Ouvrir « Signaler »**, après `v2-30`. Apple l'exige. Lire la file chaque jour : la page promet 48 h | Théo | Un signalement d'essai arrive dans la file |
+| 13 | **Le compte de test des examinateurs** : une adresse à part, trois fausses séances. Son mot de passe n'est écrit que dans les deux consoles | Théo | Il se connecte |
+| 14 | **Les formulaires des consoles**, avec « Les réponses prêtes », plus bas, et les nouvelles images : `mobile/docs/play-store/` et `mobile/docs/app-store/` | Théo | Aucun point rouge dans les consoles |
+| 15 | **L'examen.** Google : active d'abord la « publication gérée ». Apple : « Publier manuellement cette version » | Théo envoie, eux répondent. Google : 7 jours ou moins en général. Apple : 90 % en moins de 48 h | « Approuvé » des deux côtés |
+| 16 | **Le jour de sortie** : publier les textes du village, ouvrir `screens.village`, choisir la date des pièces, ouvrir la pub au choix sur les deux téléphones, publier Android à 10 % et l'iPhone. Puis 50 % et 100 % après 48 h sans nouveau plantage | Théo, avec nous | Tout est visible, et un compte gratuit peut prendre ses 12 pièces du jour |
 
 **Condition d'ouverture des pièces.** Théo a choisi : 12 pièces par jour, après une pub au choix pour un compte gratuit, sans pub avec TITAN+. Les deux
 s'ouvrent donc **le même jour** : la date des pièces, `ads.android.rewarded` sur Android, `ads.ios` et `ads.ios.rewarded` sur iPhone. Si une pub n'est pas
@@ -103,7 +103,7 @@ Tu ne veux pas mettre cette clé dans GitHub ? C'est possible : l'exercice se fa
 3. l'accord d'un parent avant 15 ans, et l'âge de 16 ans en Allemagne ;
 4. le choix d'un médiateur de la consommation.
 
-**Étape C, quand les builds existent (nº 8 et 9). Essaie sur de vrais téléphones.** Au minimum :
+**Étape C, quand les builds existent (nº 7 et 8). Essaie sur de vrais téléphones.** Au minimum :
 
 - une sortie GPS de 30 minutes, écran éteint ;
 - une séance sans réseau, puis le réseau revient : elle part une seule fois ;

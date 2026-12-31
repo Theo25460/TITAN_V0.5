@@ -24,5 +24,10 @@ export const avatarImages: Record<string, number> = {
   artisan: require("../../assets/rpg/artisan-s.webp"),
   navigator: require("../../assets/rpg/navigator-s.webp"),
   sentinel: require("../../assets/rpg/sentinel-s.webp"),
+  fox: require("../../assets/portraits/fox-s.webp"),
+  campfire: require("../../assets/portraits/campfire-s.webp"),
+  mill: require("../../assets/portraits/mill-s.webp"),
+  memory_tree: require("../../assets/portraits/memory_tree-s.webp"),
+  watchtower: require("../../assets/portraits/watchtower-s.webp"),
 };
 export const heroImage: number = require("../../assets/rpg/hero-small.webp");

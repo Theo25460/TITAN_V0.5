@@ -18,7 +18,7 @@ automatiquement** : chaque envoi est une action que tu fais.
 | Numéro de version | Registre : `1301` (1.2.1) distribué en test fermé ; `1302`, `1303` (deux fois), `1304` (1.3.2, 17/11), `1400` (2.0.0, 09/12) et `2000` (2.0.0, 10/12) signés ; leur distribution reste à confirmer dans l'explorateur d'App Bundles. Dernier code signé : `mobile/docs/last-version-code.txt` ; **prochain envoi : 2005** (choix de Théo, 26/12/2026). Un build `upload` **refuse** un `version_code` vide ou inférieur ou égal, et un `version_name` vide ou `1.0.0` |
 | Secrets GitHub | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD` sont créés : le build signé avec la vraie clé a déjà réussi (artefact `titan-android-1011-upload`). Ils passent dans l'environnement `play-upload` (`docs/GITHUB_PROTECTIONS.md`) : chaque signature attend l'accord du propriétaire. Le workflow **refuse** une clé dont l'empreinte n'est pas la bonne |
 | Contrôles du paquet | identifiant, `versionCode`, cible API ≥ 36, permissions en liste fermée, Play Billing 9.1.0 unique, `AD_ID` présent avec annonces et absent sans, signature de l'APK **et de l'AAB** par la clé d'envoi, adresse Supabase de production, aucun trafic en clair ; l'AAB signé n'est publié que si le parcours émulateur a réussi (job « AAB signé pour Play ») |
-| Visuels | 6 captures 1080 × 2160 dans `mobile/docs/play-store/` ; icône `image/logo-512.png` et image 1024 × 500 `docs/play-store/feature-graphic-1024x500.png` (PR #115) |
+| Visuels | 6 captures 1080 × 2160 par langue dans `mobile/docs/play-store/` ; icône `image/logo-512.png` et image 1024 × 500 `docs/play-store/feature-graphic-1024x500.png` (PR #115) |
 
 ## 1. Construire le bundle final signé
 
@@ -51,7 +51,7 @@ automatiquement** : chaque envoi est une action que tu fais.
 - **E-mail de contact public** : celui de ton choix (le site utilise `titanteam.app@gmail.com`). Site : `https://titan-app.fr`.
 - **Politique de confidentialité** : `https://titan-app.fr/legal_privacy` (publique, sans connexion).
 - **Icône** 512 × 512 : `image/logo-512.png`. **Image de présentation** 1024 × 500 : celle de la PR #115.
-- **Captures téléphone** : les 6 fichiers de `mobile/docs/play-store/`. Ce sont les vrais écrans avec des données fictives.
+- **Captures téléphone** : les 6 fichiers de `mobile/docs/play-store/fr/` (`en/` et `de/` pour les autres langues). Ce sont les vrais écrans avec des données fictives.
 
 ## 4. Déclarations de l'application (« Contenu de l'application »)
 

@@ -1,6 +1,6 @@
-// Les images des deux magasins (tools/store-screenshots.mjs), sans navigateur : la liste, les tailles demandées, et le village qu'elles montrent.
+// Les images des deux magasins (tools/store-screenshots.mjs), sans navigateur : la liste, les tailles, et le village qu'elles montrent.
+// Les fichiers eux-mêmes : tests/play-screenshots.test.mjs.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { test } from "node:test";
 import { ECRANS, LANGUES, MAGASINS, images, village } from "../tools/store-screenshots.mjs";
@@ -12,8 +12,6 @@ test("six écrans, le village en deuxième, dans les trois langues et pour les d
   const noms = images().map((x) => x.fichier);
   assert.equal(noms.length, 36);
   assert.equal(new Set(noms).size, 36);
-  const lisez = readFileSync(new URL("../mobile/docs/play-store/README.md", import.meta.url), "utf8");
-  for (const e of ECRANS) assert.ok(lisez.includes(`| \`${e.nom}\` | ${e.montre} |`), e.nom);
 });
 
 test("les tailles : 2:1 au plus pour Google, 6,9 pouces pour Apple, sans demi-pixel", () => {

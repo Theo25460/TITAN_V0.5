@@ -14,8 +14,8 @@ begin
   assert s ->> 'avatar' = 'scout' and s -> 'portraits' = private.titan_portrait_levels_v1(), 'the snapshot carries the pictures: ' || (s -> 'portraits')::text;
   assert (select count(*) = 5 from jsonb_object_keys(s -> 'portraits')), 'five pictures';
 
-  -- 2. Each one opens at its level, not before.
-  for r in select key, value::int as level from jsonb_each_text(s -> 'portraits') loop
+  -- 2. Each one opens at its level, not before. From the lowest: the guard of public.profiles refuses a level that jumps too far at once.
+  for r in select key, value::int as level from jsonb_each_text(s -> 'portraits') order by value::int loop
     update public.profiles set level = r.level - 1 where id = u and r.level > 1;
     if r.level > 1 then assert pg_temp.wear(r.key) = 'AVATAR_LOCKED', r.key || ' is closed one level before'; end if;
     update public.profiles set level = r.level where id = u;

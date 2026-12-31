@@ -133,11 +133,7 @@ test("une pièce acquise se choisit sans second échange", async () => {
   expect(mockAppearance).toHaveBeenCalledWith("owner-a", "card", "card-forge");
 });
 
-/** Les images du village sont là, comme après leur arrivée dans mobile/assets/portraits/. */
-const NIVEAUX = { fox: 1, campfire: 3, mill: 6, watchtower: 10, golden_tree: 15 };
-const images = () => { Cime.VILLAGE.splice(0, 9, ...Object.keys(NIVEAUX)); };
-const DEPART = [...Cime.VILLAGE];
-afterEach(() => { Cime.VILLAGE.splice(0, 9, ...DEPART); });
+const NIVEAUX = { fox: 1, campfire: 3, mill: 6, memory_tree: 10, watchtower: 15 };
 const proposes = () => screen.getAllByTestId(/^atelier-preview-/).map((x) => x.props.accessibilityLabel);
 
 test("les cinq portraits peints ne sont plus proposés ; qui en porte un le garde, et le quitter se dit avant", () => {
@@ -152,12 +148,11 @@ test("les cinq portraits peints ne sont plus proposés ; qui en porte un le gard
 });
 
 test("les images du village attendent que le serveur les accepte, et se nomment dans les trois langues", () => {
-  images();
   ouvrir();
   expect(proposes()).toEqual(["Ma montagne, Choisi"]);
   screen.unmount();
   mockVue = { avatar: "scout", portraits: NIVEAUX };
-  for (const [langue, noms] of [["fr", ["Ma montagne", "Le renard", "Le feu de camp", "Le moulin", "La tour de guet", "L’arbre doré"]], ["en", ["My mountain", "The fox", "The campfire", "The mill", "The watchtower", "The golden tree"]], ["de", ["Mein Berg", "Der Fuchs", "Das Lagerfeuer", "Die Mühle", "Der Wachturm", "Der goldene Baum"]]] as const) {
+  for (const [langue, noms] of [["fr", ["Ma montagne", "Le renard", "Le feu de camp", "Le moulin", "L’arbre à souvenirs", "La tour de guet"]], ["en", ["My mountain", "The fox", "The campfire", "The mill", "The memory tree", "The watchtower"]], ["de", ["Mein Berg", "Der Fuchs", "Das Lagerfeuer", "Die Mühle", "Der Erinnerungsbaum", "Der Wachturm"]]] as const) {
     setLocaleForTests(langue);
     ouvrir();
     expect(proposes().map((x) => x.split(", ")[0])).toEqual(noms);
@@ -166,7 +161,6 @@ test("les images du village attendent que le serveur les accepte, et se nomment 
 });
 
 test("le portrait se choisit ici ; un portrait hors de portée dit combien de niveaux il manque", async () => {
-  images();
   mockVue = { avatar: "scout", portraits: NIVEAUX };
   mockAvatar.mockResolvedValue({});
   ouvrir();

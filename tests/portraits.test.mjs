@@ -13,19 +13,16 @@ const Codex = page.window.TitanCodex, PEINTS = ["ranger", "keeper", "artisan", "
 const NIVEAUX = Object.fromEntries(Codex.portraits.map((p) => [p.id, p.level]));
 const noms = (vue) => Cime.offerts(Codex, vue).map((p) => p.id);
 const DEPART = [...Cime.VILLAGE];
-/** Les images sont là, comme après leur arrivée dans assets/portraits/. */
-const images = () => Cime.VILLAGE.splice(0, 9, ...Object.keys(NIVEAUX));
 afterEach(() => { Cime.VILLAGE.splice(0, 9, ...DEPART); });
 
 test("sans les images, ou devant un ancien serveur : sa montagne, et rien d'autre", () => {
   Cime.VILLAGE.length = 0;
   for (const vue of [null, undefined, {}, { avatar: "scout" }, { avatar: "scout", portraits: NIVEAUX }, { avatar: "scout", local: true }, { avatar: "inconnu" }]) assert.deepEqual(noms(vue), ["scout"]);
-  images();
+  Cime.VILLAGE.push(...DEPART);
   for (const vue of [null, { avatar: "scout" }, { avatar: "scout", portraits: {} }]) assert.deepEqual(noms(vue), ["scout"]);
 });
 
 test("les cinq portraits peints ne sont plus proposés ; qui en porte un le retrouve, seul, tant qu'il le garde", () => {
-  images();
   for (const vue of [{ avatar: "scout", portraits: NIVEAUX }, { avatar: "scout", local: true }]) assert.deepEqual(noms(vue).filter((n) => PEINTS.includes(n)), []);
   for (const porte of PEINTS) {
     assert.deepEqual(noms({ avatar: porte }), ["scout", porte]);
@@ -35,8 +32,7 @@ test("les cinq portraits peints ne sont plus proposés ; qui en porte un le retr
 });
 
 test("les images du village sont proposées dans l'ordre des niveaux, à qui n'a pas de compte et quand le serveur les accepte", () => {
-  images();
-  const village = ["fox", "campfire", "mill", "watchtower", "golden_tree"];
+  const village = ["fox", "campfire", "mill", "memory_tree", "watchtower"];
   assert.deepEqual(noms({ avatar: "scout", local: true }), ["scout", ...village]);
   assert.deepEqual(noms({ avatar: "mill", portraits: NIVEAUX }), ["scout", ...village]);
   assert.deepEqual(noms({ avatar: "mill" }), ["scout", "mill"], "le serveur ne les dit plus : celui qu'on porte reste visible");
@@ -59,5 +55,6 @@ test("le serveur (v2-45) a les mêmes noms et les mêmes niveaux que le catalogu
 test("un portrait qui peut se montrer a ses deux images sur le site et la sienne dans l'application", () => {
   const app = lire("mobile/src/core/images.ts");
   for (const nom of Cime.VILLAGE) for (const f of [`assets/portraits/${nom}.webp`, `assets/portraits/${nom}-s.webp`, `mobile/assets/portraits/${nom}-s.webp`]) assert.ok(existsSync(ROOT + f), f);
+  assert.deepEqual(Cime.VILLAGE, Object.keys(NIVEAUX), "les cinq images sont arrivées");
   for (const nom of [...PEINTS, ...Cime.VILLAGE]) assert.match(app, new RegExp(`\\n  ${nom}: require\\(`), nom);
 });

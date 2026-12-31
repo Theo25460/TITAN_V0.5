@@ -179,7 +179,7 @@ test("Solde : toucher les crédits dit d'où ils viennent et le plafond de la se
 
 /* ---------- Le portrait ---------- */
 test("Portrait : sans compte aussi, les flèches essaient, « Choisir » garde, un niveau manquant se dit", async (t) => {
-  const { page } = await atelier(t, null, { village: true });
+  const { page } = await atelier(t, null);
   const groupe = page.locator('[data-objets="portrait"]');
   assert.equal(await groupe.locator('[tabindex="0"]').count(), 1);
   assert.ok(await page.evaluate(() => { const y = (s) => document.querySelector(s).getBoundingClientRect(); return y("[data-choix]").top - y('[data-zone="scene"]').bottom >= 8; }), "la première tuile ne touche pas le décor");
@@ -206,7 +206,7 @@ test("Portrait : sans compte aussi, les flèches essaient, « Choisir » garde, 
 });
 
 test("Portrait : un appareil sans place le dit et garde l'ancien", async (t) => {
-  const { page } = await atelier(t, null, { village: true });
+  const { page } = await atelier(t, null);
   await page.evaluate(() => { const ecrire = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k.startsWith("titan_adventure_v1:")) throw new DOMException("plein", "QuotaExceededError"); return ecrire.call(this, k, v); }; });
   await objet(page, "fox").click();
   await page.getByRole("button", { name: "Choisir", exact: true }).click();
@@ -217,7 +217,7 @@ test("Portrait : un appareil sans place le dit et garde l'ancien", async (t) => 
 });
 
 test("Portrait : un seul envoi à la fois ; pendant l'attente l'aperçu reste libre et garde le curseur", async (t) => {
-  const { page } = await atelier(t, null, { village: true });
+  const { page } = await atelier(t, null);
   await page.evaluate(() => { const action = window.TitanAdventure.action; window.envois = []; window.TitanAdventure.action = async (...a) => { window.envois.push(a[1].avatar); await new Promise((r) => { window.lacher = r; }); return action(...a); }; });
   await objet(page, "fox").click();
   await page.evaluate(() => { const b = document.querySelector('[data-geste="choisir"]'); b.click(); b.click(); });
@@ -238,7 +238,7 @@ const garderPortrait = (page) => page.evaluate(() => { const a = window.TitanAdv
 const proposes = (page) => page.locator('[data-objets="portrait"] [data-choix]').evaluateAll((l) => l.map((x) => x.dataset.choix));
 
 test("Portrait : un ancien portrait peint se garde ; le quitter se dit avant, puis il n'est plus proposé", async (t) => {
-  const { page } = await atelier(t); // ce compte porte « La Gardienne », et son serveur ne connaît pas encore les images du village
+  const { page } = await atelier(t, "regulier", { changer: (d) => { d.rpc.titan_adventure_snapshot.avatar = "keeper"; } }); // ce compte porte « La Gardienne », et son serveur ne connaît pas encore les images du village
   assert.deepEqual(await proposes(page), ["scout", "keeper"]);
   assert.equal(await objet(page, "keeper").getAttribute("data-etat"), "porte");
   for (const img of [".pf-scene .pf-portrait img", ".asc-avatar img"]) assert.match(await page.locator(img).first().getAttribute("src"), /^\/assets\/renaissance\/keeper-s\.webp/);
@@ -255,8 +255,8 @@ test("Portrait : un ancien portrait peint se garde ; le quitter se dit avant, pu
 });
 
 test("Portrait : les images du village se montrent quand le serveur les accepte, chacune à son niveau", async (t) => {
-  const { page } = await atelier(t, "regulier", { village: true, changer: (d) => { Object.assign(d.rpc.titan_adventure_snapshot, { avatar: "scout", portraits: { fox: 1, campfire: 3, mill: 6, watchtower: 10, golden_tree: 15 } }); } });
-  assert.deepEqual(await proposes(page), ["scout", "fox", "campfire", "mill", "watchtower", "golden_tree"]);
+  const { page } = await atelier(t, "regulier", { changer: (d) => { Object.assign(d.rpc.titan_adventure_snapshot, { avatar: "scout", portraits: { fox: 1, campfire: 3, mill: 6, memory_tree: 10, watchtower: 15 } }); } });
+  assert.deepEqual(await proposes(page), ["scout", "fox", "campfire", "mill", "memory_tree", "watchtower"]);
   await garderPortrait(page);
   await objet(page, "mill").click();
   assert.equal(plat(await geste(page).innerText()), "Le moulin Choisir");
@@ -287,7 +287,7 @@ for (const [nom, changer] of [
 
 // Repris de smoke (« pending avatar intent is discarded after… ») : l'ancienne connexion ne choisit rien pour la suivante, et ne la bloque pas.
 for (const quoi of ["aller-retour de compte", "même compte, autre session", "autre client", "aller-retour de client"]) test(`Portrait envoyé, puis ${quoi} : l'ancienne réponse ne touche à rien et le choix reste possible`, async (t) => {
-  const { page } = await atelier(t, null, { village: true });
+  const { page } = await atelier(t, null);
   await page.evaluate(() => {
     const action = window.TitanAdventure.action;
     window.envois = []; window.TitanAdventure.refresh = async () => window.TitanAdventure.snapshot;

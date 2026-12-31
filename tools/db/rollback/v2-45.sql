@@ -14,7 +14,7 @@ do $titan_guard$ declare r record; mine oid[] := array[]::oid[]; begin
   if not exists (select 1 from supabase_migrations.schema_migrations where version = '20270105390100') then raise exception 'NOT_APPLIED: release-v2-45 is not in the registry'; end if;
   for r in select v.f, v.body, p.oid, md5(p.prosrc) as now from (values
     ('private.titan_adventure_action(text,text,text,text,integer,integer,text)', '37cb17cf908ae6a57e9e924fa34c59bb'),
-    ('private.titan_portrait_levels_v1()', '1c69b564e54b6e443c9e5df533594c71'),
+    ('private.titan_portrait_levels_v1()', '725c5e5991236c424bd0fe9f8148e365'),
     ('public.titan_adventure_snapshot()', '522b7a46605af41937f452042190d3c9')
   ) as v(f, body) left join pg_catalog.pg_proc p on p.oid = to_regprocedure(v.f) loop
     if r.now is distinct from r.body then raise exception 'LATER_VERSION: % is not as release-v2-45 left it (md5 %): undo the later package first', r.f, coalesce(r.now, 'missing'); end if;
@@ -135,7 +135,7 @@ $function$;
 
 drop function private.titan_portrait_levels_v1();
 
-update public.adventure_profiles set avatar = 'scout' where avatar in ('fox', 'campfire', 'mill', 'watchtower', 'golden_tree');
+update public.adventure_profiles set avatar = 'scout' where avatar in ('fox', 'campfire', 'mill', 'memory_tree', 'watchtower');
 alter table public.adventure_profiles drop constraint adventure_profiles_avatar_check;
 alter table public.adventure_profiles add constraint adventure_profiles_avatar_check
   check (avatar in ('scout', 'ranger', 'keeper', 'artisan', 'navigator', 'sentinel'));
