@@ -294,3 +294,20 @@ test.each([["offline", { online: false }], ["a session", { sessionActive: true }
   await flush();
   expect(screen.queryByTestId("house-dashboard")).toBeNull();
 });
+
+test("an ad of Google that comes late never takes the place of our card under the finger", async () => {
+  mockContext = { ...free, sells: true };
+  const n = native();
+  let late: (h: unknown) => void = () => undefined;
+  mockLoadNative.mockReturnValue(new Promise((r) => { late = r; }));
+  const shown = render(<Screens on="" />);
+  await advance(210);
+  shown.rerender(<Screens on="dashboard" />);
+  await flush();
+  await advance(6); // the time to load ran out
+  expect(screen.getByTestId("house-dashboard")).toBeTruthy();
+  await act(async () => { late(n.handle); });
+  await flush();
+  expect(screen.getByTestId("house-dashboard")).toBeTruthy();
+  expect(n.handle.destroy).toHaveBeenCalled();
+});

@@ -71,10 +71,12 @@ const IosAdSlotLive = memo(function IosAdSlotLive({ screen }: { screen: IosAdScr
       LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
       setShown({ kind: "none" });
     };
+    let ours = false; // our card has the window: an ad of Google that comes late is not shown, nothing changes under the finger
     /** Google has nothing: our card takes the window, or the window is given back. */
     const instead = () => {
-      if (!alive || iosCadence.holder() !== id) return;
+      if (!alive || ours || iosCadence.holder() !== id) return;
       if (!house.current.after) { iosCadence.release(id); return collapse(); }
+      ours = true;
       iosCadence.impression(id);
       LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
       setShown({ kind: "house" });
@@ -96,7 +98,7 @@ const IosAdSlotLive = memo(function IosAdSlotLive({ screen }: { screen: IosAdScr
         state.timers.push(setTimeout(() => { if (alive && !state.handle) giveUp(true); }, LOAD_TIMEOUT_MS));
         loadIosNative(unitId).then(
           (handle) => {
-            if (!alive || iosCadence.holder() !== id) return handle.destroy();
+            if (!alive || ours || iosCadence.holder() !== id) return handle.destroy();
             state.handle = handle;
             nativeMissed[screen] = false;
             state.offs.push(handle.onImpression(() => iosCadence.impression(id)));
