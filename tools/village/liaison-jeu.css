@@ -11,3 +11,5 @@
 .fiche .alerte { color: #FFC46B; }
 /* Un nom long passe sur deux lignes égales, sans toucher le prix ni le bord. */
 .payer { padding-inline: 16px; text-wrap: balance; }
+/* Un piège conseillé en plusieurs exemplaires : une seule image, et son nombre. */
+.conseil .plusieurs { align-items: center; gap: 8px; } .conseil .plusieurs img { width: 88px; height: 88px; } .fois { margin-inline-end: 12px; font-size: 20px; font-weight: 700; }

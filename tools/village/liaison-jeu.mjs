@@ -260,6 +260,8 @@ export function brancher({ paquet, base, lots, reserve, lancer }) {
   obtenir(V, "conseil", () => S.ecran.attaque?.parade || null); // calculé par les règles (progression/vagues.mjs, secours)
   obtenir(V, "annoncee", () => boutique && Boolean(S.ecran.attaque)); // hors de la boutique, le jeu ouvrirait la fiche de lui-même
   const cloturer = (i) => { const { prevu: w } = i.partie.vague; if (!w?.cloture || w.choses.length) return; const p = i.fiche.querySelector(".dit p"); p.textContent = `${p.textContent.split(". ")[0]}. ${cloture().sera}`; };
+  /** Trois fois la même image ne dit rien : une seule, assez grande pour se reconnaître, avec son nombre. */
+  const regrouper = (i) => { for (const lot of i.fiche.querySelectorAll(".conseil .plusieurs")) { const L = [...lot.children]; for (const img of L) { const memes = L.filter((x) => x.src === img.src); if (memes[0] !== img) img.remove(); else if (memes.length > 1) img.insertAdjacentHTML("afterend", `<b class="fois">×\u00a0${memes.length}</b>`); } } };
   const tarifs = () => { for (const o of S.ecran.attaque?.offres || []) PIEGES[o.id].prix = o.prix; }; // un prix affiché vient toujours de TITAN
   Object.assign(I, {
     ouvrirAttaque() {
@@ -267,6 +269,7 @@ export function brancher({ paquet, base, lots, reserve, lancer }) {
       tarifs(); this.partie.vague.annoncer();
       avant.attaque.call(this);
       cloturer(this);
+      regrouper(this);
     },
     ouvrirPieges(depuis) {
       tarifs(); boutique = true;

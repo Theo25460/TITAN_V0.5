@@ -17445,6 +17445,16 @@ obtenir(V, "conseil", () => S.ecran.attaque?.parade || null);
 obtenir(V, "annoncee", () => boutique && Boolean(S.ecran.attaque));
 const cloturer = (i) => { const { prevu: w } = i.partie.vague; if (!w?.cloture || w.choses.length)
 return; const p = i.fiche.querySelector(".dit p"); p.textContent = `${p.textContent.split(". ")[0]}. ${cloture().sera}`; };
+const regrouper = (i) => { for (const lot of i.fiche.querySelectorAll(".conseil .plusieurs")) {
+const L = [...lot.children];
+for (const img of L) {
+const memes = L.filter((x) => x.src === img.src);
+if (memes[0] !== img)
+img.remove();
+else if (memes.length > 1)
+img.insertAdjacentHTML("afterend", `<b class="fois">×\u00a0${memes.length}</b>`);
+}
+} };
 const tarifs = () => { for (const o of S.ecran.attaque?.offres || [])
 vagues_mjs_1.PIEGES[o.id].prix = o.prix; };
 Object.assign(I, {
@@ -17455,6 +17465,7 @@ tarifs();
 this.partie.vague.annoncer();
 avant.attaque.call(this);
 cloturer(this);
+regrouper(this);
 },
 ouvrirPieges(depuis) {
 tarifs();
