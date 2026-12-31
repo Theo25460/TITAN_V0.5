@@ -1,7 +1,8 @@
 # Village : textes publics prêts, non publiés
 
 Rien ici n'est sur le site. Chaque texte part **le jour où sa fonction s'ouvre**, jamais avant : une page publique n'annonce pas une fonction fermée.
-Avant cela : relecture par un avocat (données de santé, abonnement), puis par des personnes de langue maternelle anglaise et allemande.
+Données de santé et abonnement : choix faits sans juriste le 31/12/2026, à la demande de Théo. Avant cela : relecture par des personnes de langue maternelle anglaise et allemande.
+**Les textes 3 à 5 sont déjà posés**, cachés, dans `tools/content/textes-a-venir.mjs` : ils paraissent avec la case `ouvert.village` de `tools/content/etat-commercial.json`.
 Où les poser : TITAN+ dans `tools/build-public-site.mjs` (`neverChanges` et la carte de TITAN+), la confidentialité dans `legal_privacy.html`,
 `en/privacy.html` et `de/datenschutz.html`, la suppression dans `supprimer-mon-compte.html`, `en/delete-account.html` et `de/konto-loeschen.html`.
 Monter alors le numéro de version de la politique et sa date dans les trois langues.
@@ -68,8 +69,8 @@ explicite, demandé à part, retirable à tout moment.
   autres pages ne changent pas. Dans les magasins, ce qui est à approuver par Théo porte la marque **MAGASIN, À APPROUVER**.
 - **Le mot « pièces ».** Il désigne maintenant la monnaie du village. Les « pièces cosmétiques » des pages publiques deviennent des « styles ».
 - **Images.** Les captures de l'aventure et de l'ancienne carte sont à refaire avec le vrai village, le même jour.
-- **Conditions d'utilisation** (§ 3, 4.1, 4.6 et 5), assistance et aide de l'application : « crédits » et « campagnes » y sont aussi. Ces textes passent par
-  l'avocat ; ils ne sont pas écrits ici.
+- **Conditions d'utilisation** (§ 3, 4.1, 4.6 et 5), assistance et aide de l'application : « crédits » et « campagnes » y sont aussi. Ces
+  textes ne sont pas encore écrits.
 
 ## 7. Accueil
 

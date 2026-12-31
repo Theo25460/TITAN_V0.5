@@ -107,7 +107,7 @@ le téléphone et l'e-mail déclarés sont alors **affichés sur la fiche**. Il 
 2. choisir un médiateur de la consommation ;
 3. remplir `vendeur` et `mediateur` dans `tools/content/etat-commercial.json`, régénérer les pages : les mentions et les conditions les nomment, et
    « projet étudiant » disparaît tout seul (`tests/etat-commercial.test.mjs`) ;
-4. déclarer les **mêmes** valeurs dans la Play Console, puis relire les conditions avec un juriste : à partir du 1er mars 2027, le vendeur affiché
+4. déclarer les **mêmes** valeurs dans la Play Console, puis relire les conditions : à partir du 1er mars 2027, le vendeur affiché
    change (onglet « Textes légaux », constat sur Google Play).
 
 ## 4 quinquies. Le tracé montré aux amis (F41) : proposition, à valider par Théo

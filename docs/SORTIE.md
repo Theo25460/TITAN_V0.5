@@ -21,8 +21,8 @@
 | Nº | À faire | Qui | Fini quand |
 |---|---|---|---|
 | 1 | **La dernière branche** (`claude/controle-final`) entre dans `design/hd3` | Nous | Les quatre contrôles GitHub sont verts sur le même commit |
-| 2 | **Les textes légaux ne parlent que d'Android.** La confidentialité et les conditions doivent dire que l'iPhone a de la publicité et des abonnements, avant l'envoi à Apple. Textes de confidentialité et conditions à compléter et relire avant d'ouvrir la vidéo au choix et l'iPhone | Nous écrivons, un avocat relit | Les pages, en trois langues, disent la même chose que la fiche iPhone |
-| 3 | **L'avocat relit** l'accord « Une blessure ? » (donnée de santé, dès 13 ans) et les textes légaux. Sans réponse, le village peut s'ouvrir sans cette question : à décider, puis à coder | Théo | Une réponse écrite |
+| 2 | **Les textes de l'iPhone, de la vidéo au choix et du village.** Ils sont écrits en trois langues et cachés (`tools/content/textes-a-venir.mjs`) ; choix faits sans juriste le 31/12/2026, à la demande de Théo. Le jour de chaque ouverture : passer sa case à `true` dans `tools/content/etat-commercial.json`, régénérer les pages, donner une nouvelle version et une nouvelle date aux documents touchés, et l'annoncer dans l'application et les nouveautés | Nous | `tests/textes-a-venir.test.mjs` et `tests/v13-legal-assets.test.mjs` sont verts, et les pages disent la même chose que la fiche iPhone |
+| 3 | **« Une blessure ? »** : la question nomme une information de santé, et se propose à partir de 15 ans déclarés, sur l'écran comme sur le serveur ; choix faits sans juriste le 31/12/2026, à la demande de Théo | Nous | Fait : `tests/e2e/convalescence.e2e.mjs`, `sql/tests/300_village.sql` |
 | 4 | **Une restauration de la base sur GitHub.** Obligatoire avant le premier paquet | Théo ajoute la clé et la lance, nous lisons | « Restaurer et vérifier » est verte, pas grise, et finit par « exercice de restauration réussi » |
 | 5 | **Le paquet `v2-09c`**, avant le nouveau site, après une sauvegarde | Théo dit oui, nous faisons | Les contrôles du paquet disent `ok = true` |
 | 6 | **Fusion dans `main`** | Théo dit oui, nous faisons | `main` porte tout, tests verts |
@@ -55,11 +55,10 @@ fonction cachée.
 
 Fais une étape. Vérifie. Passe à la suivante. Si un écran ne ressemble pas à ce qui est écrit, arrête-toi et envoie une capture, sans mot de passe dessus.
 
-**Étape A. Réponds à deux questions.** Une phrase suffit.
+**Étape A. Réponds à une question.** Une phrase suffit.
 
-1. Le site sort en premier. L'application Android sort avec lui, village fermé, ou elle attend le jour du village ? Si elle attend, l'ancienne application continue
-   sans la question de l'âge jusqu'à ce jour-là.
-2. La question « Une blessure ? » attend l'avocat. On ouvre le village sans elle si la réponse tarde ?
+Le site sort en premier. L'application Android sort avec lui, village fermé, ou elle attend le jour du village ? Si elle attend, l'ancienne application continue
+sans la question de l'âge jusqu'à ce jour-là.
 
 **Étape B. Essaie la sauvegarde.** GitHub doit d'abord recevoir une clé. Sans elle, l'exercice finit en vert **sans rien restaurer** : ce vert ne prouve
 rien.
@@ -100,13 +99,6 @@ Tu ne veux pas mettre cette clé dans GitHub ? C'est possible : l'exercice se fa
 5. Le statut de commerçant en Europe est-il rempli ?
 6. Les questions sur l'âge sont-elles remplies ?
 
-**Écris à l'avocat.** Demande-lui de relire :
-
-1. l'accord « Une blessure ? » du village (`docs/TEXTES-PUBLICS-VILLAGE.md`) ;
-2. la confidentialité et les conditions, avec la publicité et les abonnements sur iPhone ;
-3. l'accord d'un parent avant 15 ans, et l'âge de 16 ans en Allemagne ;
-4. le choix d'un médiateur de la consommation.
-
 **Étape C, quand les builds existent (nº 7 et 8). Essaie sur de vrais téléphones.** Au minimum :
 
 - une sortie GPS de 30 minutes, écran éteint ;
@@ -132,7 +124,7 @@ Une chose ne marche pas ? Arrête ici et dis-le-nous.
 ## Ce qui peut attendre
 
 - La carte de TITAN, « Mon carnet », la Cordée, le laboratoire, les outils de coach, les avis sur téléphone : leurs drapeaux restent fermés.
-- La publicité à 13 et 14 ans : un avocat d'abord (`docs/PUB_13_14_ANS.md`).
+- La publicité à 13 et 14 ans : l'accord d'un parent d'abord, puis l'essai sur de vrais téléphones (`docs/PUB_13_14_ANS.md`).
 - La liste SKAdNetwork de l'iPhone est vide : les annonces marchent, elles sont moins bien mesurées.
 - Le statut de commerçant chez Google : **avant le 1er février 2027**, viser le 20 janvier. Il affiche des coordonnées sur la fiche : lire d'abord
   le § 4 quater du guide Google.

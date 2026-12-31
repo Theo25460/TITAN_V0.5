@@ -30,10 +30,8 @@ Lu le 29/12/2026 par une recherche, les pages elles-mêmes étant bloquées ici.
 
 ## Avant d'ouvrir, dans cet ordre
 
-1. **Un avocat relit** : la publicité à 13 et 14 ans en France, sans accord d'un parent ; en Allemagne, où l'âge pour consentir seul est 16 ans ; la
-   publicité sans formulaire ; l'identifiant publicitaire ; les textes ci-dessous, en trois langues.
-   Et une question : de 15 à 17 ans, une bannière peut-elle être personnalisée ? TITAN ne connaît que « 15 ans ou plus », et compte sur Google pour couper
-   la personnalisation avant 18 ans sur ses propres comptes. Rien n'est changé en attendant la réponse.
+1. **L'accord d'un parent existe dans TITAN** : demandé avant la première publicité, et retirable. L'essai du point 2 ne suffit plus. Ce qui est écrit
+   ici vient de choix faits sans juriste le 31/12/2026, à la demande de Théo.
 2. Un vrai téléphone Android et un iPhone, version `ads=test`, compte de 13-14 ans : une bannière et une publicité avec récompense arrivent-elles ? Regarder
    la demande dans l'inspecteur d'annonces de Google : réglage d'âge présent, publicité non personnalisée. Puis passer à un compte de 15 ans et revenir.
 3. Publier les textes, avec une nouvelle version des documents (**ACCORD**).
@@ -41,6 +39,8 @@ Lu le 29/12/2026 par une recherche, les pages elles-mêmes étant bloquées ici.
 5. Ouvrir `ads.teens` (**ACCORD**). Le fermer retire ces publicités tout de suite.
 
 ## Les textes, prêts et non publiés
+
+Ils restent ici : aucune page et aucune case de `tools/content/etat-commercial.json` ne les lit. À compléter avec l'accord d'un parent.
 
 **Confidentialité et conditions, à la place de « Aucune publicité n'est demandée pour un compte qui n'a pas déclaré 15 ans ou plus. »**
 
