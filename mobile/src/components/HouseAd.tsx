@@ -1,41 +1,34 @@
-/* Our ad for TITAN+: a card in the place of a banner, and one full screen in the place of the one that follows a session. Said to be an ad, closed
-   by a cross, no countdown and no second question. The rest of it opens the page of the offer, which says the price of the store and sells. */
+/* Our ad for TITAN+: a card in the place of a banner, and one full screen in the place of the one that follows a session. Said to be an ad. The
+   full screen has a cross, no countdown and no second question. The price is the one the store gave, or none is written (lib/plusPrice.ts). */
 import { NavigationContainerRefContext, NavigationContext } from "@react-navigation/native";
 import { useContext, useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { houseClosed, houseScreen, PRIX_FRANCE } from "../ads/house";
-import { useAuth, useOwner } from "../data/auth";
+import { houseScreen } from "../ads/house";
+import { useAuth } from "../data/auth";
 import { Offres } from "../core/offres";
-import { getLocale, t } from "../i18n";
+import { t } from "../i18n";
 import { useReducedMotion } from "../lib/motion";
-import { colors, layout, radius, space } from "../theme/tokens";
+import { plusPrice } from "../lib/plusPrice";
+import { useSpace } from "../theme/space";
+import { colors, layout, radius, space as ecart } from "../theme/tokens";
 import { Button, IconButton } from "../ui/Button";
 import { Txt } from "../ui/Txt";
 import { Icon } from "./Icon";
 
-const prix = () => t("settings.plus.card.prix", { prix: PRIX_FRANCE.toLocaleString(getLocale(), { style: "currency", currency: "EUR" }) });
 const DITS = { long: Math.max(...Offres.SEMAINES), n: Offres.nombre("routines", "titan_plus"), vues: Offres.nombre("vues", "titan_plus") };
 
-/** `place`: what the cross empties until tomorrow. */
-export function HouseCard({ place, testID }: { place: string; testID: string }) {
-  const owner = useOwner(), navigation = useContext(NavigationContext), [gone, setGone] = useState(false);
-  if (gone || houseClosed.has(owner, place)) return null;
-  const close = () => { houseClosed.close(owner, place); setGone(true); };
+/** Like a banner of Google: no cross, the word « Publicité », and it never covers anything. The whole card opens the offer. */
+export function HouseCard({ testID }: { testID: string }) {
+  const navigation = useContext(NavigationContext), space = useSpace(), prix = plusPrice.get();
   return (
-    <View style={styles.card} testID={testID}>
-      <View style={styles.head}>
-        <Txt as="secondary" style={{ flex: 1 }}>{t("common.ad")}</Txt>
-        <IconButton icon="close" label={t("settings.plus.card.fermer")} color={colors.tx2} onPress={close} testID={`${testID}-close`} />
-      </View>
-      <Pressable style={({ pressed }) => [styles.open, pressed && { opacity: 0.7 }]} accessibilityRole="button" onPress={() => navigation?.navigate("TitanPlus" as never)} testID={`${testID}-open`}>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Txt as="row" beside={32}>{t("settings.plus.card.titre")}</Txt>
-          <Txt as="secondary" beside={32}>{`${prix()}. ${t("settings.plus.card.parent")}`}</Txt>
-        </View>
-        <Icon name="chevron" size={20} color={colors.tx2} />
-      </Pressable>
-    </View>
+    <Pressable style={({ pressed }) => [styles.card, pressed && { opacity: 0.7 }]} accessibilityRole="button" onPress={() => navigation?.navigate("TitanPlus" as never)} testID={testID}>
+      <Txt as="secondary">{t("common.ad")}</Txt>
+      <Txt as="row">{t("settings.plus.card.titre")}</Txt>
+      {prix ? <Txt as="text" testID={`${testID}-prix`}>{prix}</Txt> : null}
+      <Txt as="secondary">{t("settings.plus.card.parent")}</Txt>
+      <Txt as="button" color={space.accent} style={{ marginTop: 6 }}>{t("analyses.voirPlus")}</Txt>
+    </Pressable>
   );
 }
 
@@ -55,7 +48,7 @@ export function HouseScreen() {
 }
 
 export function Full({ onClose, onOpen }: { onClose: () => void; onOpen: () => void }) {
-  const insets = useSafeAreaInsets();
+  const insets = useSafeAreaInsets(), prix = plusPrice.get();
   const lignes = [t("profil.offre.avantages.comparer", DITS), t("profil.offre.avantages.bilans"), t("profil.offre.avantages.routines", DITS)];
   return (
     <View style={[styles.full, { paddingTop: insets.top + 8, paddingBottom: Math.max(layout.margin, insets.bottom + 8) }]} accessibilityViewIsModal testID="house-screen">
@@ -65,11 +58,11 @@ export function Full({ onClose, onOpen }: { onClose: () => void; onOpen: () => v
       </View>
       <ScrollView contentContainerStyle={styles.middle} bounces={false}>
         <Txt as="opening">{t("settings.plus.card.titre")}</Txt>
-        <View style={{ gap: space.s3 }}>
+        <View style={{ gap: ecart.s3 }}>
           {lignes.map((l) => <View key={l} style={styles.row}><Icon name="check" size={20} color={colors.tx2} /><Txt as="text" beside={32} style={{ flex: 1 }}>{l}</Txt></View>)}
         </View>
         <View style={{ gap: 4 }}>
-          <Txt as="section">{prix()}</Txt>
+          {prix ? <Txt as="section" testID="house-screen-prix">{prix}</Txt> : null}
           <Txt as="secondary">{t("settings.plus.card.parent")}</Txt>
         </View>
       </ScrollView>
@@ -82,9 +75,8 @@ export function Full({ onClose, onOpen }: { onClose: () => void; onOpen: () => v
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: radius.r3, backgroundColor: colors.bg1, paddingLeft: space.s4, paddingRight: space.s4, paddingBottom: space.s3 },
+  card: { borderRadius: radius.r3, backgroundColor: colors.bg1, paddingHorizontal: ecart.s4, paddingVertical: ecart.s3, gap: 2 },
   head: { flexDirection: "row", alignItems: "center", marginRight: -8 },
-  open: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 44, marginTop: -4 },
   full: { flex: 1, backgroundColor: colors.bg },
   middle: { flexGrow: 1, justifyContent: "center", paddingHorizontal: layout.margin, paddingVertical: 24, gap: layout.section, width: "100%", maxWidth: 560, alignSelf: "center" },
   row: { flexDirection: "row", alignItems: "center", gap: 12 },

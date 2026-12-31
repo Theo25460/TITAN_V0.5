@@ -13,6 +13,7 @@ import { t } from "../i18n";
 import type { MessageKey } from "../i18n/messages";
 import { IS_E2E, SITE_URL } from "./config";
 import { BILLING_TIMEOUT_MS, BillingError, PLANS, type Verdict } from "./playBilling";
+import { plusPrice } from "./plusPrice";
 
 export const IOS_BILLING_BUILD = Platform.OS === "ios" && process.env.EXPO_PUBLIC_TITAN_IOS_BILLING === "1";
 
@@ -114,6 +115,7 @@ export async function loadAppleOffers(l: AppleIap = appleIap()): Promise<AppleOf
     const p = products.find((x) => x.id === plan.id);
     if (p && typeof p.displayPrice === "string" && p.displayPrice) out.push({ id: plan.id, plan: plan.plan, name: plan.name, price: applePriceLabel(p) });
   }
+  plusPrice.read(out.find((o) => o.plan === "titan_plus")?.price);
   return out;
 }
 

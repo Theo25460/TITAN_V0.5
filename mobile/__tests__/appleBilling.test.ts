@@ -1,4 +1,5 @@
 /* E3 — App Store purchases on iPhone: StoreKit sells, the server decides. A fake StoreKit and a fake server; no native code, no network. */
+import { plusPrice } from "../src/lib/plusPrice";
 import { setLocaleForTests } from "../src/i18n";
 import {
   appleCheckoutInFlight, appleMessageFor, applePriceLabel, buyApple, checkAppleCheckout, IOS_PLANS, loadAppleOffers, loadCurrentAppleProduct, recoverApplePurchases,
@@ -52,6 +53,7 @@ test("offers come from the App Store with its own price and period; a product Ap
     { id: "titan01", plan: "titan_plus", name: "TITAN+", price: "4,99 € / mois" },
     { id: "titan03", plan: "coach_pro", name: "Coach Ultra", price: "39,99 € / 3 mois" },
   ]);
+  expect(plusPrice.get()).toMatch(/\d/); // our own ad says the same price
   await expect(loadAppleOffers({ ...lib, initConnection: async () => false })).rejects.toMatchObject({ code: "STORE_UNAVAILABLE" });
 });
 

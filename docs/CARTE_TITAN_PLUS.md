@@ -17,7 +17,7 @@ gratuite, voit à la place une publicité pour TITAN+, dessinée par nous. Elle 
 - **Bannière** : Accueil, Séances, Statistiques. Sur iPhone, une au plus toutes les 210 secondes d'usage, en arrivant sur l'écran.
 - **Plein écran** : Android seulement, après une séance enregistrée. Jamais aux deux premières, puis une séance sur cinq au plus, 30 minutes d'écart
   et deux par jour, Google et nous dans le même compte. L'iPhone n'a pas de plein écran.
-- **Fermer** : la croix vide cet endroit jusqu'au lendemain, ou jusqu'au prochain démarrage.
+- **Fermer** : la bannière n'a pas de croix, comme celle de Google. Le plein écran en a une ; fermer ne change rien aux suivants.
 - **Vidéo contre des pièces** : 15 ans déclarés, dans l'application et sur le serveur (`private.titan_ad_age_v1`, paquet v2-44).
 
 Aucun drapeau nouveau : la carte suit ceux des publicités (`ads.android`, `ads.android.interstitial`, `ads.ios`).
@@ -25,8 +25,8 @@ Le code : `mobile/src/ads/policy.ts` (la règle), `mobile/src/ads/house.ts`, `mo
 
 ## Le prix
 
-4,99 € par mois, écrit une fois dans `mobile/src/ads/house.ts` et comparé à celui du site par un essai. La page TITAN+ montre ensuite celui du
-magasin, seul prix facturé. Si le prix change, changer les deux avant la version suivante.
+Celui du magasin, dans sa monnaie, quand la page TITAN+ vient de le lire (`mobile/src/lib/plusPrice.ts`). Sinon la carte n'écrit aucun prix : on
+n'interroge pas un magasin pour une publicité. Rien n'est gardé après la fermeture de l'application, donc jamais un ancien prix.
 
 ## Le jour où la version arrive à tous
 

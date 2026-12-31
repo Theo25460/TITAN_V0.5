@@ -52,13 +52,13 @@ const AndroidBanner = memo(function AndroidBanner({ placement }: { placement: Pl
     const t = setTimeout(() => setState((s) => (s === "loading" ? "none" : s)), 6000);
     return () => clearTimeout(t);
   }, [ok, placement]);
-  const house = houseVerdictFor(c, ok && state === "none").ok ? <HouseCard place={placement} testID={`house-${placement}`} /> : null;
+  const house = houseVerdictFor(c, ok && state === "none").ok ? <HouseCard testID={`house-${placement}`} /> : null;
   if (!ok || state === "none") return house;
   let parts: ReturnType<typeof bannerParts>;
   try {
     parts = bannerParts();
   } catch {
-    return houseVerdictFor(c, true).ok ? <HouseCard place={placement} testID={`house-${placement}`} /> : null; // native module unavailable
+    return houseVerdictFor(c, true).ok ? <HouseCard testID={`house-${placement}`} /> : null; // native module unavailable
   }
   const { BannerAd, size } = parts;
   const collapse = () => {

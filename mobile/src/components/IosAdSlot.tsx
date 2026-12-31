@@ -16,13 +16,11 @@ import { memo, useEffect, useId, useRef, useState } from "react";
 import { Image, LayoutAnimation, StyleSheet, View } from "react-native";
 import { IOS_ADS_BUILD, iosUnitId, type IosAdScreen, type IosAdUnit } from "../ads/iosAdIds";
 import { IOS_CADENCE, iosCadence } from "../ads/iosCadence";
-import { houseClosed } from "../ads/house";
 import { bannerAllowed, houseAllowed } from "../ads/policy";
 import { iosBannerParts, loadIosNative, type IosNativeHandle } from "../ads/sdk";
 import { useAdContext, useAdsStart } from "../ads/useAds";
 import { t } from "../i18n";
 import { colors, radius, space } from "../theme/tokens";
-import { useOwner } from "../data/auth";
 import { HouseCard } from "./HouseAd";
 import { T } from "./Text";
 
@@ -50,16 +48,15 @@ export const IosAdSlot = memo(function IosAdSlot({ screen }: { screen: IosAdScre
 });
 
 const IosAdSlotLive = memo(function IosAdSlotLive({ screen }: { screen: IosAdScreen }) {
-  const c = useAdContext(), owner = useOwner();
+  const c = useAdContext();
   useAdsStart(c);
   const focused = useIsFocused();
   const id = `${screen}-${useId()}`;
   const [shown, setShown] = useState<Shown>({ kind: "none" });
   const allowed = useRef(false), house = useRef({ first: false, after: false });
   allowed.current = c.enabled && bannerAllowed({ ...c, now: Date.now() }).ok;
-  // `first`: our card and nothing else. `after`: our card, once Google was asked and gave nothing. Closed today, neither.
-  const open = c.enabled && !houseClosed.has(owner, screen);
-  house.current = { first: open && !allowed.current && houseAllowed(c).ok, after: open && houseAllowed(c, true).ok };
+  // `first`: our card and nothing else. `after`: our card, once Google was asked and gave nothing.
+  house.current = { first: c.enabled && !allowed.current && houseAllowed(c).ok, after: c.enabled && houseAllowed(c, true).ok };
   const live = useRef<{ handle: IosNativeHandle | null; timers: ReturnType<typeof setTimeout>[]; offs: (() => void)[] }>({ handle: null, timers: [], offs: [] });
 
   const missed = useRef<() => void>(() => undefined), bannerCame = useRef(false);
@@ -141,7 +138,7 @@ const IosAdSlotLive = memo(function IosAdSlotLive({ screen }: { screen: IosAdScr
 
   if (shown.kind === "none" || !ok) return null;
 
-  if (shown.kind === "house") return <HouseCard place={screen} testID={`house-${screen}`} />;
+  if (shown.kind === "house") return <HouseCard testID={`house-${screen}`} />;
 
   if (shown.kind === "native") {
     const { ad, parts } = shown.handle;

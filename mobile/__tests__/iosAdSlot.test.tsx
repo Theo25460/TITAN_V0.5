@@ -1,7 +1,7 @@
 /* E3 — the occasional ad of the iPhone app, end to end on a simulated clock and a fake SDK: arrival on a compatible screen, one ad
    per 210 s window for the whole app, never for a right without ads or during a session, no fill, banner visibility window,
    leaving the screen. No native code, no network, Google's test units only. */
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, render, screen } from "@testing-library/react-native";
 import { Text, View } from "react-native";
 
 process.env.EXPO_PUBLIC_TITAN_IOS_ADS = "test";
@@ -17,7 +17,6 @@ jest.mock("@react-navigation/native", () => {
 // The advertising context, reactive like the real hook (profile, consent, session…): setContext() re-renders the slots that read it.
 const mockContextListeners = new Set<() => void>();
 const setContext = (next: Record<string, unknown>) => { mockContext = next; mockContextListeners.forEach((l) => l()); };
-jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a", useAuth: () => ({ owner: "owner-a" }) }));
 jest.mock("../src/ads/useAds", () => {
   const React = require("react"); // eslint-disable-line @typescript-eslint/no-require-imports
   return {
@@ -37,7 +36,6 @@ jest.mock("../src/ads/sdk", () => {
 /* eslint-disable @typescript-eslint/no-require-imports */
 const { IosAdSlot, _resetIosAdSlotsForTests } = require("../src/components/IosAdSlot");
 const { iosCadence } = require("../src/ads/iosCadence");
-const { houseClosed } = require("../src/ads/house");
 const { IOS_TEST_UNITS } = require("../src/ads/iosAdIds");
 const { __Focus: FocusContext } = require("@react-navigation/native");
 /* eslint-enable @typescript-eslint/no-require-imports */
@@ -73,7 +71,6 @@ const advance = async (s: number) => { await act(async () => { jest.advanceTimer
 beforeEach(() => {
   jest.useFakeTimers();
   mockContext = { ...free };
-  houseClosed._resetForTests();
   mockLoadNative.mockReset();
   mockBannerProps.length = 0;
   _resetIosAdSlotsForTests();
@@ -252,7 +249,7 @@ test("13-14 or an age not said: our card, one per window, and nothing asked to G
   expect(mockBannerProps).toHaveLength(0);
 });
 
-test("our card leaves at once with TITAN+, and the cross empties the place until tomorrow", async () => {
+test("our card leaves at once with TITAN+, and comes back with the next window", async () => {
   mockContext = { ...young };
   const view = render(<Screens on="statistics" />);
   await advance(210);
@@ -266,16 +263,7 @@ test("our card leaves at once with TITAN+, and the cross empties the place until
   await advance(210);
   view.rerender(<Screens on="dashboard" />);
   await flush();
-  fireEvent.press(screen.getByTestId("house-dashboard-close"));
-  expect(screen.queryByTestId("house-dashboard")).toBeNull();
-  view.rerender(<Screens on="statistics" />);
-  await advance(210);
-  view.rerender(<Screens on="dashboard" />);
-  await flush();
-  expect(screen.queryByTestId("house-dashboard")).toBeNull();
-  view.rerender(<Screens on="feed" />);
-  await flush();
-  expect(screen.getByTestId("house-feed")).toBeTruthy(); // the window was not spent on a place that was closed
+  expect(screen.getByTestId("house-dashboard")).toBeTruthy();
 });
 
 test("15 or more: Google first; without an ad from it, our card takes the same window", async () => {

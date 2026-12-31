@@ -1,8 +1,7 @@
 /* Our ad for TITAN+ on Android (owner decision of 31 December 2026): at the places of the banners of Google, for an account of 13 or 14 or without a
-   declared age, and for everyone when Google has nothing. Said to be an ad, exact price, a cross, and nothing asked to Google for it. */
+   declared age, and for everyone when Google has nothing. Said to be an ad, the price of the store or none, and nothing asked to Google for it. */
 import { NavigationContainerRefContext, NavigationContext } from "@react-navigation/native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { readFileSync } from "node:fs";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { declaredAdult, declaredTeen, undeclared, visitor } from "../test-fixtures/accords";
 
@@ -31,7 +30,9 @@ jest.mock("../src/ads/sdk", () => ({
 /* eslint-disable @typescript-eslint/no-require-imports */
 const { AdBanner } = require("../src/components/AdBanner");
 const { HouseScreen } = require("../src/components/HouseAd");
-const { houseClosed, houseScreen, PRIX_FRANCE } = require("../src/ads/house");
+const { houseScreen } = require("../src/ads/house");
+const { plusPrice } = require("../src/lib/plusPrice");
+const { setLocaleForTests } = require("../src/i18n");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const go = jest.fn(), nav = { navigate: go, isFocused: () => true, addListener: () => () => undefined };
@@ -47,7 +48,7 @@ beforeEach(() => {
   Object.assign(mockBanner, { props: null, broken: false });
   for (const k of Object.keys(mockFlags)) delete mockFlags[k];
   mockFlags["ads.android"] = true;
-  mockStart.mockClear(); go.mockClear(); houseClosed._resetForTests();
+  mockStart.mockClear(); go.mockClear(); plusPrice.read(null); setLocaleForTests("fr");
 });
 
 test.each([["13 and 14", declaredTeen], ["an age not said", undeclared]])("%s: the card at each place of a banner, and Google is never started", async (_who, hold) => {
@@ -56,33 +57,38 @@ test.each([["13 and 14", declaredTeen], ["an age not said", undeclared]])("%s: t
     const view = await show(place);
     expect(screen.getByTestId(`house-${place}`)).toBeTruthy();
     expect(screen.getByText("Publicité")).toBeTruthy();
-    expect(screen.getByText(/^4,99\s€ par mois\. Avant 18 ans, il faut l’accord d’un parent\.$/)).toBeTruthy();
+    expect(screen.getByText("TITAN+ : aucune publicité")).toBeTruthy();
+    expect(screen.getByText("Avant 18 ans, il faut l’accord d’un parent.")).toBeTruthy();
+    expect(screen.queryByText(/€|\d,\d/)).toBeNull(); // the store has not said its price
     expect(screen.queryByTestId("fake-banner")).toBeNull();
     view.unmount();
   }
   expect(mockStart).not.toHaveBeenCalled();
 });
 
-test("the button opens the offer; the cross empties this place, not the others, and not for another account", async () => {
+test("the card opens the offer and has no cross: a banner of Google has none either", async () => {
   declaredTeen("owner-a");
-  let view = await show("hq");
-  fireEvent.press(screen.getByTestId("house-hq-open"));
-  expect(go).toHaveBeenCalledWith("TitanPlus");
-  expect(screen.getByLabelText("Fermer la publicité")).toBeTruthy();
-  fireEvent.press(screen.getByTestId("house-hq-close"));
-  expect(screen.queryByTestId("house-hq")).toBeNull();
-  view.unmount();
-  view = await show("hq");
-  expect(screen.queryByTestId("house-hq")).toBeNull();
-  view.unmount();
-  view = await show("journal");
-  expect(screen.getByTestId("house-journal")).toBeTruthy();
-  view.unmount();
-  mockState.owner = "owner-b";
-  declaredTeen("owner-b");
   await show("hq");
-  expect(screen.getByTestId("house-hq")).toBeTruthy();
-  expect(houseClosed.has("owner-a", "hq", Date.now() + 26 * 3600_000)).toBe(false);
+  fireEvent.press(screen.getByTestId("house-hq"));
+  expect(go).toHaveBeenCalledWith("TitanPlus");
+  expect(screen.getAllByRole("button")).toHaveLength(1);
+  expect(screen.queryByLabelText("Fermer la publicité")).toBeNull();
+});
+
+test("the price is the one the store gave, in its currency; none is written before, after a refusal, or in another language", async () => {
+  declaredTeen("owner-a");
+  plusPrice.read("CHF 5.00 / mois");
+  let view = await show("hq");
+  expect(screen.getByText("CHF 5.00 / mois")).toBeTruthy();
+  view.unmount();
+  setLocaleForTests("de"); // the period was written in French
+  view = await show("hq");
+  expect(screen.queryByTestId("house-hq-prix")).toBeNull();
+  view.unmount();
+  setLocaleForTests("fr");
+  plusPrice.read(undefined); // TITAN+ is not sold here
+  await show("hq");
+  expect(screen.queryByTestId("house-hq-prix")).toBeNull();
 });
 
 test("15 or more: Google first; the card comes when it has no ad, was refused, broke, or never answers", async () => {
@@ -148,11 +154,13 @@ test("the full screen: said to be an ad, closed by the cross, the button or the 
   for (const leave of ["house-screen-close", "house-screen-leave"]) {
     act(() => { expect(houseScreen.show("owner-a")).toBe(true); });
     expect(screen.getByText("Publicité")).toBeTruthy();
-    expect(screen.getByText(/^4,99\s€ par mois$/)).toBeTruthy();
+    expect(screen.queryByTestId("house-screen-prix")).toBeNull();
     fireEvent.press(screen.getByTestId(leave));
     expect(screen.queryByTestId("house-screen")).toBeNull();
   }
+  plusPrice.read("4,99 € / mois");
   act(() => { houseScreen.show("owner-a"); });
+  expect(screen.getByTestId("house-screen-prix")).toHaveTextContent("4,99 € / mois");
   fireEvent.press(screen.getByTestId("house-screen-open"));
   expect(go).toHaveBeenCalledWith("TitanPlus");
   expect(screen.queryByTestId("house-screen")).toBeNull();
@@ -162,8 +170,4 @@ test("the full screen: said to be an ad, closed by the cross, the button or the 
   expect(screen.queryByTestId("house-screen")).toBeNull();
   view.unmount();
   expect(houseScreen.show("owner-a")).toBe(false);
-});
-
-test("the price is the one of the website", () => {
-  expect(readFileSync(`${__dirname}/../../js/app/titan-plus.js`, "utf8")).toContain(`const PRIX_FRANCE = ${PRIX_FRANCE};`);
 });
