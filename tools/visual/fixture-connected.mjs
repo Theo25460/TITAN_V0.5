@@ -37,7 +37,12 @@ export function installConnected(fx) {
       localStorage.setItem("titan_first_run_guide_v2", "seen");
       localStorage.setItem("titan_flags_v1:" + fx.owner, JSON.stringify({ at: Date.now(), flags: fx.flags }));
     } catch (_) { /* storage blocked: the app asks the fixture anyway */ }
+    // The session, as the SDK keeps it: the declared age is read there. One already kept holds what the account answered since.
     const session = { access_token: fx.token, refresh_token: "fixture-refresh", token_type: "bearer", expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user: fx.authUser };
+    try {
+      const K = "titan_supabase_auth_v1", kept = JSON.parse(localStorage.getItem(K) || "null");
+      if (kept?.user?.id !== fx.authUser.id) localStorage.setItem(K, JSON.stringify(session));
+    } catch (_) { /* same */ }
     const NOT_FOUND = name => ({ data: null, error: { code: "PGRST202", message: `Could not find the function public.${name} in the schema cache`, details: null, hint: null } });
     const OFFLINE = () => ({ data: null, error: { message: "TypeError: Failed to fetch", details: "", hint: "", code: "" }, count: null, status: 0, statusText: "" });
 
@@ -268,7 +273,7 @@ export function buildConnectedData({ now = new Date(), live = false, flags: with
   const history = buildHistory(now);
   const recent = days => history.filter(l => now - new Date(l.date) < days * DAY);
   const token = [{ alg: "HS256", typ: "JWT" }, { sub: OWNER, aud: "authenticated", role: "authenticated", iat: Math.floor(now / 1000), exp: Math.floor(now / 1000) + 3600 }].map(part => Buffer.from(JSON.stringify(part)).toString("base64url")).concat("fixture-signature").join(".");
-  const authUser = { id: OWNER, aud: "authenticated", role: "authenticated", email: "camille.r@example.test", email_confirmed_at: iso(-190), created_at: iso(-190), last_sign_in_at: iso(-1), app_metadata: { provider: "email", providers: ["email"] }, user_metadata: { username: "Camille R.", full_name: "Camille R." } };
+  const authUser = { id: OWNER, aud: "authenticated", role: "authenticated", email: "camille.r@example.test", email_confirmed_at: iso(-190), created_at: iso(-190), last_sign_in_at: iso(-1), app_metadata: { provider: "email", providers: ["email"] }, user_metadata: { username: "Camille R.", full_name: "Camille R.", age_band: "15+", age_declared_at: iso(-3) } };
 
   /* People around the account. Long names are on purpose: they exercise wrapping. */
   const MAX = { id: uid(201), name: "Maximilien de La Rochefoucauld" };

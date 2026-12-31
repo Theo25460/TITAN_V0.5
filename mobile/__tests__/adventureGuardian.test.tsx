@@ -2,6 +2,7 @@
    resolutions for the same effort; wrong interpretation then correction; no contribution yet; corrected session; synchronisation
    failure and retry; offline → online; double confirmation; resume on another device; reduced motion; legacy account. */
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { Image } from "react-native";
 import { opened as wrap, wayWalked as way } from "../test-fixtures/adventure";
 const mockFetch = jest.fn();
 const mockAction = jest.fn();
@@ -80,8 +81,8 @@ test("two routes, same sessions: same phases and thresholds, distinct resolution
     fireEvent.press(screen.getByText(route === "corniche" ? "Rouvrir le passage" : "Restituer le serment"));
     await screen.findByTestId(`guardian-outcome-${ROUTE[route].outcome}`);
     seen[route] = { observe, waiting, outcome: textOf(`guardian-outcome-${ROUTE[route].outcome}`), actions: [...mockAction.mock.calls, ...mockGuardian.mock.calls].map(c => c[2]) };
-    expect(screen.queryByTestId(route === "corniche" ? "guardian-scene-aside" : "guardian-scene-bowing")).toBeNull(); // decorative: hidden from screen readers
-    expect(screen.getByTestId(route === "corniche" ? "guardian-scene-aside" : "guardian-scene-bowing", { includeHiddenElements: true })).toBeTruthy();
+    expect(textOf("guardian-caption")).toMatch(route === "corniche" ? /écarté sur le côté/ : /incline la tête/); // told in words, no picture (F40)
+    expect(screen.UNSAFE_queryAllByType(Image)).toHaveLength(0);
     view.unmount(); mockAction.mockReset(); mockGuardian.mockReset();
   }
   expect(seen.corniche.observe).toBe(seen.ruines.observe); expect(seen.corniche.observe).toMatch(/^La suite est ouverte\s: observe le Veilleur\.$/);
@@ -146,8 +147,8 @@ test("resume on another device shows what is acquired, nothing to replay; legacy
   const resume = textOf("guardian-resume");
   for (const line of [/Chemin suivi\s: les ruines/, /Indice\s: Le fragment du serment/, /Veilleur observé/, /Signe associé\s: la gravure/, /Fin\s: le serment restitué/, /Indice décisif\s: le fragment du serment, associé à la gravure/, /Décision\s: tu as restitué le serment/]) expect(resume).toMatch(line);
   expect(screen.queryByText("Restituer le serment")).toBeNull();
-  // Reduced motion: the final pose is shown at once and fully described in text.
-  expect(screen.getByTestId("guardian-scene-bowing", { includeHiddenElements: true })).toBeTruthy(); expect(screen.getByTestId("guardian-oath-complete", { includeHiddenElements: true })).toBeTruthy();
+  // Nothing moves: the outcome is fully described in text.
+  expect(screen.UNSAFE_queryAllByType(Image)).toHaveLength(0);
   expect(screen.getByTestId("guardian-caption").props.children).toMatch(/^Le Veilleur incline la tête\. La gravure de son poitrail est complète\s; le passage reste sous sa garde\.$/);
   view.unmount();
   const legacy = snapshot("corniche", { state: "observe" }); legacy.guardian = { state: "legacy", id: "veilleur", version: 1, route: "corniche" } as typeof legacy.guardian;

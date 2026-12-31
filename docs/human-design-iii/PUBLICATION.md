@@ -332,11 +332,10 @@ pas de réparer en ligne.
 
 ## Ce qui reste à décider par toi
 
-- **« Une blessure ? »** (village, avant d'ouvrir `screens.village`) : TITAN garde la date de début d'une convalescence, une donnée de santé. La
-  personne donne son accord en appuyant, après l'avoir lu ; la date s'efface à la reprise. Un juriste doit relire cet accord, son texte dans les trois
-  langues et la confidentialité, pour les 13 à 15 ans aussi. La déclaration de données de Google Play et d'Apple doit la citer.
-- **Textes légaux** (R7) : aucun médiateur de la consommation n'est choisi. Un juriste doit relire l'accord d'un parent avant 15 ans, la rétractation
-  et les traductions. L'immatriculation et le téléphone du vendeur restent non publiés, selon la décision du 26/12/2026.
+- **« Une blessure ? »** (village) : TITAN garde la date de début d'une convalescence, une donnée de santé. La personne donne son accord en appuyant, à
+  partir de 15 ans déclarés ; la date s'efface à la reprise (choix faits sans juriste le 31/12/2026, à la demande de Théo). La déclaration de données de Google Play et
+  d'Apple doit la citer.
+- **Textes légaux** (R7) : ce que Théo donne lui-même (éditeur, médiateur) ne s'invente pas ; l'état est dans `tools/content/etat-commercial.json`.
 - **Signalements** (R7) : les pages promettent une lecture sous 48 heures. Il faut regarder la file au moins un jour sur deux avant d'ouvrir
   `content_report_v1` et `guild_report_v1`, et appliquer d'abord le paquet `v2-30`.
 - **Play Console** (R6, R10) : la case « Journaux de plantage » passe à Oui avec cette version. Les textes anglais et allemands de la fiche sont à
@@ -446,7 +445,7 @@ pas de réparer en ligne.
      (§ 4.1 et § 5 : d'où viennent les crédits, semaine tenue à 50), `titan-plus` (« pas de crédits en plus » : TITAN+ reçoit sans pub les pièces que les
      autres reçoivent après une pub), la confidentialité et la page de suppression (une ligne par jour pris), l'aide de l'application, en trois langues.
      Les écrans connectés changent seuls : ils lisent le drapeau et les montants du serveur.
-- **La publicité à 13 et 14 ans** : `ads.teens`, fermé. Un avocat d'abord, puis l'essai sur un vrai téléphone, les textes et les déclarations des magasins :
+- **La publicité à 13 et 14 ans** : `ads.teens`, fermé. L'accord d'un parent d'abord, puis l'essai sur un vrai téléphone, les textes et les déclarations des magasins :
   `docs/PUB_13_14_ANS.md` (**ACCORD** à chaque étape).
 - **La pub au choix sur Android** : `ads.android.rewarded`, douze pièces, une fois par jour, comme sur iPhone. À préparer avant le jour des pièces, et à ouvrir ce jour-là, pas plus tard, dans cet ordre. Aucun
   identifiant ne s'écrit dans le dépôt. Les noms des boutons d'AdMob peuvent varier un peu.
@@ -461,7 +460,6 @@ pas de réparer en ligne.
   5. ouvrir le drapeau (**ACCORD**). Le fermer retire la carte et n'efface rien.
 
   À régler avant de l'ouvrir :
-  - l'âge pour consentir seul est 16 ans en Allemagne, et TITAN demande 15 ans partout, site et iPhone compris : à faire vérifier par un juriste ;
   - les bannières Android, fermées, peuvent demander des pubs personnalisées dès 15 ans : à revoir avant d'ouvrir `ads.android` ;
   - les règles de Google pour les moins de 18 ans, à lire dans ses pages d'aide : elles n'ont pas pu être ouvertes pendant ce travail ;
   - une annonce d'essai vue en entier sur un téléphone Android, avec les douze pièces reçues une seule fois ;

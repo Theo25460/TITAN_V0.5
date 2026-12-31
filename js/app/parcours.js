@@ -688,7 +688,7 @@
   async function garderTrace(doc, o) {
     const ctx = context(), T = TRACE();
     if (!T || !same(ctx, context()) || !o?.eventId) return { ok: false, error: "Ce tracé n’a pas pu être gardé." };
-    const track = window.TitanAccordsCompte?.accordee?.() ? doc : T.sansSante(doc);
+    const track = window.TitanAccordsCompte?.peutNoter?.() ? doc : T.sansSante(doc);
     const spec = saveArgs(routeOfTrace(track), { ...o, origin: "recorded", track, clientRouteId: traceId(o.eventId) });
     if (!spec.ok) return spec;
     const kept = keepLocal(ctx, spec, true);

@@ -1015,7 +1015,8 @@ end;
 $function$;
 
 -- « Une blessure ? » and « Je reprends ». Without an argument: only reads. On: the village rests, by the same rule as any rest (no wave, no coin). Off, or the
--- agreement taken back: the date is erased and the village goes on. Asked twice, it changes nothing the second time.
+-- agreement taken back: the date is erased and the village goes on. Asked twice, it changes nothing the second time. The date is health data: only an account
+-- that has declared 15 or more agrees to it alone. The others have the ordinary rest of the village, which asks for no reason; ending is open to all.
 create or replace function public.titan_convalescence_v1(p_on boolean default null)
 returns jsonb language plpgsql security definer set search_path = '' as $function$
 declare
@@ -1025,6 +1026,7 @@ declare
   v_action jsonb := jsonb_build_object('v', case when p_on then 'pause' else 'reprendre' end);
 begin
   if p_on is null then return jsonb_build_object('convalescence', (select since from private.convalescence where user_id = u)); end if;
+  if p_on and (select a.raw_user_meta_data ->> 'age_band' from auth.users a where a.id = u) is distinct from '15+' then raise exception 'AGE_REQUIRED' using errcode = '42501'; end if;
   -- Counted with the other gestures of the village: no trace says that it was this one.
   perform private.titan_rate_limit(u, 'village_act', 600);
   v_state := private.titan_village_turn(u, null);

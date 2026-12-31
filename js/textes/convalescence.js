@@ -11,7 +11,7 @@
     sante: "Si la douleur dure, vois un professionnel de santé.",
     date: "TITAN garde la date de début, et rien d’autre. Personne d’autre ne la voit. Elle s’efface quand tu reprends.",
     commencer: "D’accord, je me repose",
-    accord: "En appuyant, tu acceptes que TITAN garde cette date.",
+    accord: "C’est une information de santé. En appuyant, tu acceptes que TITAN garde cette date.",
     commence: "C’est noté. Repose-toi bien.",
     ligne: "Tu te reposes",
     reprendre: "Je reprends",

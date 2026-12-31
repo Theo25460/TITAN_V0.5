@@ -111,7 +111,7 @@ test("the request is never personalised, on either phone", () => {
 });
 
 test("13 and 14: no card while « ads.teens » is closed, an ad or nothing once it is open, and Google is set for this age", async () => {
-  await declaredTeen("owner-a");
+  declaredTeen("owner-a", true);
   const closed = show();
   await settle();
   expect(screen.queryByTestId("rpg-bonus-card")).toBeNull();
@@ -119,6 +119,13 @@ test("13 and 14: no card while « ads.teens » is closed, an ad or nothing once 
   mockFlags["ads.teens"] = true;
   Object.assign(mockState, { phase: "ready", canRequestAds: true, teen: false }); // set for the account before
   mockAnswer = { phase: "denied", canRequestAds: false };
+  declaredTeen("owner-a"); // no parent answered: no card, nothing asked to Google
+  const without = show();
+  await settle();
+  expect(screen.queryByTestId("rpg-bonus-card")).toBeNull();
+  expect(mockStart).not.toHaveBeenCalled();
+  without.unmount();
+  declaredTeen("owner-a", true);
   show();
   await act(async () => { fireEvent.press(await screen.findByTestId("rpg-bonus-watch")); });
   await settle();

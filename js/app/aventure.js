@@ -198,13 +198,12 @@
   const avancement = (m) => (m.segments
     ? `<div class="cr-segments" role="img" aria-label="${esc(T("mission.avance", { n: m.segments.fait, de: m.segments.total }))}">${Array.from({ length: m.segments.total }, (_, i) => `<i${i < m.segments.fait ? ' class="fait"' : ""}></i>`).join("")}</div>`
     : m.barre ? UI.barre({ valeur: m.barre.valeur, max: m.barre.max, nom: T("mission.avanceEffort", { n: F().number(m.barre.valeur), de: F().number(m.barre.max) }), ton: "espace" }) : "");
-  const dit = (titre, phrase, portrait = "") => `<div class="cr-dit${portrait ? " avec" : ""}">${portrait ? `<img src="${esc(portrait)}" alt="" width="256" height="256" decoding="async">` : ""}<h2 class="t-section" tabindex="-1">${ecrire(titre)}</h2>${phrase ? `<p class="t-secondaire">${ecrire(phrase)}</p>` : ""}</div>`;
+  const dit = (titre, phrase) => `<div class="cr-dit"><h2 class="t-section" tabindex="-1">${ecrire(titre)}</h2>${phrase ? `<p class="t-secondaire">${ecrire(phrase)}</p>` : ""}</div>`;
   const faire = () => bouton({ libelle: T("mission.faire"), seance: true, href: "/training" });
   function lienQuetes() {
     const n = K.ouvertes(quetes());
     return bouton({ libelle: n ? T("mission.quetes", { n }) : T("mission.toutes"), genre: "texte", attrs: { "data-ouvrir": "quetes" } });
   }
-  const gardienDe = (w) => `/assets/renaissance/guardian-${w.id}-s.webp`;
 
   /** [état, contenu] de la mission du monde affiché. */
   function missionHtml(w, p, s) {
@@ -218,12 +217,12 @@
     }
     if (m.etat === "fini") {
       const suivant = prochainMonde(s, w);
-      return ["fini", dit(T("suivant.fini"), suivant ? T("suivant.prochain", { nom: minuscule(suivant.name) }) : T("suivant.tout"), gardienDe(w)) + (suivant ? bouton({ libelle: T("suivant.voir"), attrs: { "data-monde": suivant.id } }) : faire()) + lienQuetes()];
+      return ["fini", dit(T("suivant.fini"), suivant ? T("suivant.prochain", { nom: minuscule(suivant.name) }) : T("suivant.tout")) + (suivant ? bouton({ libelle: T("suivant.voir"), attrs: { "data-monde": suivant.id } }) : faire()) + lienQuetes()];
     }
-    const phrase = T(`mission.${m.phrase}`, m.valeurs), portrait = m.gardien ? gardienDe(w) : "";
+    const phrase = T(`mission.${m.phrase}`, m.valeurs);
     // Une balise réunie s'allume seule ; le bouton ne revient que si la demande n'a pas abouti.
     const geste = m.etat === "pret" && erreur ? bouton({ libelle: T("mission.allumer"), inactif: Boolean(envoi), attrs: { "data-allumer": p.chapter } }) : faire();
-    return [m.etat, dit(m.titre, phrase, portrait) + avancement(m) + erreur + geste + lienQuetes()];
+    return [m.etat, dit(m.titre, phrase) + avancement(m) + erreur + geste + lienQuetes()];
   }
   const minuscule = (nom) => nom.charAt(0).toLocaleLowerCase("fr-FR") + nom.slice(1);
   /** Le monde à montrer ensuite : un monde déjà commencé, sinon le premier à découvrir. */
@@ -439,7 +438,7 @@
     const m = allumee ? null : K.mission({ monde: w, p, acces: "open", lancee: true });
     // Le gardien a deux conditions : la carte montre la plus en retard, la feuille dit les deux, chacune sur sa ligne.
     const deux = m && Number(p.effort_target) > 0 ? rangee({ titre: T("feuilleBalise.jours"), complement: T("mission.avance", { n: Math.min(p.evidence.days, p.target), de: p.target }) }) + rangee({ titre: T("feuilleBalise.effort"), complement: T("mission.avanceEffort", { n: F().number(Math.min(p.evidence.effort || 0, p.effort_target)), de: F().number(p.effort_target) }) }) : "";
-    return `${ch.boss ? `<img class="gardien" src="/assets/renaissance/guardian-${w.id}-s.webp" alt="" width="96" height="96" decoding="async">` : ""}<p class="t-titre">${ecrire(ch.boss ? w.guardian : ch.name)}</p>${allumee ? (recu?.earned_at ? `<p class="t-secondaire">${ecrire(T("feuilleBalise.date", { date: jourMois(recu.earned_at) }))}</p>` : "") : `<p class="t-ligne">${ecrire(m.phrase ? T(`mission.${m.phrase}`, m.valeurs) : "")}</p>`}
+    return `<p class="t-titre">${ecrire(ch.boss ? w.guardian : ch.name)}</p>${allumee ? (recu?.earned_at ? `<p class="t-secondaire">${ecrire(T("feuilleBalise.date", { date: jourMois(recu.earned_at) }))}</p>` : "") : `<p class="t-ligne">${ecrire(m.phrase ? T(`mission.${m.phrase}`, m.valeurs) : "")}</p>`}
       ${deux ? `<div data-conditions>${deux}</div>` : ""}<p class="t-texte">${ecrire(ch.story)}</p>
       ${seances ? `<h3 class="t-section">${ecrire(T(`feuilleBalise.${allumee ? "seances" : "encours"}`, { n: ids.length }))}</h3><div>${seances}</div>` : ""}
       ${allumee ? "" : eclats(p)}<h3 class="t-section">${ecrire(T("feuilleBalise.conseil"))}</h3><p class="t-secondaire">${ecrire(ch.practice)}</p>`;

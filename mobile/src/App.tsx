@@ -14,6 +14,7 @@ import { OfflineVoice } from "./components/OfflineBanner";
 import { PickerHost } from "./components/Picker";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { AgeNotice } from "./components/AgeNotice";
+import { ParentNotice } from "./components/ParentNotice";
 import { UpdateNotice } from "./components/UpdateNotice";
 import { ToastProvider } from "./components/Toast";
 import { AuthProvider } from "./data/auth";
@@ -85,6 +86,7 @@ export default function App() {
                 <OfflineVoice />
                 <UpdateNotice />
                 <AgeNotice />
+                <ParentNotice />
                 <ErrorBoundary screen={() => openRoute(navState.current)}>
                   <RootNavigator />
                 </ErrorBoundary>

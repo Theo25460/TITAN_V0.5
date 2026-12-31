@@ -123,7 +123,7 @@ export function SessionEditScreen({ navigation, route }: NativeStackScreenProps<
     for (const f of metricFields(log.sport, plus)) if (extras[f.id] !== "" && extras[f.id] != null && metricVisible(f, extras) && metricValue(f, extras[f.id]) === undefined) return setError(metricCheck({ ...f, type: "text" }));
     const changedExtras = metricPatch(log.sport, d.extras || {}, extras, plus);
     // R7: a health value is added with the agreement only; erasing one asks for nothing.
-    if (Accords.porteSante({ extras: changedExtras }) && !accords.get().healthAgreed) {
+    if (Accords.porteSante({ extras: changedExtras }) && !accords.get().canNote) {
       const agreed = await askHealth();
       if (agreed === null || currentOwner.current !== owner) return;
       if (!agreed) {

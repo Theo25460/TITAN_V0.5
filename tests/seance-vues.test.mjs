@@ -30,6 +30,18 @@ test("SEA-05 : la saisie de la course au repos tient en 35 mots et 14 commandes"
   assert.match(plat(html), /Enregistrer la séance$/);
 });
 
+test("R7 : avant 15 ans déclarés une donnée de santé vide ne se propose pas ; sans âge, une seule entrée la remplace ; ce qui est noté reste", () => {
+  globalThis.TitanAccords = require("../js/core/accords.js");
+  const pour = (droit, extras = {}) => { globalThis.TitanAccordsCompte = { droitSante: () => droit }; return V.optionnelles("running", { ...vide, extras }).map((o) => o.id); };
+  const oui = pour("oui"), non = pour("non"), age = pour("age");
+  assert.ok(oui.includes("avg_hr"));
+  assert.deepEqual(non, oui.filter((id) => !TitanAccords.CHAMPS_SANTE.includes(id)));
+  assert.deepEqual(age.filter((id) => id !== V.SANTE), non);
+  assert.equal(age.indexOf(V.SANTE), oui.indexOf("avg_hr"), "à la même place");
+  assert.ok(pour("non", { avg_hr: 148 }).includes("avg_hr"), "une valeur notée se voit et s'efface");
+  delete globalThis.TitanAccordsCompte;
+});
+
 test("SEA-05 : Dénivelé, Fréquence cardiaque et Note s'ajoutent d'un toucher ; le reste est derrière « Autre »", () => {
   const ajouts = (html) => [...html.matchAll(/data-ajouter="([^"]*)"/g)].map((x) => x[1]);
   assert.deepEqual(ajouts(V.formulaire(modele("trail"))), ["elevation", "avg_hr", "note", ""]);

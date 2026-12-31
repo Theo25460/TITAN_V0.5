@@ -100,6 +100,7 @@ test("ce qui manque est dit, avec le geste qui aide quand il existe", () => {
     for (const t of tout(d)) propre(nom, t);
   }
   assert.deepEqual(["accord_sante", "a_lire", "seance", "cycle", "ressenti"].map((c) => M.dire(calculer(L, ...VIDES.find((v) => v[3] === c).slice(1, 3))).manque.action), ["accord", "lire", "noter", "planning", ""]);
+  assert.equal(M.dire(calculer(L, ...VIDES.find((v) => v[3] === "sante_quinze").slice(1, 3))).manque.action, "", "avant 15 ans, aucun bouton ne propose d'accepter");
 });
 
 test("les nombres : une allure en secondes, un signe toujours écrit, la bonne unité", () => {

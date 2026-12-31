@@ -87,11 +87,13 @@
     return `${notes.length ? `<dl class="co-chiffres">${notes.map((k) => `<div><dt class="t-secondaire">${ecrire(nomPoint(k))}</dt><dd class="t-etiquette">${ecrire(T("point.note", { nom: "", n: Number(c.scores[k]) }).trim())}</dd></div>`).join("")}</dl>` : ""}${c.note ? `<p class="t-secondaire">${ecrire(c.note)}</p>` : ""}`;
   };
   const semaineDe = (c) => T("point.semaine", { jour: P.jour(c.week) });
+  /** Avant 15 ans, rien de nouveau ne se note : la rangée ne reste que pour relire les semaines déjà notées et choisir qui les voit. */
+  const horsAge = () => root.TitanAccordsCompte.droitSante() === "non";
   /** Côté sportif : une rangée, qui dit où il en est. */
   function pointHtml(l) {
-    if (!L.outils()) return "";
+    if (!L.outils() || (horsAge() && !L.de(l).points?.length)) return "";
     const d = L.de(l), c = d.points?.find((x) => x.week === lundi());
-    const dit = d.pannes.points && !d.points ? T("point.panne") : !d.points ? "" : !c ? T("point.aFaire") : T(c.shared ? "point.partage" : "point.prive");
+    const dit = d.pannes.points && !d.points ? T("point.panne") : !d.points || (horsAge() && !c) ? "" : !c ? T("point.aFaire") : T(c.shared ? "point.partage" : "point.prive");
     return UI.rangee({ visuel: UI.icone("gauge"), titre: T("point.titre"), detail: dit, action: true, attrs: { "data-point": true, "aria-haspopup": "dialog" } });
   }
   C.gestes["data-point"] = async (b) => {
@@ -99,8 +101,10 @@
     if (!L.de(l).points) { b.disabled = true; await L.points(l, { force: true }); b.disabled = false; if (!C.courant(j) || C.lien()?.id !== l.id) return; C.dessiner(); }
     const passes = L.de(l).points, c = passes?.find((x) => x.week === lundi());
     if (!passes) return UI.message({ texte: T("point.panne") });
+    if (horsAge()) return semaines(l, UI.feuille({ titre: T("point.titre"), contenu: "" }), passes);
     // R7 : fatigue, énergie, sommeil et motivation sont des données de santé. L'accord vient avant la première note.
-    if (!(await root.TitanAccordsCompte.demanderSante()) || !C.courant(j) || C.lien()?.id !== l.id) return;
+    if (!(await root.TitanAccordsCompte.demanderSante())) return C.courant(j) && C.dessiner();
+    if (!C.courant(j) || C.lien()?.id !== l.id) return;
     const d = C.formulaire({
       titre: T("point.titre"), oui: T("enregistrer"), dit: T("point.fait"),
       corps: `${P.phrase(T("point.aide"))}${POINTS.map((k) => P.note({ nom: k, libelle: nomPoint(k), valeur: c?.scores?.[k] || "" })).join("")}${P.champ({ id: "co-point-note", nom: "note", libelle: T("point.mot"), valeur: c?.note || "", max: 500 })}${P.interrupteur({ nom: "shared", libelle: T("point.partager", { nom: C.autre(l) }), detail: T("point.partagerDetail"), coche: c?.shared === true })}`,
@@ -110,7 +114,10 @@
     });
     if (!d) return;
     d.querySelector("form").setAttribute("data-ct-checkin", "");
-    const autres = passes.filter((x) => x.week !== lundi());
+    semaines(l, d, passes.filter((x) => x.week !== lundi()));
+  };
+  /** Les semaines déjà notées, et pour chacune : la montrer au coach, ou non. */
+  function semaines(l, d, autres) {
     if (autres.length) d.querySelector(".feuille-corps").insertAdjacentHTML("beforeend", P.section(T("point.avant"), autres.map((x) => `<div class="co-point">${UI.interrupteur({ libelle: semaineDe(x), coche: x.shared, attrs: { "data-ct-share": x.week, "aria-label": T("point.partagerSemaine", { jour: P.jour(x.week) }) } })}${pointEcrit(x)}</div>`).join("")));
     d.addEventListener("change", async (e) => {
       const i = e.target, semaine = i.dataset?.ctShare;
@@ -121,7 +128,7 @@
       if (x) x.shared = voulu;
       C.dessiner();
     });
-  };
+  }
   /** Côté coach : seulement ce que le sportif a choisi de montrer. */
   function pointsHtml(l) {
     if (!L.outils()) return "";

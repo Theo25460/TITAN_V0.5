@@ -19,7 +19,8 @@ test("le Carnet s'ouvre depuis la carte : grade, neuf balises par monde, personn
     assert.equal(await page.locator("main h1").innerText(), "Carnet");
     assert.match(plat(await page.locator(".cr-grade").innerText()), /Gardien Niveau 14, Champion au niveau 15/);
     assert.deepEqual(await page.locator("[data-recit]").evaluateAll((l) => l.map((e) => [e.dataset.recit, e.querySelectorAll(".cr-ronds > i").length, e.querySelectorAll(".cr-ronds > .fait").length])), [["aube", 9, 9], ["marees", 9, 3], ["forge", 9, 0], ["aurores", 9, 0]]);
-    assert.ok(await page.locator("[data-visage]").count() >= 3);
+    assert.ok(Number(await page.locator('[data-ligne="croises"] .t-secondaire').last().innerText()) >= 3);
+    assert.equal(await page.locator('main img[src*="/assets/renaissance/"]').count(), 0, "aucun personnage peint");
     // Aucune condition dans le Carnet : ni compteur de jours, ni séance à faire, ni « il faut ».
     const texte = plat(await page.locator("main").innerText());
     assert.doesNotMatch(texte, /encore \d|il faut|au moins|jour de sport restant|\bXP\b|crédit/i, texte);
@@ -82,8 +83,15 @@ test("les sept grades, les insignes et leurs longues sorties, les personnages : 
     assert.equal(await d.getByRole("link", { name: "Choisir ceux de mon profil" }).getAttribute("href"), "/profile", "l'insigne porté se choisit dans le Profil");
     await axe(page, "insignes");
     await fermer(page);
-    d = await voir(page, '[data-visage="ranger"]', "visage");
+    // F40 : les personnes croisées gardent leur nom et leur phrase, sans image.
+    d = await voir(page, "croises");
+    const gens = (await d.locator("[data-croise]").allInnerTexts()).map(plat);
+    assert.equal(gens.length, Number(await page.locator('[data-ligne="croises"] .t-secondaire').last().innerText()));
+    assert.match(gens[0], /^Le Veilleur de pierre Les neuf balises éclairent à nouveau la vallée/);
+    assert.ok(gens.some((x) => /^Le Passeur \S/.test(x)) && !gens.some((x) => /La Sentinelle/.test(x)), `le niveau 14 ne connaît pas encore la Sentinelle : ${gens}`);
+    assert.equal(await d.locator("img").count(), 0);
     assert.equal(await d.getByRole("link").count(), 0, "un personnage croisé ne se choisit plus comme portrait");
+    await axe(page, "croisés");
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });
@@ -141,13 +149,13 @@ test("saison, faction, distinctions, expéditions : rien n'est lu avant le Carne
     await page.locator('[data-vers="carnet"]').click();
     await page.locator('[data-ligne="faction"]').waitFor();
     assert.equal(new Set(await lues(page)).size, (await lues(page)).length, "chaque lecture part une fois");
-    assert.deepEqual(await page.locator("[data-ligne]").evaluateAll((l) => l.map((e) => e.dataset.ligne)), ["rencontres", "camp", "insignes", "distinctions", "saison", "faction", "lieux"]);
+    assert.deepEqual(await page.locator("[data-ligne]").evaluateAll((l) => l.map((e) => e.dataset.ligne)), ["rencontres", "camp", "insignes", "croises", "distinctions", "saison", "faction", "lieux"]);
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
   const sans = await carnet("regulier", { changer: (d) => { for (const liste of [d.flags, d.rpc.titan_feature_flags_v1.flags]) for (const k of ["screens.seasons", "screens.factions", "screens.pantheon", "screens.live"]) delete liste[k]; } });
   try {
     await sans.page.waitForTimeout(600);
-    assert.deepEqual(await sans.page.locator("[data-ligne]").evaluateAll((l) => l.map((e) => e.dataset.ligne)), ["rencontres", "insignes", "lieux"], "drapeaux fermés : les lignes n'existent pas");
+    assert.deepEqual(await sans.page.locator("[data-ligne]").evaluateAll((l) => l.map((e) => e.dataset.ligne)), ["rencontres", "insignes", "croises", "lieux"], "drapeaux fermés : les lignes n'existent pas");
     assert.deepEqual(sans.erreurs, []);
   } finally { await sans.context.close(); }
 });
@@ -198,7 +206,7 @@ test("sans compte : le Carnet garde l'appareil, sans lecture ni ligne vide", asy
   const { page, context, erreurs } = await ouvrir(null, "/adventure#carnet");
   try {
     await page.locator(".cr-grade").waitFor();
-    assert.deepEqual(await page.locator("[data-ligne]").evaluateAll((l) => l.map((e) => e.dataset.ligne)), ["insignes"]);
+    assert.deepEqual(await page.locator("[data-ligne]").evaluateAll((l) => l.map((e) => e.dataset.ligne)), ["insignes", "croises"]);
     assert.match(plat(await page.locator(".cr-grade").innerText()), /Éclaireur Niveau 1/);
     const d = await voir(page, "insignes");
     assert.ok((await d.innerText()).length > 20);

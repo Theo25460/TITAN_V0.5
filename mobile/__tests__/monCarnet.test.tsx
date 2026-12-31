@@ -15,7 +15,7 @@ jest.mock("../src/data/api", () => ({ ...Object.fromEntries(Object.keys(mockApi)
 jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useNavigation: () => ({ navigate: mockNavigate }) }));
 jest.mock("expo-crypto", () => ({ CryptoDigestAlgorithm: { SHA512: "SHA-512" }, digestStringAsync: async (_: string, text: string) => jest.requireActual<typeof import("node:crypto")>("node:crypto").createHash("sha512").update(text, "utf8").digest("hex") }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => mockEtat.owner, useAuth: () => ({ owner: mockEtat.owner }) }));
-jest.mock("../src/data/accords", () => ({ useAccords: () => ({ healthAgreed: mockEtat.health }) }));
+jest.mock("../src/data/accords", () => ({ useAccords: () => ({ healthAgreed: mockEtat.health, canNote: mockEtat.health, healthRight: "yes" }) }));
 jest.mock("../src/data/flags", () => ({ useServerFlag: () => mockEtat.flag }));
 jest.mock("../src/data/hooks", () => ({ keys: { logs: (o: string) => ["logs", o] }, useLogs: () => ({ logs: mockEtat.logs, archived: mockEtat.archived, coverage: { complete: true } }), useProfile: () => ({ data: { username: "Alix", level: 12, xp: 5400 } }) }));
 jest.mock("../src/lib/network", () => ({ useOnline: () => mockEtat.online, isOnline: () => mockEtat.online }));

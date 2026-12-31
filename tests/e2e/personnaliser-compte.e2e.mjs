@@ -396,12 +396,13 @@ test("le lundi venu : sans TITAN+, déjà prises, ou avec un serveur plus ancien
 test("compte gratuit : une ligne dit que l'application donne les pièces du jour, seulement là où sa pub est ouverte et à 15 ans déclarés", async () => {
   const { page, context, errors } = await atelierPage(360, false, false, { ...GAINS, direct: false });
   await page.waitForFunction(() => window.atelierCalls.some((c) => c.name === "titan_ad_reward_status_v1"));
-  const poserEtLire = async (drapeaux, age = "15+") => {
-    await page.evaluate(({ drapeaux, age }) => {
-      window.TitanAccordsCompte = { ...window.TitanAccordsCompte, age: () => age };
+  const poserEtLire = async (drapeaux, age = "15+", parent = null) => {
+    await page.evaluate(({ drapeaux, age, parent }) => {
+      const meta = { age_band: age, ...(parent === null ? {} : window.TitanAccords.repondreParent(parent)) };
+      window.TitanAccordsCompte = { ...window.TitanAccordsCompte, publicitePermise: (ados) => window.TitanAccords.publicitePermise(meta, ados) };
       window.titanFlags.enabled = (cle) => cle === "screens.village" || drapeaux.includes(cle);
       dispatchEvent(new CustomEvent("titan:flags-updated"));
-    }, { drapeaux, age });
+    }, { drapeaux, age, parent });
     await pose(page);
     const la = page.locator("[data-du-jour-ailleurs]");
     return (await la.count()) ? (await la.innerText()).replace(/\s+/g, " ") : null;
@@ -411,8 +412,9 @@ test("compte gratuit : une ligne dit que l'application donne les pièces du jour
   assert.equal(await poserEtLire(["ads.ios", "ads.ios.rewarded"]), "Dans l’application iPhone, gratuite : 12 pièces par jour.");
   assert.equal(await poserEtLire(["ads.android.rewarded"]), "Dans l’application Android, gratuite : 12 pièces par jour.");
   assert.equal(await poserEtLire(["ads.ios", "ads.ios.rewarded", "ads.android.rewarded"]), "Dans l’application, gratuite : 12 pièces par jour.");
-  assert.equal(await poserEtLire(["ads.android.rewarded", "ads.teens"], "13-14"), "Dans l’application Android, gratuite : 12 pièces par jour.", "13 et 14 ans, leur drapeau ouvert");
-  assert.equal(await poserEtLire(["ads.teens"], "13-14"), null, "ce drapeau n'ouvre aucune publicité à lui seul");
+  assert.equal(await poserEtLire(["ads.android.rewarded", "ads.teens"], "13-14", true), "Dans l’application Android, gratuite : 12 pièces par jour.", "13 et 14 ans, leur drapeau ouvert et l'accord d'un parent");
+  for (const parent of [null, false]) assert.equal(await poserEtLire(["ads.android.rewarded", "ads.teens"], "13-14", parent), null, `parent : ${parent}`);
+  assert.equal(await poserEtLire(["ads.teens"], "13-14", true), null, "ce drapeau n'ouvre aucune publicité à lui seul");
   assert.equal(await poserEtLire(["ads.android.rewarded", "ads.teens"], null), null, "sans âge déclaré, rien");
   for (const age of ["13-14", null]) assert.equal(await poserEtLire(["ads.ios", "ads.ios.rewarded"], age), null, `âge : ${age}`);
   assert.equal(await page.locator("[data-du-jour]").count(), 0);

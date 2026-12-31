@@ -18,6 +18,13 @@
   /** Ce que la personne a répondu en dernier : sur son compte, ou sur cet appareil si le compte ne l'a pas encore reçu. */
   const reponse = (id = moi(), meta = compte()?.user_metadata) => A.plusRecente(meta, lire(cle(id)));
   const accordee = () => A.santeAccordee(reponse());
+  const age = () => A.ageDe(compte()?.user_metadata);
+  /** Une publicité de l'application peut-elle se montrer à ce compte ? Le site n'en a aucune. @param {boolean} ados le drapeau « ads.teens » */
+  const publicitePermise = (ados) => A.publicitePermise(compte()?.user_metadata, ados);
+  /** Noter une nouvelle donnée de santé : « oui » à 15 ans déclarés (et sans compte, où rien ne quitte l'appareil), « age » tant que l'âge
+      n'est pas dit, « non » avant 15 ans. Ce qui est déjà noté reste visible, exportable et effaçable. */
+  const droitSante = (dit = age()) => (invite() || A.santeSeul({ age_band: dit }) ? "oui" : dit ? "non" : "age");
+  const peutNoter = () => accordee() && droitSante() === "oui";
 
   const delai = (promesse) => Promise.race([promesse, new Promise((_, non) => setTimeout(() => non(new TypeError("CONSENT_TIMEOUT")), 10000))]);
   async function ecrire(donnees) {
@@ -56,11 +63,33 @@
     return true;
   }
   let question = null;
+  /** Les tranches d'âge, dans une feuille. Rend la tranche écrite sur le compte, ou null : fermée, ou pas de réseau (c'est dit). */
+  async function choisirAge(titre) {
+    const id = moi();
+    const dit = await root.TitanUI.choisir({ titre, options: [{ id: "15+", libelle: T("age.adulte") }, { id: "13-14", libelle: T("age.jeune") }], actif: age() });
+    if (!dit || moi() !== id) return null;
+    try { await declarerAge(dit); } catch { root.TitanUI.message({ texte: T("age.echec") }); return null; }
+    return moi() === id ? dit : null;
+  }
+  async function verifierDroit() {
+    let droit = droitSante();
+    if (droit === "age") {
+      const dit = await choisirAge(T("age.dabord"));
+      if (!dit) return null;
+      droit = droitSante(dit);
+    }
+    if (droit === "non") root.TitanUI.message({ texte: T("sante.quinze") });
+    return droit === "oui";
+  }
   /** Avant le premier enregistrement d'une donnée de santé : true accepté, false refusé, null fermé sans répondre (rien n'est écrit).
-      Un accord déjà donné n'est pas redemandé. */
+      L'âge d'abord, s'il manque. Un accord déjà donné n'est pas redemandé. */
   function demanderSante() {
-    if (accordee()) return Promise.resolve(true);
-    question ||= root.TitanUI.demander({
+    if (peutNoter()) return Promise.resolve(true);
+    question ||= verifierDroit().then((droit) => (droit && !accordee() ? demanderAccord() : droit)).finally(() => { question = null; });
+    return question;
+  }
+  function demanderAccord() {
+    return root.TitanUI.demander({
       titre: T("sante.titre"), phrase: T("sante.phrase"),
       details: `<p class="t-secondaire">${root.TitanUI.ecrire(T(invite() ? "sante.suiteInvite" : "sante.suite"))} <a href="/legal_privacy#sante" target="_blank" rel="noopener">${root.TitanUI.ecrire(T("sante.lien"))}</a></p>`,
       oui: T("sante.oui"), non: T("sante.non"),
@@ -68,8 +97,7 @@
       if (oui === null) return null;
       try { await repondreSante(oui); } catch { root.TitanUI.message({ texte: T("sante.echec") }); return null; }
       return oui;
-    }).finally(() => { question = null; });
-    return question;
+    });
   }
 
   /** Ce qui part au serveur pour une séance. Un accord donné sur l'appareil est d'abord écrit sur le compte ; sinon la séance attend. */
@@ -93,14 +121,13 @@
     if (!accordee()) throw new Error("HEALTH_CONSENT_REQUIRED");
     await porter(moi(), compte()?.user_metadata);
   }
-  /** La réponse donnée pendant l'essai sans compte suit les séances reprises dans le compte. */
+  /** La réponse donnée pendant l'essai sans compte suit les séances reprises dans le compte, sauf avant 15 ans. */
   async function reprendre(id) {
     let essai = null;
     try { essai = A.santeDe(lire(cle(localStorage.getItem("titan_guest_device_id_v1")))); } catch { /* stockage fermé */ }
-    if (essai && !A.santeDe(reponse(id))) localStorage.setItem(cle(id), JSON.stringify({ health_consent: essai }));
+    if (essai && droitSante() !== "non" && !A.santeDe(reponse(id))) localStorage.setItem(cle(id), JSON.stringify({ health_consent: essai }));
   }
 
-  const age = () => A.ageDe(compte()?.user_metadata);
   const declarerAge = (tranche) => ecrire(A.declarerAge(tranche));
   /** Un compte neuf sans âge déclaré répond d'abord. Hors ligne, rien ne bouge : la question revient avec le réseau. */
   function verifierAge() {
@@ -108,7 +135,7 @@
     location.replace(`/login?age=1&next=${encodeURIComponent(location.pathname + location.search + location.hash)}`);
   }
 
-  root.TitanAccordsCompte = { accordee, reponse, repondreSante, demanderSante, pourEnvoi, patchPourEnvoi, ajoutPourEnvoi, exiger, reprendre, age, declarerAge, verifierAge };
+  root.TitanAccordsCompte = { accordee, droitSante: () => droitSante(), peutNoter, choisirAge, reponse, repondreSante, demanderSante, pourEnvoi, patchPourEnvoi, ajoutPourEnvoi, exiger, reprendre, age, publicitePermise, declarerAge, verifierAge };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", verifierAge);
   else verifierAge();
 })(window);

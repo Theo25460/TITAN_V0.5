@@ -33,7 +33,20 @@
     return (C ? C.entryFields(sport, brutes, { values: extras, skip: [...new Set([...ignorees, ...C.structuredKeys(sport)])] }) : brutes.filter((f) => !ignorees.includes(f.id)))
       .sort((a, b) => (a.priority || 99) - (b.priority || 99));
   }
+  const SANTE = "sante";
   const DES_PARTIES = ["run_km", "swim_m", "bike_km", "transitions_s"];
+  /** Avant 15 ans déclarés, une donnée de santé vide ne se propose pas. Sans âge, une seule entrée le demande, puis rend les champs. */
+  function selonAge(liste) {
+    const droit = root.TitanAccordsCompte?.droitSante?.() || "oui";
+    const vides = droit === "oui" ? [] : liste.filter((o) => root.TitanAccords.CHAMPS_SANTE.includes(o.id) && !rempli(o.valeur));
+    if (!vides.length) return liste;
+    return liste.flatMap((o) => (!vides.includes(o) ? [o] : o === vides[0] && droit === "age" ? [{ id: SANTE, type: "age", label: UI.texte("accords.sante.reglage") }] : []));
+  }
+  /** L'entrée « Données de santé » : l'âge, l'accord, puis la mesure à ouvrir. Null : rien à ouvrir. */
+  async function ouvrirSante(lister) {
+    if (!(await root.TitanAccordsCompte.demanderSante())) return null;
+    return lister().find((o) => root.TitanAccords.CHAMPS_SANTE.includes(o.id) && !rempli(o.valeur))?.id || null;
+  }
   /** Tout ce qu'on peut ajouter à la séance, dans l'ordre où on le propose : dénivelé, cœur, le reste du contrat, la note. */
   function optionnelles(sport, S, reference = null) {
     const forme = S_().formOf(sport), liste = [];
@@ -46,7 +59,7 @@
     for (const f of [...coeur, ...contrat.filter((x) => x.id !== "avg_hr")])
       liste.push({ id: f.id, k: `extras.${f.id}`, type: f.type, label: nommer(f), unit: f.unit || "", options: f.options, valeur: extras[f.id], gris: f.type === "number" || f.type === "text" ? virgule(avant[f.id]) : "", avant: avant[f.id] });
     liste.push({ id: "note", k: "note", type: "note", label: t("note"), valeur: S.note });
-    return liste;
+    return selonAge(liste);
   }
   /** Le résultat d'un match fait partie de la séance, comme la durée : il est ouvert d'office. */
   const DU_MATCH = ["match_result", "score_for", "score_against"];
@@ -257,7 +270,7 @@
     </form>`;
   }
 
-  const api = { PRINCIPALES, optionnelles, suivreScore, visible, duContrat, repartir, mesure, mesures, duree, precise, exercices, allure, enTete, onglets, formulaire, terminer, groupe, choisir, virgule, echelle, cotationsProposees, bilanCotations, sansCotation, compterCotation, ECHELLES };
+  const api = { PRINCIPALES, SANTE, ouvrirSante, selonAge, optionnelles, suivreScore, visible, duContrat, repartir, mesure, mesures, duree, precise, exercices, allure, enTete, onglets, formulaire, terminer, groupe, choisir, virgule, echelle, cotationsProposees, bilanCotations, sansCotation, compterCotation, ECHELLES };
   root.TitanSaisie = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window === "undefined" ? globalThis : window);

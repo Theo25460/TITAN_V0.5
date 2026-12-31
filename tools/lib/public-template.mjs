@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { CESURES } from "../content/cesures.mjs";
+import { pageDuJour } from "./etat-commercial.mjs";
 
 const sandbox = { window: {}, globalThis: {} };
 sandbox.globalThis = sandbox;
@@ -151,6 +152,7 @@ export function breadcrumbTrail(route, label, parent) {
 const footer = makeFooter("");
 
 function page({ route, title, description, body, schema = [], indexable = true, breadcrumb, styles = [], scripts = [], precharge = "", lang = "fr", source = route, gabarit = "guide", header: entete = header(route), footer: pied, ogImageAlt = "TITAN — Ton sport réel. Une progression qui dure." }) {
+  ({ description, body, schema } = pageDuJour({ description, body, schema }, { lang, route }));
   // R10: every page a search engine can show ends with the discreet Google Play link. The bar of Android phones stays on the two entry
   // points that had it; elsewhere « data-sans-barre » tells js/play-store.js to keep to the link.
   const showStore = PLAY && indexable, barre = route === "/" || route === "/titan-plus";

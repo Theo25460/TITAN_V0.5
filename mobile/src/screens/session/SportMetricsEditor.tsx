@@ -1,7 +1,10 @@
 import { useState, type Ref } from "react";
 import { View, type TextInput } from "react-native";
 import { entryMetricFields, metricLabel, metricOptionLabel, metricUnitLabel, metricVisible, structuredMetricKeys, withMetric, type MetricField, type MetricValues } from "../../core/sportMetrics";
+import { Accords } from "../../core";
+import { useAccords } from "../../data/accords";
 import { t } from "../../i18n";
+import { askHealth } from "../../lib/askHealth";
 import { typed } from "../../lib/entry";
 import { Chip, MeasureField, TextField } from "../../ui/Controls";
 import { ListRow } from "../../ui/Rows";
@@ -33,15 +36,20 @@ export function SportMetricsEditor({ sport, values = {}, onChange, plus = false,
   const [listing, setListing] = useState(false);
   const fields = entryMetricFields(sport, plus, values, skip).filter((f) => metricVisible(f, values));
   const shown = fields.filter((f) => opened.includes(f.id) || (values[f.id] !== undefined && values[f.id] !== null && values[f.id] !== ""));
-  const rest = fields.filter((f) => !shown.includes(f));
+  // R7: before 15 an empty health value is not offered; without an age, one line asks for it, then gives the fields back.
+  const { healthRight } = useAccords();
+  const held = healthRight === "yes" ? [] : fields.filter((f) => Accords.CHAMPS_SANTE.includes(f.id) && !shown.includes(f));
+  const rest = fields.filter((f) => !shown.includes(f) && !held.includes(f)), asks = healthRight === "age" && held.length > 0;
+  const open = (id: string) => setOpened((ids) => [...ids, id]);
   if (!fields.length) return null;
   return (
     <View style={{ gap: 16 }}>
       {shown.map((f) => <MetricControl key={f.id} field={f} value={values[f.id]} onChange={(v) => onChange(withMetric(sport, values, f.id, v))} />)}
-      {rest.length ? <Chip icon="plus" label={t("entry.add.other")} onPress={() => setListing(true)} testID="metrics-more" /> : null}
+      {rest.length || asks ? <Chip icon="plus" label={t("entry.add.other")} onPress={() => setListing(true)} testID="metrics-more" /> : null}
       {error ? <Txt as="secondary" tone="error" accessibilityRole="alert">{error}</Txt> : null}
       <LocalSheet visible={listing} onClose={() => setListing(false)} title={t("entry.add.title")}>
-        {rest.map((f, i) => <ListRow key={f.id} testID={`add-${f.id}`} title={metricLabel(f)} chevron={false} last={i === rest.length - 1} onPress={() => { setOpened([...opened, f.id]); setListing(false); }} />)}
+        {rest.map((f, i) => <ListRow key={f.id} testID={`add-${f.id}`} title={metricLabel(f)} chevron={false} last={!asks && i === rest.length - 1} onPress={() => { open(f.id); setListing(false); }} />)}
+        {asks ? <ListRow testID="add-health" title={t("accords.health.setting")} chevron={false} last onPress={() => { setListing(false); void askHealth().then((yes) => { if (yes) open(held[0]!.id); }); }} /> : null}
       </LocalSheet>
     </View>
   );

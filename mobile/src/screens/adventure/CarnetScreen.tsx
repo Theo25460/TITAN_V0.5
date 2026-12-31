@@ -1,14 +1,13 @@
-/* The notebook (L5, AVE-12): what has been lived. The rank, the four worlds with their lit beacons and stories, the faces met, then one
+/* The notebook (L5, AVE-12): what has been lived. The rank, the four worlds with their lit beacons and stories, then one
    line per collection, only when it exists. No condition here: the mission is on the map. */
 import { useIsFocused } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Image, StyleSheet, useWindowDimensions, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { BeaconEmblem, rankIdOf, RankCrest } from "../../components/Crest";
 import { Tap } from "../../components/Pressable";
 import { Screen } from "../../components/Screen";
 import { Carte, Codex, EffortRules, Format } from "../../core";
-import { avatarImages, guardianImages } from "../../core/images";
 import { useOwner } from "../../data/auth";
 import type { AdventureWorld } from "../../data/adventureRpg";
 import { useAtlasOuvert } from "../../data/atlas";
@@ -25,14 +24,14 @@ import { Button } from "../../ui/Button";
 import { ListRow, Progress, Section } from "../../ui/Rows";
 import { Skeleton } from "../../ui/Skeleton";
 import { LARGE, Txt } from "../../ui/Txt";
-import { BadgesSheet, FaceSheet, RanksSheet, SeasonSheet, seasonLine, TaleSheet, type Face } from "./notebook";
+import { BadgesSheet, MetSheet, RanksSheet, SeasonSheet, seasonLine, TaleSheet, type Met } from "./notebook";
 import { LignesAtlas } from "../atlas/LignesAtlas";
 import { LignesJeu } from "../home/RangeeJeu";
 import { Mark, PlacesSheet, QuestsSheet } from "./sheets";
 import { useArrivals, useQuestLines, useReadyEncounter } from "./useNotebook";
 import { useCapsules } from "../../data/capsules";
 
-type Open = { name: "ranks" | "badges" | "season" | "places" | "quests" } | { name: "tale"; world: string } | { name: "face"; face: Face } | null;
+type Open = { name: "ranks" | "met" | "badges" | "season" | "places" | "quests" } | { name: "tale"; world: string } | null;
 
 export function CarnetScreen({ navigation, route }: NativeStackScreenProps<RootParams, "Carnet">) {
   useLocale();
@@ -65,9 +64,9 @@ export function CarnetScreen({ navigation, route }: NativeStackScreenProps<RootP
     </Screen>
   );
   const rank = EffortRules.rank(s.level), next = EffortRules.RANKS.find((r) => r.level > s.level);
-  const faces: Face[] = [
-    ...worlds.filter((w) => (partOf(w.id)?.chapter ?? 0) >= 9).map((w) => ({ id: `guardian-${w.id}`, name: w.guardian, word: (partOf(w.id)?.chapter ?? 0) > 9 ? w.ending : w.chapters[8]!.story, image: guardianImages[w.id]! })),
-    ...Codex.avatars.filter((a) => a.level <= s.level).map(localAvatar).map((a) => ({ id: a.id, name: a.name, word: a.role, image: avatarImages[a.id]! })),
+  const met: Met[] = [
+    ...worlds.filter((w) => (partOf(w.id)?.chapter ?? 0) >= 9).map((w) => ({ id: `guardian-${w.id}`, name: w.guardian, word: (partOf(w.id)?.chapter ?? 0) > 9 ? w.ending : w.chapters[8]!.story })),
+    ...Codex.avatars.filter((a) => a.level <= s.level).map(localAvatar).map((a) => ({ id: a.id, name: a.name, word: a.role })),
   ];
   const badges = s.rewards.length + titles.length + steps.sessions.length + steps.hours.length;
   const encounters = (last = false) => <ListRow last={last} visual={<Mark name="compass" />} title={t("adventure.notebook.encounters")} detail={ready ? undefined : t("adventure.notebook.encountersHelp")} alert={ready ? t("adventure.notebook.encounterReady") : undefined} onPress={() => navigation.navigate("Rencontres", { id: world.id })} testID="carnet-encounters" />;
@@ -85,7 +84,7 @@ export function CarnetScreen({ navigation, route }: NativeStackScreenProps<RootP
         <LignesJeu personnage={!atlas} aller={(ecran) => navigation.navigate(ecran)} />
         {ready ? encounters(true) : null}
         {atlas ? <LignesAtlas quetes={Carte.ouvertes(lines)} onQuetes={() => setOpen({ name: "quests" })} /> : null}
-        <View style={wide ? styles.faces : { gap: 12 }}>
+        <View style={wide ? styles.worlds : { gap: 12 }}>
           {worlds.map((w) => {
             const n = Carte.allumees(partOf(w.id));
             const inside = (
@@ -99,22 +98,11 @@ export function CarnetScreen({ navigation, route }: NativeStackScreenProps<RootP
               : <View key={w.id} accessible accessibilityLabel={`${w.name}, ${t("adventure.notebook.of", { n, total: 9 })}`} style={[styles.world, wide && styles.half]} testID={`carnet-world-${w.id}`}>{inside}</View>;
           })}
         </View>
-        {faces.length ? (
-          <Section first title={t("adventure.notebook.met")}>
-            <View style={styles.faces}>
-              {faces.map((f) => (
-                <Tap key={f.id} onPress={() => setOpen({ name: "face", face: f })} accessibilityLabel={f.name} style={[styles.face, large ? { width: "47%" } : wide && { width: "15%" }]} testID={`carnet-face-${f.id}`}>
-                  <View style={styles.portrait}><Image source={f.image} style={styles.whole} resizeMode="cover" accessible={false} accessibilityIgnoresInvertColors /></View>
-                  <Txt as="label">{f.name}</Txt>
-                </Tap>
-              ))}
-            </View>
-          </Section>
-        ) : null}
         <View testID="carnet-lines">
           {ready ? null : encounters()}
           {live ? <ListRow visual={<Mark name="mountain" />} title={t("adventure.notebook.camp")} detail={t("adventure.notebook.campHelp")} onPress={() => navigation.navigate("Camp")} testID="carnet-camp" /> : null}
           <ListRow visual={<Mark name="medal" />} title={t("adventure.notebook.badges")} note={Format.number(badges)} onPress={() => setOpen({ name: "badges" })} testID="carnet-badges" />
+          {met.length ? <ListRow visual={<Mark name="group" />} title={t("adventure.notebook.met")} note={Format.number(met.length)} onPress={() => setOpen({ name: "met" })} testID="carnet-met" /> : null}
           {line ? <ListRow visual={<Mark name="calendar" />} title={t("adventure.notebook.season")} detail={line} onPress={() => setOpen({ name: "season" })} testID="carnet-season" /> : null}
           {model ? <ListRow visual={<Mark name="pin" />} title={t("adventure.notebook.places")} note={Format.number(model.earned.length)} onPress={() => setOpen({ name: "places" })} testID="carnet-places" /> : null}
           <ListRow last visual={<Mark name="send" />} title={t("common.nav.capsules")} note={letters ? Format.number(letters) : undefined} onPress={() => navigation.navigate("Capsules")} testID="carnet-letters" />
@@ -122,7 +110,7 @@ export function CarnetScreen({ navigation, route }: NativeStackScreenProps<RootP
       </View>
       {open?.name === "ranks" ? <RanksSheet level={s.level} xp={s.xp} total={s.next_level_xp} milestones={model?.careerEarned ?? []} onClose={shut} /> : null}
       {open?.name === "tale" ? <TaleSheet snapshot={s} owner={owner} world={worlds.find((w) => w.id === open.world)!} onClose={shut} onSession={(id) => { shut(); navigation.navigate("SessionDetail", { id }); }} /> : null}
-      {open?.name === "face" ? <FaceSheet face={open.face} onClose={shut} /> : null}
+      {open?.name === "met" ? <MetSheet people={met} onClose={shut} /> : null}
       {open?.name === "badges" ? <BadgesSheet snapshot={s} titles={titles} kept={quests?.souvenirs} steps={steps} onClose={shut} /> : null}
       {open?.name === "season" && season ? <SeasonSheet season={season} busy={join.isPending} failed={join.isError} onJoin={(id, on) => join.mutate({ id, on })} onClose={shut} /> : null}
       {open?.name === "quests" ? <QuestsSheet lines={lines} {...reading} onClose={shut} onSession={() => { shut(); navigation.navigate("NewSession"); }} /> : null}
@@ -138,10 +126,6 @@ const styles = StyleSheet.create({
   world: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: 12, rowGap: 12, padding: 16, borderRadius: radius.r3, backgroundColor: colors.bg2 },
   rounds: { width: "100%", flexDirection: "row", justifyContent: "space-between", gap: 4 },
   round: { flex: 1, maxWidth: 36, aspectRatio: 1 },
-  faces: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  face: { width: "30.5%", gap: 6 },
+  worlds: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   half: { width: "48.9%" },
-  // Written in full: a bundled image carries its own pixel size.
-  whole: { width: "100%", height: "100%" },
-  portrait: { width: "100%", aspectRatio: 0.82, borderRadius: radius.r2, backgroundColor: colors.bg2, overflow: "hidden" },
 });

@@ -1,14 +1,13 @@
 /* R7: an account older than the question can say its age, once and without being held back: « Plus tard » closes it for good, and the row
    stays in Réglages, Confidentialité. It waits for the tabs and for the end of an outing, like « Mets TITAN à jour ». */
-import { NavigationContainerRefContext } from "@react-navigation/native";
-import { useContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { View } from "react-native";
 import type { AgeBand } from "../core";
 import { declareAge, useAccords } from "../data/accords";
 import { t } from "../i18n";
 import { useOnline } from "../lib/network";
 import { ownerKey, readJSON, writeJSON } from "../lib/storage";
-import { useGpsRecording } from "../lib/useGpsRecording";
+import { useCalm } from "../lib/useCalm";
 import { Button } from "../ui/Button";
 import { LocalSheet } from "../ui/Sheet";
 import { AgeChoice } from "./AgeChoice";
@@ -22,17 +21,10 @@ export function AgeNotice() {
 }
 
 function Waiting({ owner }: { owner: string }) {
-  const container = useContext(NavigationContainerRefContext);
-  const outing = useGpsRecording();
+  const calm = useCalm();
   const [asked, setAsked] = useState(true);
-  const [quiet, setQuiet] = useState(false);
   useEffect(() => { let here = true; void readJSON<boolean>(key(owner), false).then((v) => { if (here) setAsked(v); }); return () => { here = false; }; }, [owner]);
-  useEffect(() => {
-    const look = () => { const routes = container?.getRootState()?.routes; setQuiet(!routes || routes[routes.length - 1]?.name === "Tabs"); };
-    look();
-    return container?.addListener("state", look);
-  }, [container]);
-  if (asked || !quiet || !outing || outing.rec) return null;
+  if (asked || !calm) return null;
   return <Question onDone={() => { setAsked(true); void writeJSON(key(owner), true).catch(() => {}); }} />;
 }
 

@@ -88,7 +88,7 @@ export function AdventureEncounters({ owner, world }: { owner: string; world: Ad
   ) : null;
   const facing = guardian && (inGuardian || ["resolved", "legacy", "unknown"].includes(guardian.state)) ? (
     <AdventureGuardian view={guardian} busy={busy} onClaim={(ordinal) => act("claim", ordinal)} onPrepare={(sign) => act("prepare", null, null, null, sign)} onResolve={() => act("resolve")}
-      world={world} online={online} attempts={s.mechanic?.attempts ?? 0} onSolve={(answer) => act("solve", null, null, null, null, answer)} threshold={s.guardian?.threshold}
+      online={online} attempts={s.mechanic?.attempts ?? 0} onSolve={(answer) => act("solve", null, null, null, null, answer)} threshold={s.guardian?.threshold}
       clue={inGuardian && ["observe", "prepare"].includes(guardian.state) && branch?.clue ? <FoundClue clue={branch.clue} /> : null} />
   ) : null;
   return (

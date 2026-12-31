@@ -1,6 +1,7 @@
 /* L5 (AVE-12) — the notebook on Android and iOS: what has been lived, never a condition. The rank, the four worlds with their stories,
    the faces met, then one line per collection, only when it exists. The data layer is the real one, over a small server. */
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
+import { Image } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { opened, textIn } from "../test-fixtures/adventure";
 import { REFERENCE_NOW, logs } from "../test-fixtures/data";
@@ -72,8 +73,8 @@ test("the notebook says what has been lived, and no condition", async () => {
   expect(said).not.toMatch(/Encore \d|Bouge|disponible|crédit|Pour débloquer|il te manque/i);
   // The four worlds, in their order; the one with no beacon yet opens nothing.
   expect(["aube", "marees", "forge", "aurores"].map((id) => screen.getByTestId(`carnet-world-${id}`).props.accessibilityRole)).toEqual(["button", undefined, undefined, undefined]);
-  // Five lines at most for what the older screens held: encounters, camp, badges, season, places, letters.
-  expect(within(screen.getByTestId("carnet-lines")).getAllByRole("button").map((b) => b.props.testID)).toEqual(["carnet-encounters", "carnet-camp", "carnet-badges", "carnet-season", "carnet-places", "carnet-letters"]);
+  // One line each for what the older screens held: encounters, camp, badges, people met, season, places, letters.
+  expect(within(screen.getByTestId("carnet-lines")).getAllByRole("button").map((b) => b.props.testID)).toEqual(["carnet-encounters", "carnet-camp", "carnet-badges", "carnet-met", "carnet-season", "carnet-places", "carnet-letters"]);
   for (const [id, to] of [["carnet-encounters", "Rencontres"], ["carnet-camp", "Camp"], ["carnet-letters", "Capsules"]] as const) {
     fireEvent.press(screen.getByTestId(id));
     expect(nav.navigate.mock.calls.at(-1)![0]).toBe(to);
@@ -165,12 +166,14 @@ test("a milestone just reached is dated by the server without a gesture, and ask
   expect(mockServer.calls.filter((n) => n === "titan_journey_sync_v1")).toHaveLength(1);
 });
 
-test("the faces: the characters of this level and the guardians met; a guardian that is not met yet is not announced", async () => {
+test("the people met: one line, then each name with its sentence and no picture; a guardian that is not met yet is not announced", async () => {
   mockServer.snapshot = snap([camp("aube", 10), camp("marees", 3), camp("forge"), camp("aurores")]);
   await show();
-  expect(screen.getByTestId("carnet-face-guardian-aube")).toBeTruthy(); expect(screen.queryByTestId("carnet-face-guardian-marees")).toBeNull();
-  fireEvent.press(screen.getByTestId("carnet-face-guardian-aube"));
-  expect(screen.getByTestId("face-sheet")).toBeTruthy(); expect(screen.queryByTestId("face-choose")).toBeNull(); // a guardian is not worn
+  fireEvent.press(screen.getByTestId("carnet-met"));
+  const sheet = within(screen.getByTestId("met-sheet"));
+  expect(sheet.getByText("Le Veilleur de pierre")).toBeTruthy(); expect(sheet.getByText(/^Les neuf balises éclairent à nouveau la vallée/)).toBeTruthy();
+  expect(sheet.getByTestId("carnet-met-scout")).toBeTruthy(); expect(sheet.queryByTestId("carnet-met-guardian-marees")).toBeNull();
+  expect(sheet.UNSAFE_queryAllByType(Image)).toHaveLength(0);
 });
 
 test("opening the notebook a second time within ten minutes reads nothing more", async () => {
