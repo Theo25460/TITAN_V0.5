@@ -5,7 +5,7 @@ import ts from "typescript";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
-import { AILLEURS, MIGRATION, MODULES, avecRegles, tout } from "../tools/build-village.mjs";
+import { AILLEURS, MIGRATION, MODULES, avecRegles, regles, tout } from "../tools/build-village.mjs";
 const require = createRequire(import.meta.url), lire = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
 globalThis.TitanAtlas = require("../js/core/atlas-moteur.js");
 const V = require("../js/core/village-moteur.js"), W = require("../js/core/village-vie.js"), P = require("../js/core/village-phrases.js");
@@ -30,6 +30,20 @@ const neuf = (o = {}) => V.nouvelle({ ouvert: "2027-01-04", graine: 7, pieces: 2
 test("les modules et les règles du serveur sont à jour", () => {
   for (const [f, js] of Object.entries(tout())) assert.equal(lire(f), js, `${f} : node tools/build-village.mjs`);
   assert.equal(avecRegles(lire(MIGRATION)), lire(MIGRATION), "node tools/build-village.mjs");
+});
+
+/** Une puissance n'a pas le même dernier chiffre sous Node 22 et sous Node 24 (24,881393640178782 et …786) : un tel nombre donnait un autre fichier chez GitHub,
+    et peut-être une autre vague sur un téléphone. Tout nombre à virgule des règles s'arrête donc au millionième. */
+test("aucun nombre des règles ne dépend de la machine : six chiffres après la virgule au plus", () => {
+  const longs = [], voir = (x, ou) => {
+    if (x && typeof x === "object") for (const [k, v] of Object.entries(x)) voir(v, `${ou}.${k}`);
+    else if (typeof x === "number" && Math.round(x * 1e6) / 1e6 !== x) longs.push(`${ou} = ${x}`);
+  };
+  const r = regles(), { taille } = V.M["progression/vagues.mjs"];
+  voir(r, "regles");
+  assert.deepEqual(longs, []);
+  // Le téléphone et le site partent du nombre que le serveur lit, pas d'un voisin.
+  assert.deepEqual(r.tailles.map((_, n) => taille({ tour: n })), r.tailles);
 });
 
 /** En anglais, « fetch » et « window » sont aussi des mots : dans le module des langues, ce contrôle lit le programme sans ses phrases. */

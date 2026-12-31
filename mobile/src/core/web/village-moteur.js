@@ -714,8 +714,9 @@ const { CLOTURE, nombre, prixReparation, tirage } = M["economie/regles.mjs"];
 const { actif } = M["economie/malus.mjs"];
 const { BATIMENTS, FEU, FORGE, GRANDE_DES, GRANDE_FORCE, GRANDE_TOUTES, GROUPE_MAX, NIVEAUX_TOTAL, OMBRES, PIEGES, PIEGES_MAX, PREMIERE, REMPART, REPARER, TOUR, VARIE, niveaux } = M["progression/regles.mjs"];
 
-/** Les monstres d'une vague ordinaire, sans la variation. */
-const taille = (batiments) => OMBRES.debut + (OMBRES.fin - OMBRES.debut) * (Math.max(0, niveaux(batiments) - OMBRES.des) / (NIVEAUX_TOTAL - OMBRES.des)) ** OMBRES.courbe;
+/** Les monstres d'une vague ordinaire, sans la variation. Au millionième : une puissance n'a pas le même dernier chiffre sur toutes les machines, et
+    le téléphone, le site et le serveur doivent partir du même nombre. */
+const taille = (batiments) => Math.round((OMBRES.debut + (OMBRES.fin - OMBRES.debut) * (Math.max(0, niveaux(batiments) - OMBRES.des) / (NIVEAUX_TOTAL - OMBRES.des)) ** OMBRES.courbe) * 1e6) / 1e6;
 /** La n-ième vague (à partir de 1) : { ombres, grande, force }. force : ce qu'il faut arrêter. */
 function vague({ graine, batiments }, n) {
   const grande = n >= GRANDE_DES && n % GRANDE_TOUTES === 0, varie = n === 1 ? 0 : (tirage(graine ^ 0x0b5e, n) * 2 - 1) * VARIE;

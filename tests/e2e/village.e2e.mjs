@@ -19,7 +19,13 @@ async function debout(page) {
 }
 /** Sans carte graphique, le jeu dessine quelques images par seconde et son temps ralentit : on avance le sien jusqu'au bout de ce qu'il montre. Les ombres,
     elles, ne se refont qu'en dessinant. */
-const finirChantier = (cadre) => cadre.waitForFunction(() => { const { m, p } = window.J; for (let i = 0; i < 40 && p.occupe; i++) if (m.travail) m.image(0.05); else m.avance(0.05); return !p.occupe; }, null, { timeout: 90000 });
+const finirChantier = (cadre) => cadre.waitForFunction(() => { const { m, p } = window.J; for (let i = 0; i < 40 && p.occupe; i++) if (m.travail) m.image(0.05); else m.avance(0.05); return !p.occupe; }, null, { timeout: 180000 });
+/** Ce que le jeu annonce ne reste que quelques secondes : on note chaque phrase au moment où elle est vraiment à l'écran, au lieu d'arriver peut-être après. */
+const noterAnnonces = (cadre) => cadre.evaluate(() => {
+  const a = document.querySelector(".annonce"), vues = window.annoncesVues = [], noter = () => { const t = a.querySelector("b")?.textContent; if (t && a.checkVisibility() && vues.at(-1) !== t) vues.push(t); };
+  new MutationObserver(noter).observe(a, { attributes: true, childList: true, subtree: true });
+});
+const annonceVue = (cadre, phrase) => cadre.waitForFunction((p) => window.annoncesVues.includes(p), phrase);
 const lieux = (cadre) => cadre.evaluate(() => Object.fromEntries(Object.entries(window.J.l.sites).map(([n, s]) => [n, `${s.niveau}${s.etape ? `+${s.etape}` : ""}${s.abime ? " abîmé" : ""}${s.bord ? " rafistolé" : ""}`])));
 const bourse = (f) => f.jeu().locator(".bourse b").innerText().then(plat);
 const gestes = async (f, n) => { await f.page.waitForFunction((n) => window.villageSrv.tout.gestes.filter((g) => g.v !== "visite").length >= n, n); return (await f.serveur()).gestes.filter((g) => g.v !== "visite"); };
@@ -63,12 +69,13 @@ test("bâtir depuis le jeu : la fiche du bâtiment, le geste, le chantier, puis 
   await nom.dispatchEvent("click");
   await f.jeu().getByText("Il t’en restera 370.").waitFor();
   assert.deepEqual(await gestes(f, 0), []);
+  await noterAnnonces(cadre);
   await f.jeu().getByRole("button", { name: "Construire" }).click();
   await page.getByText("Les habitants construisent l’auberge.").waitFor();
   assert.deepEqual(await gestes(f, 1), [{ v: "batir", id: "auberge" }]);
   assert.equal(await bourse(f), "370");
   await finirChantier(cadre);
-  await f.jeu().getByText("L’auberge est ouverte. Un voyageur viendra bientôt.").waitFor();
+  await annonceVue(cadre, "L’auberge est ouverte. Un voyageur viendra bientôt.");
   assert.equal((await lieux(cadre)).auberge, "1");
   await f.jeu().getByRole("button", { name: "Faire une séance" }).waitFor();
 });
@@ -265,12 +272,10 @@ test("un jeu qui s'emballe : trente messages passent, pas trois cents", async (t
   await debout(f.page);
   const jeu = f.page.frames().find((x) => x.url().endsWith("/village/"));
   const refus = await jeu.evaluate(() => new Promise((ok) => {
-    let n = 0;
-    addEventListener("message", (e) => { if (e.data.type === "refus") n++; });
+    // Fini quand plus aucune réponse n'arrive depuis une seconde. Une machine lente répond tard : le compte ne part qu'à la première.
+    let n = 0, calme = 0;
+    addEventListener("message", (e) => { if (e.data.type !== "refus") return; n++; clearTimeout(calme); calme = setTimeout(() => ok(n), 1000); });
     for (let i = 0; i < 300; i++) parent.postMessage({ titan: "titan-village", version: 1, type: "geste", n: i, action: { v: "crediter" } }, "*");
-    // Le dernier est passé quand la page répond à un message direct, envoyé après eux.
-    parent.postMessage({ titan: "fin" }, "*");
-    setTimeout(() => ok(n), 600);
   }));
   assert.ok(refus >= 20 && refus <= 35, String(refus));
 });

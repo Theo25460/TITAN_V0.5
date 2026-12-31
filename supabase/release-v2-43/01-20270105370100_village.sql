@@ -12,7 +12,7 @@ end $titan_guard$;
 -- The village (package release-v2-43). PREPARED, NOT APPLIED: owner's approval required.
 --
 -- What it brings: the server side of the new top-down village of the Aventure tab. The client shows an action at once, the server decides.
---   * six private tables: village_rules (the published numbers), village_settings (one line: the Monday from which active days give coins),
+--   * six private tables: village_rules (the published numbers), village_settings (one line: the day from which active days give coins),
 --     village_state (the village of a player, and what they have already seen), village_events (the journal, never rewritten), village_memory (names
 --     of the letters, pages and reports received, and of the memories hidden) and convalescence (one date, erased when the person comes back). No client reads or writes them directly;
 --   * public.titan_village_v1(opened, seed): the village today, after counting the active days since the last visit. The two values serve once, to a
@@ -1229,7 +1229,7 @@ insert into private.village_rules (version, rules) values (1, $village${"version
 "report":3,
 "long":14,
 "reportLong":7,
-"tailles":[3,3,3,3,8.49635757872851,11.330920237543783,13.625459783722574,15.627313818321852,17.4363360034758,19.105185420978295,20.665820082346603,22.139428744956106,23.54094807303701,24.881393640178782,26.169176081807898,27.410896349298543,28.611852405021427,29.77637615980483,30.90806555652138,32.00994922227528,33.08460625601951,34.13425528613203,35.16082194370913,36.16599083875425,37.1512461921874,38.1179040195927,39.06713792578102,40],
+"tailles":[3,3,3,3,8.496358,11.33092,13.62546,15.627314,17.436336,19.105185,20.66582,22.139429,23.540948,24.881394,26.169176,27.410896,28.611852,29.776376,30.908066,32.009949,33.084606,34.134255,35.160822,36.165991,37.151246,38.117904,39.067138,40],
 "ombres":[3,40],
 "varie":0.25,
 "grande":{"des":8,"toutes":4,"force":2.3},
