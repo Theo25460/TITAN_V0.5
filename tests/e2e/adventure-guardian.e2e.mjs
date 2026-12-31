@@ -108,7 +108,8 @@ test('two accounts, same sessions: observe, prepare with a corrected interpretat
    const run={};
    assert.equal(await state(page),'observe');
    run.observe=plat(await page.locator('[data-guardian-next]').innerText());
-   assert.match(plat(await page.locator('[data-guardian-caption]').innerText()),/bloque entièrement/);
+   // The step already says where the Veilleur stands: it is said once.
+   assert.equal(await page.locator('[data-guardian-caption]').count(),0);assert.match(plat(await page.locator('[data-guardian-state]').innerText()),/au milieu du passage et le bloque/);
    if(route==='corniche')await shot(page,'01-observer');
    await page.locator('[data-guardian-state] [data-rpg-action="claim"]').click();
    await page.locator('[data-guardian-state="prepare"]').waitFor();
@@ -227,33 +228,22 @@ test('offline: nothing is sent; back online, the outcome confirmed on another de
  }finally{await phone.context.close();await laptop.context.close();}
 });
 
-test('reduced motion: the Veilleur changes pose without transition and the caption describes the whole scene',async()=>{
- const a=account('00000000-0000-4000-8000-000000000105','corniche',{effort:100,days:4,earned:[1,2,3,4,5]});
- a.g={attempts:1,lastSign:'fissure',preparedAt:'2026-11-18T09:00:00Z'};
- const moving=await device(a);
- try{
-  assert.equal(await moving.page.locator('[data-guardian-figure]').evaluate(el=>getComputedStyle(el).transitionDuration.split(',')[0]),'0.9s');
-  // With motion, the new pose starts from the previous one at the moment the server confirms the outcome.
-  await moving.page.locator('[data-rpg-action="resolve"]').click();
-  await moving.page.locator('[data-pose="aside"]').waitFor();
-  assert.equal(await moving.page.locator('[data-guardian-figure]').evaluate(el=>el.getAnimations().length>0||getComputedStyle(el).transform!=='none'),true);
- }finally{await moving.context.close();}
- const b=account('00000000-0000-4000-8000-000000000106','corniche',{effort:100,days:4,earned:[1,2,3,4,5]});
- b.g={attempts:1,lastSign:'fissure',preparedAt:'2026-11-18T09:00:00Z'};
- const {context,page,errors}=await device(b,{reducedMotion:'reduce'});
- try{
-  const fig=page.locator('[data-guardian-figure]');
-  // The site-wide reduced-motion rule (css/ascension.css) brings every transition down to 0.01 ms: the pose changes at once.
-  assert.ok(await fig.evaluate(el=>getComputedStyle(el).transitionDuration.split(',').every(d=>parseFloat(d)<0.001)),'no visible transition');
-  assert.equal(await page.locator('[data-pose]>span').getAttribute('aria-hidden'),'true','decorative stage');
-  await page.locator('[data-rpg-action="resolve"]').click();
-  await page.locator('[data-guardian-state="resolved"]').waitFor();
-  assert.equal(await page.locator('[data-pose]').getAttribute('data-pose'),'aside','no intermediate pose with reduced motion');
-  const transform=await fig.evaluate(el=>getComputedStyle(el).transform);
-  assert.notEqual(transform,'none','final pose applied at once');
-  assert.equal(plat(await page.locator('[data-guardian-caption]').innerText()),'Le Veilleur s’est écarté sur le côté. La paroi tient : le passage est ouvert.');
-  assert.match(plat(await page.locator('[data-guardian-feedback-live]').innerText()),/^Le passage rouvert/,'the outcome is announced');
-  await shot(page,'06-mouvement-reduit');
-  assert.deepEqual(errors,[]);
- }finally{await context.close();}
+test('F40: the Veilleur is told in words at each phase, with or without motion: no picture, no empty frame',async()=>{
+ for(const reducedMotion of ['no-preference','reduce']){
+  const b=account('00000000-0000-4000-8000-000000000106','corniche',{effort:100,days:4,earned:[1,2,3,4,5]});
+  b.g={attempts:1,lastSign:'fissure',preparedAt:'2026-11-18T09:00:00Z'};
+  const {context,page,errors}=await device(b,{reducedMotion});
+  try{
+   const sansImage=async()=>assert.equal(await page.locator('[data-guardian-state] :is(img,figure,picture)').count(),0,'no picture');
+   await page.locator('[data-guardian-state="ready"]').waitFor();await sansImage();
+   assert.equal(await page.locator('[data-pose]').getAttribute('data-pose'),'watching');
+   await page.locator('[data-rpg-action="resolve"]').click();
+   await page.locator('[data-guardian-state="resolved"]').waitFor();await sansImage();
+   assert.equal(await page.locator('[data-pose]').getAttribute('data-pose'),'aside');
+   assert.equal(plat(await page.locator('[data-guardian-caption]').innerText()),'Le Veilleur s’est écarté sur le côté. La paroi tient : le passage est ouvert.');
+   assert.match(plat(await page.locator('[data-guardian-feedback-live]').innerText()),/^Le passage rouvert/,'the outcome is announced');
+   await shot(page,'06-sans-image');
+   assert.deepEqual(errors,[]);
+  }finally{await context.close();}
+ }
 });

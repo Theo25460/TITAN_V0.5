@@ -165,14 +165,8 @@ Retour arrière : dans App Store Connect, fais expirer le build TestFlight.
 
 ## 6. Fiche App Store et notes pour l'examinateur
 
-Les fiches de `mobile/docs/store/app-store.{fr,en,de}.md` disent « Gratuit, sans publicité » : elles sont justes pour le
-build par défaut. Pour un build avec achats ou publicité, remplace seulement ces phrases :
-
-| Build | Texte promotionnel (FR) | Dernière ligne de la description (FR) |
-|---|---|---|
-| par défaut | inchangé | inchangée |
-| avec achats | « Ton sport réel devient une progression qui dure. Enregistre une séance en moins d'une minute, même sans réseau. Gratuit pour progresser. » | « Gratuit pour progresser ; TITAN+, Coach et Coach Ultra sont des abonnements facultatifs. Même compte que sur titan-app.fr. Tu peux exporter tes données et supprimer ton compte depuis l'application. » |
-| avec publicité | même phrase, sans « sans publicité » | « Gratuit, avec quelques publicités, jamais pendant une séance. … » (même suite) |
+Les fiches de `mobile/docs/store/app-store.{fr,en,de}.md` décrivent le build avec publicité et abonnements (choix de Théo du 29/12/2026) : les coller
+telles quelles. Pour les notes, prendre « Build par défaut », avec la phrase de remplacement « Build avec achats et publicité ».
 
 Notes à coller dans « Notes » d'App Store Connect (le compte de démonstration se saisit là-bas, jamais ici).
 

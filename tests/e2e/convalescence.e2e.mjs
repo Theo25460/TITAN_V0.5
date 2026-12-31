@@ -30,7 +30,7 @@ test("du Profil : ce qui s'arrête est dit avant, un seul appui, puis « Je repr
   assert.doesNotMatch(await solde.innerText(), /crédits/, "village ouvert, une seule monnaie, un seul mot");
   await rangee(page).click();
   const f = feuille(page), texte = plat(await f.innerText());
-  for (const phrase of ["Ton personnage enfile un plâtre, et le village veille sur toi.", "Pas d’attaque et pas de pièces, pendant cinq jours au moins.", "Si la douleur dure, vois un professionnel de santé.", "TITAN garde la date de début, et rien d’autre.", "En appuyant, tu acceptes que TITAN garde cette date."]) assert.ok(texte.includes(phrase), phrase);
+  for (const phrase of ["Ton personnage enfile un plâtre, et le village veille sur toi.", "Pas d’attaque et pas de pièces, pendant cinq jours au moins.", "Si la douleur dure, vois un professionnel de santé.", "TITAN garde la date de début, et rien d’autre.", "C’est une information de santé. En appuyant, tu acceptes que TITAN garde cette date."]) assert.ok(texte.includes(phrase), phrase);
   assert.equal(await f.locator(".bt").count(), 1);
   await axe(page);
   assert.deepEqual(await page.evaluate(() => window.soinSrv.appels), [{}], "ouvrir la feuille n'écrit rien");
@@ -45,6 +45,22 @@ test("du Profil : ce qui s'arrête est dit avant, un seul appui, puis « Je repr
   await page.locator(".cv-ligne").getByRole("button", { name: "Je reprends" }).click();
   await page.locator(".toast").getByText(/^Te revoilà\s! Tes pièces reviennent le (?:1er|\d{1,2})\s(?:janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)\.$/).waitFor();
   await page.locator(".cv-ligne").waitFor({ state: "detached" });
+});
+
+test("à 13 ou 14 ans, ou sans âge déclaré : « Une blessure ? » ne se propose pas, et le repos déjà commencé peut toujours finir", async (t) => {
+  for (const age of ["13-14", undefined]) {
+    const changerAussi = (data) => { data.authUser.user_metadata.age_band = age; };
+    const { page } = await pret(t, { chemin: "/profile", changerAussi });
+    await page.waitForFunction(() => window.soinSrv?.appels.length === 1 && window.TitanConvalescence?.ouvert());
+    await page.locator('[data-rangee="titan-plus"]').waitFor();
+    assert.equal(await rangee(page).count(), 0, String(age));
+    await page.evaluate(() => window.TitanConvalescence.ouvrir());
+    assert.equal(await page.locator("dialog[open]").count(), 0, "aucun autre chemin n'ouvre la feuille");
+    const { page: repos } = await pret(t, { chemin: "/profile", soin: ilya(9), changerAussi });
+    await repos.locator(".cv-ligne").getByRole("button", { name: "Je reprends" }).click();
+    await repos.locator(".cv-ligne").waitFor({ state: "detached" });
+    await rangee(repos).waitFor({ state: "detached" });
+  }
 });
 
 test("sans réseau, rien ne change et l'écran le dit", async (t) => {

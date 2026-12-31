@@ -18,7 +18,10 @@ async function fixture({mode='coach',flag=true,width=360}={}){
  await page.evaluate(({A,mode,flag})=>{
   window.state.user.id=A;window.rpcCalls=[];
   const db={messages:[{id:'m1',body:'Bonjour depuis le coach',at:new Date().toISOString(),mine:mode==='coach',read:false},{id:'m2',body:'Reçu',at:new Date().toISOString(),mine:mode!=='coach',read:true}],checkins:[{week:new Date().toISOString().slice(0,10),scores:{fatigue:2,energy:4},note:'Ça va',shared:mode==='coach'}],templates:[{id:'t1',title:'Fractionné court',sport:'running',instructions:'8 x 1 min'}]};
-  window.titanClient={auth:{getSession:async()=>({data:{session:{user:{id:A},access_token:'fixture'}}}),updateUser:async({data})=>{window.rpcCalls.push({fn:'updateUser',args:data});localStorage.setItem('titan_supabase_auth_v1',JSON.stringify({access_token:'synthetic.synthetic.synthetic',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,refresh_token:'synthetic',user:{id:A,user_metadata:data}}));return{data:{user:{user_metadata:data}}};}},rpc:async(fn,args)=>{window.rpcCalls.push({fn,args});
+  // Un compte de 15 ans déclarés, comme la session gardée par le vrai SDK : l'accord sur les données de santé peut se demander.
+  const garder=(meta)=>localStorage.setItem('titan_supabase_auth_v1',JSON.stringify({access_token:'synthetic.synthetic.synthetic',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,refresh_token:'synthetic',user:{id:A,user_metadata:{age_band:'15+',...meta}}}));
+  garder({});
+  window.titanClient={auth:{getSession:async()=>({data:{session:{user:{id:A},access_token:'fixture'}}}),updateUser:async({data})=>{window.rpcCalls.push({fn:'updateUser',args:data});garder(data);return{data:{user:{user_metadata:data}}};}},rpc:async(fn,args)=>{window.rpcCalls.push({fn,args});
    if(fn==='titan_coach_messages_v1')return{data:{link:args.p_link,rows:db.messages,more:false}};
    if(fn==='titan_coach_checkins_v1')return{data:{role:mode,rows:db.checkins}};
    if(fn==='titan_coach_templates_v1')return{data:db.templates};

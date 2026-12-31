@@ -47,14 +47,14 @@ test("le tapis et les temps impossibles ne donnent pas de palier", () => {
 test("« 5 km sous 30 minutes » n'arrive qu'une fois, et le meilleur palier suffit", () => {
   const l = faire([course("2026-01-03", 3, 20), course("2026-01-10", 5, 33), course("2026-02-10", 5, 29), course("2026-03-10", 5, 28), course("2026-04-10", 5, 24.5)]);
   assert.deepEqual(noms(l).filter((x) => x.startsWith("5 km")), ["5 km sous 25 minutes", "5 km sous 30 minutes"]);
-  assert.ok(noms(l).includes("Premier 5 km") && noms(l).includes("Premier running"));
+  assert.ok(noms(l).includes("Premier 5 km") && noms(l).includes("Première course à pied"));
   assert.equal(l.find((b) => net(b.nom) === "5 km sous 30 minutes").jour, "2026-02-10");
 });
 test("une séance, une bulle ; supprimer la séance la corrige", () => {
   const a = course("2026-01-03", 5, 33), b = course("2026-02-03", 5.1, 32), l = faire([a, b]);
   assert.equal(new Set(l.map((x) => x.seance)).size, l.length);
   assert.ok(net(l.at(-1).phrase).includes("premier 5 km"), "le reste du jour se lit dedans");
-  assert.equal(faire([b]).at(-1).jour, "2026-02-03"); assert.equal(net(faire([b]).at(-1).nom), "Premier running");
+  assert.equal(faire([b]).at(-1).jour, "2026-02-03"); assert.equal(net(faire([b]).at(-1).nom), "Première course à pied");
 });
 test("sans le journal complet, ni première fois ni record ; masquer retire, et rien d'autre", () => {
   const logs = [course("2026-01-03", 5, 33), course("2026-02-03", 10, 65)], l = faire(logs);
@@ -102,7 +102,7 @@ test("un total ne se lit jamais comme une seule séance ; « ton record » seule
   assert.equal(bulles({ ...o, seances: [...seances, plus] }).find((x) => x.id === b.id).nom, b.nom.replace(", ton record", ""));
 });
 test("un seul souvenir : une grande bulle au milieu", () => {
-  const { debut } = essai().fr; assert.equal(debut.souvenirs.length, 1); assert.equal(debut.souvenirs[0].nom, "Premier running");
+  const { debut } = essai().fr; assert.equal(debut.souvenirs.length, 1); assert.equal(debut.souvenirs[0].nom, "Première course à pied");
   const c = cadre(390, 844), p = place(c, 0, -1, 3, 0.4, 1); assert.equal(p.x, 195); assert.ok(p.r > 80);
 });
 test("la page d'essai montre ce que les règles calculent, sans réseau", () => {

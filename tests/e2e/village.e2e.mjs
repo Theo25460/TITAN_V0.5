@@ -1,34 +1,18 @@
 // Le village dans l'onglet Aventure : drapeau fermé, cadre isolé, messages hostiles, liste, clavier, refus, hors ligne. Serveur simulé.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { axe, demarrer, feuille, ouvrir, partie, plat, refermee } from "./_village.mjs";
+import { axe, bourse, debout, demarrer, feuille, finirChantier, gestes, lieux, lireProchainMessage, partie, plat, refermee, village } from "./_village.mjs";
 import { NOMS } from "../../tools/grand-jeu/village/jeu/textes.mjs";
 demarrer();
 
-async function village(t, options) {
-  const f = await ouvrir(options);
-  t.after(async () => { await f.context.close(); assert.deepEqual(f.erreurs, []); });
-  return f;
-}
 const liste = (page) => page.locator(".vi-liste .vi-geste");
 const compte = (page) => page.locator(".cr-nom [data-compte]").innerText().then(plat);
-/** Le vrai jeu est à l'écran : sans carte graphique, il lui faut quelques secondes. Rend son cadre. */
-async function debout(page) {
-  await page.locator(".vi-cadre[data-pret]").waitFor({ timeout: 60000 });
-  return page.frames().find((x) => x.url().endsWith("/village/"));
-}
-/** Sans carte graphique, le jeu dessine quelques images par seconde et son temps ralentit : on avance le sien jusqu'au bout de ce qu'il montre. Les ombres,
-    elles, ne se refont qu'en dessinant. */
-const finirChantier = (cadre) => cadre.waitForFunction(() => { const { m, p } = window.J; for (let i = 0; i < 40 && p.occupe; i++) if (m.travail) m.image(0.05); else m.avance(0.05); return !p.occupe; }, null, { timeout: 180000 });
 /** Ce que le jeu annonce ne reste que quelques secondes : on note chaque phrase au moment où elle est vraiment à l'écran, au lieu d'arriver peut-être après. */
 const noterAnnonces = (cadre) => cadre.evaluate(() => {
   const a = document.querySelector(".annonce"), vues = window.annoncesVues = [], noter = () => { const t = a.querySelector("b")?.textContent; if (t && a.checkVisibility() && vues.at(-1) !== t) vues.push(t); };
   new MutationObserver(noter).observe(a, { attributes: true, childList: true, subtree: true });
 });
 const annonceVue = (cadre, phrase) => cadre.waitForFunction((p) => window.annoncesVues.includes(p), phrase);
-const lieux = (cadre) => cadre.evaluate(() => Object.fromEntries(Object.entries(window.J.l.sites).map(([n, s]) => [n, `${s.niveau}${s.etape ? `+${s.etape}` : ""}${s.abime ? " abîmé" : ""}${s.bord ? " rafistolé" : ""}`])));
-const bourse = (f) => f.jeu().locator(".bourse b").innerText().then(plat);
-const gestes = async (f, n) => { await f.page.waitForFunction((n) => window.villageSrv.tout.gestes.filter((g) => g.v !== "visite").length >= n, n); return (await f.serveur()).gestes.filter((g) => g.v !== "visite"); };
 
 test("drapeau fermé : rien du village n'est chargé, l'Aventure garde sa carte", async (t) => {
   const { page } = await village(t, { drapeau: false });
@@ -60,7 +44,7 @@ test("bâtir depuis le jeu : la fiche du bâtiment, le geste, le chantier, puis 
   // Les pièces ne sont comptées qu'une fois à l'écran : dans le jeu.
   assert.equal(await bourse(f), "500");
   assert.equal(await page.locator(".cr-nom").getByText("pièces").count(), 0);
-  await f.jeu().getByRole("button", { name: /^Construire\s\d étapes? prêtes?/ }).click();
+  await f.jeu().getByRole("button", { name: /^Construire\sTon sport te donne \d étapes? à construire/ }).click();
   await feuille(page).locator('[data-vi="fiche"][data-id="auberge"]').waitFor();
   await page.keyboard.press("Escape");
   await refermee(page);
@@ -70,6 +54,7 @@ test("bâtir depuis le jeu : la fiche du bâtiment, le geste, le chantier, puis 
   await f.jeu().getByText("Il t’en restera 370.").waitFor();
   assert.deepEqual(await gestes(f, 0), []);
   await noterAnnonces(cadre);
+  await lireProchainMessage(page);
   await f.jeu().getByRole("button", { name: "Construire" }).click();
   await page.getByText("Les habitants construisent l’auberge.").waitFor();
   assert.deepEqual(await gestes(f, 1), [{ v: "batir", id: "auberge" }]);
@@ -82,8 +67,9 @@ test("bâtir depuis le jeu : la fiche du bâtiment, le geste, le chantier, puis 
 
 test("annuler pendant le chantier : les pièces reviennent, et la ruine aussi", async (t) => {
   const f = await village(t, { depart: await partie({ actifs: [0], pieces: 500 }) }), { page } = f, cadre = await debout(page);
-  await f.jeu().getByRole("button", { name: /^Construire\s\d étapes? prêtes?/ }).click();
+  await f.jeu().getByRole("button", { name: /^Construire\sTon sport te donne \d étapes? à construire/ }).click();
   await feuille(page).locator('[data-vi="fiche"][data-id="tour"]').click();
+  await lireProchainMessage(page);
   await feuille(page).getByRole("button", { name: "Construire la tour : 70 pièces" }).click();
   await refermee(page);
   await page.locator(".toast").getByRole("button", { name: "Annuler" }).click();
@@ -92,11 +78,21 @@ test("annuler pendant le chantier : les pièces reviennent, et la ruine aussi", 
   // Le chantier commencé finit son mouvement, puis le jeu montre ce que dit TITAN.
   await finirChantier(cadre);
   await cadre.waitForFunction(() => window.J.l.sites.tour.bati === false && window.J.l.sites.tour.niveau === 0 && !window.J.p.occupe);
-  await f.jeu().getByRole("button", { name: /^Construire\s\d étapes? prêtes?/ }).waitFor();
+  await f.jeu().getByRole("button", { name: /^Construire\sTon sport te donne \d étapes? à construire/ }).waitFor();
 });
 
 test("une seule monnaie : le Profil et Personnaliser montrent le solde du village, même quand la relecture échoue", async (t) => {
   const f = await village(t, { liste: true, depart: await partie({ actifs: [0], pieces: 500 }) }), { page } = f;
+  await page.locator('[data-vi="ouvrir"][data-id="batir"]').first().click();
+  // Ceux qui attendent un habitant tiennent en une ligne, qui s'ouvre : aucun bâtiment ne disparaît.
+  assert.equal(await feuille(page).getByText("Possible quand un nouvel habitant arrivera").count(), 0);
+  const visibles = await feuille(page).locator("[data-batiment]").count(), reste = feuille(page).locator('[data-id="autresBatiments"]'), n = Number(plat(await reste.innerText()).match(/^(\d+) autres bâtiments/)[1]);
+  await reste.click();
+  await feuille(page).getByRole("heading", { name: "Avec les prochains habitants" }).waitFor();
+  assert.equal(await feuille(page).locator("[data-batiment]").count(), n);
+  assert.equal(visibles + n, Object.keys((await partie()).V.BATIMENTS).length);
+  await feuille(page).getByRole("button", { name: "Fermer" }).click();
+  await refermee(page);
   await page.locator('[data-vi="ouvrir"][data-id="batir"]').first().click();
   await feuille(page).locator('[data-vi="fiche"][data-id="tour"]').click();
   await feuille(page).locator('[data-vi="batir"][data-id="tour"]').click();
@@ -159,57 +155,6 @@ test("chaque chose arrive quand elle sert : un village neuf ne demande que la ba
   assert.equal(paquets().length, 5);
 });
 
-/** Un village à la forge debout, une attaque ce jour-là, et de quoi acheter. */
-const assiege = (pieces, forge = 1) => partie({ il_y_a: 60, actifs: [0, 2, 4, 58], fin: (s, { jour, V }) => ({ ...s, graine: 1, pieces, degats: null, malus: null, batiments: { tour: 1, auberge: 3, forge, ecurie: 3, renard: 3, infirmerie: 2, marche: 2 }, attaque: { ...s.attaque, faites: 10, finie: V.plus(jour, -6), arrive: jour }, progres: { ...s.progres, dit: jour, pieges: [], poses: {}, abime: true } }) });
-test("une attaque dans le jeu : la même phrase et le même bouton que la liste, un piège choisi chez Thaïs, puis le combat du serveur", async (t) => {
-  const depart = await assiege(600), { V } = depart, f = await village(t, { depart }), cadre = await debout(f.page), jeu = f.jeu(), x = V.secours(depart.etat);
-  assert.ok(x.casses > 0 && x.pieges.length > 1, "rien n'y suffit : la fiche dit ce qui restera abîmé");
-  await jeu.locator(".seance").click();
-  await jeu.locator(".conseil").waitFor({ timeout: 60000 });
-  const dit = plat(await jeu.locator(".conseil p").innerText());
-  assert.match(dit, /^Avec .+, (?:un seul bâtiment sera abîmé|seulement [a-z]+ bâtiments seront abîmés) : \d+ pièces\.$/);
-  assert.ok(dit.includes(`: ${x.prix} pièces`));
-  // Chez Thaïs : un par un. Chacun dit ce qu'il change, comme la liste.
-  await jeu.getByRole("button", { name: "Choisir chez Thaïs" }).click();
-  const pieges = jeu.locator(".piege");
-  await pieges.first().waitFor();
-  const { offres } = await cadre.evaluate(() => ({ offres: Object.fromEntries([...document.querySelectorAll(".piege")].map((b) => [b.dataset.n, window.J.p.vague.sert(b.dataset.n).effet])) }));
-  for (const n of ["lanternes", "clochettes", "braises"]) {
-    const { cle, n: k } = offres[n], vu = plat(await jeu.locator(`.piege[data-n="${n}"]`).innerText());
-    assert.ok(vu.includes({ sauve: k > 1 ? `${k} réparations de moins` : "1 réparation de moins", plus: k > 1 ? `Arrête ${k} monstres` : "Arrête 1 monstre", avec: "Utile avec un autre piège", plusieurs: "Un seul ne suffit pas", peu: "Ne suffit pas", forge: `Forge, niveau ${k}` }[cle]), `${n} : ${vu}`);
-  }
-  const seul = x.pieges[0];
-  await jeu.locator(`.piege[data-n="${seul}"]`).click();
-  await jeu.locator(`.piege[data-n="${seul}"] .deja`).waitFor();
-  assert.equal(await bourse(f), String(600 - V.PIEGES[seul].prix));
-  // De retour à la fiche : ce qui manque encore, et tout d'un coup.
-  await jeu.getByRole("button", { name: "Retour" }).click();
-  await jeu.locator(".conseil").waitFor();
-  assert.match(plat(await jeu.locator(".conseil p").innerText()), /^Avec encore /);
-  await jeu.locator(".acheter").click();
-  await jeu.locator(".conseil").waitFor({ state: "detached" });
-  const [un, tous] = await gestes(f, 2), apres = await f.serveur();
-  assert.deepEqual([un, tous.v], [{ v: "poser", piege: seul }, "parer"]);
-  assert.deepEqual(await cadre.evaluate(() => window.J.p.vague.achats), apres.etat.progres.pieges);
-  await cadre.waitForFunction(() => !window.J.p.vague.aPoser);
-  assert.equal(await cadre.evaluate(() => window.J.p.vague.pieges.places.length), apres.etat.progres.pieges.length, "chaque piège acheté est sur le chemin, même deux fois le même");
-  const prevu = V.prevision(apres.etat).choses, reste = String(apres.etat.pieces);
-  assert.equal(await bourse(f), reste);
-  await jeu.getByRole("button", { name: "Défendre le village" }).click();
-  assert.deepEqual((await gestes(f, 3)).at(-1), { v: "regarder" });
-  await cadre.waitForFunction(() => window.J.p.occupe);
-  await finirChantier(cadre);
-  const { etat } = await f.serveur(), casse = (etat.degats?.choses || []).filter((n) => n !== "cloture").sort();
-  assert.deepEqual(casse, prevu.filter((n) => n !== "cloture").sort()); assert.equal(casse.length, x.casses, "ce qui était annoncé");
-  await jeu.locator(".payer").waitFor();
-  const la = await lieux(cadre);
-  assert.deepEqual(Object.keys(la).filter((n) => la[n].includes("abîmé")).sort(), casse);
-  // Laisser faire les habitants : gratuit, et le jeu le dit une fois.
-  await jeu.getByRole("button", { name: "Laisser faire les habitants" }).click();
-  assert.deepEqual((await gestes(f, 4)).at(-1), { v: "laisser" });
-  assert.equal(await bourse(f), reste);
-});
-
 test("la boîte aux lettres et la tanière se touchent dans le jeu ; ce qu'elles ouvrent est à TITAN", async (t) => {
   const f = await village(t, { depart: await avance((s) => ({ batiments: { tour: 1, remparts: 1, renard: 3 }, progres: { ...s.progres, poses: {} } })) }), { page } = f, cadre = await debout(page);
   await cadre.evaluate(() => window.J.p.courrier());
@@ -265,6 +210,17 @@ test("messages hostiles : une autre fenêtre, un autre cadre ou une forme inconn
   assert.deepEqual((await f.serveur()).gestes.filter((g) => g.v !== "visite"), []);
   assert.equal(new URL(page.url()).pathname, "/adventure");
   assert.equal(await page.locator("dialog[open]").count(), 0);
+});
+
+test("à 360 px : le nom du village est au milieu de sa ligne, et un message ne couvre ni la phrase du jeu ni son bouton", async (t) => {
+  const f = await village(t, { depart: await partie({ actifs: [0], pieces: 500 }), width: 360, height: 740 }), { page } = f;
+  await debout(page);
+  await page.evaluate(() => { window.TitanUI.message({ texte: "Quête gagnée : Varier les sports", duree: 60000 }); });
+  await page.locator(".messages > .toast").getByText("Varier les sports").waitFor();
+  const m = await page.evaluate(() => { const c = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return { haut: r.top, bas: r.bottom, milieu: (r.top + r.bottom) / 2 }; }, h = document.querySelector(".cr-nom h1"), l = document.createRange(); l.selectNodeContents(h); const r = l.getBoundingClientRect(); return { nom: (r.top + r.bottom) / 2, portrait: c(".coq-portrait"), message: c(".toast"), cadre: c(".vi-cadre") }; });
+  assert.ok(Math.abs(m.nom - m.portrait.milieu) <= 2, JSON.stringify(m));
+  const pieces = await f.jeu().locator(".bourse").boundingBox(), geste = await f.jeu().locator(".seance").boundingBox();
+  assert.ok(m.message.haut >= pieces.y + pieces.height && m.message.bas < m.cadre.haut + (m.cadre.bas - m.cadre.haut) / 2, JSON.stringify([m, pieces, geste]));
 });
 
 test("un jeu qui s'emballe : trente messages passent, pas trois cents", async (t) => {

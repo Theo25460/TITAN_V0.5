@@ -9,6 +9,7 @@ import { ProgressBar } from "../../components/Progress";
 import { T } from "../../components/Text";
 import { ToggleRow } from "../../components/Toggle";
 import { Format, Migration, type ImportBatch, type MigrationPlan, type MigrationPreview } from "../../core";
+import { useAccords } from "../../data/accords";
 import type { CarnetLu } from "../../data/carnet";
 import { getLocaleTag, hasMessage, t } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
@@ -71,6 +72,7 @@ export function CarnetApercu({ nom, carnet, preview, sante, sports, fuseau, lign
   nom: string; carnet: CarnetLu; preview: MigrationPreview; sante: boolean; sports: ReactNode; fuseau: ReactNode; ligne: (r: MigrationPlan) => string;
   mienne: boolean; onMienne: (v: boolean) => void; batch: ImportBatch | null; paused: "" | "limited" | "busy"; busy: boolean; online: boolean; onRun: () => void; onChange: () => void;
 }) {
+  const { healthRight } = useAccords();
   const b = Migration.bilan(preview), { rows } = preview;
   const groupes = [
     ["reviennent", rows.filter((r) => r.plan === "add")],
@@ -86,7 +88,7 @@ export function CarnetApercu({ nom, carnet, preview, sante, sports, fuseau, lign
         {b.reviennent ? <T variant="small" tone="muted">{t("settings.carnet.gain")}</T> : null}
         {b.attendent ? <T variant="small" tone="muted" testID="history-carnet-wait">{t("settings.carnet.attendPourquoi")}</T> : null}
         {b.attendent && carnet.sansMarque ? <T variant="small" tone="muted" testID="history-carnet-nomark">{t("settings.carnet.sansMarque")}</T> : null}
-        {b.reviennent && carnet.sante && !sante ? <T variant="small" tone="muted" testID="history-carnet-health">{t("settings.carnet.santeReste")}</T> : null}
+        {b.reviennent && carnet.sante && !sante ? <T variant="small" tone="muted" testID="history-carnet-health">{t(healthRight === "no" ? "settings.carnet.santeQuinze" : "settings.carnet.santeReste")}</T> : null}
       </View>
       {batch ? null : sports}
       <Detail>

@@ -20,7 +20,7 @@ Ein Fortschritt, der bleibt
 ## Werbetext — `promotional_text` (max. 170 Zeichen, ohne neue Version änderbar)
 
 ```text
-Dein echter Sport wird zu einem Fortschritt, der bleibt. Trag eine Einheit in unter einer Minute ein, auch offline. Kostenlos, ohne Werbung.
+Dein echter Sport wird zu einem Fortschritt, der bleibt. Trag eine Einheit in unter einer Minute ein, auch offline.
 ```
 
 ## Beschreibung — `description` (max. 4000 Zeichen)
@@ -28,14 +28,18 @@ Dein echter Sport wird zu einem Fortschritt, der bleibt. Trag eine Einheit in un
 ```text
 TITAN macht aus deinem echten Sport einen Fortschritt. Du treibst Sport, TITAN versteht ihn und bringt ihn zur Geltung.
 
-• Trag eine Einheit in unter einer Minute ein, auch ohne Netz: Laufen, Radfahren, Schwimmen, Krafttraining, Klettern … mehr als 260 Sportarten.
+• Trag eine Einheit in unter einer Minute ein, auch ohne Netz: Laufen, Radfahren, Schwimmen, Krafttraining, Klettern … 260 Sportarten.
 • Versteh deinen Fortschritt: deine Woche, deine Rekorde, dein Level in jeder Sportart, und Antworten auf echte Fragen (Trainiere ich mehr als früher? Wohin geht meine Zeit?).
 • Erlebe ein Abenteuer: Deine Sporttage entzünden die Leuchtfeuer von vier illustrierten Welten, mit ihren Hindernissen und ihren Wächtern. Keine Anstrengung wird erfunden: Das Abenteuer kommt mit deinen echten Einheiten voran.
 • Setz dir Ziele, plane deine Woche, importiere deine GPX-Tracks.
-• Gestalte deine Figur mit kosmetischen Gegenständen, die du mit deinen Einheiten verdienst. Nichts davon lässt sich mit Geld kaufen.
+• Gestalte dein Profil mit Gegenständen, die du mit deinen Einheiten verdienst.
 • Fordere deine Freunde heraus, tritt einem Team oder einem Club bei, teile eine Einheit, wenn du willst. Du entscheidest, was sichtbar ist.
 
-Kostenlos, ohne Werbung. Dasselbe Konto wie auf titan-app.fr: Deine Einheiten und dein Fortschritt kommen mit. Du kannst deine Daten exportieren und dein Konto in der App löschen.
+Du kannst TITAN ohne Abo nutzen, mit Werbung, nie während einer Einheit. Abos sind freiwillig: TITAN+ entfernt die Werbung und ergänzt ausführliche Analysen, mit Coach und Coach Ultra begleitest du andere Sportler. Kein Abo gibt Erfahrung oder einen Vorsprung im Abenteuer.
+
+Dasselbe Konto wie auf titan-app.fr: Deine Einheiten und dein Fortschritt kommen mit. Du kannst deine Daten exportieren und dein Konto in der App löschen.
+
+Nutzungsbedingungen (auf Französisch): https://titan-app.fr/legal_cgu
 ```
 
 ## Schlüsselwörter — `keywords` (max. 100 Byte, durch Kommas getrennt, ohne Leerzeichen nach dem Komma)

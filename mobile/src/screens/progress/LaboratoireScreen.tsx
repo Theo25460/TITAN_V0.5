@@ -82,6 +82,8 @@ function useReglage(owner: string) {
     try { await changerLabo(owner, faire); return true; } catch (e) { dire({ text: T((e as Error)?.message === "TROP_DE_VUES" ? "composer.limite" : "garde.rate") }); return false; }
   };
 }
+/** What the account allows of its health data: when it changes, so does what is computed. */
+const useSante = () => { const { healthAgreed, healthRight } = useAccords(); return healthAgreed || healthRight; };
 function useGestes(navigation: Props["navigation"], sport: string | null): Gestes {
   return { accord: () => void askHealth(), noter: () => (sport ? navigation.navigate("SessionForm", { sport }) : navigation.navigate("NewSession")), planning: () => navigation.navigate("Plan") };
 }
@@ -95,10 +97,10 @@ function Periode({ labo, sport }: { labo: Labo; sport: string | null }) {
 
 /* ---------- L'accueil d'un sport ---------- */
 function Accueil({ source, labo, sport, plus, navigation, essai, etiquette, couverture }: Commun & { etiquette: React.ReactNode; couverture: React.ReactNode }) {
-  const sante = useAccords().healthAgreed, devant = useIsFocused(), semaines = D.periodeDe(labo.d, sport), gestes = useGestes(navigation, sport);
+  const sante = useSante(), devant = useIsFocused(), semaines = D.periodeDe(labo.d, sport), gestes = useGestes(navigation, sport);
   // sante : un accord donné ou retiré change ce qui se calcule.
   const [r, ...autres] = useMemo(() => D.trois(labo.d, sport, { plus, calculer: (id) => Laboratoire.analyser(id, contexteLabo(source, { sport, semaines, pour: id })) }), [source, labo, sport, semaines, plus, sante]); // eslint-disable-line react-hooks/exhaustive-deps
-  const lit = [r!, ...autres].find((x) => Laboratoire.ANALYSES[x.id as AnalyseId].trace && x.manque?.cle !== "accord_sante")?.id;
+  const lit = [r!, ...autres].find((x) => Laboratoire.ANALYSES[x.id as AnalyseId].trace && !Laboratoire.SANS_SANTE.includes(x.manque?.cle ?? ""))?.id;
   const lecture = useLecture(source.owner, lit && devant ? contexteLabo(source, { sport, semaines }) : null);
   const ouvrir = (id: string) => navigation.push("Laboratoire", { sport: sport ?? "tous", analyse: id });
   const versPage = (id: string) => <IconButton icon="chevron" label={T("ouvrir", { nom: Mots.nomAnalyse(id) })} onPress={() => ouvrir(id)} testID={`labo-ouvrir-${id}`} />;
@@ -192,11 +194,11 @@ function DitEssai({ essai, navigation }: Pick<Commun, "essai" | "navigation">) {
 }
 
 function UneAnalyse({ source, labo, sport, plus, navigation, essai, id, etiquette }: Commun & { id: AnalyseId; etiquette: React.ReactNode }) {
-  const sante = useAccords().healthAgreed, devant = useIsFocused(), semaines = D.periodeDe(labo.d, sport), gestes = useGestes(navigation, sport);
+  const sante = useSante(), devant = useIsFocused(), semaines = D.periodeDe(labo.d, sport), gestes = useGestes(navigation, sport);
   const [options, setOptions] = useState<Options>({}), [compare, setCompare] = useState(false);
   const ici = Laboratoire.pour(sport).includes(id), aLEssai = essaie(id, plus, essai) && offreVisible(false), libre = ouverte(id, plus) || aLEssai, regle = Laboratoire.ANALYSES[id], comparer = compare && plus && regle.comparer === true, cycle = typeof options.cycle === "string" ? options.cycle : undefined;
   const r = useMemo(() => (ici && libre ? Laboratoire.analyser(id, contexteLabo(source, { sport, semaines, pour: id, options, cycle, comparer })) : null), [source, labo, sport, semaines, id, options, cycle, comparer, ici, libre, sante]); // eslint-disable-line react-hooks/exhaustive-deps
-  const lecture = useLecture(source.owner, r && regle.trace && devant && r.manque?.cle !== "accord_sante" ? contexteLabo(source, { sport, semaines, comparer }) : null);
+  const lecture = useLecture(source.owner, r && regle.trace && devant && !Laboratoire.SANS_SANTE.includes(r.manque?.cle ?? "") ? contexteLabo(source, { sport, semaines, comparer }) : null);
   const repond = aLEssai && !!r && r.etat !== "rien" && r.etat !== "refus", dire = useMessage();
   useEffect(() => { if (repond) essai.constater(id); });
   const essayer = async () => { if (!(await essai.commencer(id))) dire({ text: T("garde.rate") }); };
@@ -265,7 +267,7 @@ function ToutesLesValeurs({ r, nom, last = false }: { r: Resultat; nom: string; 
 
 /* ---------- Composer ---------- */
 function Composer({ source, labo, sport, plus, navigation, id }: Commun & { id: string }) {
-  const c = labo.d.compositions.find((x) => x.id === id), sante = useAccords().healthAgreed, garder = useReglage(labo.owner), dire = useMessage(), gestes = useGestes(navigation, sport);
+  const c = labo.d.compositions.find((x) => x.id === id), sante = useSante(), garder = useReglage(labo.owner), dire = useMessage(), gestes = useGestes(navigation, sport);
   const [def, setDef] = useState<Composition>(() => c?.def ?? { x: "temps", y: "duree", filtres: sport ? { sport } : {}, semaines: D.periodeDe(labo.d, sport) }), [nomme, setNomme] = useState(false);
   const r = useMemo(() => (plus ? Laboratoire.composer(def, contexteLabo(source, { sport: null, semaines: def.semaines })) : null), [source, labo, def, plus, sante]); // eslint-disable-line react-hooks/exhaustive-deps
   const terrains = useMemo(() => Laboratoire.terrains(source.logs), [source.logs]), sports = useMemo(() => Laboratoire.sports(source.logs), [source.logs]);

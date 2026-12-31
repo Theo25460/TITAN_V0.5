@@ -79,6 +79,7 @@ export type CampaignProgress = { status: "complete" | "not_started" | "ready" | 
 export type World = { id: string; name: string; subtitle: string; tier: string; image: string; color: string; guardian: string; intro: string; ending: string; chapters: Chapter[] };
 export type Chapter = { id: string; index: number; name: string; story: string; practice: string; title: string; target: number; boss: boolean };
 export type AvatarDef = { id: string; name: string; role: string; level: number };
+export type PortraitDef = Pick<AvatarDef, "id" | "name" | "level">;
 export type RouteDef = { id: string; name: string; description: string; unit: string };
 
 /** C2: same functions as the website; French output unchanged, English/German localized (src/i18n/localize.ts). */
@@ -125,7 +126,7 @@ type AccountLike = { is_anonymous?: unknown; created_at?: unknown; user_metadata
 export const Accords = g.TitanAccords as {
   AGE_MIN: number; AGE_PUBLICITE: number; AGE_SUIVI: number; CONDITIONS_VERSION: number; TRANCHES: readonly AgeBand[]; AGE_DEPUIS: string; SIGNALEMENT_HEURES: number; CHAMPS_SANTE: readonly string[];
   ageDe(meta: Meta): AgeBand | null; declarerAge(band: AgeBand, at?: number): Record<string, unknown>; ageManque(account: AccountLike): boolean; ageObligatoire(account: AccountLike): boolean;
-  suiviPermis(meta: Meta): boolean; publicitePermise(meta: Meta, teens?: boolean): boolean; accepterConditions(at?: number): Record<string, unknown>;
+  suiviPermis(meta: Meta): boolean; parentDe(meta: Meta): HealthAnswer | null; repondreParent(agreed: boolean, at?: number): Record<string, unknown>; publicitePermise(meta: Meta, teens?: boolean): boolean; santeSeul(meta: Meta): boolean; accepterConditions(at?: number): Record<string, unknown>;
   santeDe(meta: Meta): HealthAnswer | null; santeAccordee(meta: Meta): boolean; repondreSante(agreed: boolean, at?: number): Record<string, unknown>; plusRecente(a: Meta, b: Meta): Record<string, unknown>;
   porteSante(details: unknown): boolean; sansSante<T>(details: T): T; pourEnvoi<T>(details: T, meta: Meta): T; patchPourEnvoi<T>(patch: T, meta: Meta): T; ajoutPourEnvoi<T extends object>(values: T, meta: Meta): Partial<T>; effacerSante(details: unknown): { extras: Record<string, null> } | null;
 };
@@ -515,8 +516,8 @@ export const PeriodicQuests = g.TitanPeriodicQuestText as { describe(q: unknown,
 export type CimeDessin = { lumiere: string; ciel: [string, string]; formes: { couleur: string; d: string }[] };
 /** Le dessin de chaque grade et de chaque insigne (F8). `cle` : « » quand l'identifiant n'en a pas. */
 export const Insignes = g.TitanInsignes as { GRADES: string[]; MONDES: string[]; CLES: string[]; COULEURS: { commun: Record<"i" | "a" | "e", string>; mondes: Record<string, string> }; cle(id: unknown): string };
-export const Cime = g.TitanCime as { COTE: number; PEINTS: string[]; dessin(id: unknown): CimeDessin; choisi(avatar: unknown): string | null };
-export const Codex = g.TitanCodex as { worlds: World[]; ranks: { level: number; name: string }[]; avatars: AvatarDef[]; routes: RouteDef[]; version: number };
+export const Cime = g.TitanCime as { COTE: number; PEINTS: string[]; VILLAGE: string[]; dessin(id: unknown): CimeDessin; choisi(avatar: unknown): string | null; offerts(codex: { avatars: AvatarDef[]; portraits: PortraitDef[] }, vue?: { avatar?: string; portraits?: Record<string, number> } | null): PortraitDef[] };
+export const Codex = g.TitanCodex as { worlds: World[]; ranks: { level: number; name: string }[]; avatars: AvatarDef[]; portraits: PortraitDef[]; routes: RouteDef[]; version: number };
 
 type WeeklyQuest = { id: string; name: string; text: string; href: string; value?: number; target?: number; unit?: string; icon?: string };
 export const AdventureRules = g.TitanAdventure as {

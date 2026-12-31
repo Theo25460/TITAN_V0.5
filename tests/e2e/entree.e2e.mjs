@@ -221,6 +221,18 @@ test("ENT-03 : revenu par le bouton Retour, le premier écran rend ses sports au
   assert.deepEqual(errors, []);
 });
 
+for (const [width, height] of [[834, 1194], [1024, 768], [1440, 900]]) test(`ENT-04 : tant que la question sur la mesure d'audience est là, le paysage garde sa place, à ${width} × ${height}`, async (t) => {
+  const { page, context } = await ouvrir(width, height);
+  t.after(() => context.close());
+  await context.addInitScript(() => localStorage.removeItem("titan_ga4_consent_v1")); // ici, la question doit être posée
+  for (const chemin of ["/login", "/login?mode=signup"]) {
+    await page.goto(BASE + chemin, { waitUntil: "load" });
+    await page.locator(".titan-ga4-banner").waitFor();
+    const haut = (await page.locator(".auth-image").boundingBox()).height;
+    assert.ok(Math.abs(haut - (width >= 1000 ? height : height * 0.34)) <= 1, `${chemin} : ${haut} px de haut`);
+  }
+});
+
 test("ENT-03 : les sept jours gardent 44 px de large à toutes les tailles de téléphone", async (t) => {
   for (const width of [320, 360, 375, 380, 383, 384, 390]) {
     const { page, context } = await ouvrir(width);

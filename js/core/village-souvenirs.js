@@ -539,9 +539,9 @@ return { tempsSur, PALIERS, seanceDeSouvenir };
 const { enChiffres } = M["memoire/mots.mjs"];
 
 const PREMIER = {
-  course: ["Premier running", "La toute première course de ton journal."],
+  course: ["Première course à pied", "La toute première course de ton journal."],
   trail: ["Premier trail", "La première fois que tu quittes la route."],
-  tapis: ["Premier running sur tapis", "La première fois que tu cours sans bouger d’ici."],
+  tapis: ["Première course sur tapis", "La première fois que tu cours sans bouger d’ici."],
   marche: ["Première marche", "La première marche de ton journal."],
   rando: ["Première randonnée", "La première fois que tu pars marcher pour de bon."],
   velo: ["Première sortie à vélo", "Les premiers tours de roue de ton journal."],

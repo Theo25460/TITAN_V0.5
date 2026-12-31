@@ -41,6 +41,7 @@
 .ac-quoi { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
 .ac-quoi > .c { flex: 1; min-width: 0; }
 .ac-quoi p, .ac-quoi h2 { margin: 0; }
+[data-retour] { margin: 0 0 12px; } /* « Content de te revoir » respire au-dessus de la séance prévue */
 .ac-bloc.bloc { padding: 0; border-radius: 0; background: none; }
 .titan .ac-bloc .bt.c { background: var(--creux); }
 .ac-premiere { display: grid; gap: 10px; }

@@ -5,7 +5,7 @@ import { Icon, type IconName } from "../../components/Icon";
 import { Tap } from "../../components/Pressable";
 import { Shade } from "../../components/Shade";
 import { Carte, Codex, Format, Sports, type QuestLine, type World } from "../../core";
-import { guardianImages, worldImages } from "../../core/images";
+import { worldImages } from "../../core/images";
 import type { AdventureSnapshot } from "../../core/types";
 import { useLogs } from "../../data/hooks";
 import { formatDate, t } from "../../i18n";
@@ -66,7 +66,6 @@ export function BeaconSheet({ snapshot, world, n, onClose, onSession }: Shut & {
   return (
     <AdventureSheet visible title={t("adventure.beacon.title", { n })} onClose={onClose}>
       <View style={{ gap: 12 }} testID="beacon-sheet">
-        {chapter.boss ? <Image source={guardianImages[world.id]} style={styles.portrait} resizeMode="cover" accessible={false} accessibilityIgnoresInvertColors /> : null}
         <Txt as="screen">{chapter.boss ? world.guardian : chapter.name}</Txt>
         {lit && reward?.earned_at ? <Txt as="secondary">{t("adventure.beacon.date", { date: longDate(reward.earned_at) })}</Txt> : null}
         {m && "phrase" in m ? <Txt as="row">{missionSentence(m)}</Txt> : null}
@@ -159,5 +158,4 @@ const styles = StyleSheet.create({
   world: { minHeight: 112, padding: 14, flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12, borderRadius: radius.r2, overflow: "hidden", backgroundColor: colors.bg },
   here: { borderWidth: 2, borderColor: spaces.aventure.accent },
   art: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" },
-  portrait: { width: 96, height: 96, borderRadius: 48 },
 });

@@ -30,8 +30,10 @@ const excludedHtml = new Set(['sys_core_override_99.html', ...retiredHtml]);
 // F5 : images de versions disparues, qu'aucune page, aucun script et aucun écran n'affiche plus. Elles restent dans le dépôt, pas dans le
 // paquet publié (6,9 Mo). Les tables « bosses » et « mobs » nomment encore boss_N et mob_N, mais rien ne lit ces adresses
 // (docs/CDC_WEB_CSP_IMG_HANDOFF_2026-10-19.md). image/shop reste : une offre de la base peut encore nommer son image.
+// F40 : les quatre gardiens et les quatre paysages peints de l'Aventure : plus aucun écran ne les montre. Les six portraits peints restent,
+// pour ceux qui en portent un.
 // F8 : les sept anciens grades peints (assets/ranks), remplacés par assets/insignes. Gardés dans le dépôt pour pouvoir y revenir.
-const retiredImages = /^(?:assets\/ranks\/[a-z]+-\d+|image\/(?:boss\/boss_\d+|mob\/mob_\d+|avatar\/avatar_\d+|editorial\/hero(?:-small)?|og-titan-os)|assets\/objects\/(?:relique-maitrise|coffre-tactique)-\d+)\.(?:webp|png|jpe?g)$/;
+const retiredImages = /^(?:assets\/ranks\/[a-z]+-\d+|assets\/renaissance\/(?:guardian-[a-z]+|valley|archipelago|forge|aurora)(?:-(?:s|xs|small))?|image\/(?:boss\/boss_\d+|mob\/mob_\d+|avatar\/avatar_\d+|editorial\/hero(?:-small)?|og-titan-os)|assets\/objects\/(?:relique-maitrise|coffre-tactique)-\d+)\.(?:webp|png|jpe?g)$/;
 const blockedDistEntries = [
   'sql',
   'tools',
@@ -228,7 +230,8 @@ for (const page of [...APP_PAGES, 'network-error']) {
   const html = readFileSync(join(dist, `${page}.html`), 'utf8');
   for (const [, url] of html.matchAll(/(?:src|href)="(\/(?:css|js)\/[^"]+)"/g)) precache.add(url);
 }
-for (const img of ['scout-s', 'ranger-s', 'keeper-s', 'artisan-s', 'navigator-s', 'sentinel-s', 'guardian-aube-s', 'guardian-marees-s', 'guardian-forge-s', 'guardian-aurores-s', 'valley-small', 'valley-xs', 'archipelago-xs', 'forge-xs', 'aurora-xs']) precache.add(`/assets/renaissance/${img}.webp`);
+for (const portrait of ['fox', 'campfire', 'mill', 'memory_tree', 'watchtower']) precache.add(`/assets/portraits/${portrait}-s.webp`);
+for (const img of ['scout-s', 'ranger-s', 'keeper-s', 'artisan-s', 'navigator-s', 'sentinel-s']) precache.add(`/assets/renaissance/${img}.webp`);
 // F39 : la vue de l'entrée et de la page sans réseau (css/titan/composants.css, --vue).
 for (const vue of ['entree', 'lac']) precache.add(`/image/relief/${vue}.webp`);
 // F8 : les sept grades et les dessins à plat (js/app/crest.js). Hors ligne, un insigne jamais vu laisse sa place à son dessin à plat.

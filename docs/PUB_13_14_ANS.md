@@ -1,17 +1,30 @@
 # La publicité à 13 et 14 ans : prête, fermée
 
 Décision du propriétaire, 29/12/2026 : tous les comptes gratuits voient la publicité dès 13 ans. À 13 et 14 ans, une publicité ou rien : aucune pièce
-n'est donnée à la place. TITAN+ n'en a jamais. **Le drapeau `ads.teens` est absent, donc fermé : rien ne change tant que tu ne l'ouvres pas.**
+n'est donnée à la place. TITAN+ n'en a jamais. Depuis le 31/12/2026, elles attendent l'accord d'un parent, en un seul écran. **Le drapeau `ads.teens` est absent, donc fermé : rien ne change tant que tu ne l'ouvres pas.**
 
 ## Ce que fait le code, drapeau ouvert
 
 | | 13 et 14 ans | 15 ans et plus | Âge non déclaré |
 |---|---|---|---|
-| Publicités | les mêmes emplacements | comme aujourd'hui | aucune |
+| Publicités | les mêmes emplacements, avec l'accord d'un parent ; sans lui, aucune | comme aujourd'hui | aucune |
 | Formulaire de suivi | jamais montré | comme aujourd'hui | aucun |
 | Personnalisation | jamais : Google reçoit « adolescent » avant de démarrer | selon la réponse au formulaire | aucune |
 | Classement des publicités | G, le plus strict | PG | aucune |
-| Pièces du jour | après une pub vue en entier | pareil | aucune |
+| Pièces du jour | après une pub vue en entier, avec l'accord d'un parent | après une pub vue en entier | aucune |
+
+## L'accord d'un parent
+
+- **Un écran, une fois** (`mobile/src/components/ParentNotice.tsx`) : « Montre cet écran à un de tes parents ». Il vient au plus tôt un jour après la
+  déclaration de l'âge, sur un onglet, avec du réseau, jamais pendant une séance, et jamais à un compte TITAN+. « Nous sommes d'accord » et « Non » ont la
+  même taille et la même couleur.
+- **Non, ou fermé sans réponse** : aucune publicité et aucune demande à Google. L'écran ne revient pas seul.
+- **Pour changer d'avis** : Réglages, Confidentialité. Retirer l'accord coupe les publicités aussitôt, même hors ligne ; la réponse rejoint le compte au
+  retour du réseau.
+- **Ce qui est gardé** : la réponse, sa date et la version du texte (`parent_ads`, dans les métadonnées du compte, à côté de l'âge). Rien sur le parent.
+- **C'est une déclaration** : TITAN ne sait pas qui a répondu. Ne jamais écrire que l'accord est vérifié.
+- **15 ans déclarés** : le parcours normal de Google reprend, quelle qu'ait été la réponse. Cet accord ne dit rien des données de santé.
+- Un texte changé demande une nouvelle réponse : augmenter `PARENT_VERSION` (`js/core/accords.js`) et la version lue par `private.titan_ad_age_v1`.
 
 Le réglage suit le compte ouvert, pas le téléphone : à un changement de compte, les publicités se ferment, puis Google est réglé de nouveau. Le serveur
 paie selon la même règle (paquet `v2-44`).
@@ -30,32 +43,17 @@ Lu le 29/12/2026 par une recherche, les pages elles-mêmes étant bloquées ici.
 
 ## Avant d'ouvrir, dans cet ordre
 
-1. **Un avocat relit** : la publicité à 13 et 14 ans en France, sans accord d'un parent ; en Allemagne, où l'âge pour consentir seul est 16 ans ; la
-   publicité sans formulaire ; l'identifiant publicitaire ; les textes ci-dessous, en trois langues.
-   Et une question : de 15 à 17 ans, une bannière peut-elle être personnalisée ? TITAN ne connaît que « 15 ans ou plus », et compte sur Google pour couper
-   la personnalisation avant 18 ans sur ses propres comptes. Rien n'est changé en attendant la réponse.
-2. Un vrai téléphone Android et un iPhone, version `ads=test`, compte de 13-14 ans : une bannière et une publicité avec récompense arrivent-elles ? Regarder
+1. Un vrai téléphone Android et un iPhone, version `ads=test`, compte de 13-14 ans. Sans réponse, puis avec « Non » : aucune demande ne part. Avec
+   l'accord : une bannière et une publicité avec récompense arrivent-elles ? Regarder
    la demande dans l'inspecteur d'annonces de Google : réglage d'âge présent, publicité non personnalisée. Puis passer à un compte de 15 ans et revenir.
-3. Publier les textes, avec une nouvelle version des documents (**ACCORD**).
-4. Google Play et App Store : corriger les déclarations (**ACCORD**).
-5. Ouvrir `ads.teens` (**ACCORD**). Le fermer retire ces publicités tout de suite.
+2. Publier les textes : la case « ouvert.pubAdos » passe à `true`, avec une nouvelle version des documents (**ACCORD**).
+3. Google Play et App Store : corriger les déclarations (**ACCORD**).
+4. Ouvrir `ads.teens` (**ACCORD**). Le fermer retire ces publicités tout de suite.
 
 ## Les textes, prêts et non publiés
 
-**Confidentialité et conditions, à la place de « Aucune publicité n'est demandée pour un compte qui n'a pas déclaré 15 ans ou plus. »**
-
-- fr : « Aucune publicité n'est demandée pour un compte sans âge déclaré. À 13 et 14 ans, les publicités ne sont jamais personnalisées et leur contenu est
-  limité à tous les publics. Aucun formulaire ne demande d'accepter un suivi. »
-- en : “No ad is requested for an account without a declared age. At 13 and 14, ads are never personalised and their content is limited to general
-  audiences. No form asks for consent to tracking.”
-- de : „Für ein Konto ohne Altersangabe wird keine Werbung angefragt. Mit 13 und 14 Jahren ist Werbung nie personalisiert und ihr Inhalt für alle
-  Altersgruppen geeignet. Kein Formular fragt nach einer Einwilligung in Tracking.“
-
-**Confidentialité, introduction et tableau, après « seulement après ta réponse au formulaire de consentement de Google »**
-
-- fr : « (à partir de 15 ans ; avant, aucun formulaire et aucune personnalisation) »
-- en : “(from the age of 15; before that, no form and no personalisation)”
-- de : „(ab 15 Jahren; davor kein Formular und keine Personalisierung)“
+Français, anglais et allemand, dans `tools/content/textes-a-venir.mjs` (lot « ouvert.pubAdos ») : politique de confidentialité, conditions, mentions
+légales, centre de confiance. Rien n'en paraît tant que la case est fermée (`tests/textes-a-venir.test.mjs`).
 
 Ne pas écrire que l'identifiant publicitaire n'est jamais envoyé à 13 et 14 ans tant que ce n'est pas prouvé.
 

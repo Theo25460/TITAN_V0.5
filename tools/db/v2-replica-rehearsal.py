@@ -352,7 +352,9 @@ priv_after = qjson(PRIV_SQL)
 new_priv = {f: v for f, v in priv_after.items() if f not in priv_before}
 # R4 (v2-11): the rule of the day and of the effort, computed from the arguments alone. The reports run with the rights of the player and
 # call them: security definer would give them rights they do not need.
-RULES_OF_R4 = {'titan_session_zone', 'titan_session_day', 'titan_declared_minutes', 'titan_session_effort', 'titan_session_minutes', 'titan_day_is_active'}
+RULES_OF_R4 = {'titan_session_zone', 'titan_session_day', 'titan_declared_minutes', 'titan_session_effort', 'titan_session_minutes', 'titan_day_is_active',
+                # F40 (v2-45): the names of the portraits and their level, a constant.
+                'titan_portrait_levels_v1'}
 bad = [f for f, v in new_priv.items() if not v['trigger'] and (v['anon'] or (v['auth'] and not v['secdef'] and f.split('(')[0].split('.')[-1] not in RULES_OF_R4))]
 check(f'{len(new_priv)} new private functions: none open to anon, those open to authenticated are security definer', not bad, ', '.join(bad),
       todo='close the function to anon, or make it security definer with its own auth.uid() check. A rule computed from its arguments alone goes in RULES_OF_R4, in this file.')

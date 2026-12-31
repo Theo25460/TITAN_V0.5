@@ -340,6 +340,15 @@
       level: 15,
     },
   ];
+  // The five pictures of the village that replace the painted portraits in the choice. The same levels as before; the server holds them too
+  // (private.titan_portrait_levels_v1, package v2-45). Shown once their files are there: VILLAGE in js/core/cime.js.
+  const portraits = [
+    { id: "fox", name: "Le renard", level: 1 },
+    { id: "campfire", name: "Le feu de camp", level: 3 },
+    { id: "mill", name: "Le moulin", level: 6 },
+    { id: "memory_tree", name: "L’arbre à souvenirs", level: 10 },
+    { id: "watchtower", name: "La tour de guet", level: 15 },
+  ];
   const routes = [
     {
       id: "rhythm",
@@ -358,6 +367,7 @@
     worlds,
     ranks,
     avatars,
+    portraits,
     routes,
     version: 1,
   });

@@ -110,8 +110,8 @@ test('inventory covers physical sources and every offline sport has a catalogue 
   }
 });
 
-test('bundled RPG images match the source Web artwork including the editorial hero', () => {
-  assert.equal(registry.comparisons.length, 15);
+test('the five painted portraits still worn match the source Web artwork, and nothing else of that set ships in the app', () => {
+  assert.deepEqual(registry.comparisons.map((entry) => entry.native), ['artisan', 'keeper', 'navigator', 'ranger', 'sentinel'].map((name) => `mobile/assets/rpg/${name}-s.webp`));
   for (const entry of registry.comparisons) {
     assert.deepEqual(readFileSync(new URL(entry.native, root)), readFileSync(new URL(entry.web, root)), entry.native);
     assert.equal(entry.byteIdentical, true);

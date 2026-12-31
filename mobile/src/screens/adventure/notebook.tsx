@@ -1,4 +1,4 @@
-/* The sheets of the notebook (L5): the seven ranks, the stories of a world, a face, the badges, the season. Each reads what the notebook
+/* The sheets of the notebook (L5): the seven ranks, the stories of a world, the people met, the badges, the season. Each reads what the notebook
    already holds. */
 import { Image, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Insigne, RankCrest, type RankId } from "../../components/Crest";
@@ -89,14 +89,12 @@ export function TaleSheet({ snapshot, owner, world, onClose, onSession }: Shut &
   );
 }
 
-export type Face = { id: string; name: string; word: string; image: number; character: boolean };
-export function FaceSheet({ face, onClose, onChoose }: Shut & { face: Face; onChoose: () => void }) {
+export type Met = { id: string; name: string; word: string };
+export function MetSheet({ people, onClose }: Shut & { people: Met[] }) {
   return (
-    <AdventureSheet visible title={face.name} onClose={onClose}>
-      <View style={{ gap: 16 }} testID="face-sheet">
-        <Image source={face.image} style={styles.face} resizeMode="cover" accessible={false} accessibilityIgnoresInvertColors />
-        <Txt>{face.word}</Txt>
-        {face.character ? <Button kind="secondary" label={t("adventure.character.choose")} onPress={onChoose} testID="face-choose" /> : null}
+    <AdventureSheet visible title={t("adventure.notebook.met")} onClose={onClose}>
+      <View style={{ gap: 16 }} testID="met-sheet">
+        {people.map((p) => <View key={p.id} accessible style={{ gap: 2 }} testID={`carnet-met-${p.id}`}><Txt as="row">{p.name}</Txt><Txt as="secondary">{p.word}</Txt></View>)}
       </View>
     </AdventureSheet>
   );
@@ -179,7 +177,6 @@ const styles = StyleSheet.create({
   milestone: { gap: 2, paddingLeft: 52 + 14, paddingBottom: 14 },
   art: { width: "100%", height: 150, borderRadius: radius.r2 },
   sessions: { flexDirection: "row", flexWrap: "wrap", marginTop: -2 },
-  face: { width: "100%", height: undefined, aspectRatio: 1, borderRadius: radius.r3 },
   pills: { flexDirection: "row", flexWrap: "wrap", rowGap: 20 },
   pill: { alignItems: "center", gap: 8, paddingHorizontal: 4 },
 });

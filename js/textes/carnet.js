@@ -82,6 +82,7 @@
       laisse: "corrections, aventure, niveau et XP.",
       laisseSimple: "exercices, mesures, corrections, aventure, niveau et XP.",
       sante: "Tes mesures de santé restent dans le fichier. Pour les reprendre, accepte-les dans Confidentialité.",
+      santeQuinze: "Tes mesures de santé restent dans le fichier. Elles se notent à partir de 15 ans.",
       limite: "Limite du jour atteinte : {max} séances par jour. Rouvre ce fichier demain. Rien ne sera doublé.",
       lire: "Lire ce carnet",
     },

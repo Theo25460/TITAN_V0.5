@@ -110,4 +110,4 @@ dessin abîmé : ses quatre phrases sont dans `langues-jeu.mjs`. Ce que le jeu m
 - Des fichiers du jeu s'appellent en rond : l'emballage les éveille dans l'ordre de `main.mjs`.
 - Aucun `eval`, aucun fichier demandé hors de `donnees/` et du chapitre 1, aucune adresse.
 
-La fabrication s'arrête si l'une des formes qu'elle change a disparu. `tests/village-jeu.test.mjs` et `tests/e2e/village.e2e.mjs` disent le reste.
+La fabrication s'arrête si l'une des formes qu'elle change a disparu. `tests/village-jeu.test.mjs` et `tests/e2e/village*.e2e.mjs` disent le reste.

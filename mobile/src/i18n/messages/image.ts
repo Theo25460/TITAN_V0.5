@@ -16,7 +16,7 @@ export default defineMessages({
     "image.depart": "Des courbes de niveau et un point de départ",
     "image.moi": "Toi",
     "image.exemple": "Exemple, personne inventée",
-    "image.exempleQuand": "Hier, 18 h 40",
+    "image.exempleQuand": "Hier, 18:40",
     "image.exempleTitre": "Course du soir",
     "image.mesures.distance": "Distance",
     "image.mesures.denivele": "Dénivelé",

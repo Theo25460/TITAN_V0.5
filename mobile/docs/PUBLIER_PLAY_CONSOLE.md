@@ -18,7 +18,7 @@ automatiquement** : chaque envoi est une action que tu fais.
 | Numéro de version | Registre : `1301` (1.2.1) distribué en test fermé ; `1302`, `1303` (deux fois), `1304` (1.3.2, 17/11), `1400` (2.0.0, 09/12) et `2000` (2.0.0, 10/12) signés ; leur distribution reste à confirmer dans l'explorateur d'App Bundles. Dernier code signé : `mobile/docs/last-version-code.txt` ; **prochain envoi : 2005** (choix de Théo, 26/12/2026). Un build `upload` **refuse** un `version_code` vide ou inférieur ou égal, et un `version_name` vide ou `1.0.0` |
 | Secrets GitHub | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD` sont créés : le build signé avec la vraie clé a déjà réussi (artefact `titan-android-1011-upload`). Ils passent dans l'environnement `play-upload` (`docs/GITHUB_PROTECTIONS.md`) : chaque signature attend l'accord du propriétaire. Le workflow **refuse** une clé dont l'empreinte n'est pas la bonne |
 | Contrôles du paquet | identifiant, `versionCode`, cible API ≥ 36, permissions en liste fermée, Play Billing 9.1.0 unique, `AD_ID` présent avec annonces et absent sans, signature de l'APK **et de l'AAB** par la clé d'envoi, adresse Supabase de production, aucun trafic en clair ; l'AAB signé n'est publié que si le parcours émulateur a réussi (job « AAB signé pour Play ») |
-| Visuels | 6 captures 1080 × 2160 dans `mobile/docs/play-store/` ; icône `image/logo-512.png` et image 1024 × 500 `docs/play-store/feature-graphic-1024x500.png` (PR #115) |
+| Visuels | 6 captures 1080 × 2160 par langue dans `mobile/docs/play-store/` ; icône `image/logo-512.png` et image 1024 × 500 `docs/play-store/feature-graphic-1024x500.png` (PR #115) |
 
 ## 1. Construire le bundle final signé
 
@@ -51,7 +51,7 @@ automatiquement** : chaque envoi est une action que tu fais.
 - **E-mail de contact public** : celui de ton choix (le site utilise `titanteam.app@gmail.com`). Site : `https://titan-app.fr`.
 - **Politique de confidentialité** : `https://titan-app.fr/legal_privacy` (publique, sans connexion).
 - **Icône** 512 × 512 : `image/logo-512.png`. **Image de présentation** 1024 × 500 : celle de la PR #115.
-- **Captures téléphone** : les 6 fichiers de `mobile/docs/play-store/`. Ce sont les vrais écrans avec des données fictives.
+- **Captures téléphone** : les 6 fichiers de `mobile/docs/play-store/fr/` (`en/` et `de/` pour les autres langues). Ce sont les vrais écrans avec des données fictives.
 
 ## 4. Déclarations de l'application (« Contenu de l'application »)
 
@@ -68,24 +68,7 @@ automatiquement** : chaque envoi est une action que tu fais.
 
 ### Sécurité des données
 
-Principe : décris ce que l'application collecte ; tout est **chiffré en transit** (HTTPS) ; la **suppression** est possible.
-
-| Donnée | Collectée | Partagée | Obligatoire | Finalité |
-|---|---|---|---|---|
-| Adresse e-mail | Oui | Non | Oui (compte) | gestion du compte, connexion |
-| Identifiant d'utilisateur | Oui | Non | Oui | compte, fonctions sociales |
-| Nom / pseudo | Oui | Non (visible des amis choisis) | Oui | fonctionnement de l'application |
-| Autres informations personnelles : tranche d'âge déclarée (13-14, ou 15 et plus) | Oui | Non | Oui (création du compte) | gestion du compte, conformité à l'âge minimum |
-| **Informations sur la santé : fréquence cardiaque moyenne, gêne avant et après, check-in (fatigue, énergie, sommeil, motivation)** | Oui | Non : le check-in n'est vu du coach que si la personne le choisit ; la fréquence cardiaque et la gêne ne lui sont jamais envoyées | Non (accord à part, retirable) | fonctionnement de l'application |
-| Informations de forme physique (séances, durées, distances, notes) | Oui | Non | Non | fonctionnement de l'application |
-| **Localisation précise** | **Oui** | Non | Non (seulement si tu utilises le suivi GPS) | fonctionnement de l'application : pendant un enregistrement GPS (permission `ACCESS_FINE_LOCATION`, service de premier plan « localisation »), la trace est envoyée sur le compte (`titan_route_save_v1`, bibliothèque privée « Mes parcours ») ; elle n'est jamais partagée et se supprime une par une ou avec le compte. Corrigé le 15/11/2026 (AUD-02) : l'ancienne ligne « Non » était fausse depuis l'ajout du GPS natif |
-| Santé et remise en forme : pas et séances lus dans Santé Connect | Oui | Non | Non (consentement par source, révocable) | fonctionnement de l'application : import des séances et des pas du jour (`READ_EXERCISE`, `READ_STEPS`) |
-| Messages (équipe) | Oui | Non | Non | fonctionnement de l'application |
-| Photos, contacts, appareil photo, stockage | **Non** | — | — | aucune permission correspondante |
-| Activité dans l'application | **Non** | — | — | aucune mesure d'audience dans l'application Android |
-| Journaux d'erreurs (« Journaux de plantage ») | **Oui**, dès la première version qui contient « Envoyer un rapport » (mission R6) | Non | Non (la personne touche le bouton) | analyse : version, écran et type d'erreur, comptés sans compte ni identifiant (`private.titan_app_errors`). Aucun envoi automatique |
-| Historique d'achats (jeton d'achat, statut) | **Oui** avec `billing=true` | Non | Oui | gestion de l'abonnement (`functions/play-billing.mjs`, table privée) |
-| Identifiant publicitaire, interactions, diagnostics, position approximative (IP) | **Oui, par le kit AdMob**, seulement avec `ads=live` | **Oui** (Google) | selon le consentement | publicité — reprendre la déclaration type de Google pour son kit (`docs/v131/lot6-textes-juridique.md` § 6) |
+La liste à recopier est dans `DECLARATIONS_DONNEES.md`, avec celle d'Apple : une seule liste pour les deux magasins.
 
 Prestataires de traitement à indiquer si le formulaire le demande : Supabase (hébergement des données, région
 `eu-west-1`). Les durées de conservation sont celles du § 8 de la politique de confidentialité, appliquées chaque jour par
@@ -124,7 +107,7 @@ le téléphone et l'e-mail déclarés sont alors **affichés sur la fiche**. Il 
 2. choisir un médiateur de la consommation ;
 3. remplir `vendeur` et `mediateur` dans `tools/content/etat-commercial.json`, régénérer les pages : les mentions et les conditions les nomment, et
    « projet étudiant » disparaît tout seul (`tests/etat-commercial.test.mjs`) ;
-4. déclarer les **mêmes** valeurs dans la Play Console, puis relire les conditions avec un juriste : à partir du 1er mars 2027, le vendeur affiché
+4. déclarer les **mêmes** valeurs dans la Play Console, puis relire les conditions : à partir du 1er mars 2027, le vendeur affiché
    change (onglet « Textes légaux », constat sur Google Play).
 
 ## 4 quinquies. Le tracé montré aux amis (F41) : proposition, à valider par Théo

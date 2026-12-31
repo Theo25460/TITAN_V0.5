@@ -339,7 +339,7 @@
       const next = structuredClone(guestSnapshot(id));
       const c = next.campaigns.find((c) => c.id === params.world);
       if (action === "avatar") {
-        const a = C.avatars.find((a) => a.id === params.avatar);
+        const a = [...C.avatars, ...C.portraits].find((a) => a.id === params.avatar);
         if (!a || a.level > next.level) throw new Error("AVATAR_LOCKED");
         next.avatar = a.id;
       } else {
@@ -415,7 +415,7 @@
       QUEST_INCOMPLETE: "La mission n’est pas encore terminée.",
       GUARDIAN_EFFORT_INCOMPLETE:
         "Le gardien attend encore de l’effort : consulte l’objectif affiché pour ce chapitre, 90 minutes au plus comptées par jour.",
-      AVATAR_LOCKED: "Ce personnage se débloque à un prochain niveau.",
+      AVATAR_LOCKED: "Ce portrait se débloque à un prochain niveau.",
     })[error?.message] ||
     "La progression n’a pas pu être confirmée. Tes séances restent conservées. Réessaie dans un instant.";
   let refreshTimer;

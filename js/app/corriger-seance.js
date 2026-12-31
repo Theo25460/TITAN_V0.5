@@ -44,7 +44,7 @@
       const v = String(S.extras[regle.field] ?? "");
       return Array.isArray(regle.in) ? regle.in.map(String).includes(v) : regle.equals !== undefined ? v === String(regle.equals) : true;
     };
-    const optionnelles = () => [
+    const optionnelles = () => Saisie().selonAge([
       ...(monte ? [{ id: "elevation", k: "elevation", type: "number", label: C("denivele"), unit: "m", entier: true, valeur: S.elevation, gris: "" }] : []),
       ...champs.filter(visible).map((f) => {
         const options = (f.options || []).map(String), v = S.extras[f.id];
@@ -52,7 +52,7 @@
         return { id: f.id, k: `extras.${f.id}`, type: f.type, label: nommer(f), unit: f.unit || "", options: rempli(avant[f.id]) && !options.includes(String(avant[f.id])) ? [String(avant[f.id]), ...options] : options, valeur: f.type === "select" && rempli(v) ? String(v) : v, gris: "" };
       }),
       { id: "note", k: "note", type: "note", label: C("note"), valeur: S.note },
-    ];
+    ]);
 
     /* ---------- Les séries ---------- */
     const cellule = (k, valeur, nom, clavier) => `<span role="cell"><input class="v" type="text" inputmode="${clavier}" autocomplete="off" enterkeyhint="next" data-k="${k}" value="${esc(virgule(valeur))}" aria-label="${esc(nom)}"></span>`;
@@ -186,7 +186,12 @@
       const k = c.dataset.k || "";
       if (k === "note" || k === "elevation" || k.startsWith("extras.")) poserValeur(k, c instanceof HTMLInputElement && c.type === "checkbox" ? c.checked : c.value);
     });
-    const montrer = (id) => { S.ouverts.push(id); dessiner(); /** @type {HTMLElement | null} */ (zoneMesures.querySelector(`[data-mesure="${CSS.escape(id)}"] :is(input, textarea, button)`))?.focus(); };
+    const montrer = async (id) => {
+      if (id === Saisie().SANTE) id = await Saisie().ouvrirSante(optionnelles);
+      if (!d.open) return;
+      if (!id) return dessiner();
+      S.ouverts.push(id); dessiner(); /** @type {HTMLElement | null} */ (zoneMesures.querySelector(`[data-mesure="${CSS.escape(id)}"] :is(input, textarea, button)`))?.focus();
+    };
     form.addEventListener("click", async (e) => {
       const b = e.target instanceof Element ? e.target.closest("button") : null;
       if (!b) return;
@@ -223,7 +228,7 @@
       if (!("patch" in r)) return fautif(r.champ, r.phrase);
       juste();
       // R7 : une donnée de santé ajoutée ici demande le même accord qu'à la saisie. L'effacer ne demande rien.
-      if (root.TitanAccords.porteSante({ extras: r.patch.extras }) && !root.TitanAccordsCompte.accordee()) {
+      if (root.TitanAccords.porteSante({ extras: r.patch.extras }) && !root.TitanAccordsCompte.peutNoter()) {
         const oui = await root.TitanAccordsCompte.demanderSante();
         if (oui === null || !d.open || !encore()) return;
         if (!oui) r.patch = root.TitanAccords.patchPourEnvoi(r.patch, null);

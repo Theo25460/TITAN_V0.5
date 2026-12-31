@@ -1,6 +1,7 @@
 /* R7: the age said at sign-up and the agreement on health data. Both live in the account (Supabase Auth metadata) with their date; the
    rules are js/core/accords.js, shared with the website (js/app/accords-compte.js does the same work there). Offline, the answer on health
-   data waits on this phone, and reaches the account before any value it allows. */
+   data waits on this phone, and reaches the account before any value it allows. At 13 and 14, a parent answers about the ads: a yes counts once
+   the account holds it, a no counts at once and reaches the account when it can. */
 import { useSyncExternalStore } from "react";
 import { Accords, type AgeBand, type HealthAnswer } from "../core";
 import { ownerKey, readJSON, remove, writeJSON } from "../lib/storage";
@@ -17,19 +18,28 @@ type View = {
   ageMissing: boolean; ageRequired: boolean;
   /** 15 or more: may be asked about advertising that follows them. Which accounts see an ad: ads/useAds.ts. */
   adsAge: boolean;
+  /** 13 and 14: what a parent answered about the ads, null while nobody did. */
+  parentAds: HealthAnswer | null; ageSaidAt: string | null;
   health: HealthAnswer | null; healthAgreed: boolean;
+  /** A new health value: « yes » from 15 declared, « age » while the age is not said, « no » before 15. What is already noted stays visible,
+      exportable and erasable. canNote: allowed, and agreed. */
+  healthRight: HealthRight; canNote: boolean;
 };
-const NOBODY: View = { owner: null, age: null, ageMissing: false, ageRequired: false, adsAge: false, health: null, healthAgreed: false };
+export type HealthRight = "yes" | "age" | "no";
+const NOBODY: View = { owner: null, age: null, ageMissing: false, ageRequired: false, adsAge: false, parentAds: null, ageSaidAt: null, health: null, healthAgreed: false, healthRight: "age", canNote: false };
 const TIMEOUT_MS = 15_000;
-const key = (owner: string) => ownerKey("accords", owner);
+const key = (owner: string) => ownerKey("accords", owner), parentKey = (owner: string) => ownerKey("parent-ads", owner);
 
-let account: Account | null = null, here: Meta | null = null, view = NOBODY;
+let account: Account | null = null, here: Meta | null = null, refused: Meta | null = null, view = NOBODY;
 const listeners = new Set<() => void>();
+const later = (a: HealthAnswer | null, b: HealthAnswer | null) => (a && b ? (Date.parse(b.at) >= Date.parse(a.at) ? b : a) : a ?? b);
 function draw() {
   const meta = account?.user_metadata ?? {}, last = Accords.plusRecente(meta, here);
+  const age = Accords.ageDe(meta), healthAgreed = Accords.santeAccordee(last), healthRight: HealthRight = Accords.santeSeul(meta) ? "yes" : age ? "no" : "age";
   view = !account ? NOBODY : {
-    owner: account.id, age: Accords.ageDe(meta), ageMissing: Accords.ageManque(account), ageRequired: Accords.ageObligatoire(account),
-    adsAge: Accords.suiviPermis(meta), health: Accords.santeDe(last), healthAgreed: Accords.santeAccordee(last),
+    owner: account.id, age, ageMissing: Accords.ageManque(account), ageRequired: Accords.ageObligatoire(account),
+    adsAge: Accords.suiviPermis(meta), parentAds: later(Accords.parentDe(meta), Accords.parentDe(refused)), ageSaidAt: age && typeof meta.age_declared_at === "string" ? meta.age_declared_at : null,
+    health: Accords.santeDe(last), healthAgreed, healthRight, canNote: healthAgreed && healthRight === "yes",
   };
   listeners.forEach((l) => l());
 }
@@ -38,14 +48,14 @@ export const useAccords = () => useSyncExternalStore(accords.subscribe, accords.
 
 /** The account of the session, given by the AuthProvider each time it changes. */
 export function holdAccount(next: Account | null) {
-  if (next?.id !== account?.id) here = null;
+  if (next?.id !== account?.id) here = refused = null;
   account = next;
   draw();
 }
 /** What this phone kept for the account, read before its first screen. */
 export async function loadAnswer(owner: string) {
-  const kept = await readJSON<Meta | null>(key(owner), null);
-  if (account?.id === owner && !here) { here = kept; draw(); }
+  const [kept, no] = await Promise.all([readJSON<Meta | null>(key(owner), null), readJSON<Meta | null>(parentKey(owner), null)]);
+  if (account?.id === owner && !(here && refused)) { here ??= kept; refused ??= no; draw(); }
 }
 
 /** A failure here is always one of the network: the session waits in its queue and leaves again (Training.sendFailure). */
@@ -86,6 +96,33 @@ export async function answerHealth(agreed: boolean): Promise<void> {
   here = said;
   draw();
   await carry(owner, account.user_metadata ?? {}).catch(() => { /* offline: it leaves with the next session */ });
+}
+/** 13 and 14: the answer of a parent about the ads. A yes that the account did not take throws; a no stops the ads even offline. */
+export async function answerParent(agreed: boolean): Promise<void> {
+  const owner = account?.id;
+  if (!owner) return;
+  const said = Accords.repondreParent(agreed);
+  if (agreed) {
+    await write(owner, said);
+    await remove(parentKey(owner));
+    if (account?.id === owner) { refused = null; draw(); }
+    return;
+  }
+  refused = said;
+  draw();
+  await writeJSON(parentKey(owner), said);
+  await carryRefusal();
+}
+/** A no given offline leaves for the account when the network is back. */
+export async function carryRefusal(): Promise<void> {
+  const owner = account?.id, waiting = refused, no = Accords.parentDe(waiting);
+  if (!owner || !waiting || !no) return;
+  const known = Accords.parentDe(account?.user_metadata);
+  try { if (!known || Date.parse(known.at) < Date.parse(no.at)) await write(owner, waiting); } catch { return; /* offline: it stays here, and counts */ }
+  if (account?.id !== owner || refused !== waiting) return;
+  await remove(parentKey(owner));
+  refused = null;
+  draw();
 }
 export async function declareAge(band: AgeBand): Promise<void> {
   const owner = account?.id;

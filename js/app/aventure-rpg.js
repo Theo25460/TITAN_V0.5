@@ -7,7 +7,7 @@
    checked by the server. */
 (function(root){
  'use strict';
- let owner=null,generation=0,branchApi=true,guardianApi=true,campaignApi=true; const cache=new Map(),pending=new Map(),selection=new Map(),notice=new Map(),hosts=new Set(),poses=new Map(),answers=new Map();
+ let owner=null,generation=0,branchApi=true,guardianApi=true,campaignApi=true; const cache=new Map(),pending=new Map(),selection=new Map(),notice=new Map(),hosts=new Set(),answers=new Map();
  const esc=s=>root.titanEsc(String(s??''));
  // The Vallée keeps its V1.5.0/V1.5.1 modules; the other worlds get the same API from the common campaign configuration.
  const B=w=>root.TitanAdventureCampaigns?.forWorld(w).branches||root.TitanAdventureBranches;
@@ -16,7 +16,7 @@
  const message=(e,w)=>({CAMPAIGN_NOT_STARTED:'Commence d’abord ce monde.',ENCOUNTER_INCOMPLETE:'Il manque encore un peu de sport. Reviens à ton rythme.',AUTH_REQUIRED:'Reconnecte-toi pour retrouver ton aventure.',ACCOUNT_CHANGED:'Le compte a changé.',
   BRANCH_INCOMPATIBLE:'Tu avais déjà passé cette étape. Elle reste telle quelle.',RPG_OFFLINE:B(w)?.offlineText()||'Hors ligne.'}[e?.message]||G(w)?.errorText(e?.message)||root.TitanAdventureCampaigns?.errorText(e?.message)||'La rencontre est indisponible. Tes acquis sont conservés.');
  const missing=error=>error?.code==='PGRST202'||/Could not find the function/.test(error?.message||'');
- function reset(){owner=null;generation++;cache.clear();pending.clear();selection.clear();notice.clear();poses.clear();answers.clear();document.querySelectorAll('[data-rpg-host]').forEach(el=>el.replaceChildren());}
+ function reset(){owner=null;generation++;cache.clear();pending.clear();selection.clear();notice.clear();answers.clear();document.querySelectorAll('[data-rpg-host]').forEach(el=>el.replaceChildren());}
  async function rpc(name,params,token){
   let timer;
   try{return await Promise.race([root.titanClient.rpc(name,params).setHeader('Authorization',`Bearer ${token}`),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('RPG_TIMEOUT')),15000);})]);}
@@ -95,7 +95,8 @@
  }
  /* La scène d'un gardien : son portrait bouge quand le serveur confirme une étape ; la légende dit la même chose à qui ne voit pas
     l'image ou coupe les mouvements. */
- const scene=(world,sc)=>`<figure class="cr-scene" data-world="${esc(world)}" data-pose="${esc(sc.pose)}" data-passage="${esc(sc.passage||'')}" data-oath="${esc(sc.oath||'')}" data-signs="${sc.signs?'true':'false'}" data-focus="${esc(sc.focus||'')}" data-primitive="${esc(sc.primitive||'')}"><span class="cr-scene-cadre" aria-hidden="true"><img data-guardian-figure src="/assets/renaissance/guardian-${esc(world)}.webp" alt="" width="640" height="640" decoding="async"></span><figcaption class="t-secondaire" data-guardian-caption>${ecrire(sc.caption)}</figcaption></figure>`;
+ /** Ce qu'on voit du gardien, en mots. Face à lui pour la première fois, le texte de l'étape le dit déjà. */
+ const scene=gv=>gv.state==='observe'?'':`<p class="t-texte" data-guardian-caption data-pose="${esc(gv.scene.pose)}" data-passage="${esc(gv.scene.passage||'')}" data-oath="${esc(gv.scene.oath||'')}">${ecrire(gv.scene.caption)}</p>`;
  const phases=gv=>`<ol class="cr-phases" aria-label="${esc(T('etapes'))}">${gv.phases.map(p=>`<li data-phase="${esc(p.state)}"${p.state==='active'?' aria-current="step"':''}><span>${ecrire(p.name)}</span><span class="hors-ecran">, ${esc(T(`etat.${p.state}`))}</span></li>`).join('')}</ol>`;
  const resultat=gv=>gv.outcome?`<div data-guardian-outcome="${esc(gv.outcome.id)}"><p class="t-ligne">${ecrire(gv.outcome.name.charAt(0).toLocaleUpperCase('fr-FR')+gv.outcome.name.slice(1))}</p><p class="t-texte">${ecrire(gv.outcome.text)}</p></div>`:'';
  const retour=gv=>gv.feedback?`<p class="t-texte cr-retour" data-guardian-feedback="${gv.feedback.correct?'right':'wrong'}"${gv.feedback.slot?` data-feedback-slot="${esc(gv.feedback.slot)}"`:''}>${ecrire(gv.feedback.text)}</p>`:'';
@@ -105,7 +106,7 @@
   const seuil=cache.get(world)?.guardian?.threshold,manque=seuil&&seuil.ready!==true&&['observe','waiting'].includes(gv.state)?reste(seuil):'';
   return `${ligne(manque||gv.resume.next,` data-guardian-next${gv.threshold?' data-guardian-threshold':''}`)}${ligne(gv.resume.corrected,' data-guardian-corrected')}`;
  };
- const gardien=(world,gv,geste,trouve='')=>`<section class="cr-bloc" data-guardian-state="${esc(gv.state)}" data-guardian-route="${esc(gv.route)}"${gv.primitive?` data-mechanic="${esc(gv.primitive)}"`:''} aria-labelledby="guardian-title">${scene(world,gv.scene)}<h2 class="t-section" id="guardian-title">${ecrire(gv.title)}</h2>${phases(gv)}<p class="t-texte">${ecrire(gv.text)}</p>${retour(gv)}${consigne(world,gv)}${trouve}<div data-guardian-feedback-live role="status" class="hors-ecran"></div>${geste}${resultat(gv)}</section>`;
+ const gardien=(world,gv,geste,trouve='')=>`<section class="cr-bloc" data-guardian-state="${esc(gv.state)}" data-guardian-route="${esc(gv.route)}"${gv.primitive?` data-mechanic="${esc(gv.primitive)}"`:''} aria-labelledby="guardian-title"><h2 class="t-section" id="guardian-title">${ecrire(gv.title)}</h2>${phases(gv)}${scene(gv)}<p class="t-texte">${ecrire(gv.text)}</p>${retour(gv)}${consigne(world,gv)}${trouve}<div data-guardian-feedback-live role="status" class="hors-ecran"></div>${geste}${resultat(gv)}</section>`;
  const simple=(gv)=>`<section class="cr-bloc" data-guardian-state="${esc(gv.state)}">${etape(gv.title,gv.text)}</section>`;
  function guardianHtml(gv,trouve){
   if(!gv)return '';
@@ -197,11 +198,6 @@
   if(host.isConnected&&host.dataset.owner===currentOwner()){
    if(cache.get(world)?.branch?.state==='confirmed')selection.delete(world);
    host.innerHTML=`<div class="cr-bloc">${content(world,cache.get(world))}<p role="status" class="t-secondaire" data-rpg-error>${ecrire(notice.get(world)||'')}</p></div>`;
-   // The Veilleur moves at the precise moment the server confirms a phase: the new pose starts from the previous one.
-   const fig=host.querySelector('[data-pose]'),pose=fig?.dataset.pose,was=poses.get(world);
-   const still=root.matchMedia?.('(prefers-reduced-motion: reduce)').matches||document.documentElement.dataset.motion==='reduced';
-   if(fig&&was&&was!==pose&&!still){fig.dataset.pose=was;void fig.offsetWidth;root.requestAnimationFrame(()=>{if(fig.isConnected)fig.dataset.pose=pose;});}
-   if(pose)poses.set(world,pose);
    updateBoard(host,world);
   }
   signaler();

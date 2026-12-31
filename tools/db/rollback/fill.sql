@@ -258,6 +258,11 @@ begin
     update private.village_settings set paid_from = (now() at time zone 'Europe/Paris')::date - 1; -- any day of the week
     assert public.titan_ad_reward_grant_v1(rollback_test.who('1'), 'txn-rollback-44', null, 'essai', 1) in ('granted', 'not_eligible'), 'v2-44: the coins of the day';
     update private.village_settings set paid_from = null;
+  elsif p = 'v2-45' then
+    -- The first person wears the fox.
+    perform rollback_test.be('1');
+    r := public.titan_adventure_action('avatar', null, 'rhythm', 'fox', (public.titan_adventure_snapshot() ->> 'revision')::int, null, 'Europe/Paris');
+    assert r ->> 'avatar' = 'fox', 'v2-45: the fox is worn: ' || r::text;
   end if;
 end $f$;
 

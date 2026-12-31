@@ -183,20 +183,7 @@ store-review, system-ui, task-manager), expo-iap (StoreKit 2, **inactif** : aucu
 svg…). **Non liés** : AdMob, Health Connect, compteur de pas. Aucun SDK d'analyse, de crash reporting ni de publicité.
 Supabase (serveur TITAN, UE) reçoit les données du compte.
 
-Réponses proposées pour **App Privacy** (à valider par le propriétaire, cohérentes avec `PrivacyInfo.xcprivacy`) :
-
-| Type Apple | Collecté | Lié à l'identité | Pistage | Finalité |
-|---|---|---|---|---|
-| Coordonnées › Adresse e-mail | oui (compte) | oui | non | Fonctionnalité de l'app |
-| Identifiants › Identifiant utilisateur (id de compte, pseudo) | oui | oui | non | Fonctionnalité de l'app |
-| Santé et forme › Forme physique (séances, sports, durées, distances) | oui | oui | non | Fonctionnalité de l'app |
-| Localisation › Position précise (séance GPS démarrée par le sportif, itinéraires enregistrés) | oui | oui | non | Fonctionnalité de l'app |
-| Contenu utilisateur › Autre contenu (notes de séance, noms de guilde/défi, retours au coach) | oui | oui | non | Fonctionnalité de l'app |
-| Santé (HealthKit), contacts, photos, historique d'achat, données d'usage, diagnostics, identifiant publicitaire | **non** | — | — | — |
-| Diagnostics › Données de plantage : seulement si la migration `20261226060300` est appliquée avant la sortie | oui, si la personne touche « Envoyer un rapport » | non | non | Fonctionnalité de l'app |
-
-« Données utilisées pour vous suivre » : **aucune**. Le support passe par l'app Mail (hors app). Si l'avis du propriétaire diffère
-(ex. pseudo public = « Nom »), modifier à la fois ASC, `app.config.ts` et le test.
+Réponses pour **App Privacy** : `DECLARATIONS_DONNEES.md`. Le tableau du 08/12/2026, sans santé ni achats ni publicité, est retiré : il n'était plus vrai.
 
 Absence de secret : bundle iOS local (`expo export:embed --platform ios`) → 45 fichiers scannés, seule la clé publique `anon` du
 projet Supabase de production ; même contrôle sur le `.app` compilé (§2).

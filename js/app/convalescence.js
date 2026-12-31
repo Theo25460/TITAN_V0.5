@@ -8,6 +8,8 @@
   const compte = () => root.state?.user?.id || "", invite = (id) => !id || String(id).startsWith("guest_");
   const actif = (c) => c.id === compte() && c.epoque === root.titanAccountTransition?.epoch && !root.titanAccountTransition?.active;
   const ouvert = () => !invite(compte()) && root.titanFlags?.enabled?.("screens.village", false) === true;
+  /** « Une blessure ? » se propose à qui peut donner seul cet accord. Les autres ont la pause du village, qui ne demande pas pourquoi. */
+  const propose = () => ouvert() && (depuis() !== null || root.TitanAccords?.santeSeul({ age_band: root.TitanAccordsCompte?.age?.() }) === true);
   const jour = () => root.TitanFormat.dateKey(new Date());
   let connu = null, lecture = null, geste = null; // { id, depuis } de ce compte, ou null tant que le serveur n'a rien dit
 
@@ -62,7 +64,7 @@
   }
   /** « Une blessure ? » : ce qui s'arrête, dit avant ; puis un seul bouton, qui vaut accord. Déjà en convalescence : la même feuille propose de reprendre. */
   function ouvrir() {
-    if (!ouvert()) return;
+    if (!propose()) return;
     const la = depuis(), p = (cle, classe = "t-secondaire") => `<p class="${classe}">${ecrire(T(cle))}</p>`;
     const d = UI.feuille({
       titre: la ? T("ligne") : T("rangee"),
@@ -108,5 +110,5 @@
   root.addEventListener("titan:account-changed", () => void lire());
   root.addEventListener("titan:flags-updated", () => void lire());
 
-  root.TitanConvalescence = { ouvert, depuis, recu, lire, ouvrir, reprendre, ligneHtml, apresSeance, jourDit };
+  root.TitanConvalescence = { ouvert, propose, depuis, recu, lire, ouvrir, reprendre, ligneHtml, apresSeance, jourDit };
 })(window);

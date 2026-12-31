@@ -115,9 +115,9 @@ export function SettingsScreen() {
           control={<TitanSwitch label={t("settings.main.haptics")} value={haptics} onValueChange={(v) => { setHaptics(v); saveDevicePrefs({ haptics: v }); }} testID="haptics-switch" />} />
       </Group>
       <Group id="data" title={t("settings.group.data")}>
-        <ListRow visual={mark("download")} title={t("common.nav.historyImport")} onPress={() => navigation.navigate("HistoryImport")} testID="set-import" />
-        <ListRow visual={mark("share")} title={t("common.nav.dataExport")} note={known?.sessions == null ? undefined : t("common.sessions", { count: known.sessions })} onPress={() => navigation.navigate("DataExport")} testID="set-export" />
-        {pending ? <ListRow visual={mark("upload")} title={t("common.nav.pending")} note={String(pending)} onPress={() => navigation.navigate("Pending")} testID="set-pending" /> : null}
+        <ListRow visual={mark("upload")} title={t("common.nav.historyImport")} onPress={() => navigation.navigate("HistoryImport")} testID="set-import" />
+        <ListRow visual={mark("download")} title={t("common.nav.dataExport")} note={known?.sessions == null ? undefined : t("common.sessions", { count: known.sessions })} onPress={() => navigation.navigate("DataExport")} testID="set-export" />
+        {pending ? <ListRow visual={mark("clock")} title={t("common.nav.pending")} note={String(pending)} onPress={() => navigation.navigate("Pending")} testID="set-pending" /> : null}
         <ListRow visual={mark("lock")} title={t("common.nav.privacy")} note={profile ? t(findable ? "settings.row.profileFindable" : "settings.row.profilePrivate") : undefined} onPress={() => navigation.navigate("Privacy")} testID="set-privacy" />
         <ListRow visual={mark("restore")} title={t("settings.main.refresh")} detail={t(online ? "settings.main.refreshHint" : "settings.main.refreshOffline")} chevron={false} onPress={online ? refresh : undefined} testID="set-refresh" last />
       </Group>

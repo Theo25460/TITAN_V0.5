@@ -112,7 +112,7 @@ test("sans tracé : aucun dessin de parcours, le signe du sport, le nom, la date
   expect(screen.queryByTestId("detail-image")).toBeNull();
   expect(screen.getByTestId("detail-sport")).toBeTruthy();
   expect(textes()).toMatch(/Course à pied/);
-  expect(textes()).toMatch(/Mardi 22 décembre, 07:10/);
+  expect(textes()).toMatch(/Mardi 22 décembre, 7:10/);
   expect(mesures()).toEqual(["Distance, 11,3 km", "Durée, 1:02:14", "Allure, 5:30 /km", "Dénivelé, 96 m", "Cardio moyen, 151", "Ressenti, 6 sur 10, Assez soutenu"].map((s) => (s.startsWith("Ressenti") ? expect.stringMatching(/^Ressenti, 6 sur 10/) : s)));
 });
 

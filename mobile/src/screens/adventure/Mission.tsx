@@ -1,9 +1,8 @@
 /* The mission (L5, AVE-01, AVE-05): a name, one sentence, one counter, one button. What it says is decided by the website's own module
    (core/web/aventure-carte.js); what lights a beacon is decided by the server. */
-import { Image, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Carte, Format, type Mission as MissionState, type World } from "../../core";
 import type { Campaign } from "../../core/types";
-import { guardianImages } from "../../core/images";
 import { t } from "../../i18n";
 import { colors, radius, spaces } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
@@ -32,13 +31,10 @@ export function MissionProgress({ m }: { m: Extract<MissionState, { phrase: stri
   );
 }
 
-const Said = ({ title, sentence, guardian }: { title: string; sentence?: string; guardian?: string }) => (
+const Said = ({ title, sentence }: { title: string; sentence?: string }) => (
   <View style={styles.said}>
-    {guardian ? <Image source={guardianImages[guardian]} style={styles.portrait} resizeMode="cover" accessible={false} accessibilityIgnoresInvertColors testID="mission-guardian" /> : null}
-    <View style={{ flex: 1, gap: 4 }}>
-      <Txt as="section" beside={guardian ? 78 : 0}>{title}</Txt>
-      {sentence ? <Txt as="secondary" beside={guardian ? 78 : 0}>{sentence}</Txt> : null}
-    </View>
+    <Txt as="section">{title}</Txt>
+    {sentence ? <Txt as="secondary">{sentence}</Txt> : null}
   </View>
 );
 
@@ -73,7 +69,7 @@ export function Mission({ world, part, access, started, waiting, restart, asked,
   );
   if (m.etat === "fini") return (
     <View style={styles.box} testID="mission-fini">
-      <Said title={t("adventure.next.done")} sentence={next ? t("adventure.next.upcoming", { world: next.name }) : t("adventure.next.all")} guardian={world.id} />
+      <Said title={t("adventure.next.done")} sentence={next ? t("adventure.next.upcoming", { world: next.name }) : t("adventure.next.all")} />
       <View style={styles.gestures}>{next ? <Button label={t("adventure.next.see")} onPress={() => onWorld(next.id)} testID="mission-next-world" /> : session}{link}</View>
     </View>
   );
@@ -81,7 +77,7 @@ export function Mission({ world, part, access, started, waiting, restart, asked,
   const light = m.etat === "pret" && asked.refusal;
   return (
     <View style={styles.box} testID={`mission-${m.etat}`}>
-      <Said title={m.titre} sentence={missionSentence(m)} guardian={m.gardien ? world.id : undefined} />
+      <Said title={m.titre} sentence={missionSentence(m)} />
       <MissionProgress m={m} />
       {refusal}
       <View style={styles.gestures}>{light ? <Button label={t("adventure.mission.light")} loading={asked.busy} onPress={onLight} testID="mission-light" /> : session}{link}</View>
@@ -92,8 +88,7 @@ export function Mission({ world, part, access, started, waiting, restart, asked,
 const styles = StyleSheet.create({
   box: { gap: 16 },
   gestures: { gap: 4 },
-  said: { flexDirection: "row", alignItems: "center", gap: 14 },
-  portrait: { width: 64, height: 64, borderRadius: radius.r2 },
+  said: { gap: 4 },
   segments: { flexDirection: "row", gap: 6, height: 10 },
   segment: { flex: 1, borderRadius: radius.r1, backgroundColor: colors.bg4 },
 });

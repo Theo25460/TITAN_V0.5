@@ -10,7 +10,7 @@ const DROIT = "screens.laboratoire";
 /** Le laboratoire ouvert. accord : la réponse sur les données de santé, comme l'appareil la garde. */
 async function labo(nom, chemin = LABO, { traces = 0, accord = false, changer = null, ...o } = {}) {
   let owner = "";
-  const x = await ouvrir(nom, "/journal", { now: NOW, ...o, changer: (d) => { d.flags[DROIT] = true; owner = d.owner; if (traces) avecTraces(d, { garder: traces, sports: ["running"] }); changer?.(d); } });
+  const x = await ouvrir(nom, "/journal", { now: NOW, ...o, changer: (d) => { d.flags[DROIT] = true; owner = d.owner; if (traces) avecTraces(d, { accord, garder: traces, sports: ["running"] }); changer?.(d); } });
   if (accord) await x.page.evaluate((id) => localStorage.setItem(`titan_accords_v1:${id}`, JSON.stringify({ health_consent: { granted: true, at: "2026-06-01T08:00:00.000Z", version: 1 } })), owner);
   await x.aller(chemin);
   await x.page.locator("[data-laboratoire]").waitFor();

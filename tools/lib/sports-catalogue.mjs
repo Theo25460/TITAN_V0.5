@@ -26,7 +26,7 @@ tool("allure","calcul-allure-course","running","Allure de course","Calcul d’al
 "44 minutes font 2 640 secondes. En divisant par huit, tu obtiens 330 secondes par kilomètre, soit 5 minutes 30. Sur 10 km, ce rythme donne 55 minutes.",
 "Pourquoi 5,5 minutes ne font-elles pas 5 min 50 ?",
 "La partie décimale vaut une fraction de minute. Une demi-minute vaut trente secondes. Les équivalences sur 5 et 10 km supposent que le rythme reste constant, même sur une distance plus longue.",
-"Pour comparer deux sorties, garde la même convention pour les arrêts au feu et note le parcours.","passages record");
+"Pour comparer deux sorties, garde la même convention pour les arrêts au feu et note le parcours.","passages record tapis");
 bare("passages","temps-passage-course","running","Temps de passage",[distance("21,0975"),duration("Chrono visé","1:45:00"),whole("Un repère tous les (km)",5,1,25)],"Allure cible");
 tool("fractionne","calcul-seance-fractionne","running","Séance de fractionné","Fractionné · calcul du temps et de la distance",
 "Combien de temps réserver à une série de 400 m ? Additionne les efforts et les récupérations entre les répétitions, sans compter une pause après la dernière.",

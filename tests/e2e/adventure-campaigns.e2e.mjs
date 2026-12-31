@@ -283,17 +283,17 @@ test('old chapters and old servers: a legacy Marées journey keeps its version; 
  }finally{await o.context.close();}
 });
 
-test('reduced motion: the guardian takes its pose at once and the caption describes the scene',async()=>{
+test('F40: the guardian is told in words, without any picture; the caption describes the scene',async()=>{
  const a=account('00000000-0000-4000-8000-00000000f004','aurores');
  Object.assign(a,{entered:true,route:'histoire',effort:100,days:5,effortSince:60,daysSince:3,earned:new Set([1,2,3,4,5]),g:{attempts:1,lastAnswer:['rocher','pin','col'],preparedAt:'2026-11-19T09:00:00Z'}});
  const {context,page,errors}=await device(a,{reducedMotion:'reduce',width:320});
  try{
   await page.locator('[data-guardian-state="ready"]').waitFor();
-  assert.ok(parseFloat(await page.locator('[data-guardian-figure]').evaluate(el=>getComputedStyle(el).transitionDuration))<0.001,'no transition');
+  assert.equal(await page.locator('[data-guardian-state] img').count(),0,'no picture');
   await page.locator('[data-rpg-action="resolve"]').click();await page.locator('[data-guardian-outcome="recit_transmis"]').waitFor();
   assert.equal(await page.locator('[data-pose]').getAttribute('data-pose'),'resolved');
   assert.match(plat(await page.locator('[data-guardian-caption]').innerText()),/Le récit de la voyageuse est au registre/);
-  assert.equal(await page.locator('[data-pose]>span').getAttribute('aria-hidden'),'true');
+  assert.equal(await page.locator('[data-guardian-state] img').count(),0,'no picture');
   assert.equal(await noScroll(page),true);assert.deepEqual(errors,[]);
  }finally{await context.close();}
 });

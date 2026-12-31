@@ -71,7 +71,7 @@ test("stories and guardians exist in every world, not only the first valley", as
     f = await visiteur({ ...gardien, id });
     try {
       assert.match(await texte(mission(f.page)), nom, id);
-      assert.equal(await mission(f.page).locator("img").getAttribute("src"), `/assets/renaissance/guardian-${id}-s.webp`);
+      assert.equal(await mission(f.page).locator("img").count(), 0, `${id}: the guardian has a name, no picture`);
       assert.deepEqual(f.erreurs, []);
     } finally { await f.context.close(); }
   }

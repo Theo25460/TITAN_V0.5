@@ -156,7 +156,7 @@ void p.fond.then((oui) => { if (oui && la(v) && v.plan?.hote === place) { v.surv
       if (la(v)) v.ouvrir(a.dataset.open);
     });
   }
-  const quand = (iso) => new Date(iso).toLocaleString("fr-FR", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const quand = (iso) => new Date(iso).toLocaleString("fr-FR", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).replace(/\b0(?=\d:)/, "");
   const modifications = (v) => feuille(v, { titre: D("modifications"), contenu: `<div>${v.modifications.map((m) => UI.rangee({ titre: quand(m.at), detail: root.TitanLedger.changeLines(m.changes).join(", ") })).join("")}</div>` });
 
   /** Ce que dit chaque source, ce qui diffère, et le choix : une séance ou deux. Le compte décide et tout se défait. */

@@ -21,3 +21,7 @@
 /* Un message se pose au bas de l'écran : il n'y a pas de mission sous la carte. */
 body:has(> .cr-main[data-vue="carte"][data-village-ouvert]) > .messages { bottom: calc(var(--tabbar) + var(--safe-b)); height: auto; align-items: end; }
 @media (min-width: 700px) { body:has(> .cr-main[data-vue="carte"][data-village-ouvert]) > .messages { inset-inline: calc(var(--rail) + 24px) auto; bottom: 24px; } }
+/* Sur un téléphone, le jeu parle en bas de l'image, juste au-dessus de son bouton : nos messages passent en haut, sous les pièces et le son. */
+@media (max-width: 699.98px) { body:has(> .cr-main[data-vue="carte"][data-village-ouvert] .vi-cadre) > .messages { inset-block: calc(var(--safe-t) + var(--topbar) + 56px) auto; align-items: start; } }
+/* Petit téléphone : le nom y est plus petit, et sans ligne dessous. Il reste au milieu, entre le portrait et les icônes. */
+@media (max-width: 379.98px) { .cr-main[data-vue="carte"]:has(.vi-cadre) .cr-nom > h1 { padding-top: 10px; } }

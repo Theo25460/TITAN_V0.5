@@ -96,10 +96,11 @@ if (iosArg > 0) {
     check(typeof info.NSMotionUsageDescription === "string" && /TITAN/.test(info.NSMotionUsageDescription) && /pas/.test(info.NSMotionUsageDescription), "motion text is TITAN's and names the steps (E5)", "the iPhone step counter needs the Motion & Fitness text, not the library default");
     check(info.ITSAppUsesNonExemptEncryption === false, "export compliance answered", "ITSAppUsesNonExemptEncryption must be false");
     check(!!privacy && privacy.NSPrivacyTracking === false && (privacy.NSPrivacyAccessedAPITypes || []).length >= 4, "privacy manifest present, no tracking", "PrivacyInfo.xcprivacy missing or incomplete");
-    // C3: the collected data types must match the App Privacy answers (docs/C3_TESTFLIGHT_SORTIE_IOS.md §6): none for tracking.
+    // The collected data types must match the App Privacy answers (docs/DECLARATIONS_DONNEES.md): none for tracking.
     const collected = (privacy?.NSPrivacyCollectedDataTypes || []).map((d) => d.NSPrivacyCollectedDataType.replace("NSPrivacyCollectedDataType", "")).sort();
-    const own = ["EmailAddress", "Fitness", "OtherUserContent", "PreciseLocation", "UserID"];
-    const ads = ["AdvertisingData", "CoarseLocation", "CrashData", "DeviceID", "PerformanceData", "ProductInteraction"];
+    const own = ["CrashData", "EmailAddress", "EmailsOrTextMessages", "Fitness", "GameplayContent", "Health", "OtherDataTypes", "OtherUserContent", "PreciseLocation", "UserID"];
+    if (process.env.EXPO_PUBLIC_TITAN_IOS_BILLING === "1") own.push("PurchaseHistory");
+    const ads = ["AdvertisingData", "CoarseLocation", "DeviceID", "PerformanceData", "ProductInteraction"];
     const expected = (iosAds === "off" ? own : [...own, ...ads]).sort();
     check(JSON.stringify(collected) === JSON.stringify(expected), `collected data types declared (${expected.length})`, `NSPrivacyCollectedDataTypes is [${collected}]`);
     check((privacy?.NSPrivacyCollectedDataTypes || []).every((d) => d.NSPrivacyCollectedDataTypeTracking === false), "no collected data used for tracking", "a collected data type is marked for tracking");

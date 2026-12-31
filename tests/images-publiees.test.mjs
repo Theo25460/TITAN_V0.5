@@ -18,7 +18,7 @@ function construire(plus = {}) {
     "image/logo-192.png": "x", "css/fonts/archivo-latin-variable.woff2": "x", "js/vendor/qrcode-generator-1.4.4.js": "/* */", "js/vendor/tz-lookup-11.8.0.js": "/* */", "js/core/gpx-worker.js": "/* */", "js/app/carnet.js": "/* */",
     ...Object.fromEntries(PAGES.map((p) => [`${p}.html`, "<h1>Page</h1>"])),
     // Les images que l'outil met de côté pour le hors-ligne : ses propres listes.
-    ...Object.fromEntries([...outil.matchAll(/for \(const (img|rank) of \[([^\]]+)\]/g)].flatMap(([, genre, noms]) => [...noms.matchAll(/'([^']+)'/g)].map(([, n]) => [genre === "img" ? `assets/renaissance/${n}.webp` : `assets/insignes/grade-${n}-256.webp`, "x"]))),
+    ...Object.fromEntries([...outil.matchAll(/for \(const (img|portrait|rank) of \[([^\]]+)\]/g)].flatMap(([, genre, noms]) => [...noms.matchAll(/'([^']+)'/g)].map(([, n]) => [{ img: `assets/renaissance/${n}.webp`, portrait: `assets/portraits/${n}-s.webp`, rank: `assets/insignes/grade-${n}-256.webp` }[genre], "x"]))),
     "assets/insignes/plats.svg": "<svg/>",
     "image/relief/entree.webp": "relief", "image/relief/accueil-large.webp": "relief", "image/relief/lac.webp": "relief",
     ...plus,
@@ -29,9 +29,10 @@ function construire(plus = {}) {
 }
 
 test("les images sans usage restent dans le dépôt, pas dans le paquet ; celles que la base ou un écran peut nommer y sont", () => {
-  const sorties = ["image/boss/boss_12.webp", "image/mob/mob_3.webp", "image/avatar/avatar_10.webp", "image/avatar/avatar_1.png", "image/editorial/hero.webp", "image/editorial/hero-small.webp", "image/og-titan-os.png", "assets/objects/relique-maitrise-256.webp", "assets/objects/coffre-tactique-96.webp", "assets/ranks/titan-256.webp", "assets/ranks/titan-512.webp"];
+  const sorties = ["image/boss/boss_12.webp", "image/mob/mob_3.webp", "image/avatar/avatar_10.webp", "image/avatar/avatar_1.png", "image/editorial/hero.webp", "image/editorial/hero-small.webp", "image/og-titan-os.png", "assets/objects/relique-maitrise-256.webp", "assets/objects/coffre-tactique-96.webp", "assets/ranks/titan-256.webp", "assets/ranks/titan-512.webp",
+    "assets/renaissance/guardian-aube.webp", "assets/renaissance/guardian-aurores-s.webp", "assets/renaissance/valley.webp", "assets/renaissance/valley-small.webp", "assets/renaissance/forge-xs.webp"];
   const gardees = ["image/shop/titan-plus-v89.webp", "image/editorial/valley-hero-800.webp", "assets/objects/sceau-exploration-256.webp", "image/og-titan.jpg", "image/titan-plus-logo.svg",
-    "assets/insignes/aube-9-256.webp", "assets/renaissance/scout.webp", "assets/renaissance/scout-s.webp"]; // l'ancien portrait par défaut : gardé, pour pouvoir y revenir
+    "assets/insignes/aube-9-256.webp", "assets/renaissance/scout.webp", "assets/renaissance/scout-s.webp", "assets/renaissance/sentinel.webp"]; // l'ancien portrait par défaut : gardé, pour pouvoir y revenir
   const s = construire(Object.fromEntries([...sorties, ...gardees].map((f) => [f, "x"])));
   try {
     assert.equal(s.r.status, 0, s.r.stderr);

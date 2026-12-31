@@ -220,7 +220,7 @@ for (const [consent, expected] of [["granted", ["m1_example_used", "m1_example_a
 // L9 (PUB-03): the four world links left the home page, whose adventure section shows one landscape and one link. The four worlds, their
 // anchors and their illustrations are on /aventures-sportives: the same protections (no script needed, nothing loaded before it is near)
 // are checked there, from the home page's link.
-test("the four worlds are one link away from the home page, without JavaScript, and their illustrations load on approach", async () => {
+test("the four worlds are one link away from the home page, without JavaScript, beside a real screen of the app that loads on approach", async () => {
   for (const javaScriptEnabled of [true, false]) {
     const context = await browser.newContext({ javaScriptEnabled, viewport:{ width:390, height:844 }, serviceWorkers:"block" });
     try {
@@ -233,15 +233,14 @@ test("the four worlds are one link away from the home page, without JavaScript, 
       await page.goto(BASE + "/");
       const link = page.locator('#aventure a[href="/aventures-sportives"]');
       assert.equal(await link.count(), 1);
-      if (javaScriptEnabled) assert.equal(scenes.size, 0, "the home page asks for none of the four illustrations");
       await link.click();
       await page.waitForURL(BASE + "/aventures-sportives");
-      const images = page.locator(".pub-world img");
-      assert.equal(await images.count(), 4);
-      assert.deepEqual(await images.evaluateAll((l) => l.map((i) => i.loading)), Array(4).fill("lazy"));
-      for (const image of await images.all()) await image.scrollIntoViewIfNeeded();
-      for (let n=0; n<50 && scenes.size<4; n++) await page.waitForTimeout(50);
-      assert.equal(scenes.size, 4);
+      assert.equal(await page.locator(".pub-world").count(), 4);
+      const image = page.locator(".pub-mondes img");
+      assert.equal(await image.getAttribute("loading"), "lazy");
+      await image.scrollIntoViewIfNeeded();
+      assert.ok(await image.evaluate((i) => i.decode().then(() => i.naturalWidth > 0)), "the screen of the app beside the four worlds");
+      assert.equal(scenes.size, 0, "no painted landscape on the way");
       await page.goto(BASE + "/aventures-sportives#marees");
       const top = (await page.locator("#marees").boundingBox()).y;
       assert.ok(top >= 0 && top < 844, `the world asked for is in view (${top} px)`);

@@ -6,8 +6,8 @@
 > Faire relire chaque fiche par une personne de langue maternelle avant de la coller dans App Store Connect ou la Play Console.
 
 Le français est la langue de référence. Pour Google Play, la source de vérité est `play-store.fr.md` (textes de l'audit d'acquisition,
-mission R10, 26/12/2026) : il n'existe pas d'autre fiche Play dans le dépôt, les autres documents y renvoient. Les fiches App Store reprennent
-encore l'ancienne fiche Play, dans sa variante sans publicité : elles n'ont pas été touchées par R10.
+mission R10, 26/12/2026) : il n'existe pas d'autre fiche Play dans le dépôt, les autres documents y renvoient. Les fiches App Store
+décrivent le build iPhone avec publicité et abonnements (choix de Théo du 29/12/2026).
 
 | Fichier | Store | Langue |
 |---|---|---|
@@ -61,8 +61,8 @@ Le script fait foi : relancer après chaque modification. Il sort en erreur (cod
 |---|---:|---:|---:|---:|
 | App Store `name` | 30 | 22 | 23 | 25 |
 | App Store `subtitle` | 30 | 24 | 19 | 27 |
-| App Store `promotional_text` | 170 | 136 | 105 | 140 |
-| App Store `description` | 4000 | 1094 | 1031 | 1190 |
+| App Store `promotional_text` | 170 | 111 | 91 | 115 |
+| App Store `description` | 4000 | 1374 | 1301 | 1448 |
 | App Store `keywords` | 100 octets | 97 | 94 | 97 |
 | App Store `whats_new` | 4000 | 38 | 34 | 39 |
 | Play `title` | 30 | 30 | 24 | 27 |
@@ -73,14 +73,14 @@ Le script refuse aussi :
 
 - un champ absent, vide ou inconnu ; des mots-clés avec une espace autour d'une virgule, vides ou répétés ;
 - une URL hors de `https://titan-app.fr/` ou dont la page n'existe pas dans le dépôt ;
-- dans une fiche **App Store**, tout ce que le lancement iOS n'a pas : achats, abonnements, TITAN+, prix, publicité (seul « sans
-  publicité / no ads / ohne Werbung » est permis), Google, HealthKit, Health Connect, Garmin, Strava, compteur de pas, Android ;
+- dans une fiche **App Store** : « sans publicité », « sans achat », « gratuit », un prix, Google, HealthKit, Health Connect, Garmin, Strava,
+  le compteur de pas, Android ; une description qui ne dit pas la publicité et les abonnements facultatifs, ou qui ne finit pas par le lien des
+  conditions d'utilisation ;
 - en anglais et en allemand, un synonyme interdit par `mobile/src/i18n/glossary.ts` (lu, jamais modifié).
 
 ## Ce que les fiches ne promettent pas
 
-Lancement iOS **gratuit** : aucun achat ni abonnement sur iOS, aucune publicité, pas de connexion Google sur iOS (compte TITAN seul),
-pas de HealthKit, pas de Health Connect sur iOS. E5 : l'iPhone compte les pas avec son podomètre (Core Motion, rien ne quitte le téléphone),
+iPhone : pas de prix, jamais « gratuit » ni « sans publicité » (le build a les deux), pas de connexion Google (compte TITAN seul), pas de HealthKit, pas de Health Connect sur iOS. E5 : l'iPhone compte les pas avec son podomètre (Core Motion, rien ne quitte le téléphone),
 mais les fiches n'en font pas un argument (le contrôle refuse toujours « compteur de pas » dans une fiche App Store). Les fiches
 Play ne parlent pas non plus des pas. Elles nomment l'abonnement facultatif TITAN+, jamais un prix, et ne disent jamais « sans publicité » :
 la version publiée est construite avec `ads=live`.
@@ -98,4 +98,4 @@ la version publiée est construite avec `ads=live`.
 6. **Pages du site** : les URL EN et DE (`/en/support`, `/en/privacy`, `/en/`, `/de/hilfe`, `/de/datenschutz`, `/de/`) doivent être en
    ligne avant la soumission (elles sont dans le dépôt, pas encore déployées). Les politiques de confidentialité traduites ne
    mentionnent pas iOS : la politique française ne le fait pas non plus.
-7. **Captures d'écran iPhone** : à produire (les captures de `mobile/docs/play-store/` sont des écrans Android).
+7. **Captures d'écran iPhone** : dans `mobile/docs/app-store/`, un dossier par langue.

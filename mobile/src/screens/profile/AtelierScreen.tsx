@@ -11,7 +11,7 @@ import { Tap } from "../../components/Pressable";
 import { RpgBonusCard } from "../../components/RpgBonusCard";
 import { Screen, SHORT_WINDOW } from "../../components/Screen";
 import { ErrorState } from "../../components/States";
-import { CareerRules, Codex, Format, Sports } from "../../core";
+import { CareerRules, Cime, Codex, Format, Sports } from "../../core";
 import { CARD_STYLES, MAP_OVERLAYS } from "../../core/cosmetics";
 import { worldImages } from "../../core/images";
 import * as api from "../../data/api";
@@ -20,7 +20,7 @@ import { montant, useGains, usePieces } from "../../data/gains";
 import { keys, useAdventure, useAdventureAction, useAtelier, useLogs, useProfile } from "../../data/hooks";
 import { t, useLocale } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
-import { localAvatar } from "../../lib/adventureAccess";
+import { portraitName } from "../../lib/adventureAccess";
 import { IOS_BILLING_BUILD } from "../../lib/appleBilling";
 import { errorMessage } from "../../lib/errors";
 import { useOnline } from "../../lib/network";
@@ -93,7 +93,7 @@ export function AtelierScreen() {
   const avatar = adventure?.avatar ?? "scout", level = adventure?.level ?? a?.level ?? 1;
   const apparence = a?.appearance ?? (profile?.appearance as Record<string, string> | undefined) ?? {};
   const objetsDe = (g: Genre): Objet[] => {
-    if (g === "portrait") return Codex.avatars.map(localAvatar).map((x) => ({ id: x.id, nom: x.id === "scout" ? t("profil.objets.montagne") : x.name, dessin: x.id, niveau: x.level, prix: 0, prete: false, vendu: false, etat: x.id === avatar ? "porte" : x.level <= level ? "acquis" : "niveau" }));
+    if (g === "portrait") return Cime.offerts(Codex, { ...adventure, avatar }).map((x) => ({ id: x.id, nom: portraitName(x), dessin: x.id, niveau: x.level, prix: 0, prete: false, vendu: false, etat: x.id === avatar ? "porte" : x.level <= level ? "acquis" : "niveau" }));
     return (a?.items ?? []).filter((i) => i.slot === g).map((i) => {
       const porte = apparence[i.slot] === i.cosmetic || (!apparence[i.slot] && i.unlock === "default"), prete = i.owned && !definitif(i);
       return { id: i.id, nom: g === "frame" ? i.name.replace(/^Cadre\s+/, "") : i.name, dessin: i.cosmetic, prix: Number(i.price) || 0, niveau: Number(i.min_level) || 0, prete, vendu: i.unlock === "credits",
@@ -156,7 +156,7 @@ export function AtelierScreen() {
       </View>
     </View>
   );
-  const geste = vu && essai === vu.id && !(vu.etat === "porte" && !vu.prete) ? <Geste o={vu} pieces={pieces} estime={!gains} credits={a?.credits ?? 0} level={level} logs={active} envoi={envoi} onChoisir={() => choisir(vu)} onDebloquer={() => debloquer(vu)} onPlus={() => navigation.navigate("TitanPlus")} /> : undefined;
+  const geste = vu && essai === vu.id && !(vu.etat === "porte" && !vu.prete) ? <Geste o={vu} ancien={genre === "portrait" && Cime.PEINTS.includes(avatar)} pieces={pieces} estime={!gains} credits={a?.credits ?? 0} level={level} logs={active} envoi={envoi} onChoisir={() => choisir(vu)} onDebloquer={() => debloquer(vu)} onPlus={() => navigation.navigate("TitanPlus")} /> : undefined;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -256,13 +256,13 @@ const parSeance = (logs: { xp?: number | null }[]) => {
 };
 
 /** Ce qu'on peut faire de l'objet essayé, en une phrase et un bouton. Un objet hors de portée dit ce qu'il manque. */
-function Geste({ o, pieces, estime, credits, level, logs, envoi, onChoisir, onDebloquer, onPlus }: { o: Objet; pieces: boolean; estime: boolean; credits: number; level: number; logs: { xp?: number | null }[]; envoi: boolean; onChoisir: () => void; onDebloquer: () => void; onPlus: () => void }) {
+function Geste({ o, ancien, pieces, estime, credits, level, logs, envoi, onChoisir, onDebloquer, onPlus }: { o: Objet; ancien: boolean; pieces: boolean; estime: boolean; credits: number; level: number; logs: { xp?: number | null }[]; envoi: boolean; onChoisir: () => void; onDebloquer: () => void; onPlus: () => void }) {
   const reste = credits - o.prix, garder = o.prete && o.vendu && reste >= 0;
   const enCredits = (n: number) => montant(n, pieces);
   const phrase = o.prete ? (garder ? t("profil.objets.garderPour", { prix: enCredits(o.prix) }) : t("profil.objets.prete"))
     : o.etat === "credits" ? (reste >= 0 ? t("profil.objets.restera", { prix: enCredits(o.prix), reste: Format.number(reste) }) : !estime ? t("profil.objets.manquePieces", { prix: enCredits(-reste) }) : t("profil.objets.manque", { prix: enCredits(-reste), seances: t("common.sessions", { count: Math.ceil(-reste / parSeance(logs)) }) }))
       : o.etat === "niveau" ? t("profil.objets.encoreNiveaux", { count: Math.max(1, o.niveau - level) })
-        : o.etat === "plus" ? t("profil.objets.avecPlus") : "";
+        : o.etat === "plus" ? t("profil.objets.avecPlus") : ancien && o.etat === "acquis" ? t("profil.objets.ancienPortrait") : "";
   const choisir = o.etat === "acquis" || o.etat === "prete" ? <Button label={t("profil.objets.choisir")} loading={envoi} onPress={onChoisir} testID="atelier-choisir" /> : null;
   return (
     <View style={styles.geste} accessibilityLiveRegion="polite" testID="atelier-geste">

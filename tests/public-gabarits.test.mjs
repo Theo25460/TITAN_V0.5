@@ -130,8 +130,8 @@ test("PUB-01, PUB-05, PUB-07 : Progrès devant sur l'accueil, six usages et leur
   for (const [nom, e] of Object.entries(ECRANS)) {
     assert.match(e.alt, /TITAN/, nom);
     if (e.montage) { for (const n of e.montage) assert.ok(ECRANS[n]?.chemin || ECRANS[n]?.application, `${nom} : ${n}`); continue; }
-    // Le site connecté n'est qu'en français : une image anglaise ou allemande vient de l'application.
-    if (e.application) { assert.ok(["en", "de"].includes(e.langue), nom); continue; }
+    // Le site connecté n'est qu'en français : une image anglaise ou allemande vient de l'application. Une image française peut en venir aussi, sa langue écrite.
+    if (e.application) { assert.ok(["fr", "en", "de"].includes(e.langue), nom); continue; }
     assert.ok(!e.langue && PROFILS.includes(e.profil), `${nom} : profil ${e.profil}`);
     assert.ok(existsSync(`${ROOT}${e.chemin.split(/[?#]/)[0].slice(1)}.html`), `${nom} : ${e.chemin}`);
   }

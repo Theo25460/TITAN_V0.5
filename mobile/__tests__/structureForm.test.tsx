@@ -9,7 +9,7 @@ import type { TrainingLog } from "../src/core/types";
 import * as drafts from "../src/data/drafts";
 import { changerModeles, chargerModeles, garderModele, oublierModeles, ouvrirStructure } from "../src/data/modeles";
 import { ownerKey } from "../src/lib/storage";
-import { healthAgreed, undeclared } from "../test-fixtures/accords";
+import { declaredAdult, healthAgreed, undeclared } from "../test-fixtures/accords";
 
 jest.setTimeout(60000);
 const mockBag: { logs: TrainingLog[]; /** Les routines, comme le compte les garde. */ routines: unknown[] } = { logs: [], routines: [] };
@@ -226,7 +226,7 @@ describe("une séance de plusieurs sports", () => {
     show({ sport: "running" });
     await ecrire("duration-m", "25");
     await ajouter("muscu_gym");
-    await press("partie-1-exercise-0-name");
+    await press("partie-1-exercise-new");
     await ecrire("exo-recherche", "squat");
     await press("exo-squat");
     await ecrire("partie-1-exercise-0-set-0-reps", "8");
@@ -272,7 +272,7 @@ describe("une séance de plusieurs sports", () => {
   });
 
   test.each([[true, 151], [false, undefined]])("vélo puis course suivent l'accord sur les données de santé : %s (R7)", async (oui, attendu) => {
-    undeclared("owner-a");
+    declaredAdult("owner-a");
     mockAsk.mockImplementation(async () => { if (oui) healthAgreed("owner-a"); return oui; });
     show({ sport: "cycling" });
     await ajouter("running");
@@ -406,7 +406,7 @@ describe("garder comme modèle", () => {
   test("une séance écrite devient un modèle, et la séance en porte le nom", async () => {
     show({ sport: "muscu_gym" });
     expect(screen.queryByTestId("garder-modele")).toBeNull();
-    await press("exercise-0-name");
+    await press("exercise-new");
     await ecrire("exo-recherche", "squat");
     await press("exo-squat");
     await ecrire("exercise-0-set-0-reps", "8");
@@ -440,7 +440,7 @@ describe("les routines, drapeau ouvert", () => {
   });
   test("qui n'en a pas ne voit que « Garder comme modèle »", async () => {
     show({ sport: "muscu_gym" });
-    await press("exercise-0-name");
+    await press("exercise-new");
     await ecrire("exo-recherche", "squat");
     await press("exo-squat");
     await ecrire("exercise-0-set-0-reps", "8");

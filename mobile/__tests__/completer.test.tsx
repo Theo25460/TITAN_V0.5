@@ -90,7 +90,7 @@ const importerCardio = async () => {
   expect(screen.getByTestId("gpx-preview")).toBeTruthy();
 };
 describe("la fréquence cardiaque du fichier et l'accord santé", () => {
-  beforeEach(async () => { holdAccount({ id: "owner-a", created_at: "2026-01-02T00:00:00Z", user_metadata: {} }); await loadAnswer("owner-a"); fichier = avecCardio; });
+  beforeEach(async () => { holdAccount({ id: "owner-a", created_at: "2026-01-02T00:00:00Z", user_metadata: { age_band: "15+" } }); await loadAnswer("owner-a"); fichier = avecCardio; });
   afterEach(() => { holdAccount(null); fichier = gpx; });
 
   test.each([["J’accepte", ["avg_hr", "distance"]], ["Je refuse", ["distance"]]])("« %s » : ce qui s'ajoute", async (reponse, champs) => {

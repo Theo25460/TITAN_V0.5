@@ -88,19 +88,24 @@ describe("privacy manifest (PrivacyInfo.xcprivacy source)", () => {
     expect(manifest.NSPrivacyTracking).toBe(false);
     expect(manifest.NSPrivacyTrackingDomains).toEqual([]);
   });
-  test("the five collected data types of the App Privacy answers, linked, never for tracking, app functionality only", () => {
-    const types = manifest.NSPrivacyCollectedDataTypes;
-    expect(types.map((d: { NSPrivacyCollectedDataType: string }) => d.NSPrivacyCollectedDataType).sort()).toEqual([
-      "NSPrivacyCollectedDataTypeEmailAddress",
-      "NSPrivacyCollectedDataTypeFitness",
-      "NSPrivacyCollectedDataTypeOtherUserContent",
-      "NSPrivacyCollectedDataTypePreciseLocation",
-      "NSPrivacyCollectedDataTypeUserID",
+  /* The build with ads and purchases is read in iosAdsConfig.test.ts. What the app stores of its owner's health is asked by src/data/accords.ts. */
+  test("the collected data types of the App Privacy answers, one entry each, never for tracking, app functionality only", () => {
+    const types = manifest.NSPrivacyCollectedDataTypes as { NSPrivacyCollectedDataType: string; NSPrivacyCollectedDataTypeLinked: boolean; NSPrivacyCollectedDataTypeTracking: boolean; NSPrivacyCollectedDataTypePurposes: string[] }[];
+    const name = (d: (typeof types)[number]) => d.NSPrivacyCollectedDataType.replace("NSPrivacyCollectedDataType", "");
+    expect(types.map(name).sort()).toEqual([
+      "CrashData", "EmailAddress", "EmailsOrTextMessages", "Fitness", "GameplayContent", "Health", "OtherDataTypes", "OtherUserContent", "PreciseLocation", "UserID",
     ]);
+    // A report of an error carries no account: the only kind of data that is not linked.
     for (const d of types) {
-      expect(d.NSPrivacyCollectedDataTypeLinked).toBe(true);
+      expect([name(d), d.NSPrivacyCollectedDataTypeLinked]).toEqual([name(d), name(d) !== "CrashData"]);
       expect(d.NSPrivacyCollectedDataTypeTracking).toBe(false);
       expect(d.NSPrivacyCollectedDataTypePurposes).toEqual(["NSPrivacyCollectedDataTypePurposeAppFunctionality"]);
     }
+  });
+  test("the guide of the consoles names every kind of data the build with ads and purchases declares", () => {
+    const guide = read("docs/DECLARATIONS_DONNEES.md");
+    const source = [...read("app.config.ts").matchAll(/collected\("([A-Za-z]+)"/g)].map((m) => m[1]);
+    expect(source).toHaveLength(16);
+    expect(source.filter((type) => !guide.includes(`\`${type}\``))).toEqual([]);
   });
 });

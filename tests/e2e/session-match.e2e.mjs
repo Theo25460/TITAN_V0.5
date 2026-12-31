@@ -310,7 +310,8 @@ test("R7: a heart rate read in a file completes the session only with the health
       await page.evaluate((owner) => {
         window.__ecrits = [];
         // Comme le vrai client : ce que le compte reçoit revient avec la session suivante.
-        const user = { id: owner, user_metadata: {} };
+        const user = { id: owner, user_metadata: { age_band: "15+" } };
+        localStorage.setItem("titan_supabase_auth_v1", JSON.stringify({ access_token: "synthetic-token", token_type: "bearer", expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: "synthetic", user }));
         window.titanClient.auth.getSession = async () => ({ data: { session: { user: structuredClone(user), access_token: "synthetic-token" } }, error: null });
         window.titanClient.auth.updateUser = async ({ data }) => { window.__ecrits.push(data); Object.assign(user.user_metadata, data); return { data: { user: structuredClone(user) }, error: null }; };
       }, OWNER);

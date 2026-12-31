@@ -458,7 +458,7 @@ test("une lecture qui n'apporte rien de neuf ne réécrit rien : le bouton sous 
     try {
       await prete(page);
       // Son propre portrait arrive avec l'aventure, après la page : il prend sa place sans attendre une autre lecture.
-      await page.waitForFunction(() => { const src = document.querySelector(".coq-portrait img, .asc-rail-foot img")?.getAttribute("src"); return /keeper/.test(src) && document.querySelector(`#communaute img[src="${src}"]`); });
+      await page.waitForFunction(() => { const src = document.querySelector(".coq-portrait img, .asc-rail-foot img")?.getAttribute("src"); return /fox/.test(src) && document.querySelector(`#communaute img[src="${src}"]`); });
       const relire = () => page.evaluate(async () => { await window.TitanCommunaute.charger(); await window.TitanBuddy?.demander?.(true); await new Promise((r) => setTimeout(r, 150)); });
       await relire();
       const marques = await page.evaluate(() => { const l = [...document.querySelectorAll("#communaute :is(a, button), #cm-cote :is(a, button), [data-outils] :is(a, button)")]; for (const e of l) e.marque = true; return l.length; });

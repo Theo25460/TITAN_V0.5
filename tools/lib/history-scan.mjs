@@ -18,33 +18,36 @@ const git = (cwd, args, input, raw = false) => {
   return raw ? out : out.toString('utf8');
 };
 
-// Every (content, path) pair ever recorded: each commit's diff against all its parents (-m), plus the final trees.
+// Every (content, path) pair ever recorded: each commit's diff against all its parents (-m), plus the final trees. The same reading, oldest
+// commit first, says where each content appeared: one search of the whole history per finding took 129 of the 140 seconds on 31/12/2026.
 function collectPaths(cwd) {
   const paths = new Map(); // sha -> Set(path)
+  const firsts = new Map(); // sha -> the first commit that holds it
   const add = (sha, path) => {
     if (!sha || ZERO.test(sha) || !path) return;
     if (!paths.has(sha)) paths.set(sha, new Set());
     paths.get(sha).add(path);
   };
-  let pending;
-  for (const field of git(cwd, ['log', '--all', '--raw', '-r', '-m', '--root', '--no-renames', '--no-abbrev', '--format=', '-z']).split('\0')) {
-    // With -z a record is ":oldmode newmode oldsha newsha status" then the path in the next NUL-separated field.
+  let pending, commit;
+  for (const field of git(cwd, ['log', '--all', '--reverse', '--raw', '-r', '-m', '--root', '--no-renames', '--no-abbrev', '--format=%x01%h', '-z']).split('\0')) {
+    // With -z a record is ":oldmode newmode oldsha newsha status" then the path in the next NUL-separated field. A commit opens with \x01 and its name.
     const text = field.replace(/^\n+/, '');
-    if (text.startsWith(':')) pending = text.split(' ')[3];
+    if (pending === undefined && text.startsWith('\x01')) commit = text.slice(1, 10);
+    else if (text.startsWith(':')) { pending = text.split(' ')[3]; if (!firsts.has(pending)) firsts.set(pending, commit); }
     else if (pending !== undefined) { add(pending, text); pending = undefined; }
   }
   for (const line of git(cwd, ['rev-list', '--objects', '--all']).split('\n')) {
     const space = line.indexOf(' ');
     if (space > 0) add(line.slice(0, space), line.slice(space + 1));
   }
-  return paths;
+  return { paths, firsts };
 }
 
 export function scanHistory(cwd, { batchBytes = BATCH_BYTES } = {}) {
   if (git(cwd, ['rev-parse', '--is-shallow-repository']).trim() === 'true') {
     throw new Error('shallow clone: the history is incomplete (fetch with full depth)');
   }
-  const all = collectPaths(cwd);
+  const { paths: all, firsts } = collectPaths(cwd);
   const candidates = [...all.entries()].filter(([, set]) => ![...set].every((p) => BINARY.test(p)));
   const shas = candidates.map(([sha]) => sha);
   const infos = git(cwd, ['cat-file', '--batch-check'], shas.join('\n') + '\n').split('\n').filter(Boolean);
@@ -91,9 +94,7 @@ export function scanHistory(cwd, { batchBytes = BATCH_BYTES } = {}) {
     }
   }
   for (const f of findings) {
-    // The first commit is only worth a full-history search for a real leak, not for a quotation in docs or tests.
-    const first = f.illustrative ? null : git(cwd, ['log', '--all', '-m', '--reverse', '--format=%h', `--find-object=${f.blob}`]).split('\n').find(Boolean);
-    f.commit = first || (f.illustrative ? 'not searched' : 'unknown');
+    f.commit = f.illustrative ? 'not searched' : firsts.get(f.blob) || 'unknown';
     f.blob = f.blob.slice(0, 10);
   }
   return { scannedBlobs: scanned, batches: batches.length, findings, skipped };

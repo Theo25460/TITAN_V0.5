@@ -87,7 +87,7 @@ const home = page({
   title: "TITAN Ascent — Application de suivi sportif gratuite",
   description: "Essaie TITAN Ascent sans compte. Un journal multisport gratuit pour suivre tes séances et tes records dans 260 sports, avec des niveaux et des défis entre amis.",
   schema: [
-    { "@type": "WebApplication", "@id": `${SITE}/#app`, name: "TITAN Ascent", alternateName: "TITAN", url: `${SITE}/`, description: "Journal d’entraînement multisport avec statistiques, records, niveaux et aventures RPG pour 260 sports sur le Web.", inLanguage: "fr-FR", publisher: { "@id": `${SITE}/#organization` }, applicationCategory: "SportsApplication", operatingSystem: "Web, Android, iOS (navigateur)", isAccessibleForFree: true, offers: [{ "@type": "Offer", name: "Classique", price: "0", priceCurrency: "EUR" }, { "@type": "Offer", name: "TITAN+", availability: "https://schema.org/InStock" }] },
+    { "@type": "WebApplication", "@id": `${SITE}/#app`, name: "TITAN Ascent", alternateName: "TITAN", url: `${SITE}/`, description: "Journal d’entraînement multisport avec statistiques, records, niveaux et aventures RPG pour 260 sports sur le Web.", inLanguage: "fr-FR", publisher: { "@id": `${SITE}/#organization` }, applicationCategory: "SportsApplication", operatingSystem: "Web, Android, iOS (navigateur)", isAccessibleForFree: true, offers: [{ "@type": "Offer", name: "Classique", price: "0", priceCurrency: "EUR" }, { "@type": "Offer", name: "TITAN+", availability: "https://schema.org/InStock", url: `${SITE}/titan-plus`, ...offrePrix() }] },
     homeFaq.schema,
   ],
   /* Quatre sections, trois écrans et demi au plus (PUB-03) : le produit, tes sports, l'aventure, les questions. Les textes utiles aux
@@ -207,7 +207,7 @@ guide({
   sections: [
     ["principe", "Un jeu qui avance quand tu bouges", `<p>Mardi, tu cours 40 minutes. Jeudi, tu vas à la salle. Tu notes les deux séances dans ton <a href="/journal-entrainement">journal</a> : le jeu compte deux jours. Si la balise en demandait deux, tu l’allumes et l’histoire continue. Aucun achat ne fait avancer plus vite.</p>`],
     ["duree", "Combien de temps pour finir un monde ?", aventure.duree()],
-    ["mondes", "Les quatre mondes", `<div class="pub-grid cols-2">${C.worlds.map((w) => `<div class="pub-world" id="${w.id}"><img src="/assets/renaissance/${w.image}-xs.webp" width="480" height="270" alt="" loading="lazy" decoding="async"><span class="pub-tier${w.tier === "plus" ? " plus" : ""}">${w.tier === "plus" ? "TITAN+" : "Gratuit"}</span><h3>${w.name}</h3><p>${w.subtitle}. Gardien : ${w.guardian}.</p></div>`).join("")}</div>
+    ["mondes", "Les quatre mondes", `<div class="pub-mondes">${ecran("/aventures-sportives#mondes")}<div>${C.worlds.map((w) => `<div class="pub-world" id="${w.id}"><span class="pub-tier${w.tier === "plus" ? " plus" : ""}">${w.tier === "plus" ? "TITAN+" : "Gratuit"}</span><h3>${w.name}</h3><p>${w.subtitle}. Gardien : ${w.guardian}.</p></div>`).join("")}</div></div>
       <p>Les quatre campagnes sont gratuites : la vallée de l’Aube, l’archipel des Marées, les forges d’Obsidienne et la citadelle des Aurores, avec exactement les mêmes règles.</p>`],
     ["balises", "Comment une balise s’allume", `<p>Chaque balise demande un, deux ou trois jours de sport. Trois séances le même jour comptent pour un seul. Le gardien de la neuvième veut aussi 30 à 135 minutes d’effort selon ton rythme, 90 au plus par jour (150 minutes en tout en mode découverte).</p><p>Tu préfères écrire ? Le chemin <strong>Journal</strong> compte les jours où tu ajoutes quelques mots à ta séance. Une séance notée plus de 30 jours après sa date ne compte pas.</p><p>Chaque balise laisse un insigne à garder. Plusieurs fois par an, un défi de saison réunit toute la communauté. Entre amis, <a href="/defis-sportifs">lance un défi d’une semaine</a>.</p>`],
     ["choisir", "TITAN ou un autre jeu de sport ?", aventure.choisir()],
@@ -273,7 +273,7 @@ guide({
   title: "TITAN pour les coachs : suivi consenti et séances proposées",
   h1: "Un suivi à deux,<br>décidé par le sportif",
   eyebrow: "Coachs et sportifs",
-  description: "Invitation privée, accord explicite, périmètre choisi par le sportif, séances proposées. 5 sportifs avec Coach, 15 avec Coach Ultra ; gratuit pour le sportif suivi.",
+  description: "Invitation privée, accord explicite, séances proposées, partage réglable. 5 sportifs avec Coach, 15 avec Coach Ultra ; gratuit pour le sportif suivi.",
   lead: "Le coach voit ce que le sportif accepte de partager, propose des séances, et ne touche jamais au journal. Le sportif peut tout arrêter à tout moment.",
   sections: [
     ["invitation", "1. Une invitation à usage unique", `<p>Le coach crée un code privé, valable une fois et pour une durée limitée, et le transmet à son sportif. TITAN ne vérifie pas les qualifications d’un coach : le sportif vérifie à qui il partage.</p><p>Tu accompagnes un club ou une association ? <a href="/partenariats">Découvrir les partenariats TITAN</a>.</p>`],
@@ -340,7 +340,9 @@ writeFileSync(
     gabarit: "offre",
     title: "TITAN+ : abonnement, avantages et comparatif des offres",
     description: "Compare les offres TITAN. Le journal reste gratuit. Avec TITAN+, passe à 20 routines et compare jusqu’à 26 semaines. Abonnement sur Android via Google Play.",
-    schema: [tarifsFaq.schema, { "@type": "Product", name: "TITAN+", description: `Abonnement optionnel : comparaisons sur ${S2} et ${S3} semaines, bilans avec CSV agrégé, routines et cosmétiques, sans avantage de progression.`, brand: { "@type": "Brand", name: "TITAN" }, offers: { "@type": "Offer", availability: "https://schema.org/InStock", url: `${SITE}/titan-plus`, ...offrePrix() } }],
+    /* « Service », pas « Product » : Google lit un produit avec un prix comme la fiche d'un marchand et réclame image, livraison et retours. Ici rien
+       ne se vend ni ne s'expédie : l'abonnement se prend dans Google Play. Aucun avis, aucune note : il n'y en a pas à montrer. */
+    schema: [tarifsFaq.schema, { "@type": "Service", "@id": `${SITE}/titan-plus#service`, name: "TITAN+", serviceType: "Abonnement à une application de suivi sportif", description: `Abonnement optionnel : comparaisons sur ${S2} et ${S3} semaines, bilans avec CSV agrégé, routines et cosmétiques, sans avantage de progression.`, provider: { "@id": `${SITE}/#organization` }, offers: { "@type": "Offer", availability: "https://schema.org/InStock", url: `${SITE}/titan-plus`, ...offrePrix() } }],
     styles: ["/css/titan/offre.css?v=1"],
     header: header("/titan-plus"),
     body: `<header class="pub-page-head tp-head"><div class="pub-wrap"><div class="tp-copie"><h1>TITAN+</h1><p class="pub-lead">Compare jusqu’à 26 semaines d’entraînement, détaille tes bilans et garde 20 routines. Le journal, les records et le bilan simple de l’année restent gratuits.</p><p class="pub-price tp-prix">${PRIX_PLUS.prix}</p><p class="pub-fine tp-regle">${PRIX_PLUS.regle}</p><div class="tp-head-actions">${inconnu(playLink)}<a data-avec-compte class="asc-btn asc-btn-primary" href="/profile#titan-plus">Voir mon offre</a><a class="pub-link" href="#comparer">Comparer les offres</a></div><p class="pub-fine" data-avec-compte>Ton profil montre si TITAN+ est actif, et jusqu’à quand.</p><p class="pub-fine" data-sans-compte>Abonne-toi dans l’application Android uniquement.</p></div><div class="tp-image">${deuxPeriodes()}<p class="pub-fine tp-cretes">Exemple : 26 semaines devant, les 26 précédentes derrière.</p></div></div></header>
@@ -372,7 +374,7 @@ writeFileSync(
     route: "/fonctionnalites",
     gabarit: "vitrine",
     title: "Fonctionnalités : journal, statistiques, progression | TITAN",
-    description: "Tout ce que fait TITAN : journal de 260 sports, récap hebdomadaire, records sourcés, objectifs, rang et maîtrise, aventure, communauté, coaching et confidentialité.",
+    description: "Tout ce que fait TITAN : journal de 260 sports, récap de la semaine, records, objectifs, grades, aventure, communauté, coaching et confidentialité.",
     schema: [featFaq.schema],
     body: `<header class="pub-page-head"><div class="pub-wrap"><h1>De ta première séance<br>à ton prochain record.</h1><p class="pub-lead">Choisis ton sport, note ton effort et retrouve dans Progrès la séance qui a fait la différence.</p><div class="pub-cta"><a class="asc-btn asc-btn-primary" href="/onboarding">Noter ma première séance</a><a class="asc-btn asc-btn-ghost" href="/#essayer">Voir un exemple</a></div>${ecran("/fonctionnalites", { tot: true })}</div></header>
       <section class="pub-section pub-chapitre"><div class="pub-wrap">${ecran("/fonctionnalites#noter")}<div class="pub-head"><h2>Noter une séance</h2></div>${cards([

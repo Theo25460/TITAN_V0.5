@@ -57,8 +57,8 @@ export function useAdContext(): Context & { enabled: boolean; interstitial: bool
   const effort = useEffortActive();
   const state = useSyncExternalStore(adsManager.subscribe, adsManager.get);
   const remote = useAdsRemote();
-  const { age } = useAccords(), teen = useTeenAds();
-  const adsAge = Accords.publicitePermise({ age_band: age }, teen);
+  const { age, parentAds } = useAccords(), teen = useTeenAds();
+  const adsAge = Accords.publicitePermise({ age_band: age, parent_ads: parentAds }, teen);
   // Google is set for one account at a time: until it is set for this one, no ad.
   const mine = state.teen === teen;
   const enabled = remote.banners;
@@ -88,6 +88,12 @@ export function useAdsStart(c: Context & { enabled: boolean }) {
   useEffect(() => {
     if (wanted) adsManager.start(c.teen === true).catch(() => {});
   }, [wanted, c.teen]);
+}
+
+/** 13 and 14, the free version: the ads that wait for the answer of a parent. Nothing is asked to Google to know it. */
+export function useParentAsked(): boolean {
+  const teen = useTeenAds(), banners = useAdsRemote().banners, rewarded = useRewardedRemote(), profile = useProfile().data;
+  return teen && (banners || rewarded) && !!profile && !profile.is_elite;
 }
 
 export const verdictFor = (c: Context & { enabled: boolean }): Verdict => (c.enabled ? bannerAllowed(c) : { ok: false, why: "ads-off" });

@@ -53,14 +53,16 @@ test("un seul compteur, en jours de sport ou en minutes d'effort, jamais en séa
   await essai(avec("marees", { fige: true, chapter: 9, route: "rhythm", target: 4, effort_target: 150, evidence: { days: 1, effort: 140, source_ids: [] } }), /Encore 3 jours de sport/, 1, 0);
 });
 
-test("le gardien prend la place de la mission avec son portrait ; sa feuille dit les deux conditions", async () => {
+test("le gardien prend la place de la mission avec son nom, sans image ; sa feuille dit les deux conditions", async () => {
   const { page, context } = await ouvrir("regulier", "/adventure", { changer: (d) => { d.rpc.titan_adventure_snapshot.selected_world = "marees"; Object.assign(monde(d, "marees"), { fige: true, chapter: 9, target: 4, effort_target: 150, evidence: { days: 2, effort: 140, source_ids: [] } }); } });
   try {
     await posee(page);
-    assert.match(await mission(page).locator("img").getAttribute("src"), /guardian-marees-s\.webp/);
-    const [img, titre] = [await boite(page, "[data-mission] img"), await boite(page, "[data-mission] h2")];
-    assert.ok(img.right <= titre.left + 1, "le portrait est à gauche du titre");
+    assert.match(plat(await mission(page).innerText()), /^La Gardienne des courants/);
+    assert.equal(await mission(page).locator("img").count(), 0);
+    const [carte, titre] = [await boite(page, "[data-mission]"), await boite(page, "[data-mission] h2")];
+    assert.ok(titre.left - carte.left < 40, "le nom commence au bord de la carte : aucune place vide");
     await page.locator('[data-balise="9"]').click();
+    assert.equal(await feuille(page).locator("img").count(), 0);
     const texte = plat(await feuille(page).innerText());
     assert.match(texte, /Balise 9/);
     assert.match(texte, /2 .*4/);
@@ -70,8 +72,9 @@ test("le gardien prend la place de la mission avec son portrait ; sa feuille dit
 
 test("chaque balise se touche sans hésiter : 44 px, aucune zone sur une autre, de 320 à 390 px (AVE-18)", async () => {
   for (const [width, height] of [[320, 568], [360, 640], [390, 844]]) {
-    for (const ch of [1, 4, 9]) {
-      const { page, context } = await ouvrir("regulier", "/adventure", { width, height, changer: (d) => { d.rpc.titan_adventure_snapshot.selected_world = "marees"; Object.assign(monde(d, "marees"), { fige: true, chapter: ch, target: 3, evidence: { days: 1, effort: 0, source_ids: [] } }); } });
+    // Les deux phrases de la mission, au départ puis en cours : aucune ne grandit la feuille jusqu'à couvrir la balise.
+    for (const [ch, days] of [[1, 1], [4, 1], [9, 1], [9, 0]]) {
+      const { page, context } = await ouvrir("regulier", "/adventure", { width, height, changer: (d) => { d.rpc.titan_adventure_snapshot.selected_world = "marees"; Object.assign(monde(d, "marees"), { fige: true, chapter: ch, target: 3, evidence: { days, effort: 0, source_ids: [] } }); } });
       try {
         await posee(page);
         const zones = await page.locator("button.cr-balise, button.cr-lieu").evaluateAll((l) => l.map((e) => { const r = e.getBoundingClientRect(); return { nom: e.dataset.balise || "lieu", x: r.x, y: r.y, r: r.right, b: r.bottom, w: r.width, h: r.height }; }));
@@ -80,7 +83,7 @@ test("chaque balise se touche sans hésiter : 44 px, aucune zone sur une autre, 
         for (const [i, a] of zones.entries()) for (const b of zones.slice(i + 1)) assert.ok(a.r <= b.x || b.r <= a.x || a.b <= b.y || b.b <= a.y, `${width} px : ${a.nom} et ${b.nom} se recouvrent`);
         // La balise en cours est plus grande que les autres, et la première chose que l'on voit : ni sous le titre, ni sous la mission.
         const ici = await boite(page, '[data-etat="ici"]'), haut = await boite(page, "main > header"), bas = await boite(page, "[data-mission]");
-        assert.ok(ici.top >= haut.top && ici.bottom <= bas.top + 1, `${width} px, balise ${ch} : ${Math.round(ici.top)} à ${Math.round(ici.bottom)}, mission à ${Math.round(bas.top)}`);
+        assert.ok(ici.top >= haut.top && ici.bottom <= bas.top + 1, `${width} px, balise ${ch}, ${days} jour : ${Math.round(ici.top)} à ${Math.round(ici.bottom)}, mission à ${Math.round(bas.top)}`);
         assert.ok(ici.left >= 0 && ici.right <= width, `${width} px, balise ${ch} dans la largeur`);
         // Où que soit la carte, les icônes du titre restent au-dessus de ses balises : ce que l'on voit et ce que l'on touche là, c'est l'icône.
         const dessous = await page.evaluate(() => {

@@ -244,7 +244,7 @@ export function contexteLabo(s: SourceLabo, { sport = null, semaines, options = 
   // Les muscles d'une séance viennent de la bibliothèque : elle est posée à la première demande.
   bibliotheque();
   return {
-    logs: s.logs, now, sport, semaines, options, comparer, resumes: resumesDe(s.owner), sante: accordSante(s.owner), points: lue(s.owner)?.points ?? [],
+    logs: s.logs, now, sport, semaines, options, comparer, resumes: resumesDe(s.owner), sante: accordSante(s.owner) || (accords.get().healthRight === "no" ? "non" as const : false), points: lue(s.owner)?.points ?? [],
     prevu: pour === "jours" ? prevuDe(s, now, semaines) : [], cycles: s.cycles, cycle: s.cycles.find((c) => c.id === cycle) ?? s.cycles[0] ?? null, exercices: s.exercices,
   };
 }

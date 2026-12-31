@@ -156,11 +156,11 @@ test("a lit beacon says when and with which session, the one in progress what is
   for (const w of Codex.worlds) for (const c of w.chapters) { expect(c.story).not.toMatch(/\bXP\b|crédit|disponib/i); expect(c.practice).not.toMatch(/\bXP\b|crédit/i); }
 });
 
-test("the guardian keeps the same sheet, with a portrait; it asks for one thing on the map and says both, one line each, in its sheet", async () => {
+test("the guardian keeps the same sheet, with a name and no picture; it asks for one thing on the map and says both, one line each, in its sheet", async () => {
   mockServer.snapshot = snap(four(part("marees", 9, { target: 3, effort_target: 150, evidence: { days: 2, effort: 20, source_ids: [] } })), { selected_world: "marees" });
   await show();
   const mission = within(screen.getByTestId("adventure-main"));
-  expect(mission.getByText("La Gardienne des courants")).toBeTruthy(); expect(mission.getByTestId("mission-guardian")).toBeTruthy();
+  expect(mission.getByText("La Gardienne des courants")).toBeTruthy(); expect(mission.UNSAFE_queryAllByProps({ resizeMode: "cover", testID: "mission-guardian" })).toHaveLength(0);
   expect(mission.getByText(/^Encore 130 min d’effort pour la balise 9\.$/)).toBeTruthy();
   expect(mission.getAllByRole("progressbar")).toHaveLength(1);
   fireEvent.press(screen.getByTestId("beacon-9"));

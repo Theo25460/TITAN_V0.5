@@ -225,6 +225,8 @@ test("à cœur égal : sans accord sur les données de santé, rien n'est lu", (
   assert.equal(r.etat, "rien");
   assert.equal(r.manque.cle, "accord_sante");
   assert.equal(r.dessin, null);
+  // Avant 15 ans déclarés : la même absence, dite autrement, et sans bouton pour accepter (tests/laboratoire-mots.test.mjs).
+  assert.equal(L.analyser("coeur", ctx(d.logs, { ...d, sante: "non" })).manque.cle, "sante_quinze");
 });
 test("à cœur égal : un cœur qui ne suit pas la vitesse ne permet aucune lecture", () => {
   const xs = Array.from({ length: 14 }, (_, i) => sortie(100 - i * 5));

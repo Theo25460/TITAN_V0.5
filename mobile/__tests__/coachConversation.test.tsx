@@ -12,7 +12,7 @@ import { scoresOf } from "../src/screens/community/CoachWeek";
 import { Prevision } from "../src/core/planning";
 import { ecrits, monde } from "../test-fixtures/planning";
 import { Alone, plain } from "../test-fixtures/stack";
-import { healthAgreed, undeclared } from "../test-fixtures/accords";
+import { declaredTeen, healthAgreed, undeclared } from "../test-fixtures/accords";
 
 jest.setTimeout(20000);
 const slow = { timeout: 5000 };
@@ -191,6 +191,24 @@ test("the week asks for the agreement on health data before its first note (R7)"
   await attendre(0);
   expect(screen.queryByTestId("coach-week-sheet")).toBeNull();
   expect(envois("titan_coach_checkin_v1")).toEqual([]);
+});
+
+test("13 or 14: no week to note (R7)", async () => {
+  declaredTeen(serveur.compte);
+  monCoach();
+  await screen.findByTestId("coach-share-open", undefined, slow);
+  await attendre(0);
+  expect(screen.queryByTestId("coach-week")).toBeNull();
+});
+test("13 or 14: the weeks already noted stay readable, with the choice of showing them (R7)", async () => {
+  declaredTeen(serveur.compte);
+  serveur.points = [{ week: jour(-7), scores: { fatigue: 4 }, note: "", shared: false }];
+  monCoach();
+  fireEvent.press(await screen.findByTestId("coach-week", undefined, slow));
+  expect(await screen.findByTestId("coach-week-sheet", undefined, slow)).toBeTruthy();
+  expect(screen.getByText("Fatigue 4 sur 5")).toBeTruthy();
+  expect(screen.queryByTestId("coach-week-save")).toBeNull();
+  expect(screen.queryByTestId("coach-week-fatigue-3")).toBeNull();
 });
 
 test("the week is private until the switch is on, and only the chosen scores leave", async () => {

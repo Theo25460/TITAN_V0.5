@@ -2,8 +2,20 @@
 // une valeur ne s'écrit qu'à un endroit. Tant que le vendeur est inconnu, les lignes d'identité restent celles que le propriétaire a gardées.
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { LOTS } from "../content/textes-a-venir.mjs";
 
 export const ETAT = JSON.parse(readFileSync(new URL("../content/etat-commercial.json", import.meta.url), "utf8"));
+const lue = (cle, etat) => cle.split(".").reduce((o, k) => o?.[k], etat);
+// Un essai regarde les pages du jour où tout sera ouvert, dans un dossier à part (tests/textes-a-venir.test.mjs). Jamais pour écrire les vraies.
+const essai = (process.env.TITAN_TEXTES_ESSAI || "").split(",").filter(Boolean);
+/** Les textes à venir dont la case est ouverte : [langue, page ou null, avant, après]. */
+export const textesOuverts = (etat = ETAT, enPlus = essai) => LOTS.filter((l) => lue(l.cle, etat) === true || enPlus.includes(l.cle)).flatMap((l) => l.textes);
+/** Une page, avec ce qui est vrai aujourd'hui. Rien d'ouvert : la page est rendue telle quelle. */
+export function pageDuJour(page, { lang, route }, textes = textesOuverts()) {
+  const siens = textes.filter(([l, r]) => l === lang && (r === null || r === route));
+  const dire = (v) => (typeof v === "string" ? siens.reduce((t, [, , avant, apres]) => t.split(avant).join(apres), v) : Array.isArray(v) ? v.map(dire) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, dire(x)])) : v);
+  return siens.length ? dire(page) : page;
+}
 /** En combien d'heures un signalement est lu : écrit une seule fois, dans js/core/accords.js, avec les textes du site et de l'application. */
 export const SIGNALEMENT_HEURES = createRequire(import.meta.url)("../../js/core/accords.js").SIGNALEMENT_HEURES;
 const complet = (o, champs) => champs.every((c) => typeof o?.[c] === "string" && o[c].trim() !== "");

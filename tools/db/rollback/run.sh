@@ -62,6 +62,7 @@ announced() {
     v2-30) own+='|private.titan_retention_rules' ;;
     v2-39) own+='|private.titan_import_batches' ;;
     v2-42) own+='|private.titan_retention_rules' ;;
+    v2-45) own+='|adventure_profiles' ;;
     v2-23) own+='|private.titan_health_hourly|private.titan_shared_totals|private.titan_shared_state|private.titan_risk_state|private.titan_receipt_rule|private.titan_capacity|cron.job' ;;
   esac
   echo "$own"

@@ -44,6 +44,8 @@ export function ExerciseEditor({ exercises, onChange, bodyweight, error, suggest
   const update = (i: number, patch: Partial<ExerciseDraft>) => onChange(exercises.map((e, j) => (j === i ? { ...e, ...patch } : e)));
   const setAt = (i: number, k: number, patch: Partial<SetDraft>) => update(i, { sets: exercises[i]!.sets.map((x, m) => (m === k ? { ...x, ...patch } : x)) });
   const current = Math.min(open, exercises.length - 1);
+  // Nothing chosen and nothing typed: only « Ajouter un exercice », as on the site. The first exercise takes the place of this empty one.
+  const [first] = exercises, blank = exercises.length === 1 && !first!.name.trim() && !first!.variant.trim() && first!.sets.every((s) => !s.prevu && !s.weight && !s.reps && !s.seconds);
 
   const pick = (name: string) => {
     if (search === "new") {
@@ -80,7 +82,7 @@ export function ExerciseEditor({ exercises, onChange, bodyweight, error, suggest
 
   return (
     <View style={{ gap: 20 }}>
-      {exercises.map((ex, i) => {
+      {blank ? null : exercises.map((ex, i) => {
         const last = ex.name.trim() && lastFor ? lastFor(ex.name) : null;
         const name = called(ex.name).trim();
         const planned = ex.sets.some((s) => s.prevu);
@@ -119,7 +121,8 @@ export function ExerciseEditor({ exercises, onChange, bodyweight, error, suggest
           </View>
         );
       })}
-      <Button kind="secondary" icon="plus" label={bodyweight ? t("session.exEditor.addMove") : t("session.exEditor.add")} disabled={exercises.length >= MAX} testID={`${testID}exercise-new`} onPress={() => setSearch("new")} />
+      {blank && error ? <Txt as="secondary" tone="error" accessibilityLiveRegion="polite" testID="exercise-error">{error}</Txt> : null}
+      <Button kind="secondary" icon="plus" label={bodyweight ? t("session.exEditor.addMove") : t("session.exEditor.add")} disabled={exercises.length >= MAX} testID={`${testID}exercise-new`} onPress={() => setSearch(blank ? 0 : "new")} />
 
       {options !== null && exercises[options] ? (
         <ExerciseOptions

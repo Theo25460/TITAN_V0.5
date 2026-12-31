@@ -449,6 +449,13 @@ describe("the list", () => {
   test("offline: the action waits and says so; refused at the return of the network, one sentence", async () => {
     await ouvrir(undefined, { liste: true });
     await liste();
+    // Those that wait for a villager hold in one row, that opens: no building disappears.
+    await touch("village-geste");
+    const vus = screen.getAllByTestId(/^village-batir-(?!autres)/).length;
+    await touch("village-batir-autres");
+    expect(screen.getByText("Avec les prochains habitants")).toBeTruthy();
+    expect(vus + screen.getAllByTestId(/^village-batir-/).length).toBe(Object.keys(VillageMoteur.BATIMENTS).length);
+    fireEvent.press(screen.getAllByLabelText("Fermer").at(-1)!);
     mockServer.mode = "echec";
     await touch("village-geste"); await touch("village-batir-tour"); await touch("village-construire");
     expect(await screen.findByTestId("village-attend")).toHaveTextContent("1 geste partira avec le réseau.");

@@ -4,7 +4,7 @@
    etat : « net » (un changement plus grand que la variation habituelle), « lu » (une lecture, sans changement établi), « peu » (des points,
    pas de conclusion), « rien » (rien à montrer : manque dit quoi). Les phrases sont écrites par le site et l'application, jamais ici.
    contexte : { logs, now, sport, semaines, resumes, sante, points, prevu, cycle, exercices, options, comparer }
-     resumes : { [client_event_id]: résumé de TitanResumeTrace } ; sante : l'accord sur les données de santé ; points : [{ week, sleep }] ;
+     resumes : { [client_event_id]: résumé de TitanResumeTrace } ; sante : true avec l'accord sur les données de santé, « non » avant 15 ans déclarés ; points : [{ week, sleep }] ;
      prevu : les semaines suivies de TitanWeekPlan.week() ; cycle : { id, title, start, end } ; exercices : { nom: muscle } de la personne.
    Règles : une mesure absente ou estimée ne remplace jamais une mesure ; chaque séance écartée est comptée avec sa raison ; aucun conseil
    de santé, aucune note globale, aucune valeur théorique. Pur : ne change jamais une séance, n'envoie rien. */
@@ -170,6 +170,9 @@
 
   const rendre = (id, c, r) => ({ id, sport: c.sport, semaines: c.n, du: cleJour(c.debut), etat: "rien", cle: null, valeurs: {}, n: 0, ecartees: c.garde.dire(), manque: null, prudence: [], forme: ANALYSES[id]?.forme || r.forme || null, dessin: null, seances: [], ...r });
   const manquer = (cle, valeurs = {}) => ({ cle, valeurs });
+  /** Pourquoi une donnée de santé ne se lit pas : l'accord manque, ou il ne se donne pas avant 15 ans. */
+  const SANS_SANTE = Object.freeze(["accord_sante", "sante_quinze"]);
+  const refusSante = (ctx) => (ctx.sante === "non" ? manquer("sante_quinze") : manquer("accord_sante"));
 
   /** Un nuage daté : les points, la médiane de cinq en cinq, et la bande où tombent quatre points sur cinq. */
   function nuage(points, mini) {
@@ -276,7 +279,7 @@
   /* ---------- À cœur égal ---------- */
   function coeur(ctx) {
     const c = preparer(ctx);
-    if (ctx.sante !== true) return rendre("coeur", c, { manque: manquer("accord_sante") });
+    if (ctx.sante !== true) return rendre("coeur", c, { manque: refusSante(ctx) });
     if (!c.dans.length) return rendre("coeur", c, { manque: manquer("seance") });
     const lire = (liste, garde) => {
       const out = [];
@@ -552,7 +555,7 @@
   }
   function sommeil(ctx) {
     const c = preparer(ctx, { tous: true });
-    if (ctx.sante !== true) return rendre("sommeil", c, { manque: manquer("accord_sante") });
+    if (ctx.sante !== true) return rendre("sommeil", c, { manque: refusSante(ctx) });
     const points = parSommeil(c, effortDit);
     if (!points.length) return rendre("sommeil", c, { manque: manquer((c.points || []).length ? "ressenti" : "sommeil") });
     const e = croiser(points), r = { n: points.length, seances: [...new Set(points.flatMap((p) => p.ids))], dessin: { points, x: "sommeil", y: "ressenti" } };
@@ -652,7 +655,7 @@
     const base = { id: "composer", forme: choix.forme || null };
     if (!choix.possible) return rendre("composer", c, { ...base, etat: "refus", cle: `refus.${choix.raison}` });
     const MY = MESURES[def.y], MX = MESURES[def.x] || null;
-    if ((MY.sante || MX?.sante) && ctx.sante !== true) return rendre("composer", c, { ...base, manque: manquer("accord_sante") });
+    if ((MY.sante || MX?.sante) && ctx.sante !== true) return rendre("composer", c, { ...base, manque: refusSante(ctx) });
     const cycle_ = filtres.cycle && ctx.cycles?.find((b) => b.id === filtres.cycle), [min, max] = DUREES[filtres.duree] || [0, Infinity];
     const gardees = c.dans.filter((x) => {
       const m = dureeDe(x.l), j = cleJour(x.t);
@@ -854,7 +857,7 @@
   /** Les terrains notés sur les séances : de quoi filtrer une composition. */
   const terrains = (logs) => [...new Set((logs || []).map((l) => l.details?.extras?.surface || l.details?.extras?.terrain).filter((x) => typeof x === "string" && x.trim()))].slice(0, 20);
 
-  const api = { VERSION, SEUILS, PERIODES, FAMILLES, MUSCLES, ANALYSES, MESURES: Object.keys(MESURES), REGROUPEMENTS: Object.keys(REGROUPEMENTS), DUREES: Object.keys(DUREES), MAX, familleDe, pour, sports, analyser, exemple, aLire, croisement, composer, terrains, repere, enBref, evenement, cotation,
+  const api = { VERSION, SANS_SANTE, SEUILS, PERIODES, FAMILLES, MUSCLES, ANALYSES, MESURES: Object.keys(MESURES), REGROUPEMENTS: Object.keys(REGROUPEMENTS), DUREES: Object.keys(DUREES), MAX, familleDe, pour, sports, analyser, exemple, aLire, croisement, composer, terrains, repere, enBref, evenement, cotation,
     disposition: { lire, ordre, trois, periodeDe, placer, choisirPeriode, garder, oublier, noterBilan, reunir }, calculs: { mediane, quantile, tendance, deuxGroupes, ensemble, cleJour, gradins, echelle, etiquette, sommet } };
   /** @type {any} */ (root).TitanLaboratoire = api;
   if (typeof module !== "undefined") module.exports = api;

@@ -3,6 +3,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { Cime } from "../src/core";
 import { setLocaleForTests } from "../src/i18n";
 import { AtelierScreen } from "../src/screens/profile/AtelierScreen";
 
@@ -17,6 +18,7 @@ const ITEMS = () => [
 ];
 const mockAtelier = { credits: 300, week_credits: 40, week_credit_cap: 200, level: 4, appearance: { frame: "base" } as Record<string, string>, items: ITEMS() };
 let mockLu: { data?: unknown; isLoading?: boolean; error?: unknown } = {};
+let mockVue: { avatar?: string; portraits?: Record<string, number> } = { avatar: "scout" };
 const mockRelire = jest.fn();
 let mockSellsPlus = false, mockOnline = true, mockOwner = "owner-a";
 jest.mock("../src/lib/appleBilling", () => {
@@ -28,7 +30,7 @@ jest.mock("@tanstack/react-query", () => ({ ...jest.requireActual("@tanstack/rea
 jest.mock("../src/data/hooks", () => ({
   keys: { atelier: (o: string) => ["atelier", o], profile: (o: string) => ["profile", o], adventure: (o: string) => ["adventure", o] },
   useAtelier: () => ({ isLoading: false, isRefetching: false, refetch: mockRelire, ...mockLu }),
-  useAdventure: () => ({ data: { level: 4, avatar: "scout", selected_world: "marees" } }), useProfile: () => ({ data: { username: "Alex", appearance: {} } }),
+  useAdventure: () => ({ data: { level: 4, selected_world: "marees", ...mockVue } }), useProfile: () => ({ data: { username: "Alex", appearance: {} } }),
   useAdventureAction: () => ({ mutateAsync: mockAvatar }), useLogs: () => ({ active: [] }),
 }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => mockOwner }));
@@ -56,7 +58,7 @@ async function echanger() {
   await accepter();
 }
 
-beforeEach(() => { jest.resetAllMocks(); setLocaleForTests("fr"); mockSellsPlus = false; mockOnline = true; mockOwner = "owner-a"; mockAtelier.credits = 300; mockAtelier.items = ITEMS(); mockLu = { data: mockAtelier }; });
+beforeEach(() => { jest.resetAllMocks(); setLocaleForTests("fr"); mockSellsPlus = false; mockOnline = true; mockOwner = "owner-a"; mockAtelier.credits = 300; mockAtelier.items = ITEMS(); mockLu = { data: mockAtelier }; mockVue = { avatar: "scout" }; });
 
 test("PRF-08, AVE-16 : l'aperçu reste en haut, à 160 points au moins ; quatre catégories, une grille", () => {
   ouvrir();
@@ -131,7 +133,35 @@ test("une pièce acquise se choisit sans second échange", async () => {
   expect(mockAppearance).toHaveBeenCalledWith("owner-a", "card", "card-forge");
 });
 
+const NIVEAUX = { fox: 1, campfire: 3, mill: 6, memory_tree: 10, watchtower: 15 };
+const proposes = () => screen.getAllByTestId(/^atelier-preview-/).map((x) => x.props.accessibilityLabel);
+
+test("les cinq portraits peints ne sont plus proposés ; qui en porte un le garde, et le quitter se dit avant", () => {
+  ouvrir();
+  expect(proposes()).toEqual(["Ma montagne, Choisi"]);
+  screen.unmount();
+  mockVue = { avatar: "keeper" };
+  ouvrir();
+  expect(proposes()).toEqual(["Ma montagne, À toi", "La Gardienne, Choisi"]);
+  fireEvent.press(screen.getByTestId("atelier-preview-scout"));
+  expect(screen.getByText("Si tu changes, ton portrait actuel ne reviendra pas.")).toBeTruthy();
+});
+
+test("les images du village attendent que le serveur les accepte, et se nomment dans les trois langues", () => {
+  ouvrir();
+  expect(proposes()).toEqual(["Ma montagne, Choisi"]);
+  screen.unmount();
+  mockVue = { avatar: "scout", portraits: NIVEAUX };
+  for (const [langue, noms] of [["fr", ["Ma montagne", "Le renard", "Le feu de camp", "Le moulin", "L’arbre à souvenirs", "La tour de guet"]], ["en", ["My mountain", "The fox", "The campfire", "The mill", "The memory tree", "The watchtower"]], ["de", ["Mein Berg", "Der Fuchs", "Das Lagerfeuer", "Die Mühle", "Der Erinnerungsbaum", "Der Wachturm"]]] as const) {
+    setLocaleForTests(langue);
+    ouvrir();
+    expect(proposes().map((x) => x.split(", ")[0])).toEqual(noms);
+    screen.unmount();
+  }
+});
+
 test("le portrait se choisit ici ; un portrait hors de portée dit combien de niveaux il manque", async () => {
+  mockVue = { avatar: "scout", portraits: NIVEAUX };
   mockAvatar.mockResolvedValue({});
   ouvrir();
   const verrouille = screen.getAllByTestId(/^atelier-preview-/).find((x) => /, Niveau \d+$/.test(x.props.accessibilityLabel))!;

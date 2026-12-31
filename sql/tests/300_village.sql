@@ -324,10 +324,20 @@ end $$;
 
 -- Convalescence: one date, for the person alone, erased when they come back. The village rests by its ordinary rule, and its journal does not say why.
 do $$
-declare u uuid := pg_temp.player(); w uuid := pg_temp.player(); v jsonb; n integer;
+declare u uuid := pg_temp.player(); w uuid := pg_temp.player(); v jsonb; n integer; x record;
 begin
   assert not has_function_privilege('anon', 'public.titan_convalescence_v1(boolean)', 'execute') and has_function_privilege('authenticated', 'public.titan_convalescence_v1(boolean)', 'execute'), 'signed in only';
   assert (select array_agg(attname::text order by attnum) from pg_attribute where attrelid = 'private.convalescence'::regclass and attnum > 0) = '{user_id,since}', 'one date, and nothing about the body';
+  -- Health data: 15 or more, declared. The others read, end, and have the ordinary rest, but start nothing.
+  for x in select * from (values ('{}'::jsonb), ('{"age_band": "13-14"}'), ('{"age_band": null}'), ('{"age_band": ["15+"]}')) q(meta) loop
+    perform set_config('request.jwt.claims', '', true);
+    update auth.users set raw_user_meta_data = x.meta where id = u;
+    perform pg_temp.as_user(u);
+    assert pg_temp.err('select public.titan_convalescence_v1(true)') = 'AGE_REQUIRED', 'not alone: ' || x.meta::text;
+    assert public.titan_convalescence_v1() = '{"convalescence":null}' and not exists (select 1 from private.convalescence where user_id = u) and not exists (select 1 from private.village_state where user_id = u), 'nothing is written: ' || x.meta::text;
+  end loop;
+  perform set_config('request.jwt.claims', '', true);
+  update auth.users set raw_user_meta_data = '{"age_band": "15+"}' where id in (u, w);
   perform pg_temp.as_user(u);
   assert public.titan_convalescence_v1() = '{"convalescence":null}' and not exists (select 1 from private.village_state where user_id = u), 'reading opens nothing';
   v := public.titan_convalescence_v1(false);
@@ -353,6 +363,16 @@ begin
   v := public.titan_convalescence_v1(false);
   assert v ->> 'convalescence' is null and not exists (select 1 from private.convalescence where user_id = u), 'the date is erased';
   assert v #>> '{state,pause}' is null and v #>> '{told,0,type}' = 'reprendre' and v #>> '{told,0,pieces}' = pg_temp.today()::text, 'the coins are back today: ' || (v ->> 'told');
+  -- An age corrected in between: what was kept can always be erased.
+  perform public.titan_convalescence_v1(true);
+  perform set_config('request.jwt.claims', '', true);
+  update auth.users set raw_user_meta_data = '{"age_band": "13-14"}' where id = u;
+  perform pg_temp.as_user(u);
+  v := public.titan_convalescence_v1(false);
+  assert v ->> 'convalescence' is null and not exists (select 1 from private.convalescence where user_id = u), 'erased at any age';
+  perform set_config('request.jwt.claims', '', true);
+  update auth.users set raw_user_meta_data = '{"age_band": "15+"}' where id = u;
+  perform pg_temp.as_user(u);
   -- Back by the button of the village: the same end.
   perform public.titan_convalescence_v1(true), pg_temp.act('{"v":"reprendre"}');
   assert not exists (select 1 from private.convalescence where user_id = u), 'erased too';

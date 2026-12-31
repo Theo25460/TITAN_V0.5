@@ -99,7 +99,7 @@ export const SCENES = [
 /** Ce qui manque, sans rien à dessiner. */
 export const VIDES = [
   ...["rythme", "charge", "coeur", "efforts", "pente", "jours"].map((id) => [`${id} vide`, id, c([], { sante: true }), "seance"]),
-  ["coeur sans accord", "coeur", c([seance(3, { duree: 50 })]), "accord_sante"], ["coeur à lire", "coeur", c([seance(3, { duree: 50 })], { sante: true }), "a_lire"],
+  ["coeur sans accord", "coeur", c([seance(3, { duree: 50 })]), "accord_sante"], ["coeur avant 15 ans", "coeur", c([seance(3, { duree: 50 })], { sante: "non" }), "sante_quinze"], ["coeur à lire", "coeur", c([seance(3, { duree: 50 })], { sante: true }), "a_lire"],
   ["coeur sans cardio", "coeur", de(lot([sortie(3, { coeur: false })])), "cardio"], ["pente sans altitude", "pente", de(lot([sortie(3, { altitude: false })])), "altitude"],
   ["charge sans ressenti", "charge", c([seance(3, { duree: 50 })]), "ressenti"], ["cycle sans cycle", "cycle", c([seance(3, { duree: 50 })]), "cycle"],
   ["force sans série", "force", c([seance(3, { sport: "muscu_gym", duree: 50 })], { sport: "muscu_gym" }), "series"], ["muscles inconnus", "muscles", c([muscu(3, [{ weight: 5, reps: 5 }], "Mon exercice à moi")], { sport: "muscu_gym" }), "exercices_connus"],
