@@ -41,6 +41,9 @@
   /** Une publicité peut-elle se montrer ? ados : le drapeau « ads.teens » est ouvert. Sans âge déclaré, jamais.
       @param {Meta|null|undefined} meta @param {boolean} [ados] */
   const publicitePermise = (meta, ados = false) => suiviPermis(meta) || (ados === true && ageDe(meta) === "13-14");
+  /** Une nouvelle donnée de santé ne se propose qu'à qui peut l'accepter seul : 15 ans déclarés. Le serveur le vérifie aussi.
+      @param {Meta|null|undefined} meta */
+  const santeSeul = (meta) => ageDe(meta) === "15+";
   const accepterConditions = (quand = Date.now()) => ({ terms_version: CONDITIONS_VERSION, terms_accepted_at: iso(quand) });
 
   /** La dernière réponse sur les données de santé, ou null si la question n'a jamais reçu de réponse. @param {Meta|null|undefined} meta */
@@ -87,7 +90,7 @@
     return la.length ? { extras: Object.fromEntries(la.map((k) => [k, null])) } : null;
   }
 
-  const api = { AGE_MIN, AGE_PUBLICITE, AGE_SUIVI, CONDITIONS_VERSION, SANTE_VERSION, TRANCHES, AGE_DEPUIS, SIGNALEMENT_HEURES, CHAMPS_SANTE, ageDe, declarerAge, ageManque, ageObligatoire, suiviPermis, publicitePermise, accepterConditions, santeDe, santeAccordee, repondreSante, plusRecente, porteSante, sansSante, pourEnvoi, patchPourEnvoi, ajoutPourEnvoi, effacerSante };
+  const api = { AGE_MIN, AGE_PUBLICITE, AGE_SUIVI, CONDITIONS_VERSION, SANTE_VERSION, TRANCHES, AGE_DEPUIS, SIGNALEMENT_HEURES, CHAMPS_SANTE, ageDe, declarerAge, ageManque, ageObligatoire, suiviPermis, publicitePermise, santeSeul, accepterConditions, santeDe, santeAccordee, repondreSante, plusRecente, porteSante, sansSante, pourEnvoi, patchPourEnvoi, ajoutPourEnvoi, effacerSante };
   /** @type {any} */ (root).TitanAccords = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

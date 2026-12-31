@@ -31,6 +31,7 @@ test("la question de l'âge passe avant le reste pour un compte neuf, jamais pou
 });
 
 test("la publicité : un âge déclaré ; à 13 et 14 ans, seulement drapeau ouvert, et jamais la question du suivi", () => {
+  for (const [meta, seul] of [[{ age_band: "15+" }, true], [{ age_band: "13-14" }, false], [{}, false], [null, false]]) assert.equal(A.santeSeul(meta), seul, JSON.stringify(meta));
   assert.equal(A.publicitePermise({ age_band: "15+" }), true);
   assert.equal(A.publicitePermise({ age_band: "13-14" }), false);
   assert.equal(A.publicitePermise({}), false, "sans déclaration, aucune publicité");

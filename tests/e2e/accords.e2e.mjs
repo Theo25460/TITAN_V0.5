@@ -168,7 +168,7 @@ test("R7 : tant que le compte n'a pas reçu l'accord, la séance attend sur l'ap
 function compteNe(cree, meta = {}) {
   const donnees = profil("regulier", { flags: "production" });
   donnees.authUser.created_at = cree;
-  donnees.authUser.user_metadata = { ...donnees.authUser.user_metadata, ...meta };
+  donnees.authUser.user_metadata = { ...donnees.authUser.user_metadata, age_band: undefined, age_declared_at: undefined, ...meta };
   return donnees;
 }
 const sessionGardee = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("titan_supabase_auth_v1")).user.user_metadata);

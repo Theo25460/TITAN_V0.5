@@ -126,7 +126,7 @@ type AccountLike = { is_anonymous?: unknown; created_at?: unknown; user_metadata
 export const Accords = g.TitanAccords as {
   AGE_MIN: number; AGE_PUBLICITE: number; AGE_SUIVI: number; CONDITIONS_VERSION: number; TRANCHES: readonly AgeBand[]; AGE_DEPUIS: string; SIGNALEMENT_HEURES: number; CHAMPS_SANTE: readonly string[];
   ageDe(meta: Meta): AgeBand | null; declarerAge(band: AgeBand, at?: number): Record<string, unknown>; ageManque(account: AccountLike): boolean; ageObligatoire(account: AccountLike): boolean;
-  suiviPermis(meta: Meta): boolean; publicitePermise(meta: Meta, teens?: boolean): boolean; accepterConditions(at?: number): Record<string, unknown>;
+  suiviPermis(meta: Meta): boolean; publicitePermise(meta: Meta, teens?: boolean): boolean; santeSeul(meta: Meta): boolean; accepterConditions(at?: number): Record<string, unknown>;
   santeDe(meta: Meta): HealthAnswer | null; santeAccordee(meta: Meta): boolean; repondreSante(agreed: boolean, at?: number): Record<string, unknown>; plusRecente(a: Meta, b: Meta): Record<string, unknown>;
   porteSante(details: unknown): boolean; sansSante<T>(details: T): T; pourEnvoi<T>(details: T, meta: Meta): T; patchPourEnvoi<T>(patch: T, meta: Meta): T; ajoutPourEnvoi<T extends object>(values: T, meta: Meta): Partial<T>; effacerSante(details: unknown): { extras: Record<string, null> } | null;
 };

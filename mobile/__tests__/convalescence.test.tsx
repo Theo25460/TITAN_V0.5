@@ -6,6 +6,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { VillageMoteur, jourVillage } from "../src/core/village";
+import { holdAccount } from "../src/data/accords";
 import { flagsKey } from "../src/data/flags";
 import { queryClient, shouldPersist } from "../src/data/queryClient";
 import { convalescenceKey } from "../src/data/village";
@@ -59,10 +60,21 @@ test("drapeau fermé, ou visiteur : rien n'est lu et rien ne se montre", async (
   expect(screen.queryByTestId("convalescence-ligne")).toBeNull();
 });
 
+test("proposée à qui a déclaré 15 ans ou plus ; un repos déjà commencé peut toujours finir", async () => {
+  const lu = async () => { const { result } = renderHook(() => useConvalescence(), { wrapper: autour }); await waitFor(() => expect(result.current.su).toBe(true)); return result.current.propose; };
+  for (const [age, oui] of [["15+", true], ["13-14", false], [null, false]] as const) {
+    act(() => { holdAccount({ id: "owner-a", created_at: "2026-01-02T00:00:00Z", user_metadata: age ? { age_band: age } : {} }); });
+    mockCompte.depuis = null; queryClient.removeQueries({ queryKey: convalescenceKey("owner-a") });
+    expect(await lu()).toBe(oui);
+    mockCompte.depuis = ilya(3); queryClient.removeQueries({ queryKey: convalescenceKey("owner-a") });
+    expect(await lu()).toBe(true);
+  }
+});
+
 test("la feuille dit avant ce qui s'arrête, un seul bouton vaut accord, et la semaine se met en pause une fois", async () => {
   const fermer = jest.fn();
   await montrer(<><C.FeuilleBlessure visible onClose={fermer} /><C.LigneConvalescence /><ConvalescenceSync /></>);
-  for (const x of ["Ton personnage enfile un plâtre, et le village veille sur toi.", "Pas d’attaque et pas de pièces, pendant cinq jours au moins.", /vois un professionnel de santé/, /TITAN garde la date de début, et rien d’autre/, "En appuyant, tu acceptes que TITAN garde cette date."]) expect(screen.getByText(x)).toBeTruthy();
+  for (const x of ["Ton personnage enfile un plâtre, et le village veille sur toi.", "Pas d’attaque et pas de pièces, pendant cinq jours au moins.", /vois un professionnel de santé/, /TITAN garde la date de début, et rien d’autre/, "C’est une information de santé. En appuyant, tu acceptes que TITAN garde cette date."]) expect(screen.getByText(x)).toBeTruthy();
   expect(mockCompte.appels).toEqual([{}]);
   await touch("convalescence-commencer");
   expect(mockCompte.appels).toEqual([{}, { p_on: true }]);

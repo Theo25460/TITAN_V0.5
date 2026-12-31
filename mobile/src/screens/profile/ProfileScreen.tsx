@@ -157,9 +157,9 @@ export function ProfileScreen() {
             <ListRow dense visual={visuel("shield")} title={t(coaching?.coaches.length === 0 ? "coach.inviter.titre" : "coach.mien")} onPress={() => navigation.navigate("MyCoach")} testID="profile-coach" />
             {coaching?.space ? <ListRow dense visual={visuel("group")} title={t("coach.espace")} onPress={() => navigation.navigate("Coach")} testID="profile-coach-space" /> : null}
             <ListRow dense visual={visuel("sparkle")} title={t("common.nav.atelier")} note={a ? montant(a.credits ?? 0, pieces) : undefined} onPress={() => navigation.navigate("Atelier")} testID="profile-atelier" />
-            <ListRow dense visual={visuel("eye")} title={t("common.nav.publicCard")} onPress={() => navigation.navigate("PublicCard")} testID="profile-card" last={!offre && !soin.ouvert} />
-            {offre ? <ListRow dense visual={visuel("star")} title="TITAN+" note={plus ? t("profil.plusActif") : undefined} onPress={() => navigation.navigate("TitanPlus")} testID="profile-subscription" last={!soin.ouvert} /> : null}
-            {soin.ouvert ? <ListRow dense visual={visuel("pansement")} title={t("convalescence.rangee")} note={soin.depuis ? t("convalescence.auRepos") : undefined} onPress={() => setFeuille("blessure")} testID="profile-blessure" last /> : null}
+            <ListRow dense visual={visuel("eye")} title={t("common.nav.publicCard")} onPress={() => navigation.navigate("PublicCard")} testID="profile-card" last={!offre && !soin.propose} />
+            {offre ? <ListRow dense visual={visuel("star")} title="TITAN+" note={plus ? t("profil.plusActif") : undefined} onPress={() => navigation.navigate("TitanPlus")} testID="profile-subscription" last={!soin.propose} /> : null}
+            {soin.propose ? <ListRow dense visual={visuel("pansement")} title={t("convalescence.rangee")} note={soin.depuis ? t("convalescence.auRepos") : undefined} onPress={() => setFeuille("blessure")} testID="profile-blessure" last /> : null}
           </View>
         </View>
       </Screen>

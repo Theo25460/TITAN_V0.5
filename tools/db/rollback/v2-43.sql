@@ -54,7 +54,7 @@ do $titan_guard$ declare r record; mine oid[] := array[]::oid[]; begin
     ('private.titan_village_wave(jsonb,jsonb,jsonb)', 'fad857995b15e98fd5bcc38c3c1d5283'),
     ('private.titan_village_weeks(jsonb)', '3859e5bafd7b82e89f5f5afac552557f'),
     ('private.titan_village_write(uuid,text,uuid,jsonb,jsonb,jsonb,integer)', 'da02a4fb28d398785a9a84549930aa50'),
-    ('public.titan_convalescence_v1(boolean)', 'a5028b1f9133f34616e8d6c57ecd34ff'),
+    ('public.titan_convalescence_v1(boolean)', '2c17e71fe27d98e65d2ccc02d6b3331b'),
     ('public.titan_village_act_v1(uuid,jsonb,date)', '6a32756c94649c4d31c1f7a356baa433'),
     ('public.titan_village_journal_v1(integer,integer)', '3f5e71026c7627f64dda9ffb99499584'),
     ('public.titan_village_memory_v1(jsonb)', '387e560aa89e6e3b5c267f9e42813053'),

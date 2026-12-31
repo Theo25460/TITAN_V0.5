@@ -130,7 +130,7 @@
         ligne("personnaliser", "sparkle", T("personnaliser"), "/boutique", credits),
         ...(S.etat().carteAbsente ? [] : [ligne("public", "eye", T("carte"), "#public", carte ? T(carte.enabled ? "carteActive" : "carteInactive") : "")]),
         ligne("titan-plus", "star", T("plus"), "#titan-plus", s?.plus === true ? T("plusActif") : "")];
-    if (soin?.ouvert()) lignes.push(rangee({ visuel: icone("pansement"), titre: root.TitanUI.texte("convalescence.rangee"), complement: soin.depuis() ? root.TitanUI.texte("convalescence.auRepos") : "", action: true, attrs: { "data-rangee": "blessure", "data-cv-ouvrir": true, "aria-haspopup": "dialog" } }));
+    if (soin?.propose()) lignes.push(rangee({ visuel: icone("pansement"), titre: root.TitanUI.texte("convalescence.rangee"), complement: soin.depuis() ? root.TitanUI.texte("convalescence.auRepos") : "", action: true, attrs: { "data-rangee": "blessure", "data-cv-ouvrir": true, "aria-haspopup": "dialog" } }));
     return `<nav class="pf-rangees" aria-label="${esc(T("titre"))}">${lignes.join("")}</nav>`;
   }
   const compteHtml = () => (guest() ? `<div class="duo pf-compte">${bouton({ libelle: T("creer"), href: "/login?mode=signup&next=%2Fprofile", attrs: { "data-rangee": "creer" } })}${bouton({ libelle: T("connexion"), genre: "second", href: "/login?next=%2Fprofile", attrs: { "data-rangee": "connexion" } })}</div>` : "");
