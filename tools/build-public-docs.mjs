@@ -686,7 +686,7 @@ seoGuide({
   cta: "Essayer sans compte",
   parent: FEATURES_PARENT,
   file: "alternative-strava.html",
-  title: "Alternative à Strava · Journal sportif privé et gratuit | TITAN",
+  title: "Alternative à Strava · Journal privé et gratuit | TITAN",
   h1: "Une alternative à Strava,<br>ou un journal à côté ?",
   eyebrow: "TITAN ou Strava",
   description: "Tu cherches un journal privé qui réunit course, escalade et padel ? Ce que TITAN fait, ce qu’il ne fait pas, et comment importer ton historique Strava.",
