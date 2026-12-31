@@ -17121,7 +17121,7 @@ de: { sera: "Der Zaun wird beschädigt.", abime: "Der Zaun ist beschädigt", rep
 exports.PARTIE = {
 fr: { bouton: (n, de) => `En réparer ${n} sur ${de}`, haie: "Clôture comprise.", manque: (n) => `Il manque ${n} ${n > 1 ? "pièces" : "pièce"} pour tout réparer.` },
 en: { bouton: (n, de) => `Repair ${n} of ${de}`, haie: "Fence included.", manque: (n) => `You need ${n} more ${n > 1 ? "coins" : "coin"} to repair everything.` },
-de: { bouton: (n, de) => `${n} von ${de} reparieren`, haie: "Mit dem Zaun.", manque: (n) => `Für alles ${n > 1 ? "fehlen" : "fehlt"} ${n} ${n > 1 ? "Münzen" : "Münze"}.` },
+de: { bouton: (n, de) => `${n} von ${de} reparieren`, haie: "Mit dem Zaun.", manque: (n) => `Für alles ${n > 1 ? "fehlen" : "fehlt"} ${n} Taler.` },
 };
 exports.SANS = {
 fr: { bouton: "Réessayer", dit: "Le chargement a échoué. La vague t’attend." },

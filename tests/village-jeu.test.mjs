@@ -9,7 +9,7 @@ import { catalogue } from "../tools/build-atlas-textes.mjs";
 import { tout } from "../tools/build-village-jeu.mjs";
 import { enTetes } from "../tools/lib/en-tetes.mjs";
 import { FICHES } from "../tools/grand-jeu/village/jeu/batiments.mjs";
-import { CLOTURE, LANGUES, PIEGE } from "../tools/village/langues-jeu.mjs";
+import { CLOTURE, LANGUES, PARTIE, PIEGE } from "../tools/village/langues-jeu.mjs";
 
 const Messages = createRequire(import.meta.url)("../js/core/village-messages.js");
 const lire = (f) => readFileSync(new URL(`../${f}`, import.meta.url)), fichiers = await tout(), html = fichiers["mobile/assets/village/jeu.html"], jeu = fichiers["village/jeu.js"], donnees = fichiers["village/donnees.bin"];
@@ -89,6 +89,12 @@ test("chaque phrase que le jeu montre seul existe en anglais et en allemand", ()
   // Sous un piège, le jeu dit la même chose que les deux listes.
   const mots = catalogue("village");
   for (const [l, p] of Object.entries(PIEGE)) assert.deepEqual([p.sauve(1), p.sauve(3), p.avec, p.plusieurs, p.peu], [mots[l]["village.vague.sauve"].one.replace("{count}", 1), mots[l]["village.vague.sauve"].other.replace("{count}", 3), mots[l]["village.vague.avec"], mots[l]["village.vague.plusieurs"], mots[l]["village.vague.peu"]], l);
+});
+test("ce qui manque pour tout réparer se compte avec le mot du jeu, dans chaque langue", () => {
+  for (const [l, T] of [["fr", Textes.T], ["en", LANGUES.en.T], ["de", LANGUES.de.T]]) {
+    assert.ok(PARTIE[l].manque(156).includes(T.pieces) && PARTIE[l].manque(156).includes("156"), `${l} : ${PARTIE[l].manque(156)}`);
+    assert.ok(PARTIE[l].bouton(5, 7).includes("5") && PARTIE[l].bouton(5, 7).includes("7"), l);
+  }
 });
 test("les prix, les niveaux de forge et le nombre de pièges du jeu sont ceux des règles", async () => {
   const jeu = await import("../tools/grand-jeu/village/jeu/vagues.mjs"), regles = await import("../tools/grand-jeu/progression/regles.mjs");
