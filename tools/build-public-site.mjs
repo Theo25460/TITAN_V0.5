@@ -274,7 +274,7 @@ guide({
   title: "TITAN pour les coachs : suivi consenti et séances proposées",
   h1: "Un suivi à deux,<br>décidé par le sportif",
   eyebrow: "Coachs et sportifs",
-  description: "Invitation privée, accord explicite, périmètre choisi par le sportif, séances proposées. 5 sportifs avec Coach, 15 avec Coach Ultra ; gratuit pour le sportif suivi.",
+  description: "Invitation privée, accord explicite, séances proposées, partage réglable. 5 sportifs avec Coach, 15 avec Coach Ultra ; gratuit pour le sportif suivi.",
   lead: "Le coach voit ce que le sportif accepte de partager, propose des séances, et ne touche jamais au journal. Le sportif peut tout arrêter à tout moment.",
   sections: [
     ["invitation", "1. Une invitation à usage unique", `<p>Le coach crée un code privé, valable une fois et pour une durée limitée, et le transmet à son sportif. TITAN ne vérifie pas les qualifications d’un coach : le sportif vérifie à qui il partage.</p><p>Tu accompagnes un club ou une association ? <a href="/partenariats">Découvrir les partenariats TITAN</a>.</p>`],
@@ -373,7 +373,7 @@ writeFileSync(
     route: "/fonctionnalites",
     gabarit: "vitrine",
     title: "Fonctionnalités : journal, statistiques, progression | TITAN",
-    description: "Tout ce que fait TITAN : journal de 260 sports, récap hebdomadaire, records sourcés, objectifs, rang et maîtrise, aventure, communauté, coaching et confidentialité.",
+    description: "Tout ce que fait TITAN : journal de 260 sports, récap de la semaine, records, objectifs, grades, aventure, communauté, coaching et confidentialité.",
     schema: [featFaq.schema],
     body: `<header class="pub-page-head"><div class="pub-wrap"><h1>De ta première séance<br>à ton prochain record.</h1><p class="pub-lead">Choisis ton sport, note ton effort et retrouve dans Progrès la séance qui a fait la différence.</p><div class="pub-cta"><a class="asc-btn asc-btn-primary" href="/onboarding">Noter ma première séance</a><a class="asc-btn asc-btn-ghost" href="/#essayer">Voir un exemple</a></div>${ecran("/fonctionnalites", { tot: true })}</div></header>
       <section class="pub-section pub-chapitre"><div class="pub-wrap">${ecran("/fonctionnalites#noter")}<div class="pub-head"><h2>Noter une séance</h2></div>${cards([

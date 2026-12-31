@@ -47,7 +47,7 @@ doc({
   title: "Politique de confidentialité | TITAN",
   h1: "Politique de confidentialité",
   eyebrow: "Confiance",
-  description: "Quelles données TITAN traite, pourquoi, pendant combien de temps, qui peut les voir et comment exercer tes droits : privé par défaut, aucune publicité sur le site.",
+  description: "Quelles données TITAN traite, pourquoi, combien de temps, qui peut les voir et comment exercer tes droits. Privé par défaut, sans publicité sur le site.",
   ref: "Version 35",
   updated: "29 décembre 2026",
   nav: legalNav,
@@ -514,7 +514,7 @@ seoGuide({
   description: "Note tes sorties en distance et durée à la seconde, importe un GPX, suis ton allure sur des sorties comparables et tes records sur 1, 5, 10, 21,1 et 42,2 km.",
   lead: "Distance, durée à la seconde, allure, dénivelé : enregistre ta sortie en quelques secondes et vois si tu progresses vraiment.",
   sections: [
-    ["Ce que tu enregistres", `<p>La distance et la durée (heures, minutes, secondes), ton ressenti de 1 à 10, et si tu veux une note. Un fichier GPX de ta montre remplit la distance, le temps en mouvement et le dénivelé ; le tracé du fichier importé n’est gardé que si tu le demandes.</p>`],
+    ["Ce que tu enregistres", `<p>La distance et la durée (heures, minutes, secondes), ton ressenti de 1 à 10, et si tu veux une note. Un fichier GPX de ta montre remplit la distance, le temps en mouvement et le dénivelé ; le tracé du fichier importé n’est gardé que si tu le demandes.</p><p>Tu cours sur tapis ? <a href="/distance-tapis-course">Retrouve ta distance avec la vitesse affichée</a>.</p>`],
     ["Comment tes records sont calculés", `<p>Tes meilleurs temps sur 1, 5, 10, 21,1 et 42,2 km comparent des sorties entières dont la distance est à ±1 % de la référence. Chaque record garde sa séance source et l’historique de ses améliorations.</p>`],
     ["Ton allure, sur des sorties comparables", `<p>Le récap de la semaine compare ton allure sur des sorties de longueur proche, pour ne pas mélanger un fractionné et une sortie longue : « 5:02 /km contre 5:14 il y a deux mois ».</p>`],
     ["Importer un GPX", `<p>Le fichier est analysé sur ton appareil : distance, temps en mouvement, pauses, dénivelé positif et négatif et, quand l’enregistrement est complet, temps par kilomètre. Un GPX reste une importation, pas une preuve d’effort : tu choisis le sport et tu valides la séance avant qu’elle rejoigne ton journal.</p><p>Tu cours déjà avec Strava ? <a href="/alternative-strava">Compare les deux et importe ton historique</a>.</p>`],
@@ -630,7 +630,7 @@ seoGuide({
   title: "Cotations d’escalade en voie · Tableau français et YDS | TITAN",
   h1: "Cotations d’escalade en voie :<br>du 5a au 8a, avec l’équivalent YDS",
   eyebrow: "Cotations de voie",
-  description: "Un 5.10a américain vaut environ 6a en France. Tableau des cotations d’escalade en voie, du 5a au 8a, et ce que changent « à vue », « flash » et « après travail ».",
+  description: "Un 5.10a américain vaut environ 6a en France. Tableau des cotations d’escalade en voie, du 5a au 8a, et le sens de « à vue », « flash » et « après travail ».",
   lead: "Un topo américain annonce 5.11d et tu grimpes en cotation française ? Compte autour de 7a. Choisis ta cotation pour lire l’équivalent, puis garde celle du topo dans ton carnet.",
   sections: [
     ["Tableau des cotations de voie", `${table(["Cotation française", "Repère YDS (États-Unis)"], routeGrades)}
@@ -820,7 +820,7 @@ seoGuide({
   title: "Suivi vélo, gravel et VTT : journal, GPX et dénivelé | TITAN",
   h1: "Un journal vélo pour la route,<br>le gravel et le VTT",
   eyebrow: "Vélo · route, gravel, VTT",
-  description: "Note tes sorties vélo, gravel ou VTT : distance, durée, dénivelé, terrain, puissance si tu la mesures. Importe un GPX et garde le souvenir de tes longues sorties.",
+  description: "Note tes sorties vélo, gravel ou VTT : distance, durée, dénivelé, terrain, et puissance si tu la mesures. Importe un GPX et garde tes longues sorties.",
   lead: "Route le dimanche, gravel en semaine, vélotaf tous les jours : chaque sortie garde ses mesures, et ton effort compte de la même façon.",
   sections: [
     ["Un sport par pratique", `<p>Vélo, cyclisme sur route, gravel, VTT, cyclo-cross, vélotaf, vélo d’intérieur : chaque pratique est un sport du catalogue, avec son propre niveau et ses propres records. Tu peux tout ranger sous « Vélo » ou distinguer tes pratiques. <a href="/sports">Voir les ${rows.length} sports</a>.</p>`],
