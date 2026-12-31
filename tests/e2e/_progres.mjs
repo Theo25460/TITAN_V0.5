@@ -47,11 +47,16 @@ export const TARDIFS = `;(() => { const c = window.titanClient, rpc = c.rpc.bind
   Object.keys(localStorage).filter((k) => k.startsWith("titan_flags_v1:")).forEach((k) => localStorage.removeItem(k));
   c.rpc = (nom, a) => (nom === "titan_feature_flags_v1" ? attend.then(() => rpc(nom, a)) : rpc(nom, a)); })();`;
 /** nom : un profil de démonstration, ou null pour une personne sans compte. now : le jour de l'essai, quand ce que dit l'écran en dépend.
-    drapeauxTardifs : la page s'ouvre avant les drapeaux du compte. ajout : un script de plus, après le serveur simulé. */
-export async function ouvrir(nom, chemin, { width = 390, height = 844, changer = null, now = null, drapeauxTardifs = false, ajout = "" } = {}) {
+    drapeauxTardifs : la page s'ouvre avant les drapeaux du compte. ajout : un script de plus, après le serveur simulé.
+    village : les images du village sont proposées comme portraits, avec une image d'essai (js/core/cime.js, VILLAGE). */
+export async function ouvrir(nom, chemin, { width = 390, height = 844, changer = null, now = null, drapeauxTardifs = false, ajout = "", village = false } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, serviceWorkers: "block", locale: "fr-FR", timezoneId: "Europe/Paris", reducedMotion: "reduce", hasTouch: width < 700, isMobile: width < 700, acceptDownloads: true });
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort("internetdisconnected"));
   await context.addInitScript(() => { try { localStorage.setItem("titan_ga4_consent_v1", "denied"); } catch {} });
+  if (village) {
+    await context.addInitScript(() => Object.defineProperty(window, "TitanCime", { configurable: true, set(c) { c.VILLAGE.splice(0, 9, "fox", "campfire", "mill", "watchtower", "golden_tree"); Object.defineProperty(window, "TitanCime", { value: c }); } }));
+    await context.route(/\/assets\/portraits\//, (route) => route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><path fill="#8a6" d="M0 0h8v8H0z"/></svg>' }));
+  }
   if (nom) {
     const data = profil(nom, { flags: "production", ...(now ? { now } : {}) });
     changer?.(data);

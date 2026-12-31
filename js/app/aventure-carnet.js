@@ -56,7 +56,7 @@
     const niveau = root.TitanData.progression().level;
     return [
       ...C().worlds.filter((w) => partie(w.id).chapter >= 9).map((w) => ({ id: `guardian-${w.id}`, nom: w.guardian, mot: partie(w.id).chapter > 9 ? w.ending : w.chapters[8].story })),
-      ...C().avatars.filter((a) => a.level <= niveau).map((a) => ({ id: a.id, nom: a.name, mot: a.role, personnage: true })),
+      ...C().avatars.filter((a) => a.level <= niveau).map((a) => ({ id: a.id, nom: a.name, mot: a.role })),
     ];
   }
   const carte = (x) => `<button type="button" class="cr-visage" data-carnet="visage" data-visage="${x.id}"><img src="/assets/renaissance/${x.id}-s.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><span class="t-etiquette">${ecrire(x.nom)}</span></button>`;
@@ -220,7 +220,7 @@
   function visage(id) {
     const x = croises().find((v) => v.id === id);
     if (!x) return;
-    ouvrir("visage", x.nom, () => `<img class="grand" src="/assets/renaissance/${x.id}.webp" alt="" width="640" height="640" decoding="async"><p class="t-texte">${ecrire(x.mot)}</p>${x.personnage && !visiteur() ? bouton({ libelle: T("personnage.choisir"), genre: "second", href: "/boutique" }) : ""}`);
+    ouvrir("visage", x.nom, () => `<img class="grand" src="/assets/renaissance/${x.id}.webp" alt="" width="640" height="640" decoding="async"><p class="t-texte">${ecrire(x.mot)}</p>`);
   }
   const FEUILLES = {
     grades: () => ouvrir("grades", T("grades.titre"), grades),

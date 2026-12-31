@@ -89,14 +89,13 @@ export function TaleSheet({ snapshot, owner, world, onClose, onSession }: Shut &
   );
 }
 
-export type Face = { id: string; name: string; word: string; image: number; character: boolean };
-export function FaceSheet({ face, onClose, onChoose }: Shut & { face: Face; onChoose: () => void }) {
+export type Face = { id: string; name: string; word: string; image: number };
+export function FaceSheet({ face, onClose }: Shut & { face: Face }) {
   return (
     <AdventureSheet visible title={face.name} onClose={onClose}>
       <View style={{ gap: 16 }} testID="face-sheet">
         <Image source={face.image} style={styles.face} resizeMode="cover" accessible={false} accessibilityIgnoresInvertColors />
         <Txt>{face.word}</Txt>
-        {face.character ? <Button kind="secondary" label={t("adventure.character.choose")} onPress={onChoose} testID="face-choose" /> : null}
       </View>
     </AdventureSheet>
   );

@@ -482,6 +482,16 @@
       "versions": [
         "20270105380100"
       ]
+    },
+    {
+      "name": "v2-45",
+      "applied": null,
+      "title": "Les images du village comme portraits",
+      "requires": "v2-23 (l'aventure ne compte chaque preuve qu'une fois), dont il reprend deux fonctions. Les applications marchent avec et sans ce paquet : sans lui, le choix du portrait ne montre que la montagne",
+      "out": "supabase/release-v2-45",
+      "versions": [
+        "20270105390100"
+      ]
     }
   ],
   "migrations": [
@@ -2300,6 +2310,29 @@
       "identical": null,
       "written_by_a2": true,
       "note": "Seven functions replaced and five added. Every amount is read in one place, private.titan_gains_v1, before and from the day of private.village_settings, any day of the week. From that day, a session gives its XP and no credit (the village pays the active days), a level gives half, a held week gives 25, and twelve coins can be taken once a day, by an optional ad or without any for TITAN+, once in all whatever the device. The achievements stay and give no coin. While the village rests, nothing gives a coin. Balances already earned never move. One column and one unique index on private.titan_ad_rewards: the day of the person, so that the base itself refuses a second gain. No existing row changes.",
+      "edit": null
+    },
+    {
+      "lot": "F40",
+      "bundle": "v2-45",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105390100_village_portraits.sql",
+        "version": "20270105390100",
+        "package": "supabase/release-v2-45",
+        "present": true,
+        "sha256": "431149d5cdff185641375a37a5f7be9459798090738e2308bbc15974df3a3af7"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Two functions replaced and one added; one check widened. The five pictures of the village are accepted as portraits, at the levels 1, 3, 6, 10 and 15. The five painted portraits are still accepted: whoever wears one keeps it. No row changes.",
       "edit": null
     }
   ]

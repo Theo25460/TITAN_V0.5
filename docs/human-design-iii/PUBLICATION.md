@@ -11,7 +11,7 @@ la deuxième. Le détail technique est dans la mission (`09-master-prompt-implem
 
 | Sujet | État |
 |---|---|
-| Base de données | La nouvelle interface n'ajoute rien. Les autres lots ont préparé **43 migrations, non appliquées**, en 32 paquets : voir « La base de données » plus bas. Le site et l'application marchent sans elles |
+| Base de données | La nouvelle interface n'ajoute rien. Les autres lots ont préparé **44 migrations, non appliquées**, en 33 paquets : voir « La base de données » plus bas. Le site et l'application marchent sans elles |
 | Drapeaux de production | Rien ne s'ouvre. Les écrans fermés aujourd'hui restent fermés, sans trace à l'écran. La séance structurée et ses modèles (N2) attendent `screens.structure`, le tracé détaillé d'une montre (N3) attend `screens.traces`, la nouvelle Aventure (N5, la vallée de l'Aube) attend `screens.atlas`, la carte des sorties et les zones privées (N4) attendent `screens.carte`, le laboratoire de performances (N7) attend `screens.laboratoire`, la Cordée de deux à dix personnes, les sorties et les réponses du fil (N8) attendent `screens.cordee_commune`, le personnage qui grandit (F23) attend `screens.personnage`, le hameau (F24) attend `screens.hameau`, « La même séance » (F18) attend `screens.meme_seance`, à ouvrir après `screens.cordee_commune`, « Pierre après pierre » (F15, la mesure de chacun et le cairn) attend `screens.cairn`, à ouvrir après `screens.cordee_commune`, « Mon carnet » (F21) attend `screens.carnet`, la crête du plan (F20) attend `screens.crete_plan`, les trouvailles et le compagnon (F25) attendent `screens.trouvailles`, le tracé montré aux amis (F41) attend `screens.traces_amis`. La liste complète est dans Administration › Drapeaux |
 | Comptes, séances, XP, crédits, abonnements | Rien n'est effacé ni recalculé. La formule de l'XP et les niveaux sont les mêmes. Des **chiffres affichés changent**, parce qu'ils étaient faux : records battus, charge, durée d'un fichier GPX avec une pause, jours actifs (R3, R4). Un fichier TCX de Garmin Connect avec une pause donne maintenant une **durée plus courte** à l'import (F13). Les mètres nagés comptent maintenant en kilomètres : **les totaux et les objectifs d'une personne qui nage augmentent**, et des records de temps et de dénivelé apparaissent pour des séances passées (F2) |
 | Résultat d'une séance | Il montre jusqu'à trois mesures du sport pratiqué : victoire et sets, puissance, dénivelé descendu (F2). Une personne suivie peut y relier la séance prévue par son coach, seulement si elle dit oui (F3) |
@@ -147,6 +147,7 @@ L'ordre conseillé est dans « Quand appliquer les paquets », dans « Ce qui re
 | `v2-42` (F41) | « Montrer le tracé » : une case éteinte à chaque partage. Les amis acceptés voient un dessin préparé par le serveur, sans lieu, ni échelle, ni heure, ni altitude ; le départ, l'arrivée, les arrêts de cinq minutes ou plus et les zones privées en sont retirés. **À partir de 15 ans**, d'après la tranche déclarée : en dessous ou sans tranche, pas de case, et le serveur refuse. « Cacher le point de départ » est coché d'avance : les partages de cette sortie disent alors la distance, la durée et l'allure de la partie visible. Le groupe, les défis et le cairn gardent les vrais chiffres ; la feuille de partage le dit. Décoché, le tracé part entier, avec les vrais chiffres ; les zones privées restent cachées. L'auteur retire le tracé quand il veut ; il s'efface après 90 jours, et ne revient pas tout seul après un changement de l'âge déclaré. Une zone privée ajoutée ou déplacée retire aussi le parcours déjà posé dans une sortie ou un défi qu'elle croise, dès l'application pour les zones déjà là, même drapeau fermé : la sortie, le défi et les résultats restent, et la personne lit combien | La case n'apparaît pas, même si `screens.traces_amis` s'ouvre. Le partage d'aujourd'hui ne change pas. À appliquer après `v2-38` |
 | `v2-43` (village) | Le village vu de dessus de l'onglet Aventure : un jour où l'on bouge donne une étape de chantier, une seule fois, quel que soit le sport ou la durée. Une seule monnaie : les pièces sont les crédits du compte. Les pièces des jours actifs attendent une date, n'importe quel jour, écrite dans `private.village_settings` : sans elle, une séance donne ses crédits comme aujourd'hui, et une défense, une quête ou une page réussit sans rien verser. La base refuse cette date tant que le paquet qui remplace les crédits des séances n'est pas appliqué. Rien ne se vend, TITAN+ n'y change rien, une absence ne coûte rien. La caravane attend une prochaine version | L'onglet Aventure reste comme avant, même si `screens.village` est ouvert |
 | `v2-44` (pièces de TITAN) | Rien ne change tant que la date des pièces est vide. À partir de ce jour, pour chaque personne : une séance donne son XP et plus de crédits, le village paie les jours actifs ; un niveau donne la moitié ; une semaine tenue donne 25 (celles d'avant, et celle que la date coupe, gardent leurs 50) ; 12 pièces une fois par jour, par une pub au choix, ou sans pub avec TITAN+, une seule fois en tout ; un succès ne donne pas de pièce. Les pièces déjà gagnées ne bougent pas. Tous les montants sont dans `private.titan_gains_v1` | Les montants restent ceux d'aujourd'hui, et la base refuse la date |
+| `v2-45` (portraits) | Cinq images du village à choisir comme portrait : le renard, le feu de camp, le moulin, la tour de guet et l'arbre doré, aux niveaux 1, 3, 6, 10 et 15. Qui porte un ancien portrait peint le garde. Ne l'appliquer qu'une fois le nouveau site en ligne, avec les images | Le choix ne montre que « Ma montagne », et l'ancien portrait de qui en porte un |
 
 **Une ancienne séance importée au mauvais jour (`v2-37`).** Rien ne change tout seul : elle garde son jour, son XP et ses crédits.
 
@@ -266,21 +267,21 @@ Si un paquet pose problème après son application, un fichier le retire : `tool
 
 | Paquet | À retirer d'abord | Drapeau à fermer | Ce qu'on perd | Ce que les gens voient |
 |---|---|---|---|---|
-| `v2-09c` | 44, 43, 42, 39, 38, 37, 36, 35, 34, 32, 31, 27, 23, 22, 21, 20, 17, 15, 14, 11 | aucun | rien. Un suivi arrêté par un blocage reste arrêté | Les règles d'avant reviennent : le réappliquer vite |
+| `v2-09c` | 45, 44, 43, 42, 39, 38, 37, 36, 35, 34, 32, 31, 27, 23, 22, 21, 20, 17, 15, 14, 11 | aucun | rien. Un suivi arrêté par un blocage reste arrêté | Les règles d'avant reviennent : le réappliquer vite |
 | `v2-10` | rien | aucun | rien | Rien |
-| `v2-11` | 44, 43, 42, 39, 38, 37, 36, 35, 34, 31, 27, 23, 22, 21, 20, 17, 15, 14 | aucun | La règle de chaque expédition déjà annoncée | Les jours de moins de dix minutes comptent de nouveau dans les défis et les saisons |
-| `v2-12` | 44, 43, 42, 39, 38, 36, 34, 27, 23, 18 | aucun | Les chiffres horaires et le compteur d'erreurs | Rien. La liste des comptes effacés reste : l'effacer 45 jours après au plus tard |
+| `v2-11` | 45, 44, 43, 42, 39, 38, 37, 36, 35, 34, 31, 27, 23, 22, 21, 20, 17, 15, 14 | aucun | La règle de chaque expédition déjà annoncée | Les jours de moins de dix minutes comptent de nouveau dans les défis et les saisons |
+| `v2-12` | 45, 44, 43, 42, 39, 38, 36, 34, 27, 23, 18 | aucun | Les chiffres horaires et le compteur d'erreurs | Rien. La liste des comptes effacés reste : l'effacer 45 jours après au plus tard |
 | `v2-13` | rien | aucun | rien | Rien |
 | `v2-14` | 44, 43, 42, 39, 38, 36, 35, 34, 31, 27, 22, 21, 17, 15 | aucun | rien | « Compléter » disparaît. Les séances déjà complétées gardent leurs valeurs |
 | `v2-15` | 44, 43, 42, 39, 38, 36, 35, 34, 31, 27, 22, 21, 17 | `screens.structure` | rien | Les modèles et les exercices ne passent plus d'un appareil à l'autre |
 | `v2-16` | rien | `screens.traces` | rien | Un nouveau tracé est gardé sans cœur ni cadence. Le cœur d'un ancien tracé ne s'efface plus depuis les réglages. Si quelqu'un retire son accord santé, jouer la ligne donnée dans le fichier |
 | `v2-17` | 44, 43, 42, 39, 38, 36, 35, 34, 31, 27, 22, 21 | `screens.atlas` | rien | L'ancienne Aventure revient |
-| `v2-18` | 44, 43, 42, 39, 38, 36, 34, 27, 23 | aucun | Le compte des achats en attente | Rien |
+| `v2-18` | 45, 44, 43, 42, 39, 38, 36, 34, 27, 23 | aucun | Le compte des achats en attente | Rien |
 | `v2-19` | rien | aucun | rien | Le tableau du coach reprend son ancien ordre |
 | `v2-20` | rien | aucun | rien | Un défi de distance en natation en cours revient à 0 |
 | `v2-21` | 44, 43, 42, 39, 38, 36, 34, 27, 22 | `screens.carte` | rien | Les zones privées ne s'appliquent plus : chaque appareil coupe seul les deux bouts d'un tracé partagé, avec la même règle |
 | `v2-22` | 44, 43, 42, 39, 38, 36, 34, 27 | `screens.laboratoire` | Les résumés des tracés, que les appareils recalculent | L'ordre des analyses ne passe plus d'un appareil à l'autre |
-| `v2-23` | 44, 43, 42, 39, 38, 36, 34, 27 | aucun | Les totaux communs, recalculés s'il revient | L'écran social ralentit de nouveau quand il y a beaucoup de comptes. Refusé si la règle des reçus a été ouverte |
+| `v2-23` | 45, 44, 43, 42, 39, 38, 36, 34, 27 | aucun | Les totaux communs, recalculés s'il revient | L'écran social ralentit de nouveau quand il y a beaucoup de comptes. Refusé si la règle des reçus a été ouverte |
 | `v2-24` | 28 | aucun | Qui avait ouvert son effort à un coach | L'effort ne sort plus du serveur. Si le paquet revient, chacun doit rouvrir son partage |
 | `v2-25` | rien | aucun | rien | Rien |
 | `v2-26` | rien | aucun | rien | Les nouveaux champs ne sont plus demandés. Ce qui est déjà noté reste |
@@ -298,6 +299,7 @@ Si un paquet pose problème après son application, un fichier le retire : `tool
 | `v2-42` | 44, 43 | `screens.traces_amis` | rien. Les dessins des 90 derniers jours restent dans la base, illisibles, puis s'effacent comme prévu ; une zone privée ajoutée entre-temps les retire si le paquet revient. Un parcours retiré d'une sortie ou d'un défi ne revient pas | La case et les tracés quittent le partage et le Fil. Les partages restent. Les zones privées gardent leur place |
 | `v2-43` | 44 | `screens.village` | rien. Les pièces données ou dépensées au village restent dans les crédits de chaque compte. Les villages restent dans la base, illisibles, et reviennent avec le paquet | Le village quitte l'onglet Aventure. Les séances, l'XP et les crédits ne changent pas |
 | `v2-44` | enlever la date des pièces, sinon le fichier refuse | rien | quel jour de la personne chaque gain du jour a compté. Les pièces données restent | Les montants d'avant reviennent |
+| `v2-45` | rien | aucun | Quelle image du village chaque personne avait choisie | Elles retrouvent leur montagne. Les anciens portraits peints restent |
 
 Essayé le 27/12/2026 sur une base jetable remplie de comptes inventés : chaque paquet appliqué, retiré, réappliqué, seul et avec les autres. Le contrôle
 « Retours arriere des paquets » de GitHub le rejoue à chaque changement. Les paquets `v2-01` à `v2-09b`, déjà en production, ne sont pas couverts.
@@ -437,7 +439,8 @@ pas de réparer en ligne.
   2. relire les textes légaux qui le nomment (**ACCORD**) ;
   3. ouvrir le drapeau pour tes testeurs, puis pour tous (**ACCORD**). Le fermer remet l'onglet d'avant, tout de suite, et n'efface rien ;
   4. la date des pièces, n'importe quel jour, se choisit à part (**ACCORD**), la veille au plus tard : ce jour-là, les crédits donnés à chaque séance s'arrêtent et les jours actifs donnent des
-     pièces. Ce passage est dans `v2-44`, à appliquer après `v2-43` (**ACCORD**) ; la base refuse la date sans lui. Le village s'ouvre ce même jour. La
+     pièces. Ce passage est dans `v2-44`, à appliquer après `v2-43` (**ACCORD**) ; la base refuse la date sans lui. Le village s'ouvre ce même jour, et
+     la pub au choix aussi, sur Android et sur iPhone : sans elle, TITAN+ serait seul à recevoir les 12 pièces du jour (`docs/SORTIE.md`). La
      semaine coupée paie cinq jours en tout, ceux d'avant compris, et toujours le premier depuis l'ouverture (160). Passée, la date ne se déplace plus : on la retire, ou on remet la même.
   5. les textes publics à changer ce jour-là, pas avant (**ACCORD**) : `niveaux-et-xp` (10 % de l'XP, semaine tenue à 50, gain de niveau), les conditions
      (§ 4.1 et § 5 : d'où viennent les crédits, semaine tenue à 50), `titan-plus` (« pas de crédits en plus » : TITAN+ reçoit sans pub les pièces que les
@@ -445,7 +448,7 @@ pas de réparer en ligne.
      Les écrans connectés changent seuls : ils lisent le drapeau et les montants du serveur.
 - **La publicité à 13 et 14 ans** : `ads.teens`, fermé. Un avocat d'abord, puis l'essai sur un vrai téléphone, les textes et les déclarations des magasins :
   `docs/PUB_13_14_ANS.md` (**ACCORD** à chaque étape).
-- **La pub au choix sur Android** : `ads.android.rewarded`, douze pièces, une fois par jour, comme sur iPhone. Après le jour des pièces, dans cet ordre. Aucun
+- **La pub au choix sur Android** : `ads.android.rewarded`, douze pièces, une fois par jour, comme sur iPhone. À préparer avant le jour des pièces, et à ouvrir ce jour-là, pas plus tard, dans cet ordre. Aucun
   identifiant ne s'écrit dans le dépôt. Les noms des boutons d'AdMob peuvent varier un peu.
   1. créer le bloc : sur `apps.admob.com`, « Applications », TITAN (Android), « Blocs d'annonces », « Ajouter un bloc d'annonces », « Avec récompense » (pas
      « Interstitiel avec récompense »). Nom `TITAN_Android_Rewarded`, montant 12, élément `pieces`, le reste sans y toucher. Copier l'identifiant qui
@@ -531,7 +534,7 @@ pas de réparer en ligne.
 - **Quand appliquer les paquets.** Théo a décidé des places : TITAN+ 0, Coach 5, Coach Ultra 15 (27/12/2026). Il n'a pas décidé de la date des paquets.
   Dans les deux cas, `v2-09c` passe d'abord, seul, sans attendre le nouveau site.
   **À décider par Théo**, entre deux possibilités :
-  1. **Recommandé : le nouveau site d'abord, les paquets quelques jours calmes plus tard**, un par un, de `v2-10` à `v2-28`, puis `v2-30`, `v2-31`, `v2-32`, `v2-34`, `v2-35`, `v2-36`, `v2-37`, `v2-38`, `v2-39`, `v2-42` et `v2-43`. Tant qu'aucun paquet
+  1. **Recommandé : le nouveau site d'abord, les paquets quelques jours calmes plus tard**, un par un, de `v2-10` à `v2-28`, puis `v2-30`, `v2-31`, `v2-32`, `v2-34`, `v2-35`, `v2-36`, `v2-37`, `v2-38`, `v2-39`, `v2-42`, `v2-43`, `v2-44` et `v2-45`. Tant qu'aucun paquet
      n'est appliqué, remettre l'ancien site ne casse rien. Pendant ces quelques jours, un compte gratuit ou TITAN+ peut encore suivre des sportifs, alors
      que les conditions parlent d'une offre Coach. La base accepte plus que ce qui est écrit : personne ne perd rien. Mesuré le 27/12/2026 sur une base d'essai
      sans aucun paquet : gratuit 3 places, TITAN+ 20, Coach 5, Coach Ultra 15. Coach et Coach Ultra ont donc déjà ce que disent les textes. Face à cette base, le

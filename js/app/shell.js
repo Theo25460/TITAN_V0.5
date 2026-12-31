@@ -22,7 +22,6 @@
 
   /* The navigation model and its markup live in shell-nav.js, which draws them on the first frame of the page. */
   const NAV = window.titanShellNav;
-  const AVATARS = NAV.AVATARS;
 
   let explicitSync = null;
 
@@ -46,7 +45,7 @@
       id: u.id || null,
       guest,
       name: guest ? "Découverte" : u.name || u.username || "Athlète",
-      avatar: AVATARS.includes(s?.avatar) ? s.avatar : "scout",
+      avatar: NAV.portraitDe(s?.avatar),
       frame: guest ? null : look().frame,
     };
   }

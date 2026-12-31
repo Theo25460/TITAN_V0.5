@@ -110,7 +110,7 @@
   function objets(g) {
     if (g === "portrait") {
       const mien = root.titanShell.user().avatar || "scout", n = niveau();
-      return (C()?.avatars || []).map((a) => ({ id: a.id, nom: a.id === "scout" ? T("montagne") : a.name, dessin: a.id, niveau: a.level, etat: a.id === mien ? "porte" : a.level <= n ? "acquis" : "niveau" }));
+      return (C() ? root.TitanCime.offerts(C(), { ...A()?.snapshot, avatar: mien }) : []).map((a) => ({ id: a.id, nom: a.id === "scout" ? T("montagne") : a.name, dessin: a.id, niveau: a.level, etat: a.id === mien ? "porte" : a.level <= n ? "acquis" : "niveau" }));
     }
     return (data?.items || []).filter((i) => i.slot === g).map((i) => ({
       id: i.id, nom: g === "frame" ? i.name.replace(/^Cadre\s+/, "") : i.name, dessin: i.cosmetic, prix: Number(i.price) || 0, niveau: Number(i.min_level) || 0,
@@ -128,7 +128,7 @@
 
   /* ---------- Les dessins ---------- */
   const moi = () => { const u = root.titanShell.user(); return u.guest ? null : u.id; };
-  const portrait = (avatar, cadre, taille) => `<span class="pf-portrait" data-frame="${esc(cadre || "frame-standard")}"><img src="${root.TitanCime.adresse(avatar, moi())}"${root.TitanCime.choisi(avatar) ? ` srcset="/assets/renaissance/${esc(avatar)}-s.webp 192w, /assets/renaissance/${esc(avatar)}.webp 640w" sizes="${taille > 96 ? `(min-width: 1000px) 240px, ${taille}px` : "(min-width: 1000px) 144px, 64px"}"` : ""} alt="" width="${Math.min(taille, 80)}" height="${Math.min(taille, 80)}" decoding="async"></span>`;
+  const portrait = (avatar, cadre, taille) => `<span class="pf-portrait" data-frame="${esc(cadre || "frame-standard")}"><img src="${root.TitanCime.adresse(avatar, moi())}"${root.TitanCime.choisi(avatar) ? ` srcset="${root.TitanCime.adresse(avatar)} 192w, ${root.TitanCime.adresse(avatar, null, true)} 640w" sizes="${taille > 96 ? `(min-width: 1000px) 240px, ${taille}px` : "(min-width: 1000px) 144px, 64px"}"` : ""} alt="" width="${Math.min(taille, 80)}" height="${Math.min(taille, 80)}" decoding="async"></span>`;
   /** La carte d'aventure montre le monde où la personne se trouve. */
   const monde = () => { const s = A()?.snapshot, m = C()?.worlds || []; return (m.find((w) => w.id === s?.selected_world) || m[0])?.image || "valley"; };
   const vignette = (o) => (genre === "portrait" ? portrait(o.dessin, "", 72)
@@ -178,6 +178,7 @@
     const choisir = o.etat === "acquis" || o.etat === "prete" ? b(T("choisir"), "choisir") : "";
     let phrase = "", suite = "";
     if (o.prete) { phrase = garder ? T("garderPour", { prix: enCredits(o.prix) }) : T("prete"); suite = garder ? b(T("garder"), "debloquer", choisir ? "second" : "principal") : ""; }
+    else if (genre === "portrait" && o.etat === "acquis" && root.TitanCime.PEINTS.includes(root.titanShell.user().avatar)) phrase = T("ancienPortrait");
     else if (o.etat === "credits" && reste >= 0) { phrase = T("restera", { prix: enCredits(o.prix), reste: F().number(reste) }); suite = b(T("debloquer"), "debloquer"); }
     else if (o.etat === "credits") phrase = gains ? T("manquePieces", { prix: enCredits(-reste) }) : T("manque", { prix: enCredits(-reste), seances: T("seances", { n: Math.ceil(-reste / parSeance()) }) });
     else if (o.etat === "niveau") phrase = T("encoreNiveaux", { n: Math.max(1, o.niveau - niveau()) });

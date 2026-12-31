@@ -324,13 +324,28 @@
   const image = (id) => garder(adresses, cle(id), () => `data:image/svg+xml,${svg(id).replace(/"/g, "'").replace(/#/g, "%23").replace(/</g, "%3C").replace(/>/g, "%3E")}`);
 
   /* Le serveur dit « scout » pour toute personne qui n'a rien choisi : ce mot veut donc dire « sa montagne ». */
+  /** Les cinq portraits peints : plus proposés depuis le 31/12/2026. Qui en porte un le garde, montré partout comme avant. */
   const PEINTS = ["ranger", "keeper", "artisan", "navigator", "sentinel"];
-  /** Le portrait peint que cette personne a choisi, ou null : elle a alors sa montagne. @param {unknown} avatar */
-  const choisi = (avatar) => (PEINTS.includes(/** @type {string} */ (avatar)) ? /** @type {string} */ (avatar) : null);
-  /** L'adresse du portrait d'une personne, sur le site. @param {unknown} avatar @param {unknown} id */
-  const adresse = (avatar, id) => (choisi(avatar) ? `/assets/renaissance/${choisi(avatar)}-s.webp` : image(id));
+  /** Les cinq images du village qui les remplacent (js/renaissance-catalog.js, « portraits »). Un nom entre ici avec ses images, dans
+      assets/portraits/ et mobile/assets/portraits/, jamais avant : absent d'ici, il n'est pas proposé, et il se montre comme une montagne. */
+  const VILLAGE = /** @type {string[]} */ ([]);
+  /** Le portrait que cette personne a choisi, ou null : elle a alors sa montagne. @param {unknown} avatar */
+  const choisi = (avatar) => { const a = /** @type {string} */ (avatar); return PEINTS.includes(a) || VILLAGE.includes(a) ? a : null; };
+  /** L'adresse du portrait d'une personne, sur le site. grand : l'image de 640 pixels. @param {unknown} avatar @param {unknown} id */
+  const adresse = (avatar, id, grand = false) => {
+    const a = choisi(avatar);
+    return a ? `/assets/${PEINTS.includes(a) ? "renaissance" : "portraits"}/${a}${grand ? "" : "-s"}.webp` : image(id);
+  };
+  /** Ce que le choix du portrait propose : sa montagne, l'ancien portrait tant qu'on le porte, puis les images du village que le serveur accepte.
+      Un ancien serveur n'en accepte aucune : le choix ne les montre pas. Sans compte, l'appareil décide seul (local).
+      @param {{ avatars: { id: string }[], portraits: { id: string }[] }} catalogue
+      @param {{ avatar?: unknown, local?: boolean, portraits?: Record<string, number> } | null | undefined} vue */
+  const offerts = (catalogue, vue) => [
+    ...catalogue.avatars.filter((a) => a.id === "scout" || (a.id === vue?.avatar && PEINTS.includes(a.id))),
+    ...catalogue.portraits.filter((p) => VILLAGE.includes(p.id) && (vue?.local === true || p.id === vue?.avatar || Boolean(vue?.portraits?.[p.id]))),
+  ];
 
-  const api = { COTE, PEINTS, dessin, svg, image, choisi, adresse };
+  const api = { COTE, PEINTS, VILLAGE, dessin, svg, image, choisi, adresse, offerts };
   root.TitanCime = api;
   if (typeof module !== "undefined") module.exports = api;
 })(/** @type {any} */ (typeof window === "undefined" ? globalThis : window));

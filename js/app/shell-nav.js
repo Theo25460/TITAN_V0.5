@@ -43,8 +43,8 @@
   /* L'espace d'une page (data-territory) et l'entrée où elle se range. data-entree précise les pages qui n'ont pas la leur. */
   const RANGEMENT = { qg: "accueil", progres: "progres", journal: "progres", seance: "seance", aventure: "aventure", communaute: "communaute" };
 
-  /* « scout » est la valeur du serveur pour qui n'a rien choisi : ce compte porte sa montagne (js/core/cime.js). */
-  const AVATARS = ["scout", "ranger", "keeper", "artisan", "navigator", "sentinel"];
+  /** « scout » est la valeur du serveur pour qui n'a rien choisi : ce compte porte sa montagne. Un nom inconnu se lit de même (js/core/cime.js). */
+  const portraitDe = (nom) => window.TitanCime.choisi(nom) || "scout";
   const KEY = "titan_shell_nav_v1", KEY_COACH = "titan_coach_v1:", KEY_AVIS = "titan_avis_v1:", KEY_SEMAINES = "titan_semaines_v1:";
   const GUEST = { id: null, guest: true, name: "Découverte", avatar: "scout", frame: null };
 
@@ -80,7 +80,7 @@
         id: typeof v.id === "string" ? v.id.slice(0, 64) : null,
         guest: false,
         name,
-        avatar: AVATARS.includes(v.avatar) ? v.avatar : "scout",
+        avatar: portraitDe(v.avatar),
         frame: typeof v.frame === "string" && /^[a-z]+-[a-z]+$/.test(v.frame) ? v.frame : null,
       };
     } catch {
@@ -256,7 +256,7 @@
   // « Animations réduites » s'applique dès la première image, passage d'une page à l'autre compris (shell.js le tient à jour).
   if (lire("titan_motion_v1") === "reduced") document.documentElement.setAttribute("data-motion", "reduced");
 
-  window.titanShellNav = { ENTREES, AVATARS, territory, mount, remember, remembered, put, garderFocus, coach, estCoach, avis, conversationLue, auMoins, pendingCount, semaines, situer: remount };
+  window.titanShellNav = { ENTREES, portraitDe, territory, mount, remember, remembered, put, garderFocus, coach, estCoach, avis, conversationLue, auMoins, pendingCount, semaines, situer: remount };
   window.addEventListener("titan:account-changing", () => ecrire(KEY, null));
   ["titan:community-updated", "titan:cordee-updated", "titan:buddy-updated"].forEach((name) => window.addEventListener(name, remount));
   /** Le personnage (F23) : son écran, demandé une fois et seulement drapeau ouvert ; null s'il est fermé ou hors ligne sans copie : la page reste comme avant.

@@ -359,6 +359,12 @@ export const BUNDLES = [
     migrations: [{ lot: "le village, lot G", old: null, version: "20270105380100", name: "coins", oldPackage: null,
       note: "Seven functions replaced and five added. Every amount is read in one place, private.titan_gains_v1, before and from the day of private.village_settings, any day of the week. From that day, a session gives its XP and no credit (the village pays the active days), a level gives half, a held week gives 25, and twelve coins can be taken once a day, by an optional ad or without any for TITAN+, once in all whatever the device. The achievements stay and give no coin. While the village rests, nothing gives a coin. Balances already earned never move. One column and one unique index on private.titan_ad_rewards: the day of the person, so that the base itself refuses a second gain. No existing row changes." }],
   },
+  {
+    name: "v2-45", title: "Les images du village comme portraits", by: "mission F40 (31/12/2026)",
+    requires: "v2-23 (l'aventure ne compte chaque preuve qu'une fois), dont il reprend deux fonctions. Les applications marchent avec et sans ce paquet : sans lui, le choix du portrait ne montre que la montagne",
+    migrations: [{ lot: "F40", old: null, version: "20270105390100", name: "village_portraits", oldPackage: null,
+      note: "Two functions replaced and one added; one check widened. The five pictures of the village are accepted as portraits, at the levels 1, 3, 6, 10 and 15. The five painted portraits are still accepted: whoever wears one keeps it. No row changes." }],
+  },
 ];
 
 export const ALL = BUNDLES.flatMap((b) => b.migrations.map((m) => (m.old

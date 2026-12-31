@@ -143,6 +143,8 @@ export type AdventureSnapshot = {
   next_level_xp: number;
   plus: boolean;
   avatar: string;
+  /** The portraits of the village this server accepts, with their level; missing on a server without v2-45. */
+  portraits?: Record<string, number>;
   selected_world: string;
   revision: number;
   campaigns: Campaign[];

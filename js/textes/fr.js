@@ -1971,7 +1971,6 @@ direct: {
       },
       grades: { titre: "Les sept grades", niveau: "Niveau {n}", ici: "Ton grade", encore: { un: "Encore {n} niveau", plusieurs: "Encore {n} niveaux" }, xp: "Encore {n} XP pour le niveau {suivant}." },
       recit: { complet: "Neuf balises, un monde rallumé.", eclats: "Éclats gardés", change: "Ce qui a changé ici", balise: "Balise {n}" },
-      personnage: { choisir: "Changer de personnage" },
       insignes: {
         titre: "Insignes",
         aventure: "Dans l’aventure",
@@ -4098,6 +4097,7 @@ direct: {
       objets: {
         categories: "Ce que je change",
         montagne: "Ma montagne",
+        ancienPortrait: "Si tu changes, ton portrait actuel ne reviendra pas.",
         genres: { portrait: "Portrait", frame: "Cadre", map: "Ambiance", card: "Carte" },
         apercu: "Aperçu : {nom}",
         porte: "Choisi",

@@ -33,16 +33,21 @@ Il ne remplace pas les guides : il dit quoi faire d'abord, qui le fait, et où e
 | 12 | **Application iPhone signée.** Celle du 17/12 montre l'ancienne interface | Nous lançons, Théo valide | 24 et 31 min les deux dernières fois | Le build apparaît dans TestFlight |
 | 13 | **Aucun vrai téléphone n'a servi** pour la nouvelle version | Théo | Une demi-journée par téléphone (`OWNER_UPLOAD_CHECKLIST.md`) | La liste « Avant tout » de `PUBLICATION.md` est cochée |
 | 14 | **Le nouveau site en ligne** | Théo donne l'accord, nous guidons | pas de source | La sonde de production est verte |
-| 15 | **Les 31 autres paquets, de `v2-10` à `v2-44`, un par un.** Le village est dans les deux derniers, et chacun refuse de passer sans celui d'avant | Théo donne l'accord à chacun, nous faisons | pas de source. Le guide conseille quelques jours calmes après le site | `v2-44` est appliqué et contrôlé |
+| 15 | **Les 32 autres paquets, de `v2-10` à `v2-45`, un par un.** Le village est dans `v2-43` et `v2-44`, les images du village comme portraits dans `v2-45`, et chacun refuse de passer sans celui d'avant | Théo donne l'accord à chacun, nous faisons | pas de source. Le guide conseille quelques jours calmes après le site | `v2-45` est appliqué et contrôlé |
 | 16 | **Le bouton « Signaler » est fermé.** Il demande le paquet `v2-30` et une lecture très régulière. Apple exige de pouvoir signaler | Théo donne l'accord et lit la file | Lecture promise sous 48 h | Un signalement d'essai arrive dans la file |
 | 17 | **Les images des deux magasins** attendent l'écran final du village. Celles de l'iPhone datent du 10/12 | Nous | pas de source | Refaites avec les drapeaux du jour de sortie |
 | 18 | **Le compte de test pour les examinateurs**, Google et Apple | Théo | pas de source | Il se connecte, et le mot de passe n'est écrit que dans les consoles |
 | 19 | **Les formulaires des consoles** | Théo, avec nos réponses prêtes | pas de source | Aucun point rouge dans les consoles |
 | 20 | **L'examen de Google et d'Apple** | Eux | Google : 7 jours ou moins en général, parfois plus. Apple : la moitié en moins de 24 h, 90 % en moins de 48 h | « Approuvé » dans les deux consoles |
-| 21 | **Le jour de sortie, celui que tu veux** : publier les textes du village, ouvrir `screens.village`, choisir la date des pièces, publier les deux applications | Théo | pas de source | Tout est visible |
+| 21 | **Le jour de sortie, celui que tu veux** : publier les textes du village, ouvrir `screens.village`, choisir la date des pièces, ouvrir la pub au choix sur les deux téléphones, publier les deux applications | Théo | pas de source | Tout est visible, et un compte gratuit peut prendre ses 12 pièces du jour |
+
+**Condition d'ouverture des pièces.** Théo a choisi : 12 pièces par jour, après une pub au choix pour un compte gratuit, sans pub avec TITAN+. Les deux
+s'ouvrent donc **le même jour** : la date des pièces, `ads.android.rewarded` sur Android, `ads.ios` et `ads.ios.rewarded` sur iPhone. Si une pub n'est pas
+prête, la date des pièces attend. Sinon TITAN+ serait seul à recevoir ces 12 pièces, et « jamais d'avantage payant » deviendrait faux. Ce qu'il faut avoir
+fini avant est dans `docs/human-design-iii/PUBLICATION.md`, « La pub au choix sur Android ».
 
 **Pourquoi cet ordre.** Le site passe avant `v2-11`, et le village a besoin de `v2-43`. Le bouton « Signaler », exigé avant l'examen d'Apple, a besoin de
-`v2-30`. L'examen vient donc après la base. Tout faire le même jour voudrait dire 31 paquets ce jour-là, sans examen fini : nous le déconseillons.
+`v2-30`. L'examen vient donc après la base. Tout faire le même jour voudrait dire 32 paquets ce jour-là, sans examen fini : nous le déconseillons.
 
 **Ce que cet ordre coûte.** Le lot R7 demande que l'application qui pose la question de l'âge sorte avec le site, ou avant. Si le site passe seul,
 l'ancienne application continue sans cette question jusqu'à ce jour-là. Une autre voie existe : publier Android avec le site, village fermé, puis ouvrir le

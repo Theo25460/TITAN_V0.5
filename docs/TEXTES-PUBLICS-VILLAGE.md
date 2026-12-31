@@ -61,9 +61,9 @@ explicite, demandé à part, retirable à tout moment.
 ## 6. Avant de publier les textes 7 à 12
 
 - **Deux conditions, pas une.** Ces textes parlent des pièces. Ils attendent l'ouverture de `screens.village` **et** le jour des pièces.
-- **Les pièces du jour, à régler avant.** Ce jour-là, TITAN+ reçoit 12 pièces par jour sans pub. Un compte gratuit reçoit les mêmes 12 après une pub au
-  choix, dans l'application. Si cette pub reste fermée (`ads.android.rewarded`, `ads.ios.rewarded`), TITAN+ est seul à les recevoir : « pas de pièces en
-  plus » serait faux. Il faut ouvrir la pub au choix, ou retirer ces 12 pièces à TITAN+. Les phrases concernées portent la marque **(12 pièces)**.
+- **Les pièces du jour, réglé.** Ce jour-là, TITAN+ reçoit 12 pièces par jour sans pub. Un compte gratuit reçoit les mêmes 12 après une pub au
+  choix, dans l'application. C'est le choix de Théo. La pub au choix (`ads.android.rewarded`, `ads.ios.rewarded`) s'ouvre donc le même jour que les
+  pièces : sans elle, « pas de pièces en plus » serait faux (`docs/SORTIE.md`). Les phrases concernées portent la marque **(12 pièces)**.
 - **Titres.** Un seul titre de page change : celui de `/aventures-sportives`. Il porte la marque **TITRE À APPROUVER**. Les titres de l'accueil et des
   autres pages ne changent pas. Dans les magasins, ce qui est à approuver par Théo porte la marque **MAGASIN, À APPROUVER**.
 - **Le mot « pièces ».** Il désigne maintenant la monnaie du village. Les « pièces cosmétiques » des pages publiques deviennent des « styles ».
@@ -211,6 +211,7 @@ Aucun titre ne change. « Avant » reprend le début de la phrase en place.
 | `/niveaux-et-xp` | Crédits : 10 % de l'XP de la séance… | **Pièces** : 160 le premier jour actif de la semaine, puis 40, 40, 20 et 20. Les mêmes pour tous. |
 | `/niveaux-et-xp` | Semaine tenue : 50 crédits… | **Semaine tenue** : 25 pièces, une fois par semaine, à réclamer dans l'application lorsqu'elle le propose ; aucune XP. |
 | `/niveaux-et-xp` | (nouvelle ligne) | **Nouveau niveau** : des pièces aussi, un peu plus à chaque niveau. |
+| `/niveaux-et-xp` | Les personnages se débloquent avec les niveaux (2 au départ, puis aux niveaux 3, 6, 10 et 15)… | **Dès `v2-45`** : Les portraits se débloquent avec les niveaux (2 au départ, puis aux niveaux 3, 6, 10 et 15)… |
 | `/niveaux-et-xp` | Non. Mêmes formules, mêmes plafonds. Les quatre campagnes sont gratuites… **(12 pièces)** | Non. Mêmes formules, mêmes plafonds. Le village est gratuit. TITAN+ ajoute des comparaisons sur 12 ou 26 semaines, des bilans, des routines et quatre styles prêtés. |
 | `/motivation-sport` | Un monde qui réagit. Chaque jour actif allume une balise… | **Un village qui grandit.** Chaque jour actif donne des pièces pour construire. Une semaine sans sport ne détruit rien. Les défis communs te font avancer avec les autres. Le village. |
 | `/motivation-sport` | Non. Cadence, progression, quatre campagnes et la Communauté… | Non. Cadence, progression, village et Communauté sont gratuits. |
