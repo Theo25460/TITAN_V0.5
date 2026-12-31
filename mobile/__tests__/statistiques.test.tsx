@@ -7,6 +7,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { TrainingLog } from "../src/core/types";
 import { setLocaleForTests } from "../src/i18n";
+import { wordOf } from "../src/ui/Txt";
 import { choisirFiltre, oublierFiltres } from "../src/lib/progresFiltre";
 import { Reponses } from "../src/core/reponses";
 import { oublierTotaux, totauxKey } from "../src/lib/totauxChoisis";
@@ -63,6 +64,23 @@ test("PRO-13, PRO-14 : trois réponses au plus, chacune une phrase courte et une
   for (const c of screen.getAllByTestId("chart")) expect(mots(String(c.props.accessibilityLabel))).toBeLessThanOrEqual(12);
   expect(screen.getAllByTestId(/^total-/)).toHaveLength(4);
   expect(plat(String(screen.getByTestId("total-seances").props.accessibilityLabel))).toBe("33 séances");
+});
+
+test("Quatre totaux sur une ligne : en allemand, aucun mot ni aucune unité n'est coupé", async () => {
+  // Captures du magasin, 412 points : « Einheite-n » et « k-m », parce que toutes les colonnes cédaient du même pourcentage.
+  const taille = jest.spyOn(require("react-native"), "useWindowDimensions").mockReturnValue({ width: 412, height: 824, scale: 3, fontScale: 1 });
+  try {
+    setLocaleForTests("de");
+    mockState.logs = Array.from({ length: 16 }, (_, k) => course(k * 5 + 1, 9.75, 53.5));
+    await ouvrir(ProgressScreen);
+    const colonnes = screen.getAllByTestId(/^total-/).map((c) => StyleSheet.flatten(c.props.style));
+    expect(colonnes).toHaveLength(4);
+    expect(colonnes.map((c) => c.flexBasis)).toEqual([undefined, undefined, undefined, undefined]);
+    expect(colonnes[0].minWidth).toBeGreaterThanOrEqual(Math.floor(wordOf("secondary", "Einheiten")));
+    expect(colonnes[2].minWidth).toBeGreaterThan(61.3);
+    // Et tout tient : 412 moins les marges, le réglage et les trois espaces.
+    expect(colonnes.reduce((n, c) => n + c.minWidth, 0)).toBeLessThanOrEqual(412 - 40 - 37 - 24);
+  } finally { taille.mockRestore(); }
 });
 
 test("ABO-04 : un abonné voit la période d'avant à l'ouverture ; sans TITAN+ ou sur un carnet incomplet, rien ne prend sa place", async () => {
