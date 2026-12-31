@@ -185,7 +185,7 @@
 
   /** Neuf sports : les plus courants. Celui demandé par l'adresse a son propre bouton au-dessus. */
   const tuile = (id) => `<li><a href="${esc(intentHref(id))}" data-intent="done" data-sport="${esc(id)}">${UI.sport({ icone: SP().iconOf(id), famille: SP().familyOf(id), cadre: true })}<span class="t-etiquette">${ecrire(N().nomCourt(id))}</span></a></li>`;
-  /** R10 : une question facultative, jamais posée après un refus des statistiques. La réponse part une fois, avec la fin de cet écran ;
+  /** R10 : une question facultative, posée après la première séance, jamais après un refus des statistiques. La réponse part une fois, avec la fin de cet écran ;
       elle n'est gardée ni sur l'appareil ni dans le compte. */
   const reponses = () => window.TITAN_TEXTES.entree.connuReponses;
   const direConnu = () => (connu ? t("connuPar", { reponse: reponses()[connu] }) : t("connu"));
@@ -205,7 +205,7 @@
       <ul class="entree-sports" aria-label="${esc(t("sports"))}">${neuf.map(tuile).join("")}</ul>
       <div class="duo">${UI.bouton({ libelle: t("chercher"), genre: "second", icone: "search", attrs: { "data-chercher": true, "aria-haspopup": "dialog", "aria-label": t("chercherTous") } })}${UI.bouton({ libelle: t("importer"), genre: "second", icone: "upload", href: flag("screens.activityhub") ? "/training?mode=import" : "/reglages#importer", attrs: { "data-intent": "import" } })}</div>
       <div class="entree-suite">${UI.bouton({ libelle: t("prevuePlusTard"), genre: "texte", href: `/prevoir?seance=demain${wanted ? `&sport=${encodeURIComponent(wanted)}` : ""}`, attrs: { "data-intent": "plan" } })}
-        ${window.TitanAnalytics && window.TitanAnalytics.consent() !== "denied" ? UI.bouton({ libelle: direConnu(), genre: "texte", attrs: { "data-connu": true, "aria-haspopup": "dialog" } }) : ""}</div><small class="t-secondaire" translate="no">Relief EU-DEM, Copernicus</small>
+</div><small class="t-secondaire" translate="no">Relief EU-DEM, Copernicus</small>
       ${!guest() && guestWaiting ? UI.rangee({ titre: t("enAttente", { n: guestWaiting }), detail: t("enAttenteDetail"), href: "/aujourdhui", attrs: { "data-guest-waiting": true } }) : ""}`;
   }
 
@@ -222,7 +222,8 @@
         ${UI.bouton({ libelle: t("garder"), href: "/aujourdhui", attrs: { "data-finish": true } })}
         ${UI.bouton({ libelle: t("dater"), genre: "second", href: "/objectifs", attrs: { "data-finish": true } })}
         ${UI.bouton({ libelle: t("plusTard"), genre: "texte", href: "/aujourdhui", attrs: { "data-later": true } })}
-      </div>`;
+      </div>
+      ${window.TitanAnalytics && window.TitanAnalytics.consent() !== "denied" ? UI.bouton({ libelle: direConnu(), genre: "texte", attrs: { "data-connu": true, "aria-haspopup": "dialog" } }) : ""}`;
   }
 
   /** Le lien reçu par e-mail : un seul geste. */
@@ -263,7 +264,7 @@
       u.onboardedAt = new Date().toISOString();
       offerCap(u.id);
       const saved = window.saveState?.({ forceCloud: true });
-      window.TitanAnalytics?.track("onboarding_completed", { count: (u.favoriteSports || []).length, ...(connu ? { source: connu } : {}) });
+      window.TitanAnalytics?.track("onboarding_completed", { count: (u.favoriteSports || []).length });
       return saved;
     }
     // The optional objective puts its sport first among the favourites it keeps; it never touches the statistics consent.
@@ -272,7 +273,7 @@
     u.onboardedAt = new Date().toISOString();
     u.onboardingComplete = true; // kept by every server version
     const saved = window.saveState?.({ forceCloud: true });
-    window.TitanAnalytics?.track("onboarding_completed", { count: picked.length });
+    window.TitanAnalytics?.track("onboarding_completed", { count: picked.length, ...(connu ? { source: connu } : {}) });
     return saved;
   }
 
@@ -430,6 +431,7 @@
         // 09/12/2026): for an account it is kept on the ACCOUNT, through onboardingComplete (a field every server version keeps), so
         // the app and the other devices do not offer the heading again either; this device's mark stays for discovery mode.
         sayLater(view.owner);
+        if (connu) window.TitanAnalytics?.track("onboarding_completed", { count: picked.length, source: connu });
         const u = window.state?.user;
         if (!u || guest() || u.id !== view.owner || u.onboardingComplete === true) return;
         u.onboardingComplete = true;
