@@ -12,6 +12,9 @@ test("la dernière séance du même sport, puis la mienne au fil de la saisie ; 
     await page.locator("aside.apercu .ap-quoi").waitFor();
     // La séance s'y lit comme dans le Fil (F39) : le nombre et son unité sont deux morceaux, écartés par la mise en page.
     assert.match(await lu(page), /^La dernière fois .*\b9 ?km/);
+    // « Dernière fois » a sa ligne ; Distance et Durée sont côte à côte, avec deux traits égaux à la même hauteur.
+    const r = await page.evaluate(() => [...document.querySelectorAll(".principales .champ-mesure")].map((e) => { const b = e.getBoundingClientRect(); return { x: b.x, bas: b.bottom, large: b.width }; })), avant = await page.locator('[data-act="derniere-fois"]').boundingBox();
+    assert.ok(r[1].x > r[0].x && Math.abs(r[0].bas - r[1].bas) <= 1 && Math.abs(r[0].large - r[1].large) <= 1 && avant.y + avant.height < r[0].bas - 60, JSON.stringify([r, avant]));
     await page.locator('[data-k="distance"], [data-k="val"]').first().fill("12,5");
     await page.waitForFunction(() => /12,5/.test(document.querySelector("aside.apercu")?.innerText || ""));
     assert.match(await lu(page), /^Ta séance/);
