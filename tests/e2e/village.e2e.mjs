@@ -308,6 +308,21 @@ test("une vague annoncée charge ses monstres d'avance ; un appui pendant l'atte
   assert.equal(demandes.length, 1);
   assert.deepEqual((await f.serveur()).gestes, []);
 });
+test("après l'attaque, un seul compte : les bâtiments abîmés, ceux que l'on paie, et la clôture à part", async (t) => {
+  const f = await village(t, { depart: await assiege(600) }), cadre = await debout(f.page), jeu = f.jeu();
+  await jeu.locator(".seance").click();
+  await jeu.locator(".conseil").waitFor({ timeout: 60000 });
+  await jeu.locator(".lancer").click();
+  await cadre.waitForFunction(() => window.J.p.occupe);
+  await finirChantier(cadre);
+  await jeu.locator(".payer").waitFor();
+  assert.equal(await jeu.locator(".fiche h2").innerText(), "Sept bâtiments abîmés");
+  assert.match(plat(await jeu.locator(".payer").innerText()), /^Réparer cinq bâtiments et la clôture 470$/);
+  await jeu.locator(".payer").click();
+  await jeu.getByText("Les habitants réparent cinq bâtiments et la clôture.").waitFor();
+  await finirChantier(cadre);
+  await jeu.getByText("Encore deux bâtiments abîmés").waitFor();
+});
 test("un jeu qui s'emballe : trente messages passent, pas trois cents", async (t) => {
   const f = await village(t, { depart: await partie({ actifs: [0], pieces: 500 }) });
   await debout(f.page);

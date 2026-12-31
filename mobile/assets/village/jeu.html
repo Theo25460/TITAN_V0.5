@@ -2,7 +2,7 @@
 <html lang="fr">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'wasm-unsafe-eval' 'sha256-+7k3m9I+yW3+VD8GxVDpNp+K4VZ/HvPdo9K6O8X4NU4=' 'sha256-NamkU6Evd1Cf0rr7W5NvRaApHzg/sFNHGK33AUUXND4='; style-src 'sha256-c3jzd3ln4v5EmUl+z/7g+YbHNEw4Fs5XOWrAX/9zx2k='; img-src data:; font-src data:; worker-src blob:; connect-src 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'wasm-unsafe-eval' 'sha256-+7k3m9I+yW3+VD8GxVDpNp+K4VZ/HvPdo9K6O8X4NU4=' 'sha256-EzfWN3+TZ6639LW4vjtsRD8H8PKimQU8eZznVWFkLb8='; style-src 'sha256-c3jzd3ln4v5EmUl+z/7g+YbHNEw4Fs5XOWrAX/9zx2k='; img-src data:; font-src data:; worker-src blob:; connect-src 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="description" content="Le jeu du village de TITAN, montré dans l’onglet Aventure." />
@@ -17263,9 +17263,9 @@ de: { sauve: (n) => (n > 1 ? `${n} Reparaturen weniger` : "1 Reparatur weniger")
 };
 exports.LANGUES = { en: { ...en, voile: ["The village", "Loading"] }, de: { ...de, voile: ["Das Dorf", "Wird geladen"] } };
 exports.CLOTURE = {
-fr: { sera: "La clôture sera abîmée.", abime: "La clôture est abîmée", reparer: "Réparer la clôture", fini: "La clôture est réparée." },
-en: { sera: "The fence will be damaged.", abime: "The fence is damaged", reparer: "Repair the fence", fini: "The fence is repaired." },
-de: { sera: "Der Zaun wird beschädigt.", abime: "Der Zaun ist beschädigt", reparer: "Zaun reparieren", fini: "Der Zaun ist repariert." },
+fr: { sera: "La clôture sera abîmée.", abime: "La clôture est abîmée", reparer: "Réparer la clôture", fini: "La clôture est réparée.", et: (t) => t.replace(/\.?$/, " et la clôture$&") },
+en: { sera: "The fence will be damaged.", abime: "The fence is damaged", reparer: "Repair the fence", fini: "The fence is repaired.", et: (t) => t.replace(/\.?$/, " and the fence$&") },
+de: { sera: "Der Zaun wird beschädigt.", abime: "Der Zaun ist beschädigt", reparer: "Zaun reparieren", fini: "Der Zaun ist repariert.", et: (t) => t.replace(/( reparieren)?\.?$/, " und den Zaun$&") },
 };
 exports.SANS = {
 fr: { bouton: "Réessayer", dit: "Le chargement a échoué. La vague t’attend." },
@@ -17404,6 +17404,7 @@ G.acheter = () => html(S.textes.parade.bouton);
 G.manque = () => html(S.textes.parade.manque);
 }
 const cloture = () => langues_jeu_mjs_1.CLOTURE[S.langue] || langues_jeu_mjs_1.CLOTURE.fr;
+const avecCloture = (phrase, elle) => (elle ? cloture().et(phrase) : phrase);
 const P = partie_mjs_1.Partie.prototype, I = interface_mjs_1.Interface.prototype, V = vague_mjs_1.Vague.prototype, K = camera_mjs_1.Vue.prototype;
 const avant = { charger: gens_mjs_1.Habitants.prototype.charger, commencer: P.commencer, avance: P.avance, voir: P.voir, construire: P.construire, annoncer: I.annoncer, habitant: I.habitant, ouvrir: I.ouvrir, attaque: I.ouvrirAttaque, boutique: I.ouvrirPieges, poser: pieges_mjs_1.Pieges.prototype.poser, exposer: pieges_mjs_1.Pieges.prototype.exposer, aller: K.aller, prix: V.prix, lancer: V.lancer };
 const obtenir = (o, nom, get) => Object.defineProperty(o, nom, { get, configurable: true });
@@ -17453,7 +17454,7 @@ this.i.annonce.hidden = true;
 this.recul = 0;
 suite();
 if (S.ecran.degats && e.choses.length)
-this.i.ouvrirBilan(...bilan(e.choses, D.bilan, vague.tout));
+this.i.ouvrirBilan(...bilan(e.choses, D.bilan, vague.tout && (S.ecran.degats.tout?.n || 0) >= S.ecran.degats.choses.length));
 else {
 this.i.annoncer(...(e.n ? D.rien(e.n) : D.peur), 6000);
 this.recul = 5;
@@ -17640,7 +17641,7 @@ image: `<img src="${Textes.vignette(id, s.niveau, bord ? "bord" : "abime")}" alt
 },
 ouvrirBilan(titre, dit) {
 const { partie: p } = this, d = S.ecran.degats, L = payables(), n_ = d.tout?.n || 0, un = n_ > 1 ? null : L[0] || aReparer()[0].id, tout = n_ > 0 && n_ >= d.choses.length;
-this.reparation({ n: d.choses[0].id, titre, dit, prix: un ? p.vague.prix(un) : d.tout.prix, bouton: un ? (batiments_mjs_1.FICHES[un] ? D.reparer([un]) : cloture().reparer) : D.reparer(Array(n_).fill(L[0]), tout), garde: d.choses.length > 1 ? p.garde : 0,
+this.reparation({ n: d.choses[0].id, titre, dit, prix: un ? p.vague.prix(un) : d.tout.prix, bouton: un ? (batiments_mjs_1.FICHES[un] ? D.reparer([un]) : cloture().reparer) : tout ? D.reparer(L, true) : avecCloture(D.reparer(sansCloture(L), false), L.includes("cloture")), garde: d.choses.length > 1 ? p.garde : 0,
 laisser: d.laisse ? null : d.choses.length > 1 ? A.laisserTous(d.aide) : A.laisserDit, payer: () => { this.fermer(); geste(un ? { v: "reparer", id: un } : { v: "reparer" }); }, laisse: () => p.laisser() });
 },
 habitant(h) { avant.habitant.call(this, h); this.fiche.querySelector("small")?.remove(); },
@@ -17740,15 +17741,15 @@ bords.push(id);
 else if (!v.bord && s.bord)
 payes.push(id);
 }
-const garde = Boolean(x.degats?.choses.some((c) => c.id === "cloture"));
-if (barriere && !garde && paye && !payes.length) {
+const garde = Boolean(x.degats?.choses.some((c) => c.id === "cloture")), haie = barriere && !garde && paye;
+if (haie && !payes.length) {
 paye = false;
 i.fermer();
 i.annoncer(cloture().fini, "", 4600);
 }
 barriere = garde;
 try {
-if (payes.length && !reparer(payes))
+if (payes.length && !reparer(payes, haie))
 return;
 const id = change[0], s = id && l.sites[id], v = id && voulu(id), n_ = id && (0, regles_mjs_1.etapesDe)(id, s.niveau + 1), une = id && (v.niveau === s.niveau ? v.etape === s.etape + 1 : v.niveau === s.niveau + 1 && !v.etape && s.etape === n_ - 1);
 if (id && (!une || s.abime || s.bord || change.length > 1)) {
@@ -17834,7 +17835,7 @@ muet = false;
 if (!p.chantier)
 throw new Error(`${id} : le chantier n'a pas commencé`);
 }
-function reparer(L) {
+function reparer(L, haie) {
 const { p, i, l } = J, { toits } = p.vague, vus = L.filter((id) => toits.trous[id]?.o === l.sites[id].la);
 for (const id of L)
 if (!vus.includes(id))
@@ -17860,7 +17861,7 @@ toits.reparer(vus[0], () => p.repare(A.fini[vus[0]]));
 return false;
 }
 const [x, z, zoom] = p.cadre(vus);
-i.annoncer(A.tous(vus.length), "", 5200);
+i.annoncer(avecCloture(A.tous(L.length), haie), "", 5200);
 p.file = vus;
 p.v.cadrer({ x, z, zoom }, 1.6);
 return false;

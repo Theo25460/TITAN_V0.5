@@ -108,6 +108,8 @@ export function brancher({ paquet, base, lots, reserve, lancer }) {
     G.conseil = () => html(S.textes.parade.dit); G.acheter = () => html(S.textes.parade.bouton); G.manque = () => html(S.textes.parade.manque);
   }
   const cloture = () => CLOTURE[S.langue] || CLOTURE.fr;
+  /** Les règles comptent la clôture parmi les choses à réparer, le jeu ne compte que des bâtiments : elle se nomme à part. */
+  const avecCloture = (phrase, elle) => (elle ? cloture().et(phrase) : phrase);
 
   /* ---------- Ce que TITAN décide à la place du jeu ---------- */
   const P = Partie.prototype, I = Interface.prototype, V = Vague.prototype, K = Vue.prototype;
@@ -155,7 +157,8 @@ export function brancher({ paquet, base, lots, reserve, lancer }) {
       Object.assign(vague, { e: null, a: null });
       this.i.regarder(false); this.i.annonce.hidden = true; this.recul = 0;
       suite();
-      if (S.ecran.degats && e.choses.length) this.i.ouvrirBilan(...bilan(e.choses, D.bilan, vague.tout));
+      // « Tout le village » seulement si le bouton peut dire « Tout réparer » ; sinon le même compte partout.
+      if (S.ecran.degats && e.choses.length) this.i.ouvrirBilan(...bilan(e.choses, D.bilan, vague.tout && (S.ecran.degats.tout?.n || 0) >= S.ecran.degats.choses.length));
       else { this.i.annoncer(...(e.n ? D.rien(e.n) : D.peur), 6000); this.recul = 5; }
     },
     avance(dt) { avant.avance.call(this, dt); if (attendue && !occupe()) suite(); },
@@ -288,7 +291,7 @@ export function brancher({ paquet, base, lots, reserve, lancer }) {
     /** Un seul bouton, son prix dessus : tout, ce que les pièces permettent, ou la première chose à réparer quand rien ne passe. */
     ouvrirBilan(titre, dit) {
       const { partie: p } = this, d = S.ecran.degats, L = payables(), n_ = d.tout?.n || 0, un = n_ > 1 ? null : L[0] || aReparer()[0].id, tout = n_ > 0 && n_ >= d.choses.length;
-      this.reparation({ n: d.choses[0].id, titre, dit, prix: un ? p.vague.prix(un) : d.tout.prix, bouton: un ? (FICHES[un] ? D.reparer([un]) : cloture().reparer) : D.reparer(Array(n_).fill(L[0]), tout), garde: d.choses.length > 1 ? p.garde : 0,
+      this.reparation({ n: d.choses[0].id, titre, dit, prix: un ? p.vague.prix(un) : d.tout.prix, bouton: un ? (FICHES[un] ? D.reparer([un]) : cloture().reparer) : tout ? D.reparer(L, true) : avecCloture(D.reparer(sansCloture(L), false), L.includes("cloture")), garde: d.choses.length > 1 ? p.garde : 0,
         laisser: d.laisse ? null : d.choses.length > 1 ? A.laisserTous(d.aide) : A.laisserDit, payer: () => { this.fermer(); geste(un ? { v: "reparer", id: un } : { v: "reparer" }); }, laisse: () => p.laisser() });
     },
     // sans la séance inventée de l'essai
@@ -364,11 +367,11 @@ export function brancher({ paquet, base, lots, reserve, lancer }) {
       else if (!v.bord && s.bord) payes.push(id);
     }
     // La clôture n'a pas de dessin abîmé : on dit au moins qu'elle est réparée.
-    const garde = Boolean(x.degats?.choses.some((c) => c.id === "cloture"));
-    if (barriere && !garde && paye && !payes.length) { paye = false; i.fermer(); i.annoncer(cloture().fini, "", 4600); }
+    const garde = Boolean(x.degats?.choses.some((c) => c.id === "cloture")), haie = barriere && !garde && paye;
+    if (haie && !payes.length) { paye = false; i.fermer(); i.annoncer(cloture().fini, "", 4600); }
     barriere = garde;
     try {
-      if (payes.length && !reparer(payes)) return;
+      if (payes.length && !reparer(payes, haie)) return;
       // Une étape de plus : on la regarde. Autre chose (un geste annulé, un autre appareil) : on y est déjà.
       const id = change[0], s = id && l.sites[id], v = id && voulu(id), n_ = id && etapesDe(id, s.niveau + 1), une = id && (v.niveau === s.niveau ? v.etape === s.etape + 1 : v.niveau === s.niveau + 1 && !v.etape && s.etape === n_ - 1);
       if (id && (!une || s.abime || s.bord || change.length > 1)) { p.prepare = 1; for (const c of change) await placer(c, voulu(c).niveau, voulu(c).etape); p.prepare = 0; if (J.m.fini) return; }
@@ -408,7 +411,7 @@ export function brancher({ paquet, base, lots, reserve, lancer }) {
     if (!p.chantier) throw new Error(`${id} : le chantier n'a pas commencé`);
   }
   /** Ce qui vient d'être payé se répare sous nos yeux, toutes les équipes à la fois. Rend vrai s'il n'y avait rien à montrer. */
-  function reparer(L) {
+  function reparer(L, haie) {
     const { p, i, l } = J, { toits } = p.vague, vus = L.filter((id) => toits.trous[id]?.o === l.sites[id].la);
     for (const id of L) if (!vus.includes(id)) remettre(id);
     if (!vus.length) return true;
@@ -418,7 +421,7 @@ export function brancher({ paquet, base, lots, reserve, lancer }) {
     for (const id of vus) l.sites[id].laisse = false;
     if (vus.length < 2) { i.annoncer(A.travaux[vus[0]], "", 5200); toits.reparer(vus[0], () => p.repare(A.fini[vus[0]])); return false; }
     const [x, z, zoom] = p.cadre(vus);
-    i.annoncer(A.tous(vus.length), "", 5200);
+    i.annoncer(avecCloture(A.tous(L.length), haie), "", 5200); // tout ce qui vient d'être payé, même ce qui se répare sans dessin
     p.file = vus; p.v.cadrer({ x, z, zoom }, 1.6);
     return false;
   }

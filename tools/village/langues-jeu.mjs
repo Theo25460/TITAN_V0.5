@@ -11,11 +11,11 @@ export const PIEGE = {
   de: { sauve: (n) => (n > 1 ? `${n} Reparaturen weniger` : "1 Reparatur weniger"), avec: "Hilft mit einer weiteren Falle", plusieurs: "Eine allein reicht nicht", peu: "Reicht nicht", forge: (n) => `Mit der Schmiede auf Level ${n}` },
 };
 export const LANGUES = { en: { ...en, voile: ["The village", "Loading"] }, de: { ...de, voile: ["Das Dorf", "Wird geladen"] } };
-/** sera : avant une attaque. abime : après. fini : une fois payée. */
+/** sera : avant une attaque. abime : après. fini : une fois payée. et : ajoutée à une phrase qui compte des bâtiments. */
 export const CLOTURE = {
-  fr: { sera: "La clôture sera abîmée.", abime: "La clôture est abîmée", reparer: "Réparer la clôture", fini: "La clôture est réparée." },
-  en: { sera: "The fence will be damaged.", abime: "The fence is damaged", reparer: "Repair the fence", fini: "The fence is repaired." },
-  de: { sera: "Der Zaun wird beschädigt.", abime: "Der Zaun ist beschädigt", reparer: "Zaun reparieren", fini: "Der Zaun ist repariert." },
+  fr: { sera: "La clôture sera abîmée.", abime: "La clôture est abîmée", reparer: "Réparer la clôture", fini: "La clôture est réparée.", et: (t) => t.replace(/\.?$/, " et la clôture$&") },
+  en: { sera: "The fence will be damaged.", abime: "The fence is damaged", reparer: "Repair the fence", fini: "The fence is repaired.", et: (t) => t.replace(/\.?$/, " and the fence$&") },
+  de: { sera: "Der Zaun wird beschädigt.", abime: "Der Zaun ist beschädigt", reparer: "Zaun reparieren", fini: "Der Zaun ist repariert.", et: (t) => t.replace(/( reparieren)?\.?$/, " und den Zaun$&") },
 };
 /** Les monstres n'ont pas pu être lus : rien n'est joué, rien n'est perdu. Le bouton, et la ligne dessous. */
 export const SANS = {
