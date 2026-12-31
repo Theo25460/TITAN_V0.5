@@ -123,6 +123,8 @@ button.cr-lieu > .i { position: relative; width: 16px; height: 16px; }
 .cr-dit.avec > img { grid-row: 1 / span 2; width: 64px; height: 64px; object-fit: cover; border-radius: var(--r-moyen); }
 .cr-dit.avec > h2 { align-self: end; }
 .cr-dit.avec > p { align-self: start; }
+/* Très petit écran : le portrait laisse sa place à la phrase, sinon la carte grandit d'une ligne et couvre la balise en cours. */
+@media (max-width: 340px) { .cr-dit.avec { grid-template-columns: minmax(0, 1fr); } .cr-dit.avec > img { display: none; } }
 .cr-segments { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; height: 10px; }
 .cr-segments > i { border-radius: var(--r-petit); background: var(--creux-2); }
 .cr-segments > .fait { background: var(--espace); }
