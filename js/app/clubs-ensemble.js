@@ -76,10 +76,11 @@
   };
   gestes["rdv-serie"] = (b) => { const { id, action, event } = b.dataset; return apres(A().confirmText(action), () => jouer(b.isConnected ? b : null, "agenda", id, "titan_club_agenda_act_v1", args(id, action, { p_event: event }), A().result(action))); };
   gestes["rdv-associer"] = (b) => jouer(b, "agenda", b.dataset.id, "titan_club_agenda_act_v1", args(b.dataset.id, "link", { p_slot: b.dataset.rdv, p_log: b.dataset.log }), A().result("link"));
+  /** Le champ d'heure ne lit que « 09:00 » : avec « 9:00 », le navigateur le laisse vide. @param {string} date @param {string} h */
   const quand = (date, h) => `<div class="cm-deux">${UI.champ({ id: "cm-rdv-date", libelle: T("date"), type: "date", taille: "texte", valeur: date, attrs: { name: "date", min: dans(0), max: dans(A().RULE.horizonDays) } })}${UI.champ({ id: "cm-rdv-heure", libelle: T("heure"), type: "time", taille: "texte", valeur: h, attrs: { name: "heure", step: 300 } })}</div>`;
   gestes["rdv-deplacer"] = (b) => {
     const { id, rdv } = b.dataset, s = trouver(id, rdv);
-    if (s) C.feuille({ titre: T("deplacer"), html: () => (trouver(id, rdv) ? `<form class="cm-forme" data-forme="rdv-deplacer" data-id="${esc(id)}" data-rdv="${esc(rdv)}" novalidate>${quand(jour(new Date(s.startsAt)), heure(s.startsAt))}${ligneErreur}${UI.bouton({ libelle: T("deplacer"), envoi: true })}</form>` : null) });
+    if (s) C.feuille({ titre: T("deplacer"), html: () => (trouver(id, rdv) ? `<form class="cm-forme" data-forme="rdv-deplacer" data-id="${esc(id)}" data-rdv="${esc(rdv)}" novalidate>${quand(jour(new Date(s.startsAt)), heure(s.startsAt).padStart(5, "0"))}${ligneErreur}${UI.bouton({ libelle: T("deplacer"), envoi: true })}</form>` : null) });
   };
   formes["rdv-deplacer"] = async (f, champ) => {
     const { id, rdv } = f.dataset, le = A().parisInstant(champ("date"), champ("heure"));

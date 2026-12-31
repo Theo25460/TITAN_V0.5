@@ -140,6 +140,23 @@ test("agenda : un responsable propose une série à l'heure de Paris, déplace, 
   } finally { await context.close(); }
 });
 
+test("agenda : « Déplacer » un rendez-vous du matin s'ouvre sur son heure, prête à être renvoyée", async () => {
+  // 9 h à Paris dans trois jours, à l'heure d'hiver comme à l'heure d'été.
+  const jour = new Date(Date.now() + 3 * JOUR).toISOString().slice(0, 10), aParis = (x) => new Date(x).toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" });
+  const debut = ["07", "08"].map((h) => `${jour}T${h}:00:00.000Z`).find((x) => aParis(x) === "09:00");
+  const { page, context, erreurs } = await agenda({ id: "c1", modele: modele({ c1: { club: "c1", role: "organizer", canCreate: true, upcoming: [rdv({ startsAt: debut, plannedAt: debut, can: ["move", "cancel"] })], past: [] } }) });
+  try {
+    await page.locator('[data-club-agenda="c1"] [data-geste="rdv"]').click();
+    await page.locator(S).locator('[data-geste="rdv-deplacer"]').click();
+    assert.equal(await page.locator("#cm-rdv-heure").inputValue(), "09:00", "le champ garde l'heure du rendez-vous");
+    await page.evaluate(() => { window.agir = (a) => { Object.assign(window.modele.c1.upcoming[0], { startsAt: a.p_starts_at }); return window.modele.c1; }; });
+    await page.locator('dialog[open] [data-forme="rdv-deplacer"] [type=submit]').click();
+    await page.waitForFunction(() => document.querySelectorAll('dialog[open] [data-forme="rdv-deplacer"]').length === 0);
+    assert.equal((await actes(page)).find((a) => a.p_action === "move").p_starts_at, debut);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
 test("agenda : après le rendez-vous, une présence se dit et sa propre séance s'associe par choix ; le bilan montre des totaux à partir de trois", async () => {
   const debut = Date.now() - 5 * 3600000;
   const passe = rdv({ id: "p1", title: "Sortie de dimanche", startsAt: iso(debut), endsAt: iso(debut + 7200000), plannedAt: iso(debut), phase: "ended", can: ["attend"], counts: { yes: 4, maybe: 0, waitlist: 0, no: 1 }, me: { answer: "yes" }, report: { present: 2, linked: 2, threshold: 3, visible: false } });
