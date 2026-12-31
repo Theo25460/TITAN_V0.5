@@ -87,8 +87,6 @@ def coiffure(v, nom, c):
 
 def portrait(nom, sortie, spp=110, geste='debout', t=0., tour=12., cote=1024, taille=512):
     import bpy
-    from mathutils import Vector
-    from PIL import Image
     G.TAILLE[nom] = HV.TAILLE[nom]
     v = G.Vivant(nom)
     v.poser(geste, t)
@@ -113,6 +111,15 @@ def portrait(nom, sortie, spp=110, geste='debout', t=0., tour=12., cote=1024, ta
             k = (C[:, 0] > .03) & (C[:, 0] < .20) & (C[:, 0] > 1.9 * C[:, 2])
             C[k, :3] = iris * (C[k, 0] / C[k, 0].mean())[:, None] * 1.3
             d.foreach_set('color', C.ravel())
+    prendre(c, e, sortie, spp, tour, cote, taille)
+
+
+def prendre(c, e, sortie, spp=110, tour=12., cote=1024, taille=512):
+    """Le cadrage, la lumière et le fond de tous les portraits. c : le milieu des deux yeux ; e : l'échelle de la personne."""
+    import bpy
+    from mathutils import Vector
+    from PIL import Image
+    sc = bpy.context.scene
     vise = Vector(c + np.array([0, .05, -.050]) * e)
     a = math.radians(tour)
     cam = bpy.data.cameras.new('portrait')
