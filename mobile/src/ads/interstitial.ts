@@ -26,6 +26,8 @@ export function createInterstitial(make: () => FullscreenAd, now: () => number =
   const stale = () => ready && now() - loadedAt > INTERSTITIAL_MAX_AGE_MS;
   return {
     isReady: () => ready && !showing && !stale(),
+    /** Asked, and neither loaded nor refused yet. */
+    isPending: () => ad !== null && !ready,
     /** Starts loading (once). Safe to call on every render of the result screen. */
     prepare() {
       if (showing) return;

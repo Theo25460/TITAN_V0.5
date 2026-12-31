@@ -9,7 +9,7 @@ process.env.EXPO_PUBLIC_TITAN_ADS = "1";
 require("react-native").Platform.OS = "android";
 const mockFlags: Record<string, boolean> = {};
 const mockProfile = { data: { is_elite: false } };
-const mockState = { phase: "idle", canRequestAds: false, privacyOptions: false, teen: false };
+const mockState = { phase: "idle", canRequestAds: false, privacyOptions: false };
 let mockAnswer = { phase: "ready", canRequestAds: true };
 const mockStart = jest.fn(), mockHeard = new Set<() => void>(), mockCreated: { unitId: string; userId: string; on: Record<string, () => void> }[] = [];
 let mockStatus: Record<string, unknown>;
@@ -26,7 +26,7 @@ jest.mock("../src/ads/sdk", () => ({
   adsManager: {
     get: () => mockState,
     subscribe: (l: () => void) => { mockHeard.add(l); return () => mockHeard.delete(l); },
-    start: async (teen = false) => { mockStart(teen); Object.assign(mockState, mockAnswer, { teen }); mockHeard.forEach((l) => l()); return mockState; },
+    start: async () => { mockStart(); Object.assign(mockState, mockAnswer); mockHeard.forEach((l) => l()); return mockState; },
   },
   createRewarded: (unitId: string, userId: string) => {
     const on: Record<string, () => void> = {}, hear = (k: string) => (l: () => void) => { on[k] = l; return () => undefined; };
@@ -50,7 +50,7 @@ const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 20
 beforeEach(async () => {
   for (const k of Object.keys(mockFlags)) delete mockFlags[k];
   mockFlags["ads.android.rewarded"] = true;
-  Object.assign(mockState, { phase: "idle", canRequestAds: false, teen: false });
+  Object.assign(mockState, { phase: "idle", canRequestAds: false });
   mockAnswer = { phase: "ready", canRequestAds: true };
   mockProfile.data = { is_elite: false };
   mockStatus = status();
@@ -110,25 +110,11 @@ test("the request is never personalised, on either phone", () => {
   expect(code).toMatch(/IOS_REQUEST = \{ requestNonPersonalizedAdsOnly: true \}/);
 });
 
-test("13 and 14: no card while « ads.teens » is closed, an ad or nothing once it is open, and Google is set for this age", async () => {
-  declaredTeen("owner-a", true);
-  const closed = show();
-  await settle();
-  expect(screen.queryByTestId("rpg-bonus-card")).toBeNull();
-  closed.unmount();
-  mockFlags["ads.teens"] = true;
-  Object.assign(mockState, { phase: "ready", canRequestAds: true, teen: false }); // set for the account before
-  mockAnswer = { phase: "denied", canRequestAds: false };
-  declaredTeen("owner-a"); // no parent answered: no card, nothing asked to Google
-  const without = show();
+test("13 and 14: no ad to choose, whatever the switches, and nothing asked to Google", async () => {
+  declaredTeen("owner-a");
+  mockFlags["ads.teens"] = true; // the switch of before opens nothing
+  show();
   await settle();
   expect(screen.queryByTestId("rpg-bonus-card")).toBeNull();
   expect(mockStart).not.toHaveBeenCalled();
-  without.unmount();
-  declaredTeen("owner-a", true);
-  show();
-  await act(async () => { fireEvent.press(await screen.findByTestId("rpg-bonus-watch")); });
-  await settle();
-  expect(mockStart).toHaveBeenCalledWith(true);
-  expect(mockCreated).toHaveLength(0);
 });

@@ -50,8 +50,8 @@ L'essai part de l'Accueil, ne touche que ce qui se voit et compte. Site : `tests
 | Aide | portrait, Réglages, Aide | 3 | portrait, Réglages, Aide | 3 |
 | Nous écrire | sur l'Aide | 3 | Aide, Nous écrire | 4 |
 | Recours et vérifications | Aide, Contester | 4 | Aide, Contester | 4 |
-| Débuter avec TITAN | Aide, pied de page | 4 | remplacé par les questions de l'Aide | 3 |
-| Nouveautés et version | Aide, pied de page | 4 | Aide, À propos | 4 |
+| Débuter avec TITAN | Aide, Bien démarrer | 4 | remplacé par les questions de l'Aide | 3 |
+| Nouveautés et version | Aide, Nouveautés | 4 | Aide, À propos | 4 |
 | Conditions et mentions | Aide, pied de page | 4 | portrait, Réglages, Conditions | 3 |
 | Dix minutes | la proposition de l'Accueil (`accueil-vues.test`) | 1 | la proposition de l'Accueil | 1 |
 

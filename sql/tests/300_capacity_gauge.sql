@@ -15,7 +15,8 @@ create function pg_temp.as_user(p_role text, p_n integer) returns void language 
   perform set_config('request.jwt.claims', json_build_object('sub', (select id from people where n = p_n), 'role', p_role)::text, true); end $$;
 create function pg_temp.line(p_key text) returns jsonb language sql as $$ select l from jsonb_array_elements(public.titan_admin_capacity_v1() -> 'lines') l where l ->> 'key' = p_key $$;
 -- The database is made « full » by lowering the room allowed, never by filling it.
--- Always the middle of a percent: PostgreSQL may give a few pages back between this line and the measure (autovacuum).
+-- Always the middle of a percent: PostgreSQL may take or give back a few pages between this line and the measure (autovacuum). For the same reason, two
+-- measures of the size are compared within half a percent, never to the byte.
 create function pg_temp.full_at(p_percent numeric) returns void language sql as $$ update private.titan_capacity set database_limit = floor(pg_database_size(current_database()) * 100.0 / p_percent) $$;
 
 -- Closed: a visitor, a player.
@@ -43,7 +44,7 @@ begin
   -- 1. The room.
   assert (select database_limit from private.titan_capacity) = 524288000, 'the free plan, until the owner writes another one';
   perform pg_temp.full_at(49.5); l := pg_temp.line('database');
-  assert l ->> 'state' = 'ok' and (l ->> 'level')::integer = 0 and (l ->> 'percent')::integer = 49 and (l ->> 'bytes')::bigint = pg_database_size(current_database()), 'under half: ' || l::text;
+  assert l ->> 'state' = 'ok' and (l ->> 'level')::integer = 0 and (l ->> 'percent')::integer = 49 and abs((l ->> 'bytes')::bigint - pg_database_size(current_database())) < pg_database_size(current_database()) / 200, 'under half: ' || l::text;
   perform pg_temp.full_at(50.5); l := pg_temp.line('database'); assert l ->> 'state' = 'watch' and (l ->> 'level')::integer = 50, 'half: ' || l::text;
   perform pg_temp.full_at(70.5); l := pg_temp.line('database'); assert l ->> 'state' = 'watch' and (l ->> 'level')::integer = 70, 'seventy: ' || l::text;
   perform pg_temp.full_at(85.5); l := pg_temp.line('database'); assert l ->> 'state' = 'act' and (l ->> 'level')::integer = 85, 'eighty-five: ' || l::text;

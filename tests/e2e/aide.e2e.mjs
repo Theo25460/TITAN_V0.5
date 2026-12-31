@@ -152,14 +152,17 @@ test("Aide : le recours, la suppression du compte et le calcul des chiffres sont
   const { page, context } = await newPage(); t.after(() => context.close());
   await page.goto(BASE + "/service", { waitUntil: "load" });
   assert.deepEqual(await page.locator("[data-liens] a").filter({ visible: true }).evaluateAll(els => els.map(e => [e.querySelector("span").firstChild.textContent, e.getAttribute("href")])), [
-    ["Comment sont calculés les chiffres", "/comprendre-mes-donnees"], ["Contester une décision", "/recours"], ["Supprimer mon compte", "/supprimer-mon-compte"]]);
-  for (const [chemin, attendu] of [["/comprendre-mes-donnees", /Tout part de tes séances/], ["/recours", /<main/], ["/supprimer-mon-compte", /[Ss]upprimer/]]) { const r = await fetch(BASE + chemin); assert.equal(r.status, 200); assert.match(await r.text(), attendu); }
+    ["Comment sont calculés les chiffres", "/comprendre-mes-donnees"], ["Contester une décision", "/recours"], ["Supprimer mon compte", "/supprimer-mon-compte"], ["Bien démarrer", "/debuter-titan"], ["Nouveautés", "/changelog"]]);
+  for (const [chemin, attendu] of [["/debuter-titan", /Ton premier jour/], ["/changelog", /<h1[^>]*>Nouveautés/], ["/comprendre-mes-donnees", /Tout part de tes séances/], ["/recours", /<main/], ["/supprimer-mon-compte", /[Ss]upprimer/]]) { const r = await fetch(BASE + chemin); assert.equal(r.status, 200); assert.match(await r.text(), attendu); }
 });
 test("Aide : avec un compte, « Retour » ramène d’où l’on vient ; ouverte par un lien d’ailleurs, elle mène aux Réglages", async t => {
   const { page } = await compte(t, { chemin: "/comprendre-mes-donnees" });
   await page.evaluate(() => { const a = document.createElement("a"); a.href = "/service"; a.id = "vers"; a.textContent = "x"; document.querySelector("main").prepend(a); });
   await page.locator("#vers").click(); await page.waitForURL(BASE + "/service");
   assert.equal(await page.getByRole("link", { name: "Commencer" }).filter({ visible: true }).count(), 0, "no sign-up for a person who has an account");
+  // The site's lists leave the footer: what only they gave has its own row (L10, NAV-08).
+  assert.equal(await page.locator(".pub-footer-cols").isVisible(), false);
+  for (const porte of ["/debuter-titan", "/changelog"]) assert.equal(await page.locator(`[data-liens] a[href="${porte}"]`).isVisible(), true, porte);
   await page.getByRole("link", { name: "Retour", exact: true }).click(); await page.waitForURL(BASE + "/comprendre-mes-donnees");
   await page.goto(BASE + "/service", { waitUntil: "load" });
   assert.equal(await page.getByRole("link", { name: "Retour", exact: true }).getAttribute("href"), "/reglages");
@@ -762,7 +765,7 @@ test("assistance: the actions of the old categories are still offered, inside th
     await page.locator(`#${ancre} summary`).click();
     for (const action of actions) { const a = page.locator(`#${ancre} a[href="${action}"]`); assert.equal(await a.isVisible(), true, action); if (action !== "/legal_cgu") assert.ok((await a.boundingBox()).height >= 44, action); }
   }
-  assert.equal(await page.locator('main a[href="/debuter-titan"]').count(), 1);
+  assert.equal(await page.locator('[data-questions] a[href="/debuter-titan"]').count(), 1);
   assert.deepEqual(errors, []);
 });
 

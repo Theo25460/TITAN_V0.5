@@ -14,7 +14,7 @@ do $titan_guard$ declare r record; mine oid[] := array[]::oid[]; begin
   if not exists (select 1 from supabase_migrations.schema_migrations where version = '20270105380100') then raise exception 'NOT_APPLIED: release-v2-44 is not in the registry'; end if;
   if exists (select 1 from private.village_settings where paid_from is not null) then raise exception 'COINS_DATE_SET: take the day of the coins away first'; end if;
   for r in select v.f, v.body, p.oid, md5(p.prosrc) as now from (values
-    ('private.titan_ad_age_v1(uuid)', 'a98bb579a1baa4700690c184a90a7361'),
+    ('private.titan_ad_age_v1(uuid)', 'd64fb30e2a52330291e9d9f51eeea881'),
     ('private.titan_cadence_week(uuid,date)', '031004632d10da10aff97f4cb325ed76'),
     ('private.titan_coins_on_v1(uuid)', 'e14159a45461dbaa609e8fbdc9b4c2f2'),
     ('private.titan_coins_rest_v1(uuid,date)', '0b906a16937972d4f52d82fa05298f27'),

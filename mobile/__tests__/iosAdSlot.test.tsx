@@ -12,7 +12,7 @@ const mockBannerProps: Record<string, unknown>[] = [];
 jest.mock("@react-navigation/native", () => {
   const React = require("react"); // eslint-disable-line @typescript-eslint/no-require-imports
   const Focus = React.createContext(false);
-  return { __Focus: Focus, useIsFocused: () => React.useContext(Focus) };
+  return { ...jest.requireActual("@react-navigation/native"), __Focus: Focus, useIsFocused: () => React.useContext(Focus) };
 });
 // The advertising context, reactive like the real hook (profile, consent, session…): setContext() re-renders the slots that read it.
 const mockContextListeners = new Set<() => void>();
@@ -40,7 +40,7 @@ const { IOS_TEST_UNITS } = require("../src/ads/iosAdIds");
 const { __Focus: FocusContext } = require("@react-navigation/native");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
-const free = { enabled: true, interstitial: false, now: 0, premium: false, profileKnown: true, adsAge: true, consent: true, sdkReady: true, online: true, sessionActive: false, busy: false };
+const free = { enabled: true, interstitial: false, now: 0, premium: false, profileKnown: true, adsAge: true, houseAge: false, googleOut: false, sells: false, consent: true, sdkReady: true, online: true, sessionActive: false, busy: false };
 function native(over: Record<string, unknown> = {}) {
   const listeners: (() => void)[] = [];
   const Part = ({ children }: { children?: React.ReactNode }) => <View>{children}</View>;
@@ -226,4 +226,71 @@ test("a video ad gets its media view; a banner that fails to load collapses", as
   const props = mockBannerProps.at(-1) as { onAdFailedToLoad: () => void };
   act(() => props.onAdFailedToLoad());
   expect(screen.queryByTestId("ios-ad-statistics")).toBeNull();
+});
+
+/* Owner decision of 31 December 2026: the card of TITAN+, at the pace of the ads of Google. */
+const young = { ...free, sells: true, adsAge: false, houseAge: true, consent: false, sdkReady: false };
+test("13-14 or an age not said: our card, one per window, and nothing asked to Google", async () => {
+  mockContext = { ...young };
+  const view = render(<Screens on="dashboard" />);
+  await flush();
+  expect(screen.queryByTestId("house-dashboard")).toBeNull();
+  await advance(210);
+  expect(screen.queryByTestId("house-dashboard")).toBeNull(); // it never pops onto the screen being read
+  view.rerender(<Screens on="statistics" />);
+  await flush();
+  expect(screen.getByTestId("house-statistics")).toBeTruthy();
+  view.rerender(<Screens on="dashboard" />);
+  await advance(100);
+  view.rerender(<Screens on="feed" />);
+  await flush();
+  for (const s of ["dashboard", "statistics", "feed"]) expect(screen.queryByTestId(`house-${s}`)).toBeNull(); // the same window
+  expect(mockLoadNative).not.toHaveBeenCalled();
+  expect(mockBannerProps).toHaveLength(0);
+});
+
+test("our card leaves at once with TITAN+, and comes back with the next window", async () => {
+  mockContext = { ...young };
+  const view = render(<Screens on="statistics" />);
+  await advance(210);
+  view.rerender(<Screens on="dashboard" />);
+  await flush();
+  expect(screen.getByTestId("house-dashboard")).toBeTruthy();
+  act(() => setContext({ ...young, premium: true }));
+  expect(screen.queryByTestId("house-dashboard")).toBeNull();
+  act(() => setContext({ ...young }));
+  view.rerender(<Screens on="statistics" />);
+  await advance(210);
+  view.rerender(<Screens on="dashboard" />);
+  await flush();
+  expect(screen.getByTestId("house-dashboard")).toBeTruthy();
+});
+
+test("15 or more: Google first; without an ad from it, our card takes the same window", async () => {
+  mockContext = { ...free, sells: true };
+  mockLoadNative.mockRejectedValue(new Error("no fill"));
+  const view = render(<Screens on="statistics" />);
+  await advance(210);
+  view.rerender(<Screens on="dashboard" />);
+  await flush();
+  expect(mockLoadNative).toHaveBeenCalledTimes(1);
+  expect(screen.getByTestId("house-dashboard")).toBeTruthy();
+  await advance(10); // the time to load runs out after the answer: nothing changes
+  expect(screen.getByTestId("house-dashboard")).toBeTruthy();
+  view.rerender(<Screens on="feed" />);
+  await advance(210);
+  view.rerender(<Screens on="statistics" />);
+  await flush();
+  expect(screen.queryByTestId("house-statistics")).toBeNull();
+  await advance(7); // the banner never answered
+  expect(screen.getByTestId("house-statistics")).toBeTruthy();
+});
+
+test.each([["offline", { online: false }], ["a session", { sessionActive: true }], ["TITAN+", { premium: true }], ["the switch closed", { enabled: false }], ["a build that sells nothing", { sells: false }], ["a visitor", { houseAge: false }]])("no card of ours: %s", async (_label, over) => {
+  mockContext = { ...young, ...over };
+  const view = render(<Screens on="statistics" />);
+  await advance(210);
+  view.rerender(<Screens on="dashboard" />);
+  await flush();
+  expect(screen.queryByTestId("house-dashboard")).toBeNull();
 });

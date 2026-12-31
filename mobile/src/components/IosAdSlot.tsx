@@ -8,18 +8,20 @@
      Statistics: the adaptive banner. Feed: a native card.
    - A banner stays for its visibility window (25 s by default) then leaves; its place is kept until the athlete leaves the screen
      so nothing moves under the finger. Everything is destroyed when the screen is left. No refresh, no retry loop.
-   - Space is reserved only while the ad loads (6 s at most) and collapses if there is none.
+   - Space is reserved only while the ad loads (6 s at most). When Google has none, the card of TITAN+ takes this window (HouseAd.tsx).
+   - An account of 13 or 14, or without a declared age, has that card at the same pace, and nothing is asked to Google for it.
    Clicks, the AdChoices mark and impression counting belong to Google's SDK: TITAN draws no fake button and wraps nothing. */
 import { useIsFocused } from "@react-navigation/native";
 import { memo, useEffect, useId, useRef, useState } from "react";
 import { Image, LayoutAnimation, StyleSheet, View } from "react-native";
 import { IOS_ADS_BUILD, iosUnitId, type IosAdScreen, type IosAdUnit } from "../ads/iosAdIds";
 import { IOS_CADENCE, iosCadence } from "../ads/iosCadence";
-import { bannerAllowed } from "../ads/policy";
+import { bannerAllowed, houseAllowed } from "../ads/policy";
 import { iosBannerParts, loadIosNative, type IosNativeHandle } from "../ads/sdk";
 import { useAdContext, useAdsStart } from "../ads/useAds";
 import { t } from "../i18n";
 import { colors, radius, space } from "../theme/tokens";
+import { HouseCard } from "./HouseAd";
 import { T } from "./Text";
 
 const LOAD_TIMEOUT_MS = 6000;
@@ -35,6 +37,7 @@ function unitFor(screen: IosAdScreen): IosAdUnit {
 
 type Shown =
   | { kind: "none" }
+  | { kind: "house" }
   | { kind: "loading"; unit: IosAdUnit; unitId: string }
   | { kind: "banner"; unitId: string; height: number; visible: boolean }
   | { kind: "native"; handle: IosNativeHandle };
@@ -50,9 +53,13 @@ const IosAdSlotLive = memo(function IosAdSlotLive({ screen }: { screen: IosAdScr
   const focused = useIsFocused();
   const id = `${screen}-${useId()}`;
   const [shown, setShown] = useState<Shown>({ kind: "none" });
-  const allowed = useRef(false);
+  const allowed = useRef(false), house = useRef({ first: false, after: false });
   allowed.current = c.enabled && bannerAllowed({ ...c, now: Date.now() }).ok;
+  // `first`: our card and nothing else. `after`: our card, once Google was asked and gave nothing.
+  house.current = { first: c.enabled && !allowed.current && houseAllowed(c).ok, after: c.enabled && houseAllowed(c, true).ok };
   const live = useRef<{ handle: IosNativeHandle | null; timers: ReturnType<typeof setTimeout>[]; offs: (() => void)[] }>({ handle: null, timers: [], offs: [] });
+
+  const missed = useRef<() => void>(() => undefined), bannerCame = useRef(false);
 
   // The opportunity is the ARRIVAL on the screen, and nothing else: conditions that become true later do not pop an ad in.
   useEffect(() => {
@@ -64,17 +71,26 @@ const IosAdSlotLive = memo(function IosAdSlotLive({ screen }: { screen: IosAdScr
       LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
       setShown({ kind: "none" });
     };
+    /** Google has nothing: our card takes the window, or the window is given back. */
+    const instead = () => {
+      if (!alive || iosCadence.holder() !== id) return;
+      if (!house.current.after) { iosCadence.release(id); return collapse(); }
+      iosCadence.impression(id);
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+      setShown({ kind: "house" });
+    };
+    missed.current = instead;
     const giveUp = (native: boolean) => {
       if (native) nativeMissed[screen] = true;
-      iosCadence.release(id);
-      collapse();
+      instead();
     };
-    if (allowed.current && iosCadence.claim(id)) {
+    if (house.current.first && iosCadence.claim(id)) instead();
+    else if (allowed.current && iosCadence.claim(id)) {
       const unit = unitFor(screen);
       const unitId = iosUnitId(unit);
       if (!unitId) {
         // Live build without a valid id for this unit: nothing is requested for it (IOS_OWNER_HANDOFF.md).
-        iosCadence.release(id);
+        instead();
       } else if (unit === "dashboardNative" || unit === "feedNative") {
         setShown({ kind: "loading", unit, unitId });
         state.timers.push(setTimeout(() => { if (alive && !state.handle) giveUp(true); }, LOAD_TIMEOUT_MS));
@@ -90,8 +106,9 @@ const IosAdSlotLive = memo(function IosAdSlotLive({ screen }: { screen: IosAdScr
         );
       } else {
         if (screen === "dashboard") nativeMissed.dashboard = false; // the banner had its turn: the native card is preferred again
+        bannerCame.current = false;
         setShown({ kind: "loading", unit, unitId });
-        state.timers.push(setTimeout(() => setShown((s) => { if (s.kind === "loading" && alive) { iosCadence.release(id); return { kind: "none" }; } return s; }), LOAD_TIMEOUT_MS));
+        state.timers.push(setTimeout(() => { if (alive && !bannerCame.current) instead(); }, LOAD_TIMEOUT_MS));
       }
     }
     return () => {
@@ -110,7 +127,7 @@ const IosAdSlotLive = memo(function IosAdSlotLive({ screen }: { screen: IosAdScr
   }, [focused, id, screen]);
 
   // A right acquired or a session started while an ad is on screen removes it at once.
-  const ok = allowed.current;
+  const ok = shown.kind === "house" ? house.current.after : allowed.current;
   useEffect(() => {
     if (ok || shown.kind === "none") return;
     live.current.handle?.destroy();
@@ -120,6 +137,8 @@ const IosAdSlotLive = memo(function IosAdSlotLive({ screen }: { screen: IosAdScr
   }, [ok, shown.kind, id]);
 
   if (shown.kind === "none" || !ok) return null;
+
+  if (shown.kind === "house") return <HouseCard testID={`house-${screen}`} />;
 
   if (shown.kind === "native") {
     const { ad, parts } = shown.handle;
@@ -173,7 +192,7 @@ const IosAdSlotLive = memo(function IosAdSlotLive({ screen }: { screen: IosAdScr
   try {
     parts = iosBannerParts();
   } catch {
-    return null; // native module unavailable: the screen stays exactly as it is without ads
+    return null; // native module unavailable: the time to load runs out, then our card takes the place
   }
   const { BannerAd, size, request } = parts;
   return (
@@ -186,6 +205,7 @@ const IosAdSlotLive = memo(function IosAdSlotLive({ screen }: { screen: IosAdScr
         requestOptions={request}
         onAdLoaded={(d?: { height?: number }) => {
           if (iosCadence.holder() !== id) return;
+          bannerCame.current = true;
           iosCadence.impression(id);
           const h = Math.min(90, Math.max(50, d?.height ?? 60));
           setShown({ kind: "banner", unitId, height: h, visible: true });
@@ -193,10 +213,8 @@ const IosAdSlotLive = memo(function IosAdSlotLive({ screen }: { screen: IosAdScr
           live.current.timers.push(setTimeout(() => setShown((s) => (s.kind === "banner" ? { ...s, visible: false } : s)), IOS_CADENCE.bannerVisibleMs));
         }}
         onAdFailedToLoad={() => {
-          if (iosCadence.holder() !== id) return;
-          iosCadence.release(id);
-          LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-          setShown({ kind: "none" });
+          if (iosCadence.holder() === id && !bannerCame.current) missed.current();
+          else if (iosCadence.holder() === id) { iosCadence.release(id); LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); setShown({ kind: "none" }); }
         }}
       />
     </View>

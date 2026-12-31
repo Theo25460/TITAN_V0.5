@@ -1,4 +1,6 @@
 import { BILLING_TIMEOUT_MS, BillingError, buy, checkoutInFlight, FREE_PLAN, loadOffers, mentionsAds, messageFor, offerPriceLabel, PLANS, recoverPurchases, restore, verifyOnServer, visiblePerks, type IapLib, type IapPurchase } from "../src/lib/playBilling";
+import { plusPrice } from "../src/lib/plusPrice";
+import { setLocaleForTests } from "../src/i18n";
 
 type Listener<T> = (v: T) => void;
 function fakeStore(over: Partial<IapLib> = {}, products = PLANS.map((p) => ({ id: p.id, displayPrice: `${p.id} price`, subscriptionOffers: [{ offerTokenAndroid: `offer-${p.id}`, displayPrice: `${p.id} price` }] }))) {
@@ -32,6 +34,9 @@ test("offers come from Google Play with its own price; a product Play does not r
   const offers = await loadOffers(s.lib);
   expect(offers).toHaveLength(1);
   expect(offers[0]).toMatchObject({ id: "titan01", price: "4,99 € / mois", offerToken: "tok" });
+  expect(plusPrice.get()).toBe("4,99 € / mois"); // our own ad says this one
+  await loadOffers(fakeStore({}, []).lib);
+  expect(plusPrice.get()).toBeNull();
 });
 
 test("no price or amount is written in the app", () => {
@@ -334,6 +339,9 @@ test("the card shows the recurring price with its period, and a free trial is ne
   // Without phase details, Google's own string is kept untouched.
   expect(offerPriceLabel({ displayPrice: "4,99 € / mois" })).toBe("4,99 € / mois");
   expect(offerPriceLabel({ displayPrice: "" }, "x")).toBe("x");
+  setLocaleForTests("de");
+  expect(offerPriceLabel({ displayPrice: "Gratuit", pricingPhasesAndroid: { pricingPhaseList: [trial, monthly] } })).toBe("Kostenlos testen, danach 4,99 € / Monat");
+  setLocaleForTests("fr");
 });
 
 test("when Play lists several offers, the monthly one the server checks is the one sold", async () => {

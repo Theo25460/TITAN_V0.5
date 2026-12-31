@@ -118,7 +118,7 @@ Rien de ce qui suit n'est vérifiable depuis ce conteneur (consoles authentifié
 - Même carte et même règle que sur iPhone : douze pièces, une fois par jour en tout, quel que soit le téléphone. Le serveur décide et paie
   (`functions/admob-ssv.mjs`, `titan_ad_reward_grant_v1`, migration v2-44). Rien ne s'affiche avant le jour des pièces.
 - Interrupteur à part, `ads.android.rewarded` : il n'ouvre ni bannière ni interstitiel. Il demande un build `ads=test` ou `ads=live`.
-- Demande **non personnalisée** pour tout le monde, 15 ans déclarés (13 ans le jour où `ads.teens` s'ouvre, `docs/PUB_13_14_ANS.md`), jamais pour TITAN+ ou un coach. Le formulaire de Google attend l'appui sur le
+- Demande **non personnalisée** pour tout le monde, 15 ans déclarés, jamais pour TITAN+ ou un coach. Le formulaire de Google attend l'appui sur le
   bouton. Réglages › Confidentialité permet de revoir ce choix.
 - Bloc d'essai de Google tant que celui de TITAN n'existe pas. Un build `ads=live` sans bloc valable ne montre pas la carte.
 - Le jour venu, trois valeurs, hors du dépôt : `TITAN_ANDROID_AD_REWARDED` (variable du dépôt GitHub), `ADMOB_ANDROID_REWARDED_UNIT` et

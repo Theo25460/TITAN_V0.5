@@ -185,12 +185,11 @@
     else if (o.etat === "plus") { phrase = T("avecPlus"); suite = bouton({ libelle: T("voirPlus"), genre: "second", href: "/profile#titan-plus" }); }
     return `<div class="pf-geste bloc"><p><strong class="t-ligne">${ecrire(o.nom)}</strong>${phrase ? `<span class="t-secondaire">${ecrire(phrase)}</span>` : ""}</p>${choisir}${suite}</div>`;
   }
-  /** Où un compte gratuit prend ses pièces du jour : les téléphones dont la pub au choix est ouverte. Elle demande un âge déclaré ; à 13 et 14 ans, son drapeau et l'accord d'un parent. */
+  /** Où un compte gratuit prend ses pièces du jour : les téléphones dont la pub au choix est ouverte. Elle demande 15 ans déclarés. */
   const TELEPHONES = { iphone: ["ads.ios", "ads.ios.rewarded"], android: ["ads.android.rewarded"] };
   function telephones() {
-    const ouvert = (d) => root.titanFlags?.enabled?.(d, false) === true;
-    if (!root.TitanAccordsCompte?.publicitePermise?.(ouvert("ads.teens"))) return "";
-    const la = Object.keys(TELEPHONES).filter((t) => TELEPHONES[t].every(ouvert));
+    if (root.TitanAccordsCompte?.age?.() !== "15+") return "";
+    const la = Object.keys(TELEPHONES).filter((t) => TELEPHONES[t].every((d) => root.titanFlags?.enabled?.(d, false) === true));
     return la.length > 1 ? "deux" : la[0] || "";
   }
   /** TITAN+ : les pièces du jour, sans pub. Prises, la ligne s'en va sans un mot ; un jour manqué ne se dit jamais.
