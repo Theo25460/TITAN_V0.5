@@ -2,9 +2,10 @@
    never delaying the user, recorded so the next one respects the gap. SDK, storage and rights are faked. */
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { Pressable, Text } from "react-native";
-import { declaredAdult } from "../test-fixtures/accords";
+import { declaredAdult, declaredTeen, undeclared, visitor } from "../test-fixtures/accords";
 
 process.env.EXPO_PUBLIC_TITAN_ADS = "1";
+process.env.EXPO_PUBLIC_TITAN_BILLING = "1";
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 require("react-native").Platform.OS = "android";
 
@@ -12,8 +13,8 @@ const mockStorage = { failWrites: false };
 const mockDisk = new Map<string, unknown>();
 const mockIdentity = { owner: "owner-a" };
 const mockRights = { is_elite: false };
-const mockAds = { phase: "ready", canRequestAds: true, privacyOptions: false, teen: false };
-const mockInter = { prepare: jest.fn(), ready: true, show: jest.fn(async () => true) };
+const mockAds = { phase: "ready", canRequestAds: true, privacyOptions: false };
+const mockInter = { prepare: jest.fn(), ready: true, pending: true, show: jest.fn(async () => true) };
 const mockFlags: Record<string, boolean> = {};
 jest.mock("../src/data/auth", () => ({ useOwner: () => mockIdentity.owner }));
 jest.mock("../src/data/flags", () => ({ useServerFlag: (key: string, enabled = true) => enabled && mockFlags[key] === true }));
@@ -28,11 +29,12 @@ jest.mock("../src/lib/storage", () => ({
 }));
 jest.mock("../src/ads/sdk", () => ({
   adsManager: { subscribe: () => () => undefined, get: () => mockAds, start: () => Promise.resolve() },
-  sessionInterstitial: { prepare: () => mockInter.prepare(), isReady: () => mockInter.ready, show: () => mockInter.show() },
+  sessionInterstitial: { prepare: () => mockInter.prepare(), isReady: () => mockInter.ready, isPending: () => mockInter.pending, show: () => mockInter.show() },
 }));
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const { useSessionInterstitial } = require("../src/ads/useSessionInterstitial");
+const { houseScreen } = require("../src/ads/house");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 function Probe({ id, confirmed = true, countable = true, celebrate = false, onResult }: { id: string; confirmed?: boolean; countable?: boolean; celebrate?: boolean; onResult: (v: boolean) => void }) {
@@ -54,7 +56,11 @@ async function finishSession(id: string, over: Partial<{ confirmed: boolean; cou
   return results[0];
 }
 
+const mockOurs = jest.fn();
+houseScreen.mount(mockOurs);
 beforeEach(() => {
+  mockOurs.mockClear();
+  mockInter.pending = true;
   declaredAdult("owner-a");
   for (const k of Object.keys(mockFlags)) delete mockFlags[k];
   Object.assign(mockFlags, { "ads.android": true, "ads.android.interstitial": true });
@@ -201,4 +207,43 @@ test("a new record is celebrated, never followed by an interstitial; the next el
   expect(mockInter.show).not.toHaveBeenCalled();
   expect(state()).toMatchObject({ sessions: 5, today: 0, lastShownSession: 0 });
   expect(await finishSession("next")).toBe(true);
+});
+
+test.each([["13 and 14", declaredTeen], ["an age not said", undeclared]])("%s: our screen at the fifth session, at the same pace, and nothing asked to Google", async (_who, hold) => {
+  hold("owner-a");
+  mockInter.pending = false;
+  for (const id of ["s1", "s2", "s3", "s4"]) expect(await finishSession(id)).toBe(false);
+  expect(await finishSession("s5", { celebrate: true })).toBe(false);
+  expect(await finishSession("s6")).toBe(true);
+  expect(mockOurs).toHaveBeenCalledTimes(1);
+  expect(mockOurs).toHaveBeenCalledWith("owner-a");
+  expect(state()).toMatchObject({ sessions: 6, today: 1, lastShownSession: 6 });
+  for (const id of ["s7", "s8", "s9", "s10"]) expect(await finishSession(id)).toBe(false);
+  expect(mockInter.prepare).not.toHaveBeenCalled();
+  expect(mockInter.show).not.toHaveBeenCalled();
+});
+
+test("15 or more: our screen only when Google has none, never beside the one of Google nor in place of an ad on its way", async () => {
+  for (const id of ["a", "b", "c", "d"]) await finishSession(id);
+  mockInter.ready = false;
+  expect(await finishSession("e")).toBe(false); // still loading
+  mockInter.pending = false;
+  expect(await finishSession("f")).toBe(true); // no fill
+  expect(mockOurs).toHaveBeenCalledTimes(1);
+  mockOurs.mockClear();
+  mockDisk.clear();
+  mockInter.ready = true;
+  for (const id of ["a", "b", "c", "d"]) await finishSession(id);
+  expect(await finishSession("e")).toBe(true);
+  expect(mockInter.show).toHaveBeenCalledTimes(1);
+  expect(mockOurs).not.toHaveBeenCalled();
+});
+
+test("our screen never comes for TITAN+, a visitor without an account, or with the switches closed", async () => {
+  mockInter.pending = false; mockInter.ready = false;
+  const five = async () => { mockDisk.clear(); for (const id of ["a", "b", "c", "d", "e", "f"]) expect(await finishSession(id)).toBe(false); };
+  declaredTeen("owner-a"); Object.assign(mockRights, { is_elite: true }); await five();
+  Object.assign(mockRights, { is_elite: false }); visitor("owner-a"); await five();
+  declaredTeen("owner-a"); mockFlags["ads.android.interstitial"] = false; await five();
+  expect(mockOurs).not.toHaveBeenCalled();
 });

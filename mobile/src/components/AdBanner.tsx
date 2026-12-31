@@ -3,15 +3,17 @@ import { createContext, memo, useContext, useEffect, useState } from "react";
 import { LayoutAnimation, Platform, View } from "react-native";
 import { bannerUnit, type Placement } from "../ads/adIds";
 import { bannerParts } from "../ads/sdk";
-import { useAdContext, useAdsStart, verdictFor } from "../ads/useAds";
+import { houseVerdictFor, useAdContext, useAdsStart, verdictFor } from "../ads/useAds";
 import { colors, radius, space } from "../theme/tokens";
+import { HouseCard } from "./HouseAd";
 import { IosAdSlot } from "./IosAdSlot";
 import { T } from "./Text";
 import { t } from "../i18n";
 
 /** A discreet, clearly labelled, inline adaptive banner. Nothing is rendered unless the whole policy allows it (free account,
-    consent given, SDK ready, online, no effort in progress). Space is reserved only while the ad is loading (6 s at most) and
-    collapses at once if there is no ad, so the screen never keeps a hole. Premium accounts never see this component's output. */
+    consent given, SDK ready, online, no effort in progress). Space is reserved only while the ad is loading (6 s at most), then the card
+    of TITAN+ takes the place Google left empty (HouseAd.tsx). An account of 13 or 14, or without a declared age, sees that card and
+    nothing else: Google is asked nothing. Premium accounts never see this component's output. */
 const IOS_SCREEN = { hq: "dashboard", stats: "statistics", journal: "feed" } as const;
 
 /** False around a view that stays mounted but hidden (the segments of Progrès): no advertisement is asked, shown or kept there. */
@@ -50,12 +52,13 @@ const AndroidBanner = memo(function AndroidBanner({ placement }: { placement: Pl
     const t = setTimeout(() => setState((s) => (s === "loading" ? "none" : s)), 6000);
     return () => clearTimeout(t);
   }, [ok, placement]);
-  if (!ok || state === "none") return null;
+  const house = houseVerdictFor(c, ok && state === "none").ok ? <HouseCard place={placement} testID={`house-${placement}`} /> : null;
+  if (!ok || state === "none") return house;
   let parts: ReturnType<typeof bannerParts>;
   try {
     parts = bannerParts();
   } catch {
-    return null; // native module unavailable: the screen stays exactly as it is without ads
+    return houseVerdictFor(c, true).ok ? <HouseCard place={placement} testID={`house-${placement}`} /> : null; // native module unavailable
   }
   const { BannerAd, size } = parts;
   const collapse = () => {
@@ -77,7 +80,7 @@ const AndroidBanner = memo(function AndroidBanner({ placement }: { placement: Pl
         unitId={bannerUnit(placement)}
         size={size}
         maxHeight={90}
-        requestOptions={{ requestNonPersonalizedAdsOnly: c.teen === true }}
+        requestOptions={{ requestNonPersonalizedAdsOnly: false }}
         onAdLoaded={(d?: { height?: number }) => {
           if (d?.height) setH(Math.min(90, Math.max(50, d.height)));
           setState("shown");

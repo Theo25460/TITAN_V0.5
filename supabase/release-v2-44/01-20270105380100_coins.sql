@@ -19,7 +19,7 @@ end $titan_guard$;
 --   * once a day, 12 coins: by an optional ad watched to its end, or without any ad for TITAN+ (Coach and Coach Ultra included). Once in all, whatever
 --     the device and even when the plan changes that day. A day missed is not caught up and nothing says so;
 --   * the achievements stay, and give no coin;
---   * an ad pays an account that has declared its age, as the applications show it: 15 or more, or 13 and 14 with the agreement of a parent once the switch « ads.teens » is open;
+--   * an ad pays an account that has declared 15 or more, as the applications show the ads of Google. The others see the card of TITAN+, which pays nothing;
 --   * while the village rests (convalescence, or a rest one asked for), nothing gives a coin. The XP, the levels and the held weeks go on.
 --     Who comes back the day of a session is paid for that day: a level it gave waits (private.coins_held) until the village wakes, or is forgotten.
 -- Balances already earned never move. Nothing is sold: no function here takes money, and TITAN+ gives the same 12 coins as the ad, never more.
@@ -45,12 +45,10 @@ as $function$ select coalesce((select private.titan_user_today(p_user) >= s.paid
 create or replace function private.titan_coins_rest_v1(p_user uuid, p_day date default null)
 returns boolean language sql stable security definer set search_path = ''
 as $function$ select private.titan_coins_on_v1(p_user) and coalesce((select private.titan_village_unpaid(v.state, coalesce(p_day, private.titan_user_today(p_user))) from private.village_state v where v.user_id = p_user), false); $function$;
--- May an ad be shown to this person, and so pay them? The rule of js/core/accords.js (publicitePermise). An account without a declared age: never.
--- At 13 and 14 the account also holds the agreement of a parent (« parent_ads »): what was answered on the phone, nobody checks who answered.
--- Google calls without the person: a switch opened for a part of the accounts pays all those of that age. Who was not shown an ad has none to be paid for.
+-- May an ad of Google be shown to this person, and so pay them? The rule of js/core/accords.js (publicitePermise): 15 or more, declared.
 create or replace function private.titan_ad_age_v1(p_user uuid)
 returns boolean language sql stable security definer set search_path = ''
-as $function$ select coalesce((select case u.raw_user_meta_data ->> 'age_band' when '15+' then true when '13-14' then exists (select 1 from private.titan_feature_flags f where f.key = 'ads.teens' and f.enabled and f.rollout > 0) and u.raw_user_meta_data -> 'parent_ads' @> '{"granted": true, "version": 1}' end from auth.users u where u.id = p_user), false); $function$;
+as $function$ select coalesce((select u.raw_user_meta_data ->> 'age_band' = '15+' from auth.users u where u.id = p_user), false); $function$;
 create or replace function private.titan_village_replaces_credits_v1()
 returns boolean language sql immutable set search_path = '' as $function$ select true; $function$;
 revoke all on function private.titan_gains_v1(boolean), private.titan_coins_on_v1(uuid), private.titan_coins_rest_v1(uuid, date), private.titan_ad_age_v1(uuid), private.titan_village_replaces_credits_v1() from public, anon, authenticated;

@@ -28,8 +28,6 @@ export const ADS_LIVE = ADS_BUILD && process.env.EXPO_PUBLIC_TITAN_ADS_LIVE === 
     - ads.android.interstitial: the after-session interstitial only, on top of ads.android. */
 export const ADS_FLAG = "ads.android";
 export const INTERSTITIAL_FLAG = "ads.android.interstitial";
-/** The ads of the accounts of 13 and 14, on both phones. Closed: they see none. Alone, it opens no ad. */
-export const TEENS_FLAG = "ads.teens";
 
 export const bannerUnit = (p: Placement, live = ADS_LIVE) => (live ? LIVE_UNITS[p] : TEST_UNITS.banner);
 export const interstitialUnit = (live = ADS_LIVE) => (live ? LIVE_UNITS.sessionEnd : TEST_UNITS.interstitial);

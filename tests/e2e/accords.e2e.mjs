@@ -165,8 +165,8 @@ test("R7 : tant que le compte n'a pas reçu l'accord, la séance attend sur l'ap
 });
 
 /** Un compte ouvert à cette date, avec ou sans âge déclaré. */
-function compteNe(cree, meta = {}) {
-  const donnees = profil("regulier", { flags: "production" });
+function compteNe(cree, meta = {}, nom = "regulier") {
+  const donnees = profil(nom, { flags: "production" });
   donnees.authUser.created_at = cree;
   donnees.authUser.user_metadata = { ...donnees.authUser.user_metadata, age_band: undefined, age_declared_at: undefined, ...meta };
   return donnees;
@@ -195,6 +195,25 @@ test("R7 : un compte neuf sans âge répond avant d'aller plus loin, puis retrou
   assert.match(dit.age_declared_at, /^2026-12-24T/);
   await page.waitForFunction(() => window.state?.user && window.titanCloudHistoryLoadedAt);
   assert.match(page.url(), /\/reglages$/, "la question ne revient pas");
+  assert.deepEqual(errors, []);
+});
+
+test("l'ordre d'arrivée : un compte neuf dit son âge, puis seulement « Par quoi commences-tu ? »", async (t) => {
+  const donnees = compteNe("2026-12-27T08:00:00Z", {}, "nouveau");
+  for (const fait of ["onboardedAt", "onboardingComplete"]) delete donnees.profile.game_state.user[fait]; // rien n'est encore choisi
+  const { page, context, errors } = await ouvrir(t, "/onboarding", { donnees, attendre: false });
+  const tetes = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
+  await context.route("**/auth/v1/user*", (r) => (r.request().method() === "OPTIONS" ? r.fulfill({ status: 204, headers: tetes })
+    : r.fulfill({ status: 200, headers: tetes, contentType: "application/json", body: JSON.stringify({ ...donnees.authUser, user_metadata: { ...donnees.authUser.user_metadata, ...r.request().postDataJSON()?.data } }) })));
+  await page.waitForURL(/\/login\?age=1&next=%2Fonboarding/);
+  await page.locator("#age-form").waitFor();
+  assert.equal(await page.getByText("Par quoi commences-tu ?").count(), 0);
+  assert.equal(await page.locator("#age-form").getByText("Plus tard").count(), 0, "un compte neuf répond, il ne remet pas à plus tard");
+  await page.getByRole("radio", { name: "15 ans ou plus" }).check();
+  await page.locator("#age-form .auth-submit").click();
+  await page.waitForURL(/\/onboarding/);
+  await page.getByText("Par quoi commences-tu ?").waitFor();
+  assert.equal((await sessionGardee(page)).age_band, "15+");
   assert.deepEqual(errors, []);
 });
 
